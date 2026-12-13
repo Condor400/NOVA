@@ -23,15 +23,575 @@
 <canvas id="c"></canvas>
 <script>
 "use strict";
+/* =====================================================================
+   NOVA — GAME CONFIG
+   ---------------------------------------------------------------------
+   Everything you tune or add lives in this block. The game code below
+   (the second <script>) only reads it, so you can balance and add
+   content without touching gameplay code.
+
+   QUICK MAP
+     1. stats           base ship stats (every ship starts here)
+     2. boons           stat modifiers that ships are built from
+     3. ships           the Hangar: each ship = sprite + cost + boons
+     4. weapons         main gun and projectile types (+ how they look)
+     5. abilities       the touchpad ability slot (Nova Pulse etc.)
+     6. upgrades        Armory tracks bought with Nova Shards
+     7. charms          Armory modules (also stat modifiers)
+     8. weaponRanks     what clean-wave weapon RANK 0-3 adds
+     9. enemies         raiders, the Harrow boss, comets, Flitters
+    10. meteors/waves   the field and how waves grow
+    11. economy         points, Nova Shards, Pilot Rank, warp starts
+    12. sounds          every sound effect, as notes
+    13. colors/sprites  palettes, pixel sprites, icons
+    14. achievements
+
+   HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
+   A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
+       add  adds a flat amount       (shots: { add: 1 } = +1 shot per level)
+       pct  adds a percent of base   (fireGap: { pct: -0.06 } = 6% faster per level)
+       mul  multiplies               (orbiterGap: { mul: 0.7 })
+   final = (base + all add) x (1 + all pct) x all mul, then clamped to
+   the stat's min/max and rounded if the stat says so.
+   pct stacks additively (3 x +10% = +30%), so stacking stays predictable.
+
+   Keep ids stable once released: saves refer to ship, upgrade, charm and
+   ability ids.
+   ===================================================================== */
+const NOVA_CONFIG = {
+
+  // ===================================================================
+  // 1. BASE SHIP STATS
+  // Every ship starts from these values, then its boons are applied.
+  // They are deliberately modest: the boons are what make a ship strong.
+  // label: shown in the Hangar stat line and the balancing table.
+  // ===================================================================
+  stats: {
+    // flight
+    thrust:       { base: 100,  min: 20,  label: "THRUST" },     // px/s² at full thrust
+    topSpeed:     { base: 105,  min: 30,  label: "SPEED" },      // px/s
+    turnRate:     { base: 4.3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
+    drag:         { base: 0.6,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift
+    coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
+    hitRadius:    { base: 4.2,  min: 2,   label: "SIZE" },       // px; smaller is harder to hit
+    // main gun
+    fireGap:      { base: 0.28, min: 0.125, label: "FIRE GAP" }, // seconds between shots
+    shots:        { base: 2,    min: 1, round: "round", label: "SHOTS" },   // your shots on screen at once
+    shotSpeed:    { base: 230,  min: 60 },                      // px/s
+    shotLife:     { base: 0.6,  min: 0.15, label: "RANGE" },     // seconds a shot flies (range = speed x life)
+    damage:       { base: 1,    min: 1, round: "floor" },       // main gun damage per hit
+    pierce:       { base: 0,    min: 0 },                       // > 0: shots fly through small meteors
+    // ability slot
+    charges:      { base: 1,    min: 1, round: "round", label: "CHARGES" },  // ability charges held at once
+    chargeNeed:   { base: 40,   min: 18, round: "floor" },      // breaks (kill points) to fill one charge
+    abilityPower: { base: 1,    min: 1, round: "floor" },       // Photon Lance / Plasma Volley damage
+    // defense
+    shield:       { base: 0,    min: 0 },                       // > 0: a shield takes the first hit each wave
+    extraLives:   { base: 0,    min: 0, round: "round" },       // spare ships on top of economy.startLives
+    ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s
+    lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds
+    // drones
+    orbiters:     { base: 0,    min: 0, round: "round", label: "DRONES" },   // orbiters at the start of a run
+    orbiterGap:   { base: 0.85, min: 0.2 },                     // seconds between orbiter shots
+    orbiterRange: { base: 115,  min: 20 },                      // px
+    orbiterShotSpeed: { base: 230, min: 60 },                   // px/s
+    // salvage
+    gemChance:    { base: 0.25, min: 0, max: 1 },               // chance a small meteor leaves a gem
+    gemPoints:    { base: 150,  min: 0, round: "round" },
+    gemLife:      { base: 8,    min: 1 },                       // seconds before a gem fades
+    gemPickup:    { base: 7,    min: 2 },                       // pickup radius, px
+    gemPull:      { base: 0,    min: 0 },                       // > 0: gems accelerate toward you (px/s²)
+    gemPullCap:   { base: 90,   min: 0 },                       // top speed of pulled gems
+    gemCharge:    { base: 1,    min: 0 },                       // ability charge per gem
+    gemDroneBoost:{ base: 0.35, min: 0 },                       // seconds taken off every orbiter's next shot per gem
+    gemShieldEvery:{ base: 5,   min: 1, round: "round" },       // gems to recharge the shield
+    // scoring and specials
+    chainChance:  { base: 0,    min: 0, max: 1 },               // chance a broken big meteor's piece also crumbles
+    raiderPoints: { base: 1,    min: 0 },                       // raider points multiplier
+    raiderGem:    { base: 0,    min: 0 },                       // > 0: raiders drop a gem
+    needleBonus:  { base: 0,    min: 0 },                       // extra points for a Needle
+    shatterShards:{ base: 0,    min: 0, round: "round" },       // seeking sparks from each small meteor you break
+    raiderDelay:  { base: 1,    min: 0.2 },                     // multiplier on the time between raider arrivals
+  },
+
+  // ===================================================================
+  // 2. BOONS — the building blocks of every ship
+  // mods are PER LEVEL. max caps the level a ship (or a level-up card)
+  // can give. rar: card rarity (0 common, 1 rare, 2 epic), rank: Pilot
+  // Rank needed before it can show up as a level-up card.
+  // To add a boon: copy one, give it a new id, point mods at any stats.
+  // ===================================================================
+  boons: [
+    { id: "engine",  name: "ION ENGINE",      lines: ["+8% THRUST", "AND TOP SPEED"],  max: 4, rar: 0, icon: "speed",
+      mods: { thrust: { pct: 0.08 }, topSpeed: { pct: 0.08 } } },
+    { id: "gyro",    name: "VECTOR GYRO",     lines: ["TURN 10%", "FASTER"],           max: 3, rar: 0, icon: "orbit",
+      mods: { turnRate: { pct: 0.10 } } },
+    { id: "glide",   name: "LOW-DRAG HULL",   lines: ["12% LESS DRAG:", "LONGER DRIFT"], max: 4, rar: 0, icon: "wing",
+      mods: { drag: { pct: -0.12 } } },
+    { id: "brake",   name: "INERTIA BRAKE",   lines: ["COAST TO A STOP", "30% SOONER"], max: 2, rar: 0, icon: "anchor",
+      mods: { coastBrake: { add: 0.3 } } },
+    { id: "compact", name: "COMPACT FRAME",   lines: ["SMALLER HITBOX"],               max: 3, rar: 1, icon: "ship",
+      mods: { hitRadius: { add: -0.4 } } },
+    { id: "rapid",   name: "OVERDRIVE COIL",  lines: ["FIRE 6%", "FASTER"],            max: 4, rar: 0, icon: "gap",
+      mods: { fireGap: { pct: -0.06 } } },
+    { id: "barrel",  name: "MULTI-BARREL",    lines: ["+1 SHOT", "ON SCREEN"],         max: 3, rar: 0, icon: "plus",
+      mods: { shots: { add: 1 } } },
+    { id: "range",   name: "LONG BARREL",     lines: ["+20% SHOT", "RANGE"],           max: 4, rar: 0, icon: "beam",
+      mods: { shotLife: { pct: 0.20 } } },
+    { id: "pierce",  name: "PIERCING ROUNDS", lines: ["SHOTS PASS", "SMALL METEORS"],  max: 1, rar: 1, icon: "pierce",
+      mods: { pierce: { add: 1 } } },
+    { id: "novac",   name: "REACTOR CHARGE",  lines: ["ABILITY: HOLD", "1 MORE CHARGE"], max: 2, rar: 1, icon: "nova",
+      mods: { charges: { add: 1 } } },
+    { id: "shield",  name: "AEGIS SHIELD",    lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"], max: 1, rar: 1, icon: "shield",
+      mods: { shield: { add: 1 } } },
+    { id: "drone",   name: "SENTINEL DRONE",  lines: ["START WITH", "+1 ORBITER"],     max: 2, rar: 0, icon: "orbit",
+      mods: { orbiters: { add: 1 } } },
+    { id: "reserve", name: "EMERGENCY FRAME", lines: ["+1 SPARE SHIP"],                max: 2, rar: 2, icon: "heart",
+      mods: { extraLives: { add: 1 } } },
+    { id: "gemluck", name: "SALVAGE LUCK",    lines: ["+40% GEMS,", "+50 EACH"],       max: 3, rar: 0, icon: "gem",
+      mods: { gemChance: { pct: 0.40 }, gemPoints: { add: 50 } } },
+    { id: "salvage", name: "SALVAGE BAY",     lines: ["GEMS LAST 2S MORE", "WIDER PICKUP"], max: 2, rar: 0, icon: "gem",
+      mods: { gemLife: { add: 2 }, gemPickup: { add: 1 } } },
+    { id: "chain",   name: "FRACTURE CHAIN",  lines: ["BIG METEORS MAY", "BREAK TWICE"], max: 2, rar: 1, rank: 6, icon: "pierce",
+      mods: { chainChance: { add: 0.15 } } },
+    { id: "bounty",  name: "RAIDER CONTRACT", lines: ["RAIDERS X1.5", "AND DROP A GEM"], max: 1, rar: 1, rank: 6, icon: "coin",
+      mods: { raiderPoints: { pct: 0.5 }, raiderGem: { add: 1 } } },
+  ],
+
+  // ===================================================================
+  // 3. SHIPS (the Nova Fleet in the Hangar)
+  // The first ship is the free starter. A ship is: sprite rows (9x9,
+  // A body, C accent, W white, B violet), cost in Nova Shards, which
+  // weapon it fires, and its boons { boonId: level }. Optional mods are
+  // ship-only quirks/drawbacks in the same format as a boon's mods.
+  // ===================================================================
+  ships: [
+    { id: "hull_arrow", name: "NOVA PRIME", cost: 0, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
+      weapon: "blaster",
+      boons: { engine: 1, gyro: 1, glide: 1, rapid: 1, barrel: 1, range: 1, novac: 1, drone: 1, shield: 1 },
+      rows: ["....W....", "...WCW...", "..WCACW..", ".WCAACAW.", "WCAAAACAW", "..CAAC...", "..A..A...", ".........", "........."] },
+    { id: "hull_dart", name: "COMET", cost: 8000, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
+      weapon: "blaster",
+      boons: { engine: 4, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 1, pierce: 1, drone: 1 },
+      rows: ["....W....", "...WCW...", "...ACA...", "..AACAA..", ".AAAAAAA.", "..A...A..", ".A.....A.", "A.......A", "........."] },
+    { id: "hull_glider", name: "WRAITH", cost: 8000, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
+      weapon: "blaster",
+      boons: { engine: 1, gyro: 2, glide: 4, barrel: 1, range: 3, gemluck: 1, bounty: 1 },
+      rows: ["....W....", "...WCW...", "..AACAA..", ".AAAAAAA.", "AAABABAAA", "..AAAAA..", "...A.A...", "..A...A..", "........."] },
+    { id: "hull_wisp", name: "PULSE", cost: 10000, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
+      weapon: "blaster",
+      boons: { engine: 2, gyro: 3, brake: 1, compact: 3, rapid: 3, barrel: 2, novac: 2, chain: 1 },
+      mods: { shotLife: { pct: -0.30 } },            // drawback: short range
+      rows: [".........", "...W.W...", "....W....", "...WCW...", "..AACAA..", "..AAAAA..", "...A.A...", ".........", "........."] },
+    { id: "hull_bulwark", name: "AEGIS", cost: 6000, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
+      weapon: "blaster",
+      boons: { barrel: 1, pierce: 1, shield: 1, drone: 2, novac: 1, chain: 1 },
+      mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } },   // drawback: heavy
+      rows: ["..WWWWW..", ".WWCCCWW.", "WACCCCAAW", "AAAAAAAAA", "AAABABAAA", "A.A...A.A", "AA.....AA", ".........", "........."] },
+    { id: "hull_hauler", name: "STARFORGE", cost: 7500, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
+      weapon: "blaster",
+      boons: { barrel: 1, pierce: 1, shield: 1, drone: 1, novac: 1, gemluck: 3, salvage: 2 },
+      mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } },   // drawback: slow hauler
+      rows: ["....W....", "...WCW...", "..AACAA..", ".AAAAAAA.", "AABAAABAA", "AAAAAAAAA", ".AA...AA.", "..A...A..", "........."] },
+  ],
+
+  // ===================================================================
+  // 4. WEAPONS — projectile types
+  // A ship's `weapon` is its main gun. Gun stats (fire gap, speed, range,
+  // damage, shots on screen) come from the ship's stats; the weapon
+  // shapes them: count/spread make a fan, speedMul/lifeMul/gapMul scale
+  // the stats, look picks how it is drawn (see looks), sound a sound.
+  // chargesAbility: false = its kills do not charge the ability slot.
+  // To add a weapon type: add an entry here, then set weapon: "<id>" on a ship.
+  // ===================================================================
+  weapons: {
+    blaster: { name: "BLASTER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "shoot" },
+    // e.g. a 3-way scatter gun (unused):
+    // scatter: { name: "SCATTER", count: 3, spread: 0.35, speedMul: 0.9, lifeMul: 0.6, gapMul: 1.5, look: "bolt", sound: "shoot" },
+  },
+  // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
+  // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
+  looks: {
+    bolt:   { style: "bolt",   head: "#ffffff", trail: "pal.plHi" },
+    drone:  { style: "dot",    head: "player" },
+    spark:  { style: "dot",    head: "player" },
+    plasma: { style: "plasma", head: "#ffffff", mid: "violet", tail: "player" },
+  },
+  // fixed projectiles used by charms and abilities
+  orbiterShot: { look: "drone", lifePad: 0.1 },       // life = range / speed + lifePad
+  shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
+
+  // ===================================================================
+  // 5. ABILITIES — the touchpad ability slot (key 1)
+  // type picks the behavior; every other number is that behavior's
+  // tuning, so a new ability can reuse a type with different numbers:
+  //   pulse   ring that grows from the ship (radius, secs, bossDamage)
+  //   seekers homing shards (count, speed, life, stagger, homing, bossDamage)
+  //   beam    instant piercing line (range, life, width, bossBonus)
+  //   spread  a fan of bolts (count, spread, speed, life, look) dealing abilityPower
+  // rank: Pilot Rank that unlocks it. slot/icon: 7x7 art (W white, C accent).
+  // desc: one line for the Armory; help: the How to Play text.
+  // Charges come from the charges/chargeNeed stats and economy.charge.
+  // ===================================================================
+  abilities: [
+    { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", rank: 1, sound: "nova", stat: "nova ring",
+      desc: "A SHOCKWAVE BREAKS EVERY PIECE NEAR YOU",
+      help: "A RING OF ENERGY EXPANDS FROM YOUR FRAME, BREAKING METEORS AND DESTROYING RAIDERS IN ITS PATH.",
+      radius: 128, secs: 2.0, bossDamage: 5,
+      slot: ["C..W..C", ".C...C.", "...W...", "W.WWW.W", "...W...", ".C...C.", "C..W..C"] },
+    { id: "storm", type: "seekers", name: "SHARD STORM", label: "STORM", icon: "split", rank: 8, sound: "storm", stat: "shard storm",
+      desc: "8 SEEKING ENERGY SHARDS HUNT NEARBY TARGETS",
+      help: "A STAGGERED BARRAGE OF SEEKING ENERGY SHARDS DISTRIBUTES TARGETS ACROSS THE FIELD.",
+      count: 8, speed: 230, life: 2.2, stagger: 0.05, homing: 7, bossDamage: 2,
+      slot: ["W..C..W", ".W.C.W.", "..WCW..", "CCCWCCC", "..WCW..", ".W.C.W.", "W..C..W"] },
+    { id: "lance", type: "beam", name: "PHOTON LANCE", label: "LANCE", icon: "beam", rank: 12, sound: "storm", stat: "photon lance",
+      desc: "FIRE A LONG-RANGE PIERCING ENERGY BEAM",
+      help: "A LONG-RANGE PIERCING BEAM FIRES IN YOUR SHIP'S CURRENT DIRECTION AND STRIKES EVERY TARGET IN ITS PATH.",
+      range: 188, life: 0.24, width: 1.5, bossBonus: 1,
+      slot: ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."] },
+    { id: "volley", type: "spread", name: "PLASMA VOLLEY", label: "VOLLEY", icon: "burst", rank: 16, sound: "volley", stat: "plasma volley",
+      desc: "UNLEASH A 7-BOLT FORWARD SPREAD",
+      help: "SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE.",
+      count: 7, spread: 0.72, speed: 285, life: 1.0, look: "plasma",
+      slot: ["W..W..W", ".W.W.W.", "..WWW..", "...W...", "..WWW..", ".W.W.W.", "W..W..W"] },
+  ],
+
+  // ===================================================================
+  // 6. ARMORY UPGRADES (bought with Nova Shards, permanent)
+  // mods are per rank, like boons. atRank adds a one-off bonus once that
+  // rank is reached. costs: the Nova Shards for rank 1, 2, 3...
+  // ===================================================================
+  upgrades: [
+    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [500],
+      refund: [150, 400, 900],                       // what the old 3-rank track cost: ranks above max are refunded
+      mods: { extraLives: { add: 1 } } },
+    { id: "coil",   name: "OVERDRIVE COILS", desc: "-2% TIME BETWEEN SHOTS",     max: 10, icon: "gap",
+      mods: { fireGap: { pct: -0.02 } } },
+    { id: "thrust", name: "ION THRUSTERS",   desc: "+6% THRUST AND TOP SPEED",   max: 6, icon: "speed",
+      mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
+    { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova",
+      mods: { chargeNeed: { add: -3 } } },
+    { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova",
+      mods: { chargeNeed: { pct: -0.06 }, abilityPower: { add: 0.5 } } },
+    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS +4% FIRE. 5: START", max: 8, icon: "orbit",
+      mods: { orbiterGap: { pct: -0.04 } }, atRank: { 5: { orbiters: { add: 1 } } } },
+  ],
+  upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
+
+  // ===================================================================
+  // 7. CHARMS (bought once, equipped in sockets; mods apply while equipped)
+  // ===================================================================
+  charms: [
+    { id: "magnet",  name: "GRAVITY WELL",     cost: 300,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
+      mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 125 } } },
+    { id: "hop",     name: "GEM SYNCHRONIZER", cost: 400,  icon: "nova",  desc: "GEMS RESTORE ABILITY CHARGE AND DRONE ENERGY",
+      mods: { gemCharge: { add: 2 }, gemDroneBoost: { add: 0.45 }, gemShieldEvery: { add: -2 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
+    { id: "bait",    name: "SENTINEL LINK",    cost: 500,  icon: "orbit", desc: "ORBITERS FIRE 30% FASTER AND TARGET ENEMIES",
+      mods: { orbiterGap: { mul: 0.7 }, orbiterRange: { mul: 1.35 }, orbiterShotSpeed: { mul: 1.15 }, raiderDelay: { mul: 0.6 }, needleBonus: { add: 500 } } },
+    { id: "shatter", name: "FRACTURE ROUNDS",  cost: 600,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
+      mods: { shatterShards: { add: 2 } } },
+    { id: "iron",    name: "KINETIC PLATING",  cost: 800,  icon: "ship",  desc: "RAM SMALL OR MEDIUM METEORS; 8 SECOND COOLDOWN",
+      mods: { ramCooldown: { add: 8 } } },
+    { id: "lucky",   name: "LAST LIGHT",       cost: 1200, icon: "star",  desc: "NEGATE ONE HIT EVERY 35 SECONDS",
+      mods: { lastLight: { add: 35 } } },
+  ],
+
+  // ===================================================================
+  // 8. WEAPON RANK — earned by clearing waves without losing a ship
+  // (lost again one at a time when you lose a ship). Each entry is the
+  // full set of mods at that rank (not added to the rank before it).
+  // ===================================================================
+  weaponRanks: [
+    {},                                                                  // rank 0
+    { pierce: { add: 1 } },                                              // rank 1
+    { pierce: { add: 1 } },                                              // rank 2
+    { pierce: { add: 1 }, shots: { add: 3 }, fireGap: { pct: -0.36 } }, // rank 3
+  ],
+
+  // ===================================================================
+  // 9. ENEMIES
+  // ai: cruise (flies across, turns now and then), weave (cruise + bob
+  // up and down), lancer (blinks, then dashes at you).
+  // fire.aim: "player" (at you, +/- spread) or "random". spread can
+  // tighten per wave / per point scored (needle) down to spreadMin.
+  // weight: how often it is picked once fromWave is reached.
+  // sprite: <sprite>0 and <sprite>1 frames in sprites. hum: engine notes.
+  // ===================================================================
+  enemies: {
+    manta:   { name: "MANTA",   ai: "cruise", r: 7, speed: 40, points: 250,  xp: 3, feat: 1, hp: 1, fromWave: 1, weight: 2, group: true,
+               sprite: "manta", hum: [392, 311], humGap: 0.2, humRate: 5,
+               fire: { gap: [1.2, 1.8], aim: "random" } },
+    needle:  { name: "NEEDLE",  ai: "cruise", r: 4, speed: 64, points: 1000, xp: 6, feat: 3, hp: 1, fromWave: 1, weight: 0,
+               sprite: "needle", hum: [1320, 990], humGap: 0.12, humRate: 8, achievement: "needle",
+               fire: { gap: [0.7, 1.1], aim: "player", spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05 } },
+    skimmer: { name: "SKIMMER", ai: "weave",  r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true, weave: 34,
+               sprite: "skimmer", hum: [784, 622], humGap: 0.2, humRate: 5,
+               fire: { gap: [1.1, 1.5], aim: "player", spread: 0.12, speed: 0.9 } },
+    lancer:  { name: "LANCER",  ai: "lancer", r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
+               sprite: "lancer", hum: [1046, 880], humGap: 0.2, humRate: 5,
+               aimSecs: 0.6, dashSpeed: 150, dashSecs: 0.7, stay: 11, leaveSpeed: 70,
+               fire: { gap: [1.6, 2.4] } },                            // time between dashes
+    layer:   { name: "WARDEN",  ai: "cruise", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
+               sprite: "layer", hum: [262, 233], humGap: 0.2, humRate: 5,
+               fire: { gap: [1.8, 2.4], aim: "player", spread: 0.1, speed: 0.7 } },
+  },
+  // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
+  needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
+  raiders: {
+    perWave: 4, perWaveStep: 2, perWaveMax: 40,        // raiders to down: 4, +2 a wave (x field size), up to 40
+    atOnce: [[12, 5], [8, 4], [4, 3], [2, 2], [1, 1]], // [from wave, raiders on screen at once]
+    shotsAtOnce: 1, shotsAtOnceMax: 3, shotsGrowEvery: 4,   // enemy shots on screen: 1, +1 every 4 waves, up to 3
+    shotSpeed: 105, shotLife: 1.5,
+    groupWave: 3, group3Wave: 6, groupChance: 0.45,    // group-capable raiders may come 2 (wave 3) or 2-3 (wave 6) at once
+    safeSecs: 0.4,                                     // after entering: can't hit or be hit
+    spawnDelay: { start: 3.5, perWave: -0.15, min: 1.2, random: 1.5 },
+    lateFireWave: 11, lateFireSlow: 1.35,              // from wave 11 raiders fire 35% less often
+  },
+  boss: {
+    name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
+    shotGap: [1.5, 1.1],                               // seconds between shots (calm, below half hp)
+    w: 28, h: 12, points: 5000, gems: 10, feat: 500, xp: 30, enterDelay: 2.5, home: 40,
+    flittersEvery: 4, flitters: 2,                     // every 4th attack calls 2 Flitters instead
+    shotSpeed: 0.9,
+  },
+  comets: {
+    fromWave: 2, gap: [14, 26], speed: 155, speedPerWave: 3, speedMax: 200, warn: 1, points: 1000,
+    quickenPerWave: 0.03, quickenMin: 0.55,
+  },
+  flitters: {
+    fromWave: 6, flock: 2, flockGrowEvery: 4, flockMax: 8,
+    flocks: [[12, 3], [8, 2], [6, 1]],                 // [from wave, flocks per wave]
+    speed: 20, speedPerWave: 1, speedPerWaveMax: 25, points: 60,
+    gap: [6, 12], gapExtra: 4, safeSecs: 0.6,
+  },
+  orbiters: { max: 4, radius: 10, spin: 1.2, earnEveryClean: 2 },
+
+  // ===================================================================
+  // 10. METEORS & WAVES
+  // size index: 0 big, 1 medium, 2 small, 3 XL
+  // ===================================================================
+  meteors: {
+    sizes: [24, 13, 7, 36],                            // px across
+    points: [25, 50, 100, 20],
+    speed: [[14, 30], [26, 46], [38, 66], [8, 18]],    // px/s
+    names: ["big", "mid", "small", "xl"],
+    start: 4, max: 7, growEvery: 3,                    // big meteors on the field: 4, +1 every 3 waves, up to 7
+    refill: 6,                                         // seconds between new big meteors while the field is thin
+    xlFromWave: 3, xlEvery: 4, xlMax: 3,
+    ironFromWave: Infinity, ironHp: [3, 2, 1, 4], ironMult: 2,   // iron meteors: off (code kept for old saves)
+  },
+
+  // ===================================================================
+  // 11. ECONOMY, PLAYER AND PROGRESSION
+  // ===================================================================
+  player: {
+    startLives: 2, maxLives: 6, extraLifeEvery: 50000,
+    invulnSecs: 2.2, warpCooldown: 15, warpSecs: 0.45,
+  },
+  controls: {
+    stickTurnRatio: 6 / 4.3,           // touch steering turns this much faster than the keyboard
+    stickDead: 10, stickThrust: 18, stickFull: 36, stickMax: 40, sensitivity: 0.77,
+    doubleTapSecs: 0.35, doubleTapPx: 30,
+  },
+  // flying fast pays more: [fraction of your top speed, points multiplier], fastest first
+  speedBonus: [[0.78, 4], [0.45, 2]],
+  // ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run
+  charge: { start: 0, meteor: 1, raider: 3, flitter: 1, comet: 2, boss: 10 },
+  economy: {
+    currency: "NOVA SHARDS", shop: "NOVA ARMORY", rankName: "PILOT RANK", unit: "SECTOR",
+    pointsPerShard: 120, shardsPerGem: 50,
+    feats: { clean: 3, needle: 3, manta: 1, still: 4, gems: 5, gemsCount: 20 },
+    rankBase: 200, rankStep: 60,                       // Pilot Rank r needs rankBase + rankStep x r XP
+    charmRank: 4, socketRanks: [4, 10, 12, 14, 16, 18],
+    levelUpBoonCards: false,                           // true: run XP levels offer boon cards again (stack on the ship's boons)
+    rerolls: 1,
+    warp: [{ wave: 6, rank: 4, best: 10, bonus: 5000 }, { wave: 11, rank: 15, best: 15, bonus: 15000 }, { wave: 16, rank: 20, best: 20, bonus: 30000 }],
+  },
+  rarity: [{ name: "COMMON", col: "#9a9aa8", w: 60 }, { name: "RARE", col: "#3fa8d8", w: 30 }, { name: "EPIC", col: "#c86cff", w: 14 }],
+
+  // ===================================================================
+  // 12. SOUNDS — every effect is a list of notes, played together:
+  //   { tone: Hz, dur, wave, vol, slide: Hz to glide to, at: delay s }
+  //   { noise: dur, vol, filter: Hz (lowpass), at }
+  //   { arp: [Hz, ...], dur, wave, vol, step: s between notes, slide: ratio }
+  // wave: square, triangle, sawtooth, sine
+  // ===================================================================
+  sounds: {
+    shoot:    [{ tone: 1900, dur: 0.045, wave: "square", vol: 0.025, slide: 650 }, { tone: 1250, dur: 0.035, wave: "square", vol: 0.018, slide: 500, at: 0.045 }],
+    big:      [{ noise: 0.45, vol: 0.2, filter: 700 }, { tone: 120, dur: 0.35, wave: "triangle", vol: 0.09, slide: 45 }],
+    mid:      [{ noise: 0.3, vol: 0.16, filter: 1300 }, { tone: 200, dur: 0.22, wave: "triangle", vol: 0.07, slide: 70 }],
+    small:    [{ noise: 0.18, vol: 0.12, filter: 2600 }, { tone: 340, dur: 0.12, wave: "square", vol: 0.03, slide: 120 }],
+    enemy:    [{ noise: 0.5, vol: 0.18, filter: 1800 }, { arp: [880, 660, 440, 330], dur: 0.08, wave: "square", vol: 0.04, step: 0.05 }],
+    eshot:    [{ tone: 520, dur: 0.12, wave: "sawtooth", vol: 0.025, slide: 1300 }],
+    gem:      [{ arp: [1319, 1760, 2093], dur: 0.07, wave: "square", vol: 0.03, step: 0.05 }],
+    warp:     [{ tone: 180, dur: 0.25, wave: "sine", vol: 0.08, slide: 1800 }, { tone: 2400, dur: 0.3, wave: "sine", vol: 0.04, slide: 300, at: 0.12 }],
+    death:    [{ noise: 0.9, vol: 0.22, filter: 900 }, { arp: [440, 385, 330, 275, 220, 165], dur: 0.13, wave: "sawtooth", vol: 0.04, step: 0.1 }],
+    life:     [{ arp: [587, 740, 880, 1175], dur: 0.1, wave: "square", vol: 0.04, step: 0.08 }],
+    wave:     [{ arp: [330, 440, 554, 659, 880], dur: 0.08, wave: "triangle", vol: 0.06, step: 0.06 }],
+    over:     [{ arp: [440, 349, 294, 220], dur: 0.26, wave: "triangle", vol: 0.07, step: 0.22 }],
+    nova:     [{ noise: 0.4, vol: 0.14, filter: 3000 }, { tone: 220, dur: 0.35, wave: "sine", vol: 0.08, slide: 1760 }, { tone: 1760, dur: 0.3, wave: "triangle", vol: 0.04, slide: 440, at: 0.1 }],
+    storm:    [{ arp: [1568, 1760, 1976, 2349], dur: 0.06, wave: "square", vol: 0.025, step: 0.03, slide: 0.6 }],
+    volley:   [{ tone: 180, dur: 0.12, wave: "sawtooth", vol: 0.05, slide: 720 }],
+    bump:     [{ tone: 180, dur: 0.08, wave: "square", vol: 0.04, slide: 90 }],
+    orbiter:  [{ arp: [880, 1175, 1568], dur: 0.07, wave: "triangle", vol: 0.05, step: 0.06 }],
+    orbLost:  [{ noise: 0.2, vol: 0.1, filter: 2400 }, { tone: 900, dur: 0.15, wave: "square", vol: 0.03, slide: 200 }],
+    orbShot:  [{ tone: 1600, dur: 0.04, wave: "square", vol: 0.012, slide: 800 }],
+    flock:    [{ arp: [2093, 2637], dur: 0.05, wave: "sine", vol: 0.02, step: 0.08, slide: 1.3 }],
+    flit:     [{ tone: 1800, dur: 0.06, wave: "square", vol: 0.025, slide: 2600 }],
+    charged:  [{ arp: [660, 990, 1320], dur: 0.08, wave: "square", vol: 0.035, step: 0.05 }],
+    rankUp:   [{ arp: [523, 659, 784, 1047], dur: 0.09, wave: "triangle", vol: 0.06, step: 0.07 }],
+    lucky:    [{ arp: [1047, 1319, 1568, 2093], dur: 0.1, wave: "sine", vol: 0.05, step: 0.06 }],
+    dash:     [{ tone: 1400, dur: 0.18, wave: "sawtooth", vol: 0.03, slide: 300 }],
+    mine:     [{ tone: 200, dur: 0.06, wave: "square", vol: 0.02, slide: 260 }],
+    comet:    [{ tone: 2400, dur: 0.5, wave: "sine", vol: 0.025, slide: 600 }, { noise: 0.5, vol: 0.05, filter: 5000 }],
+    boss:     [{ arp: [110, 104, 98, 92], dur: 0.28, wave: "sawtooth", vol: 0.07, step: 0.3 }],
+    bossDown: [{ noise: 1.2, vol: 0.25, filter: 600 }, { arp: [784, 988, 1175, 1568, 1976], dur: 0.14, wave: "square", vol: 0.05, step: 0.09, at: 0.3 }],
+    bossHit:  [{ tone: 160, dur: 0.04, wave: "square", vol: 0.03 }],          // pitch rises with the boss's hp
+    chip:     [{ tone: 900, dur: 0.05, wave: "square", vol: 0.03, slide: 1400 }],
+    raiderHit:[{ tone: 700, dur: 0.04, wave: "square", vol: 0.03 }],
+    beamHit:  [{ tone: 900, dur: 0.05, wave: "sawtooth", vol: 0.025 }],
+    thrust:   [{ noise: 0.09, vol: 0.05, filter: 500 }],                     // volume follows the thrust
+    achievement: [{ arp: [784, 988, 1175, 1568], dur: 0.12, wave: "square", vol: 0.05, step: 0.07 }],
+  },
+  // the two-note pulse that speeds up as the wave's raiders run out
+  beat: { notes: [73, 65], dur: 0.1, wave: "triangle", vol: 0.16, base: 0.25, perRaider: 0.06, bossCounts: 3, min: 0.28, max: 0.9 },
+  raiderHumVol: 0.014,
+
+  // ===================================================================
+  // 13. COLORS, SPRITES AND ICONS
+  // Sprite color values: "#rrggbb", "player", "violet", "pal.<key>" (the
+  // wave palette) or "enemy.<id>" / "enemy.<id>.dark" (colors.enemy).
+  // ===================================================================
+  colors: {
+    player: "#62eaff",                                 // NOVA cyan: ship accents, shots, sparks, orbiters
+    violet: "#a58cff",
+    enemy: {                                           // [main, dark] for each hostile
+      manta:   ["#ff63c8", "#a52d86"],
+      needle:  ["#b7ff62", "#548d26"],
+      skimmer: ["#5dffbf", "#228c70"],
+      lancer:  ["#6d91ff", "#334eaa"],
+      layer:   ["#d5e5f5", "#71869c"],
+      flitter: ["#d28cff", "#7445b0"],
+      boss:    ["#ff557c", "#a52649"],
+    },
+    flame: ["player", "#ffffff", "violet"],            // engine flame, hot to cool
+  },
+  // sector palettes, cycled by wave
+  palettes: [
+    { rock:"#38536b", rockHi:"#8cb9d4", rockLo:"#172b42", crater:"#0b1727", pl:"#e8faff", plHi:"#55eaff", star:"#648cff", gem:"#6ffff0", hud:"#62eaff", flit:"#b58aff", manta:"#9a8cff" },
+    { rock:"#493f72", rockHi:"#a99bdf", rockLo:"#211b3d", crater:"#100d25", pl:"#f0eaff", plHi:"#a58cff", gem:"#70f5ff", hud:"#b69aff", flit:"#ff79d8", manta:"#c28aff" },
+    { rock:"#315d68", rockHi:"#83d2d0", rockLo:"#15333e", crater:"#091e29", pl:"#eaffff", plHi:"#6fffe0", gem:"#9dfff2", hud:"#72f4e8", flit:"#72cfff", manta:"#68dfff" },
+  ],
+  // ship sprites take their colors from here (rows live on each ship)
+  shipColors: { A: "#e8faff", W: "#ffffff", C: "player", B: "violet" },
+  sprites: {
+    mini:     { rows: ["..W..", ".AWA.", ".ACA.", "AA.AA"], colors: { A: "pal.pl", W: "#ffffff", C: "pal.plHi" } },
+    manta0:   { rows: ["......AAAA......", "....AABBBBAA....", ".AAAAAWKKWAAAAA.", "AAA.AAAAAAAA.AAA", "A....AA..AA....A", ".......BB......."],
+                colors: { A: "enemy.manta", B: "enemy.manta.dark", W: "#ffffff", K: "#000000" } },
+    manta1:   { rows: ["A.....AAAA.....A", "AA..AABBBBAA..AA", ".AAAAAWKKWAAAAA.", "....AAAAAAAA....", ".....AA..AA.....", "......B..B......"],
+                colors: { A: "enemy.manta", B: "enemy.manta.dark", W: "#ffffff", K: "#000000" } },
+    needle0:  { rows: ["...AA...", "..ABBA..", "AAAWWAAA", "..ABBA..", "...AA..."], colors: { A: "enemy.needle", B: "#ffffff", W: "#000000" } },
+    needle1:  { rows: ["...AA...", "A.ABBA.A", ".AAWWAA.", "A.ABBA.A", "...AA..."], colors: { A: "enemy.needle", B: "#ffffff", W: "#000000" } },
+    skimmer0: { rows: ["...AAAA...", ".AABWWBAA.", "AAAAAAAAAA", ".B.B..B.B."], colors: { A: "enemy.skimmer", B: "enemy.skimmer.dark", W: "#ffffff" } },
+    skimmer1: { rows: ["...AAAA...", ".AAWWBBAA.", "AAAAAAAAAA", "B.B.BB.B.B"], colors: { A: "enemy.skimmer", B: "enemy.skimmer.dark", W: "#ffffff" } },
+    lancer0:  { rows: ["A.....", "AAA...", "ABBAAA", "ABBAAA", "AAA...", "A....."], colors: { A: "enemy.lancer", B: "#ffffff" } },
+    lancer1:  { rows: ["A.....", "AAAW..", "ABBAAA", "ABBAAA", "AAAW..", "A....."], colors: { A: "enemy.lancer", B: "#ffffff", W: "#ffffff" } },
+    layer0:   { rows: ["..AAAAAA..", ".ABBBBBBA.", "AAKAAAAKAA", "AAAAAAAAAA", ".A.A..A.A.", ".....W...."], colors: { A: "enemy.layer", B: "enemy.layer.dark", K: "#000000", W: "#ffffff" } },
+    layer1:   { rows: ["..AAAAAA..", ".ABBBBBBA.", "AAAKAAKAAA", "AAAAAAAAAA", "A.A....A.A", "....W....."], colors: { A: "enemy.layer", B: "enemy.layer.dark", K: "#000000", W: "#ffffff" } },
+    harrow0:  { rows: ["..........AAAAAAAA..........", "......AAAABBBBBBBBAAAA......", "...AAAAKKAAWWWWWWAAKKAAAA...", ".AAAAAAAAAAAAAAAAAAAAAAAAAA.",
+                       "AACCAAAACCAAAAAAAAAACCAAAACCA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAA", ".AA..AA..AA..AAAA..AA..AA..A.", "..C...C...C...CC...C...C..C..",
+                       "...........AAAAAA...........", "............BBBB............", ".............CC.............", ".............C.............."],
+                colors: { A: "enemy.boss", B: "enemy.boss.dark", C: "#ffffff", W: "#ffffff", K: "#000000" } },
+    harrow1:  { rows: ["..........AAAAAAAA..........", "......AAAABBBBBBBBAAAA......", "...AAAAKKAAWWWWWWAAKKAAAA...", ".AAAAAAAAAAAAAAAAAAAAAAAAAA.",
+                       "AAAACCAAAACCAAAAAACCAAAACCAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAA", "A..AA..AA..AAAA..AA..AA..AA.", ".C...C...C...CC...C...C...C.",
+                       "...........AAAAAA...........", "............BBBB............", "............CCCC............", ".............CC............."],
+                colors: { A: "enemy.boss", B: "enemy.boss.dark", C: "#ffffff", W: "#ffffff", K: "#000000" } },
+    flit0:    { rows: ["AA.AA", "ABWBA", ".AWA.", "..A.."], colors: { A: "enemy.flitter", B: "#ffffff", W: "#000000" } },
+    flit1:    { rows: [".....", "AAWAA", "ABWBA", "A...A"], colors: { A: "enemy.flitter", B: "#ffffff", W: "#000000" } },
+    orbiter:  { rows: [".C.", "CWC", ".C."], colors: { C: "player", W: "#ffffff" } },
+    gem:      { rows: ["...W...", "..WAA..", ".WAAAA.", "WAAAAAB", ".AAAAB.", "..ABB..", "...B..."], colors: { A: "pal.gem", B: "#24586b", W: "#ffffff" } },
+  },
+  // 7x7 menu icons ("#" = the item's color, "w" = white), used by boons, upgrades, charms and abilities
+  icons: {
+    heart: [".##.##.", "#######", "#######", ".#####.", "..###..", "...#...", "......."],
+    bolt: ["...#...", "..###..", "...#...", "...#...", "...#...", "...#...", "..#.#.."],
+    speed: ["...#...", "..###..", ".#####.", "...#...", ".#.#.#.", "...#...", ".#...#."],
+    gap: ["#.#.#.#", "#.#.#.#", "#.#.#.#", "#.#.#.#", "#.#.#.#", ".......", "#######"],
+    shield: [".#####.", "#.....#", "#..w..#", "#.www.#", "#..w..#", ".#...#.", "..###.."],
+    rock: ["..###..", ".#####.", "##w####", "#######", "#######", ".##.##.", "......."],
+    star: ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", "#.....#"],
+    clock: [".#####.", "#..w..#", "#..w..#", "#..ww.#", "#.....#", "#.....#", ".#####."],
+    eye: ["..###..", ".#...#.", "#..w..#", "#.www.#", "#..w..#", ".#...#.", "..###.."],
+    comet: ["......#", "....##.", "..###..", ".####..", "#####..", "####...", ".##...."],
+    turret: ["...#...", "...#...", "..###..", ".#####.", "#######", "#.....#", "#######"],
+    leaf: [".....##", "...####", "..####.", ".####..", ".###...", "#.#....", "#......"],
+    wing: ["#.....#", "##...##", "###.###", "#######", ".#####.", "..###..", "...#..."],
+    ring: ["..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###.."],
+    spark: ["...#...", "...#...", "..#w#..", "###w###", "..#w#..", "...#...", "...#..."],
+    coin: [".#####.", "##www##", "#w###w#", "#w###w#", "#w###w#", "##www##", ".#####."],
+    split: ["#..#..#", ".#.#.#.", "..###..", "...#...", "...#...", "...#...", "...#..."],
+    twin: [".#...#.", ".#...#.", ".w...w.", "...#...", "..###..", ".##w##.", "##...##"],
+    pierce: ["...#...", "..###..", "#######", "...#...", "#######", "...#...", "...#..."],
+    plus: ["...#...", "...#...", "...#...", "#######", "...#...", "...#...", "...#..."],
+    lock: ["..###..", ".#...#.", ".#...#.", "#######", "###w###", "###w###", "#######"],
+    moon: ["..###..", ".##w...", "##w....", "##w....", "##w....", ".##w...", "..###.."],
+    web: ["#..#..#", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "#..#..#"],
+    bug: ["#.....#", ".#####.", "##w#w##", "#######", "#######", ".#####.", "#.#.#.#"],
+    fire: ["...#...", "..##...", "..###..", ".##w##.", ".#www#.", "##www##", ".#####."],
+    ship: ["...#...", "...#...", "..###..", "..#w#..", ".#####.", "###.###", "#.....#"],
+    pad: [".......", ".......", ".......", ".......", "#######", "#wwwww#", "#######"],
+    ore: ["..###..", ".#w###.", "##w####", "#######", "####.##", ".#####.", "..###.."],
+    nova: ["#..#..#", ".#...#.", "...w...", "#.www.#", "...w...", ".#...#.", "#..#..#"],
+    orbit: ["..#....", ".#.....", "#..w..#", "#.www.#", "#..w..#", ".....#.", "....#.."],
+    gem: ["...w...", "..w##..", ".w####.", "w######", ".#####.", "..###..", "...#..."],
+    warp: ["#.....#", ".#.w.#.", "...w...", "#wwwww#", "...w...", ".#.w.#.", "#.....#"],
+    raider: [".......", "..###..", ".#####.", "##w#w##", "#######", "#.#.#.#", "......."],
+    anchor: ["...#...", "..#w#..", "...#...", "#######", "...#...", "#..#..#", ".#####."],
+    beam: ["...w...", "...w...", "...w...", "#######", "...w...", "...w...", "...w..."],
+    burst: ["#..#..#", ".#.#.#.", "..###..", "...w...", "..###..", ".#.#.#.", "#..#..#"],
+  },
+
+  // ===================================================================
+  // 14. ACHIEVEMENTS (score: unlocks at that score; the rest are earned
+  // by the game code under the same id). goals tune the counted ones.
+  // ===================================================================
+  achievements: [
+    { id: "bronze", name: "ROCK HOPPER", score: 10000, desc: "SCORE 10,000" },
+    { id: "silver", name: "ROCK BREAKER", score: 40000, desc: "SCORE 40,000" },
+    { id: "gold", name: "STAR SWEEPER", score: 100000, desc: "SCORE 100,000" },
+    { id: "needle", name: "NEEDLE POINT", desc: "DOWN A NEEDLE RAIDER" },
+    { id: "gems", name: "GEM HOARDER", desc: "COLLECT 20 GEMS IN ONE GAME" },
+    { id: "still", name: "SITTING DUCK", desc: "CLEAR A WAVE WITHOUT THRUSTING" },
+    { id: "warps", name: "WARP JUNKIE", desc: "WARP 10 TIMES IN ONE GAME" },
+    { id: "wave10", name: "DEEP SPACE", desc: "REACH WAVE 10" },
+    { id: "nova", name: "NOVA BURST", desc: "BREAK 10 PIECES WITH ONE NOVA PULSE" },
+    { id: "slide", name: "ROCK SLIDE", desc: "BREAK 6 PIECES WITHIN 1 SECOND" },
+    { id: "streak3", name: "CLEAN SWEEP", desc: "CLEAR 3 WAVES IN A ROW WITHOUT LOSING A SHIP" },
+    { id: "streak5", name: "SPOTLESS SKY", desc: "CLEAR 5 WAVES IN A ROW WITHOUT LOSING A SHIP" },
+    { id: "wave20", name: "FAR OUT", desc: "REACH WAVE 20" },
+    { id: "salvage", name: "SALVAGE RIGHTS", desc: "BUY AN UPGRADE AT THE SALVAGE DOCK, THEN CLEAR A WAVE" },
+    { id: "fullsalvage", name: "FULLY SALVAGED", desc: "MAX EVERY SALVAGE DOCK UPGRADE, THEN CLEAR A WAVE" },
+  ],
+  achievementGoals: { gems: 20, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
+};
+</script>
+<script>
+"use strict";
 /* =========================================================
    NOVA — an original drifting-rock space shooter
    Spin your ship, thrust through a wraparound sky and blast
    meteors into smaller and smaller pieces.
-   Single file: edit in Textastic, play in Safari.
+   Single file: edit in Textastic, play in Safari or Scriptable.
    Runs offline with local scores, progression, and settings.
-   ========================================================= */
 
-// ---------- grid & tuning ----------
+   GAME CODE. Tuning and content live in NOVA_CONFIG (the <script>
+   above this one); this code reads it. To add a new kind of
+   behavior (a new ability type, enemy ai or projectile style),
+   look for the registries marked "REGISTRY" below.
+   ========================================================= */
+const CFG = NOVA_CONFIG;
+
+// ---------- grid & screen ----------
 const CELL = 8, COLS = 30, ROWS = 32;
 const W = COLS * CELL, H = ROWS * CELL;      // 240 x 256: the base screen (title, shop, cards and menus are drawn for it)
 // The game screen covers the whole device screen (CAB.full): the field is FW x FH
@@ -45,90 +605,26 @@ const PIXEL_CSS = 1.75;                      // largest size of one game pixel i
 const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
 const SCORE_KEY = "arcade." + GAME_ID + ".scores";
 
-// ship
-const TURN_SPEED = 4.6;          // radians per second (keyboard)
-const STICK_TURN_SPEED = 6;      // radians per second when steering by touch
-const THRUST = 115;              // px/s² at full thrust
-const MAX_SPEED = 120;           // px/s
-const DRAG = 0.55;               // velocity lost per second (fraction, smooth)
-const SHIP_R = 4;                // hit radius
-const INVULN_TIME = 2.2;         // seconds of blinking safety after respawn
-const WARP_COOLDOWN = 15;         // seconds between warps
-
+// ---------- short names for config sections ----------
+const PLR = CFG.player, CTL = CFG.controls, ECO = CFG.economy;
+const ENEMIES = CFG.enemies, RAID = CFG.raiders, BOSS = CFG.boss, COMET = CFG.comets, FLIT = CFG.flitters, ORB = CFG.orbiters;
+const MET = CFG.meteors;
+const INVULN_TIME = PLR.invulnSecs;
+const START_LIVES = PLR.startLives, MAX_LIVES = PLR.maxLives, EXTRA_LIFE_EVERY = PLR.extraLifeEvery;
 // touch "thumb stick" (anchored where the finger lands, in logical px)
-const STICK_DEAD = 10;            // smaller drags do nothing
-const STICK_THRUST = 18;         // drag farther than this to thrust
-const STICK_FULL = 36;           // full thrust here
-const STICK_MAX = 40;            // the anchor follows the finger beyond this
-const SENS = 0.77;               // stick drag, × the shared scale (cabDrag): same thumb travel on every device
+const STICK_DEAD = CTL.stickDead, STICK_THRUST = CTL.stickThrust, STICK_FULL = CTL.stickFull, STICK_MAX = CTL.stickMax;
+const SENS = CTL.sensitivity;               // stick drag, x the shared scale (cabDrag): same thumb travel on every device
 
-
-// meteors
-// size index: 0 big, 1 medium, 2 small, 3 XL (XL is last so older saves still load)
-const ROCK_SIZES = [24, 13, 7, 36];           // pixels across
-const ROCK_POINTS = [25, 50, 100, 20];
-const ROCK_SPEED = [[14, 30], [26, 46], [38, 66], [8, 18]];   // px/s per size (the original speeds, back by Connor's ask)
-const ROCK_NAMES = ["big", "mid", "small", "xl"];
+// meteors (size index: 0 big, 1 medium, 2 small, 3 XL; XL is last so older saves still load)
+const ROCK_SIZES = MET.sizes, ROCK_POINTS = MET.points, ROCK_SPEED = MET.speed, ROCK_NAMES = MET.names;
 const SMALL = 2, XL = 3;
 const rockKid = size => size === XL ? 0 : size + 1;          // what a meteor splits into (XL: two bigs)
 const rockTier = size => size === XL ? -1 : size;            // 0 big ... 2 small, XL -1 (bigger blast)
-const START_ROCKS = 4, MAX_ROCKS = 7, ROCKS_EVERY = 3;   // big meteors on the field: 4, +1 every 3 waves, up to 7 (obstacles, not the goal)
-const ROCK_REFILL = 6;                        // seconds between new big meteors drifting in while the field is thin
-// XL meteors from wave 3: they take the place of a big one (1, +1 every 4 waves, up to 3)
-const XL_WAVE = 3, XL_EVERY = 4, XL_MAX = 3;
-// small meteors don't wrap: they fly off the edge and are gone (faster waves)
-// iron meteors: darker and tougher, from wave 5 (1, +1 every 2 waves); they make later waves harder without more debris
-const IRON_WAVE = Infinity;     // iron meteors removed (Connor 2026-12-09); the code stays for old saves
-const IRON_HP = [3, 2, 1, 4];                 // hits each size takes (XL is never iron)
-const IRON_MULT = 2;                          // points x2
-// speed bonus: meteors and Flitters you break while flying fast pay more
-const SPEED_BONUS = [[102, 4], [60, 2]];    // [ship speed in px/s, points multiplier], fastest first
-const GEM_CHANCE = 0.3;                       // small meteors often leave a gem (meteors are the gem farm)
-const GEM_ORE = 50;                            // each gem you pick up also gives Nova Shards
-const GEM_POINTS = 200, GEM_LIFE = 9;
-
-// raiders (the alien ships)
-const MANTA_POINTS = 250, NEEDLE_POINTS = 1000;
-const SKIMMER_POINTS = 400, LANCER_POINTS = 500, LAYER_POINTS = 600, MINE_POINTS = 50;
-const SKIMMER_WAVE = 3, LANCER_WAVE = 5, LAYER_WAVE = 7;   // first wave each new raider can come
-// PvE (Connor 2026-12-09): a wave ends once you down its raiders; meteors are obstacles and a gem farm
-const WAVE_RAIDERS = 4, WAVE_RAIDERS_STEP = 2, WAVE_RAIDERS_MAX = 40;   // raiders to down: 6, +2 a wave (x crowdK), up to 40
-const RAIDERS_AT_ONCE = [[12, 5], [8, 4], [4, 3], [2, 2], [1, 1]];      // [from wave, raiders on screen at once]
-const ENEMY_SHOTS_MAX = 1, ENEMY_SHOTS_TOP = 3;   // on screen at once: 4, +1 every 4 waves, up to 6                    // enemy shots on screen at once (+1 every 4 waves, up to 7): more raiders, not a bullet storm
-const WARDEN_HP = 2;                          // the Warden takes 2 shots
-const GROUP_WAVE = 3, GROUP3_WAVE = 6, GROUP_CHANCE = 0.45;   // Mantas and Skimmers may come as a group of 2 (wave 3), or 2-3 (wave 6)
-const RAIDER_SAFE = 0.4;                      // seconds after entering before a raider can hit or be hit
-const LANCER_AIM = 0.6, LANCER_DASH = 150, LANCER_DASH_SECS = 0.7, LANCER_STAY = 11;   // blink, then dash (px/s) for this long
-const MINE_LIFE = 9, MINE_MAX = 8, MINE_ARM = 0.5; // old mines (nothing lays them any more: no mines, Connor 2026-12-09)
-const ENEMY_SHOT_SPEED = 105, ENEMY_SHOT_LIFE = 1.5;
-
-// the Harrow, a boss ship every 5th wave (the wave clears once it is down). Fair (Connor 2026-12-09):
-// few hits, one aimed shot at a time, no mines
-const BOSS_EVERY = 5, BOSS_HP = 14, BOSS_HP_STEP = 5;   // hits: 14, +5 each time it comes back
-const BOSS_SHOT_GAP = [1.5, 1.1];             // seconds between its single shots (calm, angry)
-const BOSS_W = 28, BOSS_H = 12, BOSS_POINTS = 5000, BOSS_GEMS = 10, BOSS_FEAT = 500;   // points x (wave / 5); Star Ore feat
-const BOSS_NOVA = 5;                          // damage Nova Pulse deals to the Harrow (shots 1, Shard Storm 2)
-
-// comets: a fast meteor streaks straight across once (not part of the wave)
-const COMET_WAVE = 2, COMET_GAP = [14, 26];   // first wave; seconds between comets (sooner in later waves)
-const COMET_SPEED = 155, COMET_SPEED_MAX = 200, COMET_WARN = 1, COMET_POINTS = 1000;
-
-const START_LIVES = 2;                        // ships at the start (the one you fly + 2 spares); the shop sells a 3rd spare
-const EXTRA_LIFE_EVERY = 50000;                   // points per extra ship; added back in 12-10-26
-
-// flitters: tiny one-hit moths of light that drift at you in flocks
-const FLITTER_WAVE = 6;                       // first wave with Flitters (2 flocks from wave 8, 3 from wave 12)
-const FLITTER_FLOCK = 2;                      // per flock, +1 every 4 waves (up to 8)
-const FLITTER_SPEED = 20;                     // px/s, +1 per wave (up to +25)
-const FLITTER_POINTS = 60;
-const FLITTER_GAP = [6, 12];                  // seconds before each flock
-// (Connor, 2026-12-08: no range upgrades and no twin shots; shot range is always SHOT_LIFE)
-// orbiters: drones that circle your ship, fire at nearby pieces and take one hit for you
-const MAX_ORBITERS = 4;                       // one is earned on every 2nd clean wave in a row
-const ORBIT_R = 10, ORBIT_SPIN = 1.2;         // circle radius (px) and turn speed (rad/s)
-const ORBITER_GAP = 0.85, ORBITER_RANGE = 115;  // seconds between shots, reach in px
-const SLIDE_SECS = 1, SLIDE_COUNT = 6;        // "Rock Slide" achievement: pieces broken this fast
-const NOVA_ACH = 10;                          // "Nova Burst": pieces broken by one Nova Ring
+const IRON_WAVE = MET.ironFromWave, IRON_HP = MET.ironHp, IRON_MULT = MET.ironMult;
+const MINE_LIFE = 9, MINE_ARM = 0.5, MINE_POINTS = 50;      // old mines: nothing lays them any more (kept for old saves)
+const MAX_ORBITERS = ORB.max;
+const SLIDE_SECS = CFG.achievementGoals.slideSecs, SLIDE_COUNT = CFG.achievementGoals.slideCount;
+const NOVA_ACH = CFG.achievementGoals.novaPieces;
 
 // ---------- canvas ----------
 const cvs = document.getElementById("c");
@@ -146,107 +642,44 @@ const wrapY = y => ((y % PH) + PH) % PH;
 const wdx = d => d - FW * Math.round(d / FW);
 const wdy = d => d - PH * Math.round(d / PH);
 const wdist = (ax, ay, bx, by) => Math.hypot(wdx(bx - ax), wdy(by - ay));
+const warned = new Set();
+function warnOnce(msg) { if (!warned.has(msg)) { warned.add(msg); try { console.warn("NOVA config: " + msg); } catch (e) {} } }
 
-// ---------- NOVA sector palettes (cycle by wave) ----------
-// Only fields used by the renderer are retained: rock shading, ship accents,
-// starfield, gems, HUD and environmental hazard glows.
-const PALETTES = [
-  { rock:"#38536b", rockHi:"#8cb9d4", rockLo:"#172b42", crater:"#0b1727", pl:"#e8faff", plHi:"#55eaff", star:"#648cff", gem:"#6ffff0", hud:"#62eaff", flit:"#b58aff", manta:"#9a8cff" },
-  { rock:"#493f72", rockHi:"#a99bdf", rockLo:"#211b3d", crater:"#100d25", pl:"#f0eaff", plHi:"#a58cff", gem:"#70f5ff", hud:"#b69aff", flit:"#ff79d8", manta:"#c28aff" },
-  { rock:"#315d68", rockHi:"#83d2d0", rockLo:"#15333e", crater:"#091e29", pl:"#eaffff", plHi:"#6fffe0", gem:"#9dfff2", hud:"#72f4e8", flit:"#72cfff", manta:"#68dfff" },
-];
-  
+// ---------- colors (see CFG.colors and CFG.palettes) ----------
+const PALETTES = CFG.palettes;
 PALETTES.forEach((p, i) => p.id = i);
-// fixed colours (Connor 2026-12-09): your ship and shots never change colour, and each enemy type keeps
-// one colour of its own that stands out from the black sky, the blue stars and the orange meteors
-const PLAYER_COL = "#62eaff";                   // NOVA cyan: ship accents, shots, sparks, orbiters and energy
-const ENEMY_COL = {                             // hostile signatures: distinct from NOVA cyan/violet player energy
-  manta:   ["#ff63c8", "#a52d86"],
-  needle:  ["#b7ff62", "#548d26"],
-  skimmer: ["#5dffbf", "#228c70"],
-  lancer:  ["#6d91ff", "#334eaa"],
-  layer:   ["#d5e5f5", "#71869c"],
-  flitter: ["#d28cff", "#7445b0"],
-  boss:    ["#ff557c", "#a52649"],
-};
-  
+const PLAYER_COL = CFG.colors.player, VIOLET = CFG.colors.violet;
+const ENEMY_COL = CFG.colors.enemy;
 const STAR_COLOR = PALETTES[0].star;              // wave 1 background stars, kept every wave
+// a config color: "#rrggbb", "player", "violet", "pal.<key>" or "enemy.<id>[.dark]"
+function colorOf(token, p) {
+  if (typeof token !== "string" || token[0] === "#") return token;
+  if (token === "player") return PLAYER_COL;
+  if (token === "violet") return VIOLET;
+  if (token.startsWith("pal.")) return (p || PALETTES[0])[token.slice(4)];
+  if (token.startsWith("enemy.")) { const [, id, dark] = token.split("."); return (ENEMY_COL[id] || ENEMY_COL.manta)[dark ? 1 : 0]; }
+  warnOnce("unknown color '" + token + "'");
+  return token;
+}
 
-// ---------- original pixel sprites ----------
-// Ship faces up; it is turned to 32 headings when drawn.
-const SPR = {
-  ship: {
-    colors: p => ({ A:"#e8faff", W:"#ffffff", C:PLAYER_COL, B:"#a58cff" }),
-  },
-  
-  mini: { rows: ["..W..", ".AWA.", ".ACA.", "AA.AA"], colors: p => ({ A:p.pl, W:"#ffffff", C:p.plHi }) },
-  manta0: {
-    rows: ["......AAAA......", "....AABBBBAA....", ".AAAAAWKKWAAAAA.", "AAA.AAAAAAAA.AAA", "A....AA..AA....A", ".......BB......."],
-    colors: p => ({ A:ENEMY_COL.manta[0], B:ENEMY_COL.manta[1], W:"#ffffff", K:"#000000" }),
-  },
-  
-  manta1: {
-    rows: ["A.....AAAA.....A", "AA..AABBBBAA..AA", ".AAAAAWKKWAAAAA.", "....AAAAAAAA....", ".....AA..AA.....", "......B..B......"],
-    colors: p => ({ A:ENEMY_COL.manta[0], B:ENEMY_COL.manta[1], W:"#ffffff", K:"#000000" }),
-  },
-  
-  needle0: {
-    rows: ["...AA...", "..ABBA..", "AAAWWAAA", "..ABBA..", "...AA..."],
-    colors: p => ({ A:ENEMY_COL.needle[0], B:"#ffffff", W:"#000000" }),
-  },
-  
-  needle1: {
-    rows: ["...AA...", "A.ABBA.A", ".AAWWAA.", "A.ABBA.A", "...AA..."],
-    colors: p => ({ A:ENEMY_COL.needle[0], B:"#ffffff", W:"#000000" }),
-  },
-  
-  skimmer0: { rows: ["...AAAA...", ".AABWWBAA.", "AAAAAAAAAA", ".B.B..B.B."], colors: p => ({ A:ENEMY_COL.skimmer[0], B:ENEMY_COL.skimmer[1], W:"#ffffff" }) },
-  skimmer1: { rows: ["...AAAA...", ".AAWWBBAA.", "AAAAAAAAAA", "B.B.BB.B.B"], colors: p => ({ A:ENEMY_COL.skimmer[0], B:ENEMY_COL.skimmer[1], W:"#ffffff" }) },
-  lancer0: { rows: ["A.....", "AAA...", "ABBAAA", "ABBAAA", "AAA...", "A....."], colors: p => ({ A:ENEMY_COL.lancer[0], B:"#ffffff" }) },
-  lancer1: { rows: ["A.....", "AAAW..", "ABBAAA", "ABBAAA", "AAAW..", "A....."], colors: p => ({ A:ENEMY_COL.lancer[0], B:"#ffffff", W:"#ffffff" }) },
-  layer0: { rows: ["..AAAAAA..", ".ABBBBBBA.", "AAKAAAAKAA", "AAAAAAAAAA", ".A.A..A.A.", ".....W...."], colors: p => ({ A:ENEMY_COL.layer[0], B:ENEMY_COL.layer[1], K:"#000000", W:"#ffffff" }) },
-  layer1: { rows: ["..AAAAAA..", ".ABBBBBBA.", "AAAKAAKAAA", "AAAAAAAAAA", "A.A....A.A", "....W....."], colors: p => ({ A:ENEMY_COL.layer[0], B:ENEMY_COL.layer[1], K:"#000000", W:"#ffffff" }) },
-  harrow0: {
-    rows: ["..........AAAAAAAA..........", "......AAAABBBBBBBBAAAA......", "...AAAAKKAAWWWWWWAAKKAAAA...", ".AAAAAAAAAAAAAAAAAAAAAAAAAA.",
-           "AACCAAAACCAAAAAAAAAACCAAAACCA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAA", ".AA..AA..AA..AAAA..AA..AA..A.", "..C...C...C...CC...C...C..C..",
-           "...........AAAAAA...........", "............BBBB............", ".............CC.............", ".............C.............."],
-    colors: p => ({ A:ENEMY_COL.boss[0], B:ENEMY_COL.boss[1], C:"#ffffff", W:"#ffffff", K:"#000000" }),
-  },
-  
-  harrow1: {
-    rows: ["..........AAAAAAAA..........", "......AAAABBBBBBBBAAAA......", "...AAAAKKAAWWWWWWAAKKAAAA...", ".AAAAAAAAAAAAAAAAAAAAAAAAAA.",
-           "AAAACCAAAACCAAAAAACCAAAACCAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAA", "A..AA..AA..AAAA..AA..AA..AA.", ".C...C...C...CC...C...C...C.",
-           "...........AAAAAA...........", "............BBBB............", "............CCCC............", ".............CC............."],
-    colors: p => ({ A:ENEMY_COL.boss[0], B:ENEMY_COL.boss[1], C:"#ffffff", W:"#ffffff", K:"#000000" }),
-  },
-  
-  flit0: { rows: ["AA.AA", "ABWBA", ".AWA.", "..A.."], 
-    colors: p => ({ A:ENEMY_COL.flitter[0], B:"#ffffff", W:"#000000" }) },
-  flit1: { rows: [".....", "AAWAA", "ABWBA", "A...A"], 
-    colors: p => ({ A:ENEMY_COL.flitter[0], B:"#ffffff", W:"#000000" }) },
-  orbiter: { rows: [".C.", "CWC", ".C."],
-    colors: p => ({ C: PLAYER_COL, W: "#ffffff" }) },
-  gem: { rows: ["...W...", "..WAA..", ".WAAAA.", "WAAAAAB", ".AAAAB.", "..ABB..", "...B..."],
-    colors: p => ({ A:p.gem, B:"#24586b", W:"#ffffff" }),
-  },
-};
-
+// ---------- pixel sprites (rows and colors in CFG.sprites) ----------
+const SPR = CFG.sprites;
 const spriteCache = new Map();
 function sprite(name, p, flip) {
   const k = name + "|" + p.id + "|" + (flip ? 1 : 0);
   let c = spriteCache.get(k);
   if (c) return c;
   const def = SPR[name];
+  if (!def) { warnOnce("unknown sprite '" + name + "'"); return document.createElement("canvas"); }
   const w = Math.max(...def.rows.map(r => r.length));
-  const colors = def.colors(p);
   c = document.createElement("canvas");
   c.width = w; c.height = def.rows.length;
   const g = c.getContext("2d");
   def.rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      const col = colors[row[x]];
-      if (!col) continue;
-      g.fillStyle = col;
+      const tok = def.colors[row[x]];
+      if (!tok) continue;
+      g.fillStyle = colorOf(tok, p);
       g.fillRect(flip ? w - 1 - x : x, y, 1, 1);
     }
   });
@@ -254,89 +687,18 @@ function sprite(name, p, flip) {
   return c;
 }
 
-// Nova frames sold in the Fleet Hangar (Nova Shards). The one you fly is kept in the shop's
-// "s2" field (synced; it was the old second ability slot), the ones you own in "own".
-// Traits: speed (thrust and top speed), turn, drag (coasting), r (hit size), guard
-// (a shield that takes the first hit each wave), gem (+points per gem) and gemLife.
-// =========================================================
-// NOVA DATA CONFIGURATION
-// Edit ship stats, weapon upgrades, boons, abilities and charms here.
-// Gameplay code below reads these definitions; keep item IDs stable for saves.
-// =========================================================
-const NOVA_DATA = {
-  ships: [
-  // Ship classes (Connor 2026-12-09): the in-game boons now live on the ships.
-  // LIGHT: agile, short range. BALANCED: long range. HEAVY: slower, shield (armor), normal range,
-  // shots break through small meteors. boons: {id: level} as the old boon cards gave them.
-  { id: "hull_arrow", name: "NOVA PRIME", cost: 0, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
-    guard: true, pierce: true, r: 3.85, drag: 0.75, speed: 1.1, range: 1.4, turn: 1.1, orbit: 2, boons: { orbiter: 3, wind: 1, novac: 1, barrel: 1, rapid: 1, chain: 1, bounty: 1 }, rows: ["....W....", "...WCW...", "..WCACW..", ".WCAACAW.", "WCAAAACAW", "..CAAC...", "..A..A...", ".........", "........."] },
-  { id: "hull_dart", name: "COMET", cost: 8000, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
-    pierce: true, orbit: 1, speed: 1.4, drag: 0.55, turn: 1.1, range: 1.2, boons: { gyro: 1, rapid: 2 }, rows: ["....W....", "...WCW...", "...ACA...", "..AACAA..", ".AAAAAAA.", "..A...A..", ".A.....A.", "A.......A", "........."] },
-  { id: "hull_glider", name: "WRAITH", cost: 8000, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
-    drag: 0.45, turn: 1.15, range: 1.2, boons: { barrel: 1, bounty: 1 }, rows: ["....W....", "...WCW...", "..AACAA..", ".AAAAAAA.", "AAABABAAA", "..AAAAA..", "...A.A...", "..A...A..", "........."] },
-  { id: "hull_wisp", name: "PULSE", cost: 10000, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
-    r: 2.75, speed: 1.2, range: 0.55, boons: { barrel: 1, rapid: 2, chain: 1, gyro: 2, brake: 1, novac: 1 }, rows: [".........", "...W.W...", "....W....", "...WCW...", "..AACAA..", "..AAAAA..", "...A.A...", ".........", "........."] },
-  { id: "hull_bulwark", name: "AEGIS", cost: 6000, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
-    guard: true, pierce: true, orbit: 2, speed: 0.95, boons: { chain: 1 }, rows: ["..WWWWW..", ".WWCCCWW.", "WACCCCAAW", "AAAAAAAAA", "AAABABAAA", "A.A...A.A", "AA.....AA", ".........", "........."] },
-  { id: "hull_hauler", name: "STARFORGE", cost: 7500, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
-    guard: true, pierce: true, orbit: 2, speed: 0.85, gem: 100, gemLife: 4, boons: { gemluck: 2 }, rows: ["....W....", "...WCW...", "..AACAA..", ".AAAAAAA.", "AABAAABAA", "AAAAAAAAA", ".AA...AA.", "..A...A..", "........."] },
-],
-  weapons: {
-    tuning: { shotSpeed: 230, shotLife: 0.75, shotMax: 3, fireGap: 0.25, rankMax: 3,
-      rankShotMax: [3, 3, 3, 6], rankFireGap: [0.25, 0.25, 0.25, 0.16], pierceRank: 1 },
-    upgrades: [
-    { id: "life",  name: "RESERVE FRAME",    desc: "A PERMANENT 3RD SPARE SHIP",  max: 1, life: true, icon: "heart" },
-    { id: "coil",  name: "OVERDRIVE COILS",     desc: "-2% TIME BETWEEN SHOTS",      max: 10, icon: "gap" },
-    { id: "thrust",name: "ION THRUSTERS",     desc: "+6% THRUST AND TOP SPEED",    max: 6, icon: "speed" },
-    { id: "core",  name: "NOVA REACTOR",     desc: "ALL SYSTEMS: 3 FEWER BREAKS",      max: 5, icon: "nova" },
-    { id: "focus", name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova" },
-    { id: "bay",   name: "DRONE ARRAY",   desc: "ORBITERS +4% FIRE. 5: START", max: 8, icon: "orbit" },
-  ]
-  },
-  charms: [
-    { id: "magnet", name: "GRAVITY WELL", cost: 300, icon: "gem", desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS" },
-    { id: "hop", name: "GEM SYNCHRONIZER", cost: 400, icon: "nova", desc: "GEMS RESTORE ABILITY CHARGE AND DRONE ENERGY" },
-    { id: "bait", name: "SENTINEL LINK", cost: 500, icon: "orbit", desc: "ORBITERS FIRE 30% FASTER AND TARGET ENEMIES" },
-    { id: "shatter", name: "FRACTURE ROUNDS", cost: 600, icon: "spark", desc: "SMALL METEORS RELEASE 3 SEEKING SHARDS" },
-    { id: "iron", name: "KINETIC PLATING", cost: 800, icon: "ship", desc: "RAM SMALL OR MEDIUM METEORS; 8 SECOND COOLDOWN" },
-    { id: "lucky", name: "LAST LIGHT", cost: 1200, icon: "star", desc: "NEGATE ONE HIT EVERY 35 SECONDS" },
-  ],
-  abilityTuning: { novaBreaks: 40, slotMax: 2, slotStart: 0, novaRadius: 128, novaSecs: 2.0,
-    stormShots: 8, stormSpeed: 230, lanceRange: 188, lanceLife: 0.24, volleyShots: 7, volleySpeed: 285, volleyLife: 1.0 },
-  abilities: [
-    { id: "nova", name: "NOVA PULSE", icon: "nova", desc: "A SHOCKWAVE BREAKS EVERY PIECE NEAR YOU" },
-    { id: "storm", name: "SHARD STORM", icon: "split", rank: 8, desc: "8 SEEKING ENERGY SHARDS HUNT NEARBY TARGETS" },
-    { id: "lance", name: "PHOTON LANCE", icon: "beam", rank: 12, desc: "FIRE A LONG-RANGE PIERCING ENERGY BEAM" },
-    { id: "volley", name: "PLASMA VOLLEY", icon: "burst", rank: 16, desc: "UNLEASH A 7-BOLT FORWARD SPREAD" }
-  ],
-  boons: [
-    { id: "rapid",  name: "OVERDRIVE COIL",   lines: ["FIRE 5%", "FASTER"],            max: 3, rar: 0, icon: "gap" },
-    { id: "barrel", name: "MULTI-BARREL", lines: ["+1 SHOT", "ON SCREEN"],         max: 3, rar: 0, icon: "plus" },
-    { id: "novac",  name: "REACTOR CHARGE",  lines: ["ALL SYSTEMS: +1", "CHARGE, HOLD 1 MORE"], max: 2, rar: 1, icon: "nova", take: () => { s1Charges = Math.min(s1Max(), s1Charges + 1); }, ok: () => slotCharged() },
-    { id: "orbiter",name: "SENTINEL DRONE",      lines: ["+1 ORBITER", "NOW"],            max: 3, rar: 0, icon: "orbit", take: () => addOrbiter(), ok: () => orbiters.length < MAX_ORBITERS },
-    { id: "gyro",   name: "VECTOR GYRO",         lines: ["TURN 15%", "FASTER"],           max: 2, rar: 0, icon: "orbit" },
-    { id: "brake",  name: "INERTIA BRAKE",    lines: ["COAST TO A STOP", "30% SOONER"], max: 2, rar: 0, icon: "anchor" },
-    { id: "gemluck",name: "SALVAGE LUCK",     lines: ["MORE GEMS,", "+75 EACH"],       max: 2, rar: 0, icon: "gem" },
-    { id: "wind",   name: "EMERGENCY FRAME",  lines: ["+1 SHIP"],                      max: 2, rar: 2, icon: "heart", take: () => { lives = Math.min(lives + 1, 6); }, ok: () => lives < 6 },
-    { id: "chain",  name: "FRACTURE CHAIN",  lines: ["BIG METEORS MAY", "BREAK TWICE"], max: 1, rar: 1, rank: 6, icon: "pierce" },
-    { id: "bounty", name: "RAIDER CONTRACT",lines: ["RAIDERS X1.5", "AND DROP A GEM"], max: 1, rar: 1, rank: 6, icon: "coin" },
-  ]
-};
-const SHIPS = NOVA_DATA.ships;
-const SHOT_SPEED = NOVA_DATA.weapons.tuning.shotSpeed;
-const SHOT_LIFE = NOVA_DATA.weapons.tuning.shotLife;
-const SHOT_MAX = NOVA_DATA.weapons.tuning.shotMax;
-const FIRE_GAP = NOVA_DATA.weapons.tuning.fireGap;
-const RANK_MAX = NOVA_DATA.weapons.tuning.rankMax;
-const RANK_SHOT_MAX = NOVA_DATA.weapons.tuning.rankShotMax;
-const RANK_FIRE_GAP = NOVA_DATA.weapons.tuning.rankFireGap;
-const PIERCE_RANK = NOVA_DATA.weapons.tuning.pierceRank;
-const NOVA_BREAKS = NOVA_DATA.abilityTuning.novaBreaks;
-const SLOT1_MAX = NOVA_DATA.abilityTuning.slotMax, SLOT1_START = NOVA_DATA.abilityTuning.slotStart;
-const NOVA_RADIUS = NOVA_DATA.abilityTuning.novaRadius, NOVA_SECS = NOVA_DATA.abilityTuning.novaSecs;
-const STORM_SHOTS = NOVA_DATA.abilityTuning.stormShots, STORM_SPEED = NOVA_DATA.abilityTuning.stormSpeed;
-const LANCE_RANGE = NOVA_DATA.abilityTuning.lanceRange, LANCE_LIFE = NOVA_DATA.abilityTuning.lanceLife;
-const VOLLEY_SHOTS = NOVA_DATA.abilityTuning.volleyShots, VOLLEY_SPEED = NOVA_DATA.abilityTuning.volleySpeed, VOLLEY_LIFE = NOVA_DATA.abilityTuning.volleyLife;
+// ---------- content tables ----------
+const SHIPS = CFG.ships;
+const BOONS = CFG.boons, BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
+const CHARM = Object.fromEntries(CFG.charms.map(c => [c.id, c]));
+const WEAPONS = CFG.weapons, LOOKS = CFG.looks;
+const ABILITIES = CFG.abilities;
+const RANK_MAX = CFG.weaponRanks.length - 1;
+// check the config once: unknown ids are reported in the console and ignored
+for (const h of SHIPS) {
+  for (const id of Object.keys(h.boons || {})) if (!BOON[id]) warnOnce("ship " + h.name + " has unknown boon '" + id + "'");
+  if (h.weapon && !WEAPONS[h.weapon]) warnOnce("ship " + h.name + " has unknown weapon '" + h.weapon + "'");
+}
 
 const SHIP_IDS = SHIPS.map(h => h.id);
 const shipOwned = id => id === SHIPS[0].id || (SHIP_IDS.includes(id) && typeof prShop !== "undefined" && !!prShop && prShop.own.includes(id));
@@ -346,6 +708,68 @@ function hullNow() {
   return SHIPS.find(h => h.id === id) || SHIPS[0];
 }
 
+// ---------- SHIP STATS ----------
+// A ship's stats = CFG.stats base values, modified by (in this order):
+//   its boons (and boon cards picked this run, if enabled), its own mods,
+//   Armory upgrades, equipped charms, and the weapon RANK earned in play.
+// Every modifier is { stat: { add, pct, mul } } per level:
+//   final = (base + sum add) x (1 + sum pct) x product mul, clamped and rounded.
+const STAT_DEFS = CFG.stats, STAT_IDS = Object.keys(STAT_DEFS);
+function addMods(acc, mods, n, where) {
+  if (!mods || !n) return;
+  for (const id in mods) {
+    const m = mods[id], a = acc[id];
+    if (!a) { warnOnce("unknown stat '" + id + "' in " + where); continue; }
+    if (m.add) a.add += m.add * n;
+    if (m.pct) a.pct += m.pct * n;
+    if (m.mul) a.mul *= Math.pow(m.mul, n);
+  }
+}
+// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, charms: [ids], rank }
+function computeStats(o) {
+  const acc = {};
+  for (const id of STAT_IDS) acc[id] = { add: 0, pct: 0, mul: 1 };
+  const ship = o.ship || SHIPS[0];
+  for (const [id, lv] of Object.entries(ship.boons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, Math.min(lv, BOON[id].max || lv), "boon " + id);
+  for (const [id, lv] of Object.entries(o.runBoons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, lv, "boon " + id);
+  addMods(acc, ship.mods, 1, "ship " + ship.name);
+  for (const t of CFG.upgrades) {
+    const r = (o.upgrades && o.upgrades[t.id]) | 0;
+    addMods(acc, t.mods, r, "upgrade " + t.id);
+    if (t.atRank) for (const k in t.atRank) if (r >= +k) addMods(acc, t.atRank[k], 1, "upgrade " + t.id);
+  }
+  for (const id of o.charms || []) if (CHARM[id]) addMods(acc, CHARM[id].mods, 1, "charm " + id);
+  addMods(acc, CFG.weaponRanks[clamp(o.rank | 0, 0, RANK_MAX)], 1, "weapon rank");
+  const out = {};
+  for (const id of STAT_IDS) {
+    const d = STAT_DEFS[id], a = acc[id];
+    let v = (d.base + a.add) * (1 + a.pct) * a.mul;
+    if (d.min != null) v = Math.max(d.min, v);
+    if (d.max != null) v = Math.min(d.max, v);
+    if (d.round === "floor") v = Math.floor(v + 1e-9); else if (d.round === "round") v = Math.round(v);
+    out[id] = v;
+  }
+  return out;
+}
+// the stats of the ship you fly right now, worked out once a frame (statsDirty() forces it sooner)
+let statCache = null, statFrame = -1, frameNo = 0;
+function S() {
+  if (statCache && statFrame === frameNo) return statCache;
+  statFrame = frameNo;
+  return statCache = computeStats({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
+    upgrades: prShop.r, charms: prRun.charms, rank });
+}
+const statsDirty = () => { statFrame = -1; };
+// boon level: the ship's own plus this run's cards
+const bl = id => ((hullNow().boons || {})[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);
+// for balancing: every ship's final stats with your current Armory (in the browser console: novaShipStats())
+window.novaShipStats = (opts = {}) => {
+  const rows = {};
+  for (const h of SHIPS) rows[h.name] = computeStats({ ship: h, upgrades: opts.upgrades || (prShop && prShop.r), charms: opts.charms || [], rank: opts.rank || 0 });
+  try { console.table(rows); } catch (e) {}
+  return rows;
+};
+
 // The ship sprite turned to one of 32 headings (nearest-pixel, so it stays crisp).
 const HEADINGS = 32;
 function shipSprite(p, angle, hid) {
@@ -354,7 +778,8 @@ function shipSprite(p, angle, hid) {
   const k = "shipR|" + hull.id + "|" + p.id + "|" + f;
   let c = spriteCache.get(k);
   if (c) return c;
-  const def = { rows: hull.rows }, colors = SPR.ship.colors(p);
+  const def = { rows: hull.rows }, colors = {};
+  for (const key in CFG.shipColors) colors[key] = colorOf(CFG.shipColors[key], p);
   const n = def.rows.length, half = (n - 1) / 2, out = 13, oh = (out - 1) / 2;
   const a = f / HEADINGS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
   c = document.createElement("canvas");
@@ -489,14 +914,14 @@ function tone(freq, dur, type = "square", vol = 0.05, slideTo = null, delay = 0)
   o.connect(g).connect(actx.destination);
   o.start(t); o.stop(t + dur + 0.02);
 }
-function noise(dur, vol = 0.12, freq = 2000) {
+function noise(dur, vol = 0.12, freq = 2000, delay = 0) {
   if (!actx || muted) return;
   if (!noiseBuf) {
     noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate * 0.6), actx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const t = actx.currentTime;
+  const t = actx.currentTime + delay;
   const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
   src.buffer = noiseBuf; f.type = "lowpass"; f.frequency.value = freq;
   g.gain.setValueAtTime(vol, t);
@@ -504,35 +929,20 @@ function noise(dur, vol = 0.12, freq = 2000) {
   src.connect(f).connect(g).connect(actx.destination);
   src.start(t); src.stop(t + dur);
 }
-const sfx = {
-  shoot:  () => { tone(1900, 0.045, "square", 0.025, 650); tone(1250, 0.035, "square", 0.018, 500, 0.045); },
-  big:    () => { noise(0.45, 0.2, 700); tone(120, 0.35, "triangle", 0.09, 45); },
-  mid:    () => { noise(0.3, 0.16, 1300); tone(200, 0.22, "triangle", 0.07, 70); },
-  small:  () => { noise(0.18, 0.12, 2600); tone(340, 0.12, "square", 0.03, 120); },
-  enemy:  () => { noise(0.5, 0.18, 1800); [880, 660, 440, 330].forEach((f, i) => tone(f, 0.08, "square", 0.04, null, i * 0.05)); },
-  eshot:  () => tone(520, 0.12, "sawtooth", 0.025, 1300),
-  gem:    () => [1319, 1760, 2093].forEach((f, i) => tone(f, 0.07, "square", 0.03, null, i * 0.05)),
-  warp:   () => { tone(180, 0.25, "sine", 0.08, 1800); tone(2400, 0.3, "sine", 0.04, 300, 0.12); },
-  death:  () => { noise(0.9, 0.22, 900); for (let i = 0; i < 6; i++) tone(440 - i * 55, 0.13, "sawtooth", 0.04, null, i * 0.1); },
-  life:   () => [587, 740, 880, 1175].forEach((f, i) => tone(f, 0.1, "square", 0.04, null, i * 0.08)),
-  wave:   () => [330, 440, 554, 659, 880].forEach((f, i) => tone(f, 0.08, "triangle", 0.06, null, i * 0.06)),
-  over:   () => [440, 349, 294, 220].forEach((f, i) => tone(f, 0.26, "triangle", 0.07, null, i * 0.22)),
-  nova:   () => { noise(0.4, 0.14, 3000); tone(220, 0.35, "sine", 0.08, 1760); tone(1760, 0.3, "triangle", 0.04, 440, 0.1); },
-  storm:  () => [1568, 1760, 1976, 2349].forEach((f, i) => tone(f, 0.06, "square", 0.025, f * 0.6, i * 0.03)),
-  bump:   () => tone(180, 0.08, "square", 0.04, 90),
-  orbiter: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.07, "triangle", 0.05, null, i * 0.06)),
-  orbLost: () => { noise(0.2, 0.1, 2400); tone(900, 0.15, "square", 0.03, 200); },
-  flock:  () => [2093, 2637].forEach((f, i) => tone(f, 0.05, "sine", 0.02, f * 1.3, i * 0.08)),
-  flit:   () => tone(1800, 0.06, "square", 0.025, 2600),
-  charged: () => [660, 990, 1320].forEach((f, i) => tone(f, 0.08, "square", 0.035, null, i * 0.05)),
-  rankUp: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, "triangle", 0.06, null, i * 0.07)),
-  lucky:  () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.1, "sine", 0.05, null, i * 0.06)),
-  dash:   () => tone(1400, 0.18, "sawtooth", 0.03, 300),
-  mine:   () => tone(200, 0.06, "square", 0.02, 260),
-  comet:  () => { tone(2400, 0.5, "sine", 0.025, 600); noise(0.5, 0.05, 5000); },
-  boss:   () => [110, 104, 98, 92].forEach((f, i) => tone(f, 0.28, "sawtooth", 0.07, null, i * 0.3)),
-  bossDown: () => { noise(1.2, 0.25, 600); [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, 0.14, "square", 0.05, null, 0.3 + i * 0.09)); },
-};
+// play a sound from CFG.sounds. pitch scales every frequency, volMul every volume.
+function playSound(name, pitch = 1, volMul = 1) {
+  if (!actx || muted) return;
+  const notes = CFG.sounds[name];
+  if (!notes) { warnOnce("unknown sound '" + name + "'"); return; }
+  for (const n of notes) {
+    const at = n.at || 0, vol = (n.vol != null ? n.vol : 0.05) * volMul;
+    if (n.noise != null) noise(n.noise, vol, n.filter || 2000, at);
+    else if (n.arp) n.arp.forEach((f, i) => tone(f * pitch, n.dur, n.wave || "square", vol, n.slide ? f * pitch * n.slide : null, at + i * (n.step || 0)));
+    else tone(n.tone * pitch, n.dur, n.wave || "square", vol, n.slide ? n.slide * pitch : null, at);
+  }
+}
+const sfx = {};                                  // sfx.shoot() etc.: one per entry in CFG.sounds
+for (const k in CFG.sounds) sfx[k] = () => playSound(k);
 
 // ---------- high scores ----------
 function loadScores() {
@@ -624,23 +1034,7 @@ function statsEnd(finalScore) {
 // arcade.<game-id>.unlocks. Everything earned in a game rides along with its score
 // stored locally alongside this game's score and play time
 // Unlocks are stored locally. Badges come from the score alone.
-const ACHIEVEMENTS = [
-  {id:"bronze", name:"ROCK HOPPER", score:10000, desc:"SCORE 10,000"},
-  {id:"silver", name:"ROCK BREAKER", score:40000, desc:"SCORE 40,000"},
-  {id:"gold", name:"STAR SWEEPER", score:100000, desc:"SCORE 100,000"},
-  {id:"needle", name:"NEEDLE POINT", desc:"DOWN A NEEDLE RAIDER"},
-  {id:"gems", name:"GEM HOARDER", desc:"COLLECT 20 GEMS IN ONE GAME"},
-  {id:"still", name:"SITTING DUCK", desc:"CLEAR A WAVE WITHOUT THRUSTING"},
-  {id:"warps", name:"WARP JUNKIE", desc:"WARP 10 TIMES IN ONE GAME"},
-  {id:"wave10", name:"DEEP SPACE", desc:"REACH WAVE 10"},
-  {id:"nova", name:"NOVA BURST", desc:"BREAK 10 PIECES WITH ONE NOVA PULSE"},
-  {id:"slide", name:"ROCK SLIDE", desc:"BREAK 6 PIECES WITHIN 1 SECOND"},
-  {id:"streak3", name:"CLEAN SWEEP", desc:"CLEAR 3 WAVES IN A ROW WITHOUT LOSING A SHIP"},
-  {id:"streak5", name:"SPOTLESS SKY", desc:"CLEAR 5 WAVES IN A ROW WITHOUT LOSING A SHIP"},
-  {id:"wave20", name:"FAR OUT", desc:"REACH WAVE 20"},
-  {id:"salvage", name:"SALVAGE RIGHTS", desc:"BUY AN UPGRADE AT THE SALVAGE DOCK, THEN CLEAR A WAVE"},
-  {id:"fullsalvage", name:"FULLY SALVAGED", desc:"MAX EVERY SALVAGE DOCK UPGRADE, THEN CLEAR A WAVE"},
-];
+const ACHIEVEMENTS = CFG.achievements;
 const UNLOCK_KEY = "arcade." + GAME_ID + ".unlocks";
 const ACH_TOAST_SECS = 2.8;
 let unlocked = {}, earnedThisGame = [], achStat = {}, achToasts = [];
@@ -663,17 +1057,7 @@ function unlock(id) {
 // count something this game; unlock id once the count reaches goal
 function achCount(k, goal, id, n = 1) { achStat[k] = (achStat[k] || 0) + n; if (achStat[k] >= goal) unlock(id); }
 function checkBadges(s) { for (const a of ACHIEVEMENTS) if (a.score && s >= a.score) unlock(a.id); }
-function achJingle() {
-  if (!actx || muted) return;
-  try {
-    [784, 988, 1175, 1568].forEach((f, i) => {
-      const t = actx.currentTime + i * 0.07, o = actx.createOscillator(), g = actx.createGain();
-      o.type = "square"; o.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.14);
-    });
-  } catch (e) {}
-}
+function achJingle() { try { playSound("achievement"); } catch (e) {} }
 function updateAchToasts(dt) {
   if (!achToasts.length) return;
   achToasts[0].t += dt;
@@ -701,70 +1085,35 @@ function drawAchToast() {
 
 // ---------- NOVA progression: Nova Shards, Armory, Pilot Rank ----------
 const PROG = {
-  cur: "NOVA SHARDS", curIcon: "ore", curCol: "#62eaff", shop: "NOVA ARMORY", rankName: "PILOT RANK", unit: "SECTOR",
-  div: 120,                               // 1 Nova Shard per 120 points, plus feats (see FEAT_*)
-  lvAt: null, lvCol: "#a58cff", goY: 168,
+  cur: ECO.currency, curIcon: "ore", curCol: PLAYER_COL, shop: ECO.shop, rankName: ECO.rankName, unit: ECO.unit,
+  div: ECO.pointsPerShard,                     // 1 Nova Shard per this many points, plus feats (ECO.feats)
+  lvAt: null, lvCol: VIOLET, goY: 168,
   ach: { first: "salvage", max: "fullsalvage" },
-  tracks: NOVA_DATA.weapons.upgrades,
-  charms: NOVA_DATA.charms,
-  // One active ability slot; available options and rank gates live in NOVA_DATA.
-  slot1: NOVA_DATA.abilities,
-  boons: [],                                   // no boon cards in a run: the ships carry them (SHIPS)
-  shipBoons: NOVA_DATA.boons,
-  // warp start: needs this Pilot Rank and a best wave this high; starts with bonus points
-  warp: [{ wave: 6, rank: 4, best: 10, bonus: 5000 }, { wave: 11, rank: 15, best: 15, bonus: 15000 }, { wave: 16, rank: 20, best: 20, bonus: 30000 }],
+  tracks: CFG.upgrades,
+  charms: CFG.charms,
+  slot1: ABILITIES,                            // one active ability slot: any unlocked ability
+  get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
+  warp: ECO.warp,                              // warp start: needs this Pilot Rank and a best wave this high
 };
-const FEAT_CLEAN = 3, FEAT_NEEDLE = 3, FEAT_MANTA = 1, FEAT_STILL = 4, FEAT_GEMS = 5;   // Nova Shards for feats
-const CHAIN_CHANCE = 0.15;                    // Chain Break boon: chance a big meteor's piece crumbles at once
+const FEAT = ECO.feats;                        // Nova Shards for feats
 
-// ---------- RPG progress (same block in every game; only PROG above it changes) ----------
+// ---------- RPG progress ----------
 // Currency is earned in play only (score / PROG.div + feats) and banked at every
 // wave end and at game over. It buys shop ranks and charms on the title screen.
-// Every kill's XP also fills a permanent rank, which unlocks charms, a second
-// charm socket, alternate abilities and warp starts. In a run, XP levels give
-// boon cards, opened only between waves. Saves: arcade.<id>.bank / .shop / .rank.
-const PR_COST = [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000];            // shop ranks 1-5
-const PR_LIFE_COST = [500];                          // the spare-life track: one buy (Connor, 2026-12-07)
-const PR_LIFE_REFUND = [150, 400, 900];              // what the old 3-rank life track cost: ranks above the new max are refunded
-const PR_RANK_BASE = 200, PR_RANK_STEP = 60;         // rank r needs BASE + STEP x r XP
-const PR_CHARM_RANK = 4, PR_SOCKET_RANKS = [4, 10, 12, 14, 16, 18];
-const PR_ALT1_RANK = NOVA_DATA.abilities[2].rank, PR_ALT2_RANK = NOVA_DATA.abilities[3].rank;
+// Every kill's XP also fills a permanent rank, which unlocks charms, more
+// charm sockets, alternate abilities and warp starts. In a run, XP levels give
+// boon cards when ECO.levelUpBoonCards is on. Saves: arcade.<id>.bank / .shop / .rank.
+const PR_COST = CFG.upgradeCosts;
+const PR_RANK_BASE = ECO.rankBase, PR_RANK_STEP = ECO.rankStep;   // rank r needs BASE + STEP x r XP
+const PR_CHARM_RANK = ECO.charmRank, PR_SOCKET_RANKS = ECO.socketRanks;
 const PR_BANK_KEY = "arcade." + GAME_ID + ".bank", PR_SHOP_KEY = "arcade." + GAME_ID + ".shop", PR_RANK_KEY = "arcade." + GAME_ID + ".rank";
-const PR_RARITY = [{ name: "COMMON", col: "#9a9aa8", w: 60 }, { name: "RARE", col: "#3fa8d8", w: 30 }, { name: "EPIC", col: "#c86cff", w: 14 }];
+const PR_RARITY = CFG.rarity;
 if (typeof FONT === "object") {                       // two glyphs the shop needs
   FONT["%"] = FONT["%"] || "101001010100101";
   FONT[">"] = FONT[">"] || "100010001010100";
 }
-// 7x7 icons for tracks, charms, boons and the currency ("#" = the item's colour, "w" = white)
-const PR_ICONS = {
-  heart: [".##.##.", "#######", "#######", ".#####.", "..###..", "...#...", "......."],
-  bolt: ["...#...", "..###..", "...#...", "...#...", "...#...", "...#...", "..#.#.."],
-  speed: ["...#...", "..###..", ".#####.", "...#...", ".#.#.#.", "...#...", ".#...#."],
-  gap: ["#.#.#.#", "#.#.#.#", "#.#.#.#", "#.#.#.#", "#.#.#.#", ".......", "#######"],
-  shield: [".#####.", "#.....#", "#..w..#", "#.www.#", "#..w..#", ".#...#.", "..###.."],
-  rock: ["..###..", ".#####.", "##w####", "#######", "#######", ".##.##.", "......."],
-  star: ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", "#.....#"],
-  clock: [".#####.", "#..w..#", "#..w..#", "#..ww.#", "#.....#", "#.....#", ".#####."],
-  eye: ["..###..", ".#...#.", "#..w..#", "#.www.#", "#..w..#", ".#...#.", "..###.."],
-  comet: ["......#", "....##.", "..###..", ".####..", "#####..", "####...", ".##...."],
-  turret: ["...#...", "...#...", "..###..", ".#####.", "#######", "#.....#", "#######"],
-  leaf: [".....##", "...####", "..####.", ".####..", ".###...", "#.#....", "#......"],
-  wing: ["#.....#", "##...##", "###.###", "#######", ".#####.", "..###..", "...#..."],
-  ring: ["..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###.."],
-  spark: ["...#...", "...#...", "..#w#..", "###w###", "..#w#..", "...#...", "...#..."],
-  coin: [".#####.", "##www##", "#w###w#", "#w###w#", "#w###w#", "##www##", ".#####."],
-  split: ["#..#..#", ".#.#.#.", "..###..", "...#...", "...#...", "...#...", "...#..."],
-  twin: [".#...#.", ".#...#.", ".w...w.", "...#...", "..###..", ".##w##.", "##...##"],
-  pierce: ["...#...", "..###..", "#######", "...#...", "#######", "...#...", "...#..."],
-  plus: ["...#...", "...#...", "...#...", "#######", "...#...", "...#...", "...#..."],
-  lock: ["..###..", ".#...#.", ".#...#.", "#######", "###w###", "###w###", "#######"],
-  moon: ["..###..", ".##w...", "##w....", "##w....", "##w....", ".##w...", "..###.."],
-  web: ["#..#..#", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "#..#..#"],
-  bug: ["#.....#", ".#####.", "##w#w##", "#######", "#######", ".#####.", "#.#.#.#"],
-  fire: ["...#...", "..##...", "..###..", ".##w##.", ".#www#.", "##www##", ".#####."],
-  ship: ["...#...", "...#...", "..###..", "..#w#..", ".#####.", "###.###", "#.....#"],
-  pad: [".......", ".......", ".......", ".......", "#######", "#wwwww#", "#######"],
-};
+// 7x7 icons for tracks, charms, boons and the currency (CFG.icons)
+const PR_ICONS = CFG.icons;
 function prIcon(name, cx, cy, col, sc = 1) {          // draw an icon centred on (cx, cy)
   const rows = PR_ICONS[name] || PR_ICONS.star;
   const x0 = Math.round(cx - 3.5 * sc), y0 = Math.round(cy - 3.5 * sc);
@@ -791,7 +1140,7 @@ function prLoad() {
     if (s && typeof s === "object") {
       for (const t of PROG.tracks) {
         const had = ((s.r && s.r[t.id] != null) ? s.r[t.id] : (t.id === "focus" && s.r ? s.r.batt : 0)) | 0;
-        if (t.life && had > t.max) { for (let k = t.max; k < Math.min(had, PR_LIFE_REFUND.length); k++) prBankN += PR_LIFE_REFUND[k]; refund = true; }
+        if (t.refund && had > t.max) { for (let k = t.max; k < Math.min(had, t.refund.length); k++) prBankN += t.refund[k]; refund = true; }
         prShop.r[t.id] = clamp(had, 0, t.max);
       }
       const ids = PROG.charms.map(c => c.id);
@@ -824,35 +1173,32 @@ const prRank = () => prRankInfo().rank;
 function prUnlocks() {
   const u = [{ rank: PR_CHARM_RANK, text: "CHARMS + SOCKET 1" }];
   PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + PROG.unit + " " + w.wave }));
-  u.push({ rank: PROG.slot1[1].rank, text: PROG.slot1[1].name + " ABILITY" },
-    { rank: PR_ALT1_RANK, text: PROG.slot1[2].name + " ABILITY" },
-    ...PR_SOCKET_RANKS.slice(1).map((rank, i) => ({ rank, text: "CHARM SOCKET " + (i + 2) })),
-    { rank: PR_ALT2_RANK, text: PROG.slot1[3].name + " ABILITY" });
+  PROG.slot1.forEach(a => { if ((a.rank || 1) > 1) u.push({ rank: a.rank, text: a.name + " ABILITY" }); });
+  PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "CHARM SOCKET " + (i + 2) }));
   return u.sort((a, b) => a.rank - b.rank);
 }
 const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // what the game reads
 const tr = id => (prShop.r[id] | 0);                          // shop rank of a track
 const ch = id => prRun.charms.includes(id);                   // charm equipped for this run
-const bl = id => ((hullNow().boons || {})[id] | 0);            // boon level: from the ship you fly (no boon cards since 2026-12-09)
 const prSlot = n => prRun.s1;                               // the single active ability
 const prSockets = () => PR_SOCKET_RANKS.filter(r => prRank() >= r).length;
 const prAllMaxed = () => PROG.tracks.every(t => tr(t.id) >= t.max);
 
 // ----- this run -----
-let prRun = { boons: {}, charms: [], s1: "", s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: 1, lvFlash: 0 };
+let prRun = { boons: {}, charms: [], s1: "", s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
 let prChoice = null, prShopOpen = false, prSel = -1, prMsg = "", prMsg2 = "", prMsgT = 0, prResuming = false, prLastGain = 0;
 const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 // call from startGame (after the game has reset itself). Returns the warp entry, or null.
 function prStart() {
-  prRun = { boons: {}, charms: prShop.eq.slice(0, prSockets()), s1: prShop.s1, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: 1, lvFlash: 0 };
+  prRun = { boons: {}, charms: prShop.eq.slice(0, prSockets()), s1: prShop.s1, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!prLoadout().some(L => L.a.id === prRun.s1 && prRank() >= L.rank)) prRun.s1 = PROG.slot1[0].id;   // one slot: any unlocked ability
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
   prChoice = null; prShopOpen = false; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
   const w = prShop.warp > 0 ? PROG.warp[prShop.warp - 1] : null;
   if (!w || !prWarpOpen(w)) return null;
-  prRun.bonus = w.bonus; prRun.pending = 1;            // one free boon card before the first wave
+  prRun.bonus = w.bonus; prRun.pending = 1;            // one free boon card before the first wave (when cards are on)
   return w;
 }
 const prWarpOpen = w => prRank() >= w.rank && prBest >= w.best;
@@ -896,7 +1242,7 @@ function prCardsBlock() {
   return false;
 }
 function prRoll() {
-  const pool = PROG.boons.filter(b => bl(b.id) < b.max && (!b.rank || prRank() >= b.rank) && (!b.ok || b.ok()));
+  const pool = PROG.boons.filter(b => bl(b.id) < b.max && (!b.rank || prRank() >= b.rank));
   const out = [];
   while (out.length < 3 && pool.length) {
     let tot = 0; for (const b of pool) tot += PR_RARITY[b.rar].w;
@@ -914,8 +1260,12 @@ function prOpenCards() {
 function prPick(i) {
   if (!prChoice || prChoice.t < 0.4 || !prChoice.cards[i]) return;
   const b = prChoice.cards[i];
-  prRun.boons[b.id] = bl(b.id) + 1;
-  if (b.take) b.take();
+  prRun.boons[b.id] = (prRun.boons[b.id] | 0) + 1;
+  statsDirty();
+  const m = b.mods || {};                        // boons that give something right away
+  if (m.orbiters) addOrbiter();
+  if (m.extraLives) lives = Math.min(lives + 1, MAX_LIVES);
+  if (m.charges) s1Charges = Math.min(s1Max(), s1Charges + 1);
   statPick("boon", b.name);
   menuBeep(1180, 0.12);
   prRun.pending--; prChoice = null;
@@ -954,13 +1304,13 @@ const NOVA_T_LAUNCH = { x: 54, y: 105, w: 132, h: 24 };
 const prLoadout = () => PROG.slot1.map(a => ({ a, slot: "s1", rank: a.rank || 1 }));   // one slot: 4 abilities to pick from
 const prWarpOpenCount = () => PROG.warp.filter(prWarpOpen).length;
 function prSay(a, b, t = 1.6) { prMsg = a; prMsg2 = b || ""; prMsgT = t; }
-function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : (t.life ? PR_LIFE_COST : PR_COST)[r]; }
+function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : (t.costs || PR_COST)[r]; }
 function prBuyTrack(i) {
   const t = PROG.tracks[i], r = tr(t.id);
   if (r >= t.max) { prSay("MAXED", t.name); menuBeep(160, 0.1); return; }
   const cost = prCost(t);
   if (prBankN < cost) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + cost); menuBeep(160, 0.1); return; }
-  prBankN -= cost; prShop.r[t.id] = r + 1; prSave();
+  prBankN -= cost; prShop.r[t.id] = r + 1; prSave(); statsDirty();
   prSay(t.name + " RANK " + (r + 1), t.desc); menuBeep(988, 0.08); menuBeep(1318, 0.12);
 }
 function prTapCharm(i) {
@@ -1143,18 +1493,6 @@ function prDraw(ready) {
   }
 }
 
-// this game's extra shop icons
-Object.assign(PR_ICONS, {
-  ore: ["..###..", ".#w###.", "##w####", "#######", "####.##", ".#####.", "..###.."],
-  nova: ["#..#..#", ".#...#.", "...w...", "#.www.#", "...w...", ".#...#.", "#..#..#"],
-  orbit: ["..#....", ".#.....", "#..w..#", "#.www.#", "#..w..#", ".....#.", "....#.."],
-  gem: ["...w...", "..w##..", ".w####.", "w######", ".#####.", "..###..", "...#..."],
-  warp: ["#.....#", ".#.w.#.", "...w...", "#wwwww#", "...w...", ".#.w.#.", "#.....#"],
-  raider: [".......", "..###..", ".#####.", "##w#w##", "#######", "#.#.#.#", "......."],
-  anchor: ["...#...", "..#w#..", "...#...", "#######", "...#...", "#..#..#", ".#####."],
-  beam: ["...w...", "...w...", "...w...", "#######", "...w...", "...w...", "...w..."],
-  burst: ["#..#..#", ".#.#.#.", "..###..", "...w...", "..###..", ".#.#.#.", "#..#..#"],
-});
 
 // Long Barrel (shot range) was taken out of the shop on 2026-12-08: give back what it cost, once per device
 (function refundLongBarrel() {
@@ -1182,7 +1520,7 @@ function hangarPick(i) {
     if (prBankN < h.cost) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + h.cost); menuBeep(160, 0.1); return; }
     prBankN -= h.cost; prShop.own.push(h.id); menuBeep(988, 0.08); menuBeep(1318, 0.12);
   }
-  prShop.s2 = h.id; prSave(); prSay(h.name + " READY", h.lines.join(" "), 3); menuBeep(1180);
+  prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " READY", h.lines.join(" "), 3); menuBeep(1180);
 }
 // taps while the Hangar is open (q on the 240 x 256 screen); true when used
 function hangarTap(q) {
@@ -1207,6 +1545,12 @@ function hangarKey(e) {
   else return e.code !== "KeyM";
   e.preventDefault(); return true;
 }
+// a ship's key stats (with your Armory upgrades), for the Hangar
+function hangarStatLine(h) {
+  const st = computeStats({ ship: h, upgrades: prShop.r, rank: 0 });
+  return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
+    " RNG " + Math.round(st.shotSpeed * st.shotLife) + " ABL " + st.charges + (st.shield > 0 ? " SHLD" : "") + (st.orbiters > 0 ? " DRN " + st.orbiters : "");
+}
 const hangarRects = () => hangarOpen ? SHIPS.map((h, i) => HG_CARD(i)).concat([HG_BACK, HG_GO]) : state === "title" && !prShopOpen ? [PR_T_HANG] : [];
 function drawHangar(p) {
   ctx.fillStyle = "rgba(3,7,18,0.97)"; ctx.fillRect(2, 8, W - 4, 246);
@@ -1226,6 +1570,8 @@ function drawHangar(p) {
   });
   if (prMsgT > 0) { text(prMsg, W / 2, 220, "#62eaff", 1, "center"); }
   else text("SELECT A FRAME  •  SELECT AGAIN TO ACQUIRE / EQUIP", W / 2, 216, "#aab8ca", 1, "center");
+  const hs = SHIPS[hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === cur))];
+  if (hs) text(hangarStatLine(hs), W / 2, 247, "#8ea9c4", 1, "center");
   prBox(HG_BACK.x, HG_BACK.y, HG_BACK.w, HG_BACK.h, "#0b1422", "#527087");
   text("BACK", HG_BACK.x + HG_BACK.w / 2, HG_BACK.y + 7, "#ffffff", 1, "center");
   prBox(HG_GO.x, HG_GO.y, HG_GO.w, HG_GO.h, "#102a36", "#52e6ff");
@@ -1246,36 +1592,35 @@ let beatTimer = 0, beatFlip = false, thrustSnd = 0;
 let ptr = null;                     // the steering finger: { id, ax, ay, x, y } in logical px
 let warpRequest = false;                       // true (keyboard: safest spot) or {x, y} (double tap: right there)
 let fieldTap = null;                           // the last single tap on the field, for a double tap
-const DOUBLE_TAP_SECS = 0.35, DOUBLE_TAP_PX = 30;   // a double tap: 2 taps this close in time and place
+const DOUBLE_TAP_SECS = CTL.doubleTapSecs, DOUBLE_TAP_PX = CTL.doubleTapPx;   // a double tap: 2 taps this close in time and place
 const keys = {};
 let stars = [];
 // abilities, weapon rank, orbiters and Flitters
 let rank = 0, cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
 let ironTimer = 0, lastLightTimer = 0, gemShieldCount = 0;
-let s1Charges = SLOT1_START, s1Kills = 0, nova = null, novaId = 0, seekers = [];
+let s1Charges = CFG.charge.start, s1Kills = 0, nova = null, novaId = 0, seekers = [];
 let lance = null;
 let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;
 let breakTimes = [], gemsGot = 0;
 
 const pal = () => PALETTES[(wave - 1) % PALETTES.length];
-// what weapon rank, the shop, charms and boons add (see "RPG progress")
-const fireGap = () => Math.max(0.125, RANK_FIRE_GAP[rank] * Math.pow(0.98, tr("coil")) * Math.pow(0.95, bl("rapid")));
-const shotMax = () => RANK_SHOT_MAX[rank] + bl("barrel");
-const s1Max = () => SLOT1_MAX + bl("novac");
+// derived values (the stats themselves come from S(), see "SHIP STATS")
+const fireGap = () => S().fireGap;
+const shotMax = () => S().shots;
+const s1Max = () => S().charges;
 const slotCharged = () => true;                // every active weapon/ability charges through combat
-const weaponPower = () => 1 + Math.floor(tr("focus") / 2);
-const s1Need = () => Math.max(18, Math.floor((NOVA_BREAKS - 3 * tr("core")) * (1 - 0.06 * tr("focus"))));
-const gemChance = () => GEM_CHANCE * (1 + 0.5 * bl("gemluck"));
-const gemPoints = () => GEM_POINTS + 75 * bl("gemluck") + (hullNow().gem || 0);
-const gemLife = () => (ch("magnet") ? 14 : GEM_LIFE) + (hullNow().gemLife || 0);
-const thrustMul = () => (1 + 0.06 * tr("thrust")) * (hullNow().speed || 1);   // Thrusters (and the ship): thrust and top speed
-const turnMul = () => (1 + 0.15 * bl("gyro")) * (hullNow().turn || 1);   // Gyro boon (and the ship)
-const shipR = () => hullNow().r || SHIP_R;
+const weaponPower = () => S().abilityPower;
+const s1Need = () => S().chargeNeed;
+const gemChance = () => S().gemChance;
+const gemPoints = () => S().gemPoints;
+const gemLife = () => S().gemLife;
+const shipR = () => S().hitRadius;
 const shipSpeed = () => ship && ship.alive ? Math.hypot(ship.vx, ship.vy) : 0;
-const speedMul = () => { const v = shipSpeed(), b = SPEED_BONUS.find(([min]) => v >= min); return b ? b[1] : 1; };
-const warpGap = () => WARP_COOLDOWN;
-const orbGap = () => ORBITER_GAP * Math.pow(0.96, tr("bay"));
+// speed bonus: [fraction of top speed, points multiplier] (CFG.speedBonus)
+const speedMul = () => { const v = shipSpeed() / S().topSpeed, b = CFG.speedBonus.find(([min]) => v >= min); return b ? b[1] : 1; };
+const warpGap = () => PLR.warpCooldown;
 const runScore = () => Math.max(0, score - prRun.bonus);   // raiders sharpen with this run's points, not the warp bonus
+const gunWeapon = () => WEAPONS[hullNow().weapon] || WEAPONS.blaster;
 const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0 && !paused && !clearing && !prChoice;
 
 function makeStars() {
@@ -1294,7 +1639,8 @@ function steer(dt) {
   if (kl) turn -= 1;
   if (kr) turn += 1;
   if (keys.ArrowUp || keys.KeyW) thrust = 1;
-  s.a += turn * TURN_SPEED * turnMul() * dt;
+  const st = S();
+  s.a += turn * st.turnRate * dt;
 
   if (ptr) {
     const dx = ptr.x - ptr.ax, dy = ptr.y - ptr.ay;
@@ -1304,7 +1650,7 @@ function steer(dt) {
       const want = Math.atan2(dx, -dy);
       let diff = want - s.a;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      const step = STICK_TURN_SPEED * turnMul() * dt;
+      const step = st.turnRate * CTL.stickTurnRatio * dt;
       s.a += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
       if (len > STICK_THRUST && Math.abs(diff) < 1.2)
         thrust = Math.max(thrust, clamp((len - STICK_THRUST) / (STICK_FULL - STICK_THRUST), 0.35, 1));
@@ -1314,10 +1660,10 @@ function steer(dt) {
   s.thrust = thrust;
   if (thrust > 0) achStat.thrust = 1;
   if (thrust > 0) {
-    s.vx += Math.sin(s.a) * THRUST * thrustMul() * thrust * dt;
-    s.vy -= Math.cos(s.a) * THRUST * thrustMul() * thrust * dt;
+    s.vx += Math.sin(s.a) * st.thrust * thrust * dt;
+    s.vy -= Math.cos(s.a) * st.thrust * thrust * dt;
     thrustSnd -= dt;
-    if (thrustSnd <= 0) { thrustSnd = 0.07; noise(0.09, 0.05 * thrust, 500); }
+    if (thrustSnd <= 0) { thrustSnd = 0.07; playSound("thrust", 1, thrust); }
     if (Math.random() < 0.6) {
       const bx = s.x - Math.sin(s.a) * 5, by = s.y + Math.cos(s.a) * 5;
       particles.push({ x: bx, y: by, vx: s.vx * 0.5 - Math.sin(s.a + rnd(-0.4, 0.4)) * 50, vy: s.vy * 0.5 + Math.cos(s.a + rnd(-0.4, 0.4)) * 50,
@@ -1325,9 +1671,9 @@ function steer(dt) {
     }
   }
   const sp = Math.hypot(s.vx, s.vy);
-  const top = MAX_SPEED * thrustMul();
+  const top = st.topSpeed;
   if (sp > top) { s.vx *= top / sp; s.vy *= top / sp; }
-  const k = Math.exp(-DRAG * (hullNow().drag || 1) * (thrust > 0 ? 1 : 1 + 0.3 * bl("brake")) * dt);   // Air Brake: coast to a stop sooner
+  const k = Math.exp(-st.drag * (thrust > 0 ? 1 : 1 + st.coastBrake) * dt);   // coastBrake: coast to a stop sooner
   s.vx *= k; s.vy *= k;
   s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
 }
@@ -1348,19 +1694,18 @@ function updateShip(dt) {
   fireTimer -= dt;
   if (((ptr && ptr.fire) || cabFireHeld() || keys.Space) && fireTimer <= 0) fire();
 }
-// one shot straight ahead (Spread Shot was taken out on 2026-12-08)
+// the main gun: the ship's weapon (CFG.weapons) shaped by its stats
 function fire() {
-  const s = ship;
-  if (shots.filter(x => !x.o).length >= shotMax()) return;
-  fireTimer = fireGap();
-  const life = SHOT_LIFE * (hullNow().range || 1);   // light ships shoot shorter, balanced ones longer
-  const add = (da, side) => {
-    const a = s.a + da, px = Math.cos(s.a) * side, py = Math.sin(s.a) * side;
-    shots.push({ x: wrapX(s.x + Math.sin(a) * 6 + px), y: wrapY(s.y - Math.cos(a) * 6 + py),
-      vx: s.vx + Math.sin(a) * SHOT_SPEED, vy: s.vy - Math.cos(a) * SHOT_SPEED, life });
-  };
-  add(0, 0);
-  sfx.shoot();
+  const s = ship, st = S(), w = gunWeapon();
+  if (shots.filter(x => !x.o).length >= st.shots) return;
+  fireTimer = st.fireGap * (w.gapMul || 1);
+  const life = st.shotLife * (w.lifeMul || 1), spd = st.shotSpeed * (w.speedMul || 1), n = Math.max(1, w.count || 1);
+  for (let i = 0; i < n; i++) {
+    const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0);
+    shots.push({ x: wrapX(s.x + Math.sin(a) * 6), y: wrapY(s.y - Math.cos(a) * 6),
+      vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, look: w.look || "bolt", dmg: st.damage, nc: w.chargesAbility === false });
+  }
+  playSound(w.sound || "shoot");
 }
 // Warp: a double tap lands where you tapped; the keyboard lands at the safest of a dozen random spots.
 function doWarp(at) {
@@ -1378,8 +1723,8 @@ function doWarp(at) {
   }
   explode(s.x, s.y, pal().plHi, 14, 40);
   s.x = best.x; s.y = best.y; s.vx = s.vy = 0;
-  s.warping = 0.45; warpTimer = warpGap();
-  achCount("warps", 10, "warps"); statPower("warp");
+  s.warping = PLR.warpSecs; warpTimer = warpGap();
+  achCount("warps", CFG.achievementGoals.warps, "warps"); statPower("warp");
   sfx.warp();
 }
 
@@ -1392,8 +1737,8 @@ function makeRock(size, x, y, dirHint, iron) {
     spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: nova ? nova.id : 0,
     iron: !!iron, hp: iron ? IRON_HP[size] : 1, flash: 0 };
 }
-const bigRocks = w => Math.min(START_ROCKS + Math.floor((w - 1) / ROCKS_EVERY), MAX_ROCKS);
-const xlRocks = w => w < XL_WAVE ? 0 : Math.min(1 + Math.floor((w - XL_WAVE) / XL_EVERY), XL_MAX);
+const bigRocks = w => Math.min(MET.start + Math.floor((w - 1) / MET.growEvery), MET.max);
+const xlRocks = w => w < MET.xlFromWave ? 0 : Math.min(1 + Math.floor((w - MET.xlFromWave) / MET.xlEvery), MET.xlMax);
 // a bigger screen (iPad) has a much bigger field at the same pixel size: more of everything, same crowding
 const FIELD_REF = 272 * 516;                   // a big phone's field (logical px): phones play at 1
 const fieldK = () => clamp(FW * PH / FIELD_REF, 1, 4);
@@ -1414,10 +1759,10 @@ function chipRock(i) {
   if (r.hp <= 1) return false;
   r.hp--; r.flash = 0.12;
   explode(r.x, r.y, "#ffffff", 4, 30);
-  tone(900, 0.05, "square", 0.03, 1400);
+  sfx.chip();
   return true;
 }
-const flitFlocks = w => w < FLITTER_WAVE ? 0 : (w >= 12 ? 3 : w >= 8 ? 2 : 1) + Math.floor(crowdK() - 1);
+const flitFlocks = w => { const f = FLIT.flocks.find(([from]) => w >= from); return f ? f[1] + Math.floor(crowdK() - 1) : 0; };
 // one meteor along the edges, away from the ship
 function edgeRock(size, iron) {
   let x, y, tries = 0;
@@ -1429,17 +1774,17 @@ function edgeRock(size, iron) {
 }
 const rockTarget = () => Math.round(bigRocks(wave) * crowdK());
 const bigsOnField = () => rocks.filter(r => r.size === 0 || r.size === XL).length;
-const waveRaiders = w => isBossWave(w) ? 0 : Math.min(Math.round((WAVE_RAIDERS + WAVE_RAIDERS_STEP * (w - 1)) * crowdK()), WAVE_RAIDERS_MAX);
+const waveRaiders = w => isBossWave(w) ? 0 : Math.min(Math.round((RAID.perWave + RAID.perWaveStep * (w - 1)) * crowdK()), RAID.perWaveMax);
 // a new wave: the meteors left over stay, and the field is topped up with big ones
 function spawnWave(fresh) {
   if (fresh !== false) rocks = [];               // a new game (or the title screen) starts with a fresh field
   const n = rockTarget(), nIron = Math.round(ironRocks(wave) * crowdK());
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
   for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
-  raidersLeft = waveRaiders(wave); rockTimer = ROCK_REFILL;
-  enemyTimer = Math.min(enemyDelay(), 1.5); cometTimer = cometDelay(); guardUp = !!hullNow().guard && state !== "title";
-  boss = null; bossT = state !== "title" && isBossWave(wave) ? 2.5 : 0;   // the Harrow comes 2.5 s into every 5th wave
-  flitQ = state === "title" ? 0 : flitFlocks(wave); flitTimer = rnd(FLITTER_GAP[0], FLITTER_GAP[1]);
+  raidersLeft = waveRaiders(wave); rockTimer = MET.refill;
+  enemyTimer = Math.min(enemyDelay(), 1.5); cometTimer = cometDelay(); guardUp = S().shield > 0 && state !== "title";
+  boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
+  flitQ = state === "title" ? 0 : flitFlocks(wave); flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
@@ -1447,8 +1792,8 @@ function updateRockField(dt) {
   if (state !== "play" || clearing) return;
   rockTimer -= dt;
   if (rockTimer > 0) return;
-  rockTimer = ROCK_REFILL;
-  if (bigsOnField() < Math.ceil(rockTarget() / 2) && rocks.length < rockTarget() * 7) edgeRock(wave >= XL_WAVE && Math.random() < 0.25 ? XL : 0, wave >= IRON_WAVE && Math.random() < 0.3);
+  rockTimer = MET.refill;
+  if (bigsOnField() < Math.ceil(rockTarget() / 2) && rocks.length < rockTarget() * 7) edgeRock(wave >= MET.xlFromWave && Math.random() < 0.25 ? XL : 0, wave >= IRON_WAVE && Math.random() < 0.3);
 }
 // break meteor i into its two pieces (or crumble a small one); returns the new pieces
 function breakRock(i, hitVX, hitVY) {
@@ -1472,19 +1817,21 @@ function scoreBreak(i, vx, vy, how) {
   const r = rocks[i], sz = r.size, mul = speedMul();
   const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
   addScore(pts); if (mul > 1 || r.iron) popup(r.x, r.y - 6, pts); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1);
-  const abilitySource = ["nova", "storm", "lance", "volley"].includes(how);
-  if (!abilitySource) chargeSlot1(1);                       // an ability never charges itself
+  const abilitySource = how === "ability";
+  if (!abilitySource && how !== "nocharge") chargeSlot1(CFG.charge.meteor);   // an ability never charges itself
   breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
   if (breakTimes.length >= SLIDE_COUNT) unlock("slide");
   const kids = breakRock(i, vx, vy);
-  if (sz === 0 && bl("chain") && kids.length && Math.random() < CHAIN_CHANCE) {
+  const st = S();
+  if (sz === 0 && kids.length && Math.random() < st.chainChance) {   // Fracture Chain: a piece crumbles at once
     const k = rocks.indexOf(kids[0]);
     if (k >= 0) scoreBreak(k, 0, 0, abilitySource ? how : "chain");
   }
-  if (sz === SMALL && ch("shatter") && how !== "spark") {        // Shatter Shot charm: 2 sparks that break small pieces
+  const nShard = st.shatterShards, sh = CFG.shatterShot;
+  if (sz === SMALL && nShard > 0 && how !== "spark") {             // Fracture Rounds: sparks that break small pieces
     const a0 = rnd(0, Math.PI * 2);
-    for (let k = 0; k < 2; k++) { const a = a0 + k * Math.PI + rnd(-0.3, 0.3);
-      shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, life: 0.3, o: 1, sp: 1 }); }
+    for (let k = 0; k < nShard; k++) { const a = a0 + k * Math.PI * 2 / nShard + rnd(-0.3, 0.3);
+      shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, life: sh.life, o: 1, sp: 1, so: sh.smallOnly ? 1 : 0, look: sh.look }); }
   }
   return sz;
 }
@@ -1501,51 +1848,84 @@ function updateRocks(dt) {
   }
 }
 
-// ---------- raiders (alien ships; several at once from wave 4) ----------
-// Manta: big, slow, sprays shots every way. Needle: small, quick, aims at you.
-// Skimmer (wave 3): weaves and fires one aimed shot. Lancer (wave 5): no gun, blinks,
-// then dashes at you. Warden (wave 7, id "layer"): slow, takes 3 shots, fires one slow shot.
+// ---------- raiders (alien ships; tuning and content in CFG.enemies) ----------
 // No enemy fires fan or split shots, and nothing lays mines (Connor).
-const RAIDERS = {
-  manta:   { r: 7, spd: 40, pts: MANTA_POINTS, xp: 3 },
-  needle:  { r: 4, spd: 64, pts: NEEDLE_POINTS, xp: 6 },
-  skimmer: { r: 5, spd: 64, pts: SKIMMER_POINTS, xp: 5, wave: SKIMMER_WAVE },
-  lancer:  { r: 4, spd: 44, pts: LANCER_POINTS, xp: 4, wave: LANCER_WAVE },
-  layer:   { r: 6, spd: 30, pts: LAYER_POINTS, xp: 5, wave: LAYER_WAVE },
+// REGISTRY: movement behaviors by enemy "ai". Each gets (e, def, dt, toShip, live).
+const RAIDER_AI = {
+  // flies across, turns up/down now and then; a group turns together. weave: also bobs up and down
+  cruise(e, R, dt) {
+    e.x += e.vx * dt; e.y = wrapY(e.y + (R.weave ? Math.sin(e.age * 3) * R.weave : e.vy) * dt);
+    const T = e.grp || e;
+    if (!e.grp || e.grp.t !== time) {
+      if (e.grp) e.grp.t = time;
+      T.turn -= dt;
+      if (T.turn <= 0) {
+        T.turn = rnd(0.7, 1.6);
+        const sp = Math.abs(e.vx), choice = Math.random();
+        T.vy = choice < 0.33 ? -sp * 0.7 : choice < 0.66 ? sp * 0.7 : 0;
+      }
+    }
+    e.vy = T.vy;
+    return true;                                   // true: fires with its def.fire
+  },
+  weave(e, R, dt) { return RAIDER_AI.cruise(e, R, dt); },
+  // weaves in, then blinks and dashes at you; leaves after a while. Has no gun.
+  lancer(e, R, dt, toShip, live) {
+    if (e.dash > 0) { e.dash -= dt; if (e.dash <= 0) { e.vx = Math.sign(e.vx || 1) * R.speed; e.vy = 0; } }
+    else if (e.aim > 0) { e.aim -= dt; e.vx *= 0.9; e.vy *= 0.9;
+      if (e.aim <= 0 && live) { e.dash = R.dashSecs; e.vx = Math.cos(toShip) * R.dashSpeed; e.vy = Math.sin(toShip) * R.dashSpeed; sfx.dash(); } }
+    else if (!e.leave && raiderOn(e) && e.age > 1.2) { e.shoot -= dt; if (e.shoot <= 0 && live) { e.shoot = rnd(R.fire.gap[0], R.fire.gap[1]) * fireSlow(); e.aim = R.aimSecs; } }
+    if (e.age > R.stay && !e.leave && e.dash <= 0 && e.aim <= 0) { e.leave = true; e.vx = Math.sign(e.vx || 1) * R.leaveSpeed; e.vy = 0; }
+    e.x += e.vx * dt; e.y = wrapY(e.y + e.vy * dt);
+    if (!e.leave && e.age > 1.2) e.x = wrapX(e.x);
+    return false;
+  },
 };
-const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAIDERS_AT_ONCE.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
-function enemyDelay() { return (Math.max(1.2, 3.5 - wave * 0.15) + rnd(0, 1.5)) * (ch("bait") ? 0.6 : 1); }
-const enemyShotsMax = () => Math.min(ENEMY_SHOTS_MAX + Math.floor((wave - 1) / 4), ENEMY_SHOTS_TOP);
-// from wave 11 raiders fire less often (Connor 2026-12-09: too much fire in 11+)
-const LATE_FIRE_WAVE = 11, LATE_FIRE_SLOW = 1.35;
-const fireSlow = () => wave >= LATE_FIRE_WAVE ? LATE_FIRE_SLOW : 1;
+const raiderDef = kind => ENEMIES[kind] || ENEMIES.manta;
+const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
+function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay; }
+const enemyShotsMax = () => Math.min(RAID.shotsAtOnce + Math.floor((wave - 1) / RAID.shotsGrowEvery), RAID.shotsAtOnceMax);
+const fireSlow = () => wave >= RAID.lateFireWave ? RAID.lateFireSlow : 1;
 function raiderKind() {
-  const needleOdds = clamp(0.1 + (wave - 1) * 0.06 + runScore() / 60000, 0.1, 0.5);
-  if (Math.random() < needleOdds) return "needle";
-  const pool = ["manta", "manta", ...["skimmer", "lancer", "layer"].filter(k => wave >= RAIDERS[k].wave)];
-  return pool[Math.floor(Math.random() * pool.length)];
+  const o = CFG.needleOdds;
+  if (ENEMIES.needle && Math.random() < clamp(o.base + (wave - 1) * o.perWave + runScore() * o.perScore, o.min, o.max)) return "needle";
+  const pool = Object.keys(ENEMIES).filter(k => (ENEMIES[k].weight || 0) > 0 && wave >= (ENEMIES[k].fromWave || 1));
+  let r = Math.random() * pool.reduce((t, k) => t + ENEMIES[k].weight, 0);
+  for (const k of pool) { r -= ENEMIES[k].weight; if (r < 0) return k; }
+  return pool[pool.length - 1] || "manta";
 }
 function spawnEnemy(kind) {
   kind = kind || raiderKind();
-  const left = Math.random() < 0.5, spd = RAIDERS[kind].spd, y0 = rnd(30, PH - 30);
-  // regular UFOs (Mantas, Skimmers) may come as a group that flies in formation
+  const R = raiderDef(kind), left = Math.random() < 0.5, spd = R.speed, y0 = rnd(30, PH - 30);
+  // group raiders (Mantas, Skimmers) may come as a group that flies in formation
   let n = 1;
-  if (!kind || kind === "manta" || kind === "skimmer") {
-    if (wave >= GROUP_WAVE && Math.random() < GROUP_CHANCE) n = wave >= GROUP3_WAVE && Math.random() < 0.5 ? 3 : 2;
+  if (R.group) {
+    if (wave >= RAID.groupWave && Math.random() < RAID.groupChance) n = wave >= RAID.group3Wave && Math.random() < 0.5 ? 3 : 2;
     n = Math.max(1, Math.min(n, raiderMax() - raiders.length));
   }
   const grp = n > 1 ? { turn: rnd(0.8, 1.8), vy: 0, t: -1 } : null;
   for (let k = 0; k < n; k++)
     raiders.push({ kind, x: (left ? -10 - k * 16 : FW + 10 + k * 16), y: wrapY(y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 16), vx: (left ? 1 : -1) * spd, vy: 0,
-      turn: rnd(0.8, 1.8), shoot: rnd(0.6, 1.2) + k * 0.4, age: -k * 16 / spd, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: kind === "layer" ? WARDEN_HP : 1, flash: 0 });
+      turn: rnd(0.8, 1.8), shoot: rnd(0.6, 1.2) + k * 0.4, age: -k * 16 / spd, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: R.hp || 1, flash: 0 });
 }
-const enemyRadius = e => RAIDERS[e.kind].r;
+const enemyRadius = e => raiderDef(e.kind).r;
 const raiderOn = e => e.x > -8 && e.x < FW + 8;
-const raiderSafe = e => raiderOn(e) && e.age > RAIDER_SAFE;          // fairness: nothing hits or is hit on the way in
-function raiderShot(e, a, spd = ENEMY_SHOT_SPEED) {   // always one shot; none while the sky already holds enough
+const raiderSafe = e => raiderOn(e) && e.age > RAID.safeSecs;          // fairness: nothing hits or is hit on the way in
+function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none while the sky already holds enough
   if (eshots.length >= enemyShotsMax()) return;
   sfx.eshot();
-  eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: ENEMY_SHOT_LIFE, k: e.kind });
+  eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife, k: e.kind });
+}
+// a raider's gun (def.fire): aim "player" (with a spread that can tighten) or "random"
+function raiderFire(e, R, toShip) {
+  const F = R.fire || {};
+  e.shoot = rnd(F.gap[0], F.gap[1]) * fireSlow();
+  const spd = RAID.shotSpeed * (F.speed || 1);
+  if (F.aim === "player") {
+    let err = F.spread || 0;
+    if (F.spreadPerWave || F.spreadPerScore) err = Math.max(F.spreadMin || 0, err - wave * (F.spreadPerWave || 0) - runScore() * (F.spreadPerScore || 0));
+    raiderShot(e, toShip + rnd(-err, err), spd);
+  } else raiderShot(e, Math.random() * Math.PI * 2, spd);
 }
 function updateEnemy(dt) {
   if (state === "play" && !clearing && raiders.length < raiderMax()) {
@@ -1555,68 +1935,39 @@ function updateEnemy(dt) {
   const live = ship && ship.alive && state === "play";
   for (const e of raiders) {
     e.age += dt;
+    const R = raiderDef(e.kind);
     const toShip = live ? Math.atan2(wdy(ship.y - e.y), wdx(ship.x - e.x)) : 0;
-    if (e.kind === "lancer") {                       // weave in, then blink and dash at you; leave after a while
-      if (e.dash > 0) { e.dash -= dt; if (e.dash <= 0) { e.vx = Math.sign(e.vx || 1) * RAIDERS.lancer.spd; e.vy = 0; } }
-      else if (e.aim > 0) { e.aim -= dt; e.vx *= 0.9; e.vy *= 0.9;
-        if (e.aim <= 0 && live) { e.dash = LANCER_DASH_SECS; e.vx = Math.cos(toShip) * LANCER_DASH; e.vy = Math.sin(toShip) * LANCER_DASH; sfx.dash(); } }
-      else if (!e.leave && raiderOn(e) && e.age > 1.2) { e.shoot -= dt; if (e.shoot <= 0 && live) { e.shoot = rnd(1.6, 2.4) * fireSlow(); e.aim = LANCER_AIM; } }
-      if (e.age > LANCER_STAY && !e.leave && e.dash <= 0 && e.aim <= 0) { e.leave = true; e.vx = Math.sign(e.vx || 1) * 70; e.vy = 0; }
-      e.x += e.vx * dt; e.y = wrapY(e.y + e.vy * dt);
-      if (!e.leave && e.age > 1.2) e.x = wrapX(e.x);
-    } else {
-      e.x += e.vx * dt; e.y = wrapY(e.y + (e.kind === "skimmer" ? Math.sin(e.age * 3) * 34 : e.vy) * dt);
-      const T = e.grp || e;                        // a group turns together
-      if (!e.grp || e.grp.t !== time) {
-        if (e.grp) e.grp.t = time;
-        T.turn -= dt;
-        if (T.turn <= 0) {
-          T.turn = rnd(0.7, 1.6);
-          const sp = Math.abs(e.vx), choice = Math.random();
-          T.vy = choice < 0.33 ? -sp * 0.7 : choice < 0.66 ? sp * 0.7 : 0;
-        }
-      }
-      e.vy = T.vy;
+    const ai = RAIDER_AI[R.ai] || RAIDER_AI.cruise;
+    if (ai(e, R, dt, toShip, live) && R.fire && R.fire.gap) {
       e.shoot -= dt;
-      if (e.shoot <= 0 && live && raiderOn(e)) {
-        if (e.kind === "needle") {
-          e.shoot = rnd(0.7, 1.1) * fireSlow();
-          const err = Math.max(0.05, 0.45 - wave * 0.04 - runScore() / 60000);
-          raiderShot(e, toShip + rnd(-err, err));
-        } else if (e.kind === "skimmer") {             // one shot at you (no enemy fires a fan or split shot)
-          e.shoot = rnd(1.1, 1.5) * fireSlow();
-          raiderShot(e, toShip + rnd(-0.12, 0.12), ENEMY_SHOT_SPEED * 0.9);
-        } else if (e.kind === "layer") {              // Warden: one slow shot at you
-          e.shoot = rnd(1.8, 2.4) * fireSlow();
-          raiderShot(e, toShip + rnd(-0.1, 0.1), ENEMY_SHOT_SPEED * 0.7);
-        } else { e.shoot = rnd(1.2, 1.8) * fireSlow(); raiderShot(e, Math.random() * Math.PI * 2); }
-      }
+      if (e.shoot <= 0 && live && raiderOn(e)) raiderFire(e, R, toShip);
     }
     if (e.flash > 0) e.flash -= dt;
     e.snd -= dt;
-    if (e.snd <= 0 && raiderOn(e)) {
-      e.snd = e.kind === "needle" ? 0.12 : 0.2;
-      const hi = Math.floor(e.age * (e.kind === "needle" ? 8 : 5)) % 2;
-      const n = { needle: [1320, 990], manta: [392, 311], skimmer: [784, 622], lancer: [1046, 880], layer: [262, 233] }[e.kind];
-      tone(n[hi ? 0 : 1], 0.1, "square", 0.014);
+    if (e.snd <= 0 && raiderOn(e) && R.hum) {        // engine hum
+      e.snd = R.humGap || 0.2;
+      const hi = Math.floor(e.age * (R.humRate || 5)) % 2;
+      tone(R.hum[hi ? 0 : 1], 0.1, "square", CFG.raiderHumVol);
     }
   }
-  raiders = raiders.filter(e => !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12)) || (e.kind === "lancer" && !e.leave && e.age <= 1.2));
+  raiders = raiders.filter(e => !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12)) || (raiderDef(e.kind).ai === "lancer" && !e.leave && e.age <= 1.2));
   for (const m of mines) m.t += dt;
   mines = mines.filter(m => m.t < MINE_LIFE);
 }
 function killEnemy(e, byPlayer, chargeAbility = true) {
-  const p = pal(), R = RAIDERS[e.kind];
+  const p = pal(), R = raiderDef(e.kind), st = S();
   explode(e.x, e.y, raiderCol(e.kind, p), 22, 60);
   explode(e.x, e.y, "#ffffff", 8, 30);
   sfx.enemy();
   if (byPlayer) {
-    let pts = e.kind === "needle" && ch("bait") ? 1500 : R.pts;
-    if (bl("bounty")) { pts = Math.round(pts * 1.5); gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() }); }
-    addScore(pts); popup(e.x, e.y - 6, pts); statKill(e.kind === "layer" ? "warden" : e.kind);
-    if (e.kind === "needle") { unlock("needle"); prFeat(FEAT_NEEDLE); } else if (e.kind === "manta") prFeat(FEAT_MANTA);
-    prXP(R.xp);
-    if (chargeAbility) chargeSlot1(3);
+    let pts = R.points + (e.kind === "needle" ? st.needleBonus : 0);
+    pts = Math.round(pts * st.raiderPoints);
+    if (st.raiderGem > 0) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
+    addScore(pts); popup(e.x, e.y - 6, pts); statKill(R.stat || e.kind);
+    if (R.achievement) unlock(R.achievement);
+    if (R.feat) prFeat(R.feat);
+    prXP(R.xp || 1);
+    if (chargeAbility) chargeSlot1(CFG.charge.raider);
   }
   raiders = raiders.filter(x => x !== e);
   if (state === "play" && raidersLeft > 0) raidersLeft--;
@@ -1631,19 +1982,19 @@ function killMine(m, byPlayer) {
 // ---------- the Harrow (boss ship, every 5th wave) ----------
 // Slides in from the top and drifts side to side. It fires one aimed shot at a time
 // and sometimes calls 2 Flitters; a little quicker once it's half broken.
-const isBossWave = w => w % BOSS_EVERY === 0;
+const isBossWave = w => w % BOSS.every === 0;
 function spawnBoss() {
-  const n = wave / BOSS_EVERY;
-  boss = { x: FW / 2, y: -14, hp: BOSS_HP + BOSS_HP_STEP * (n - 1), max: BOSS_HP + BOSS_HP_STEP * (n - 1), t: 0, atk: 2.2, step: 0, flash: 0, nv: 0 };
-  bannerText = "THE HARROW"; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
+  const n = wave / BOSS.every, hp = BOSS.hp + BOSS.hpStep * (n - 1);
+  boss = { x: FW / 2, y: -14, hp, max: hp, t: 0, atk: 2.2, step: 0, flash: 0, nv: 0 };
+  bannerText = BOSS.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
 }
-const bossRect = (x, y, pad = 0) => boss && Math.abs(wdx(x - boss.x)) < BOSS_W / 2 + pad && Math.abs(wdy(y - boss.y)) < BOSS_H / 2 + pad;
+const bossRect = (x, y, pad = 0) => boss && Math.abs(wdx(x - boss.x)) < BOSS.w / 2 + pad && Math.abs(wdy(y - boss.y)) < BOSS.h / 2 + pad;
 function updateBoss(dt) {
   if (bossT > 0 && state === "play" && !clearing) { bossT -= dt; if (bossT <= 0) spawnBoss(); }
   if (!boss) return;
   const b = boss;
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
-  const home = 40, rage = b.hp < b.max / 2;
+  const home = BOSS.home, rage = b.hp < b.max / 2;
   if (b.y < home && !b.ph) b.y = Math.min(home, b.y + 24 * dt);
   else {                                           // drift side to side (smoothly from where it arrived)
     b.ph = (b.ph || 0) + dt * (rage ? 0.7 : 0.5);
@@ -1652,42 +2003,42 @@ function updateBoss(dt) {
   if (!b.ph || !(ship && ship.alive && state === "play")) return;
   b.atk -= dt;
   if (b.atk > 0) return;
-  b.atk = BOSS_SHOT_GAP[rage ? 1 : 0];
+  b.atk = BOSS.shotGap[rage ? 1 : 0];
   // one aimed shot at a time (no bursts, fans, rings or mines); every 4th move calls 2 Flitters instead
-  if (b.step++ % 4 === 3) { for (let k = 0; k < 2; k++) flitters.push({ x: b.x + rnd(-10, 10), y: b.y + 6, vx: 0, vy: 20, ph: rnd(0, 6), age: 0, dead: false }); }
-  else raiderShot({ x: b.x, y: b.y + 4, kind: "boss" }, Math.atan2(wdy(ship.y - b.y - 4), wdx(ship.x - b.x)), ENEMY_SHOT_SPEED * 0.9);
+  if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) { for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + rnd(-10, 10), y: b.y + 6, vx: 0, vy: 20, ph: rnd(0, 6), age: 0, dead: false }); }
+  else raiderShot({ x: b.x, y: b.y + 4, kind: "boss" }, Math.atan2(wdy(ship.y - b.y - 4), wdx(ship.x - b.x)), RAID.shotSpeed * BOSS.shotSpeed);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
   if (!boss || boss.y < 4) return false;
   boss.hp -= dmg; boss.flash = 0.08;
   explode(x, y, "#ffffff", 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
-  else tone(160 + boss.hp * 4, 0.04, "square", 0.03);
+  else playSound("bossHit", 1 + boss.hp * 4 / 160);
   return true;
 }
 function killBoss(chargeAbility = true) {
-  const b = boss, p = pal(), n = wave / BOSS_EVERY, pts = BOSS_POINTS * n;
+  const b = boss, p = pal(), n = wave / BOSS.every, pts = BOSS.points * n;
   for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : ENEMY_COL.boss[0], 26, 70);
-  for (let k = 0; k < BOSS_GEMS; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
+  for (let k = 0; k < BOSS.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
   addScore(pts); popup(b.x, b.y - 8, pts); statKill("harrow");
-  prFeat(BOSS_FEAT); prXP(30); if (chargeAbility) chargeSlot1(10);
+  prFeat(BOSS.feat); prXP(BOSS.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
   bannerText = "HARROW DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
   boss = null; eshots = eshots.filter(s => s.k !== "boss");
 }
 
 // ---------- comets (fast meteors that streak across once, from wave 2) ----------
-const cometDelay = () => rnd(COMET_GAP[0], COMET_GAP[1]) * Math.max(0.55, 1 - (wave - COMET_WAVE) * 0.03) / crowdK();
+const cometDelay = () => rnd(COMET.gap[0], COMET.gap[1]) * Math.max(COMET.quickenMin, 1 - (wave - COMET.fromWave) * COMET.quickenPerWave) / crowdK();
 function updateComets(dt) {
-  if (state === "play" && !clearing && wave >= COMET_WAVE) {
+  if (state === "play" && !clearing && wave >= COMET.fromWave) {
     cometTimer -= dt;
     if (cometTimer <= 0) {
       cometTimer = cometDelay();
       // aim through a point near the middle, from a random edge, with a warning first
       const side = Math.floor(Math.random() * 4), tx = rnd(FW * 0.25, FW * 0.75), ty = rnd(PH * 0.25, PH * 0.75);
       const x = side === 0 ? -8 : side === 1 ? FW + 8 : rnd(0, FW), y = side === 2 ? -8 : side === 3 ? PH + 8 : rnd(0, PH);
-      const a = Math.atan2(ty - y, tx - x), spd = Math.min(COMET_SPEED + wave * 3, COMET_SPEED_MAX);
-      comets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, warn: COMET_WARN, seed: Math.floor(rnd(0, 9999)), spin: 0, trail: [] });
+      const a = Math.atan2(ty - y, tx - x), spd = Math.min(COMET.speed + wave * COMET.speedPerWave, COMET.speedMax);
+      comets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, warn: COMET.warn, seed: Math.floor(rnd(0, 9999)), spin: 0, trail: [] });
       sfx.comet();
     }
   }
@@ -1705,16 +2056,16 @@ function killComet(c, byPlayer, chargeAbility = true) {
   explode(x, y, pal().rock, 14, 60); explode(x, y, "#ffffff", 6, 40);
   sfx.enemy();
   if (byPlayer) {
-    addScore(COMET_POINTS); popup(x, y - 6, COMET_POINTS); statKill("comet");
+    addScore(COMET.points); popup(x, y - 6, COMET.points); statKill("comet");
     gems.push({ x: wrapX(x), y: wrapY(y), vx: 0, vy: 0, life: gemLife() });
-    if (chargeAbility) chargeSlot1(2);
+    if (chargeAbility) chargeSlot1(CFG.charge.comet);
   }
 }
 
 // ---------- Flitters (tiny one-hit moths of light, in flocks) ----------
-const FLIT_SAFE = 0.6;              // seconds after entering before a Flitter can hit or be hit (fairness rule)
+const FLIT_SAFE = FLIT.safeSecs;    // seconds after entering before a Flitter can hit or be hit (fairness rule)
 function spawnFlock() {
-  const n = Math.min(8, FLITTER_FLOCK + Math.floor((wave - FLITTER_WAVE) / 4));
+  const n = Math.min(FLIT.flockMax, FLIT.flock + Math.floor((wave - FLIT.fromWave) / FLIT.flockGrowEvery));
   let ex = 0, ey = 0;
   for (let t = 0; t < 12; t++) {                   // a spot on an edge, well away from the ship
     const side = (Math.random() * 4) | 0;
@@ -1725,7 +2076,7 @@ function spawnFlock() {
   sfx.flock();
 }
 function updateFlitters(dt) {
-  const sp = FLITTER_SPEED + Math.min(25, wave);
+  const sp = FLIT.speed + Math.min(FLIT.speedPerWaveMax, wave * FLIT.speedPerWave);
   const chase = ship && ship.alive && ship.warping <= 0 && state === "play";
   for (const f of flitters) {
     f.age += dt; f.ph += dt * 5;
@@ -1740,14 +2091,14 @@ function updateFlitters(dt) {
   flitters = flitters.filter(f => !f.dead);
   if (state === "play" && !clearing && flitQ > 0) {
     flitTimer -= dt;
-    if (flitTimer <= 0) { flitQ--; flitTimer = rnd(FLITTER_GAP[0], FLITTER_GAP[1]) + 4; spawnFlock(); }
+    if (flitTimer <= 0) { flitQ--; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]) + FLIT.gapExtra; spawnFlock(); }
   }
 }
 function killFlitter(f, byPlayer, chargeAbility = true) {
   if (f.dead) return;
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { const pts = Math.round(FLITTER_POINTS * speedMul()); addScore(pts); if (pts > FLITTER_POINTS) popup(f.x, f.y - 5, pts); statKill("flitter"); prXP(1); if (chargeAbility) chargeSlot1(1); sfx.flit(); }
+  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); addScore(pts); if (pts > FLIT.points) popup(f.x, f.y - 5, pts); statKill("flitter"); prXP(1); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
 }
 const flitHit = (f, x, y, r) => !f.dead && f.age > FLIT_SAFE && wdist(x, y, f.x, f.y) < r;
 
@@ -1758,339 +2109,187 @@ function chargeSlot1(n) {
   s1Kills += n;
   while (s1Kills >= s1Need() && s1Charges < s1Max()) {
     s1Kills -= s1Need(); s1Charges++; sfx.charged();
-    if (ship) popup(ship.x, ship.y - 10, (PROG.slot1.find(a => a.id === prSlot(1)) || PROG.slot1[0]).name + " READY");
+    if (ship) popup(ship.x, ship.y - 10, curAbility().name + " READY");
   }
   if (s1Charges >= s1Max()) s1Kills = 0;
 }
 
 
+// REGISTRY: ability behaviors by CFG.abilities[].type. use(A) fires ability A
+// (its config entry); the shared update and draw code reads the numbers off A.
+const curAbility = () => ABILITIES.find(a => a.id === prSlot(1)) || ABILITIES[0];
+const abilityBusy = () => !!(nova || seekers.length || lance);
+const abilityReady = () => canAct() && s1Charges > 0 && !abilityBusy();
+const ABILITY_TYPES = {
+  pulse: useNova, seekers: useStorm, beam: useLance, spread: useVolley,
+};
 
-
-// Nova Ring: an expanding energy shockwave that breaks rocks one size down
+// pulse: an expanding energy shockwave that breaks rocks one size down
 // and destroys or clears everything caught in its expanding front.
-
-function useNova() {
-  if (!canAct() || s1Charges <= 0 || nova || seekers.length || lance) return;
-
-  s1Charges--;
+function useNova(A) {
   novaId++;
-
-  nova = {
-    id: novaId,
-    x: ship.x,
-    y: ship.y,
-    t: 0,
-    n: 0,
-    r: 0,
-    hit: new Set()
-  };
-
-  sfx.nova();
-  statPower("nova ring");
+  nova = { A, id: novaId, x: ship.x, y: ship.y, t: 0, n: 0, r: 0, hit: new Set() };
 }
-
+const novaRadius = () => nova.A.radius * Math.min(1, nova.t / nova.A.secs);
 function updateNova(dt) {
   if (!nova) return;
-
   nova.t += dt;
-
-  const prevR = nova.r;
-  const R = NOVA_RADIUS * Math.min(1, nova.t / NOVA_SECS);
-
-  // Swept shockwave collision: catches objects crossed between frames.
+  const prevR = nova.r, R = novaRadius();
+  // swept shockwave collision: catches objects crossed between frames
   const touches = (o, x, y, size = 0) => {
     if (nova.hit.has(o)) return false;
-
     const d = wdist(nova.x, nova.y, x, y);
-
     return d + size >= prevR && d - size <= R;
   };
-
-  // ---------- rocks ----------
   for (const k of rocks.slice()) {
     if (!touches(k, k.x, k.y, ROCK_SIZES[k.size] / 2)) continue;
-
     const i = rocks.indexOf(k);
     if (i < 0) continue;
-
-    nova.hit.add(k);
-    k.nv = nova.id;
-
-    const dx = wdx(k.x - nova.x);
-    const dy = wdy(k.y - nova.y);
-    const d = Math.hypot(dx, dy) || 1;
-
-    scoreBreak(i, dx / d * 400, dy / d * 400, "nova");
+    nova.hit.add(k); k.nv = nova.id;
+    const dx = wdx(k.x - nova.x), dy = wdy(k.y - nova.y), d = Math.hypot(dx, dy) || 1;
+    scoreBreak(i, dx / d * 400, dy / d * 400, "ability");
     nova.n++;
   }
-
   if (nova.n >= NOVA_ACH) unlock("nova");
-
-  // ---------- flitters ----------
-  for (const f of flitters) {
-    if (f.dead || !touches(f, f.x, f.y, 2)) continue;
-
-    nova.hit.add(f);
-    killFlitter(f, true, false);
+  for (const f of flitters) { if (f.dead || !touches(f, f.x, f.y, 2)) continue; nova.hit.add(f); killFlitter(f, true, false); }
+  for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; nova.hit.add(e); killEnemy(e, true, false); }
+  for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; nova.hit.add(c); killComet(c, true, false); }
+  for (const m of mines) { if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue; nova.hit.add(m); killMine(m, true); }
+  if (boss && boss.nv !== nova.id && touches(boss, boss.x, boss.y, BOSS.h)) {
+    nova.hit.add(boss); boss.nv = nova.id;
+    hitBoss(nova.A.bossDamage, boss.x, boss.y, false);
   }
-
-  // ---------- raiders ----------
-  for (const e of raiders.slice()) {
-    if (!raiderSafe(e)) continue;
-    if (!touches(e, e.x, e.y, enemyRadius(e))) continue;
-
-    nova.hit.add(e);
-    killEnemy(e, true, false);
-  }
-
-  // ---------- comets ----------
-  for (const c of comets) {
-    if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue;
-
-    nova.hit.add(c);
-    killComet(c, true, false);
-  }
-
-  // ---------- mines ----------
-  for (const m of mines) {
-    if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue;
-
-    nova.hit.add(m);
-    killMine(m, true);
-  }
-
-  // ---------- boss ----------
-  if (boss && boss.nv !== nova.id &&
-      touches(boss, boss.x, boss.y, BOSS_H)) {
-
-    nova.hit.add(boss);
-    boss.nv = nova.id;
-
-    hitBoss(BOSS_NOVA, boss.x, boss.y, false);
-  }
-
-  // ---------- enemy shots ----------
-  for (const s of eshots) {
-    if (s.life <= 0 || !touches(s, s.x, s.y)) continue;
-
-    nova.hit.add(s);
-    s.life = 0;
-  }
-
-  // Store current ring radius for the next collision sweep.
-  nova.r = R;
-
-  // ---------- cleanup ----------
-  if (nova.t >= NOVA_SECS + 0.2) nova = null;
+  for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; nova.hit.add(s); s.life = 0; }
+  nova.r = R;                                      // for the next collision sweep
+  if (nova.t >= nova.A.secs + 0.2) nova = null;
 }
 
-
-
-
-// Shard Storm: staggered homing barrage with balanced target allocation
-
+// seekers: staggered homing barrage with balanced target allocation
 function stormPickTarget(x, y, exclude = null) {
   let best = null, bestCount = Infinity, bestDist = Infinity;
-
   for (const r of rocks) {
     let count = 0;
-    for (const s of seekers) {
-      if (s !== exclude && s.life > 0 && s.tgt === r) count++;
-    }
-
+    for (const s of seekers) if (s !== exclude && s.life > 0 && s.tgt === r) count++;
     const d = wdist(x, y, r.x, r.y);
-    if (count < bestCount || (count === bestCount && d < bestDist)) {
-      best = r;
-      bestCount = count;
-      bestDist = d;
-    }
+    if (count < bestCount || (count === bestCount && d < bestDist)) { best = r; bestCount = count; bestDist = d; }
   }
-
   return best;
 }
-
-function useStorm() {
-  if (!canAct() || s1Charges <= 0 || nova || seekers.length || lance) return;
-
-  s1Charges--; statPower("shard storm");
-
-  for (let k = 0; k < STORM_SHOTS; k++) {
-    const a = k / STORM_SHOTS * Math.PI * 2;
-
-    seekers.push({
-      x: ship.x,
-      y: ship.y,
-      vx: Math.cos(a) * STORM_SPEED,
-      vy: Math.sin(a) * STORM_SPEED,
-      tgt: stormPickTarget(ship.x, ship.y),
-      life: 2.2,
-      wait: k * 0.05
-    });
+function useStorm(A) {
+  for (let k = 0; k < A.count; k++) {
+    const a = k / A.count * Math.PI * 2;
+    seekers.push({ x: ship.x, y: ship.y, vx: Math.cos(a) * A.speed, vy: Math.sin(a) * A.speed,
+      tgt: stormPickTarget(ship.x, ship.y), life: A.life, wait: k * A.stagger, A });
   }
-
-  sfx.storm();
 }
-
 function updateSeekers(dt) {
   if (!seekers.length) return;
-
   for (let step = 0; step < 2; step++) {
     const h = dt / 2;
-
     for (const s of seekers) {
       if (s.life <= 0) continue;
-
-      // Wait for this projectile's scheduled launch
-      let moveH = h;
-      if (s.wait > 0) {
-        const delay = Math.min(h, s.wait);
-        s.wait -= delay;
-        moveH -= delay;
-        if (moveH <= 0) continue;
-      }
-
-      // Target is gone: allocate the least-targeted remaining rock
-      if (!s.tgt || !rocks.includes(s.tgt)) {
-        s.tgt = stormPickTarget(s.x, s.y, s);
-      }
-
-      // Homing and steering
+      let moveH = h;                               // wait for this shard's launch
+      if (s.wait > 0) { const delay = Math.min(h, s.wait); s.wait -= delay; moveH -= delay; if (moveH <= 0) continue; }
+      if (!s.tgt || !rocks.includes(s.tgt)) s.tgt = stormPickTarget(s.x, s.y, s);   // target gone: the least-targeted rock
       if (s.tgt) {
-        const a = Math.atan2(
-          wdy(s.tgt.y - s.y),
-          wdx(s.tgt.x - s.x)
-        ), k = Math.min(1, moveH * 7);
-
-        s.vx += (Math.cos(a) * STORM_SPEED - s.vx) * k;
-        s.vy += (Math.sin(a) * STORM_SPEED - s.vy) * k;
+        const a = Math.atan2(wdy(s.tgt.y - s.y), wdx(s.tgt.x - s.x)), k = Math.min(1, moveH * s.A.homing);
+        s.vx += (Math.cos(a) * s.A.speed - s.vx) * k;
+        s.vy += (Math.sin(a) * s.A.speed - s.vy) * k;
       }
-
-      // Movement and lifetime
-      s.x = wrapX(s.x + s.vx * moveH);
-      s.y = wrapY(s.y + s.vy * moveH);
+      s.x = wrapX(s.x + s.vx * moveH); s.y = wrapY(s.y + s.vy * moveH);
       s.life -= moveH;
-
-      // Rock collision
       const i = hitRock(s.x, s.y, 1);
-      if (i >= 0) {
-        if (!chipRock(i)) scoreBreak(i, s.vx, s.vy, "storm");
-        s.life = 0;
-        continue;
-      }
-
-      // Flitter collision
-      for (const f of flitters) {
-        if (flitHit(f, s.x, s.y, 4)) {
-          killFlitter(f, true, false);
-          s.life = 0;
-          break;
-        }
-      }
-
-      // Boss collision
-      if (s.life > 0 && bossRect(s.x, s.y, 1) && hitBoss(2, s.x, s.y, false))
-        s.life = 0;
+      if (i >= 0) { if (!chipRock(i)) scoreBreak(i, s.vx, s.vy, "ability"); s.life = 0; continue; }
+      for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); s.life = 0; break; }
+      if (s.life > 0 && bossRect(s.x, s.y, 1) && hitBoss(s.A.bossDamage, s.x, s.y, false)) s.life = 0;
     }
   }
-
   seekers = seekers.filter(s => s.life > 0);
 }
 
-// PHOTON LANCE: a forward, piercing beam. Every target can be hit once per discharge.
-function useLance() {
-  if (!canAct() || s1Charges <= 0 || nova || seekers.length || lance) return;
-  s1Charges--;
+// beam: a forward, piercing line. Every target can be hit once per discharge.
+function useLance(A) {
   const a = ship.a, ox = ship.x, oy = ship.y;
-  lance = { x: ox, y: oy, a, t: LANCE_LIFE };
+  lance = { x: ox, y: oy, a, t: A.life, range: A.range };
   const dx = Math.sin(a), dy = -Math.cos(a), power = weaponPower();
   const inBeam = (x, y, radius = 1) => {
     const rx = wdx(x - ox), ry = wdy(y - oy);
     const along = rx * dx + ry * dy, across = Math.abs(rx * -dy + ry * dx);
-    return along >= 0 && along <= LANCE_RANGE && across <= radius + 1.5;
+    return along >= 0 && along <= A.range && across <= radius + A.width;
   };
   for (const r of rocks.slice()) {
     if (!inBeam(r.x, r.y, ROCK_SIZES[r.size] * 0.35)) continue;
     const i = rocks.indexOf(r); if (i < 0) continue;
-    if (!chipRock(i)) scoreBreak(i, dx * 500, dy * 500, "lance");
+    if (!chipRock(i)) scoreBreak(i, dx * 500, dy * 500, "ability");
   }
   for (const e of raiders.slice()) if (raiderSafe(e) && inBeam(e.x, e.y, enemyRadius(e))) {
     e.hp -= power;
-    if (e.hp <= 0) killEnemy(e, true, false); else { e.flash = 0.14; tone(900, 0.05, "sawtooth", 0.025); }
+    if (e.hp <= 0) killEnemy(e, true, false); else { e.flash = 0.14; sfx.beamHit(); }
   }
-  if (boss && inBeam(boss.x, boss.y, BOSS_H)) hitBoss(power + 1, boss.x, boss.y, false);
+  if (boss && inBeam(boss.x, boss.y, BOSS.h)) hitBoss(power + A.bossBonus, boss.x, boss.y, false);
   for (const c of comets.slice()) if (cometOn(c) && inBeam(c.x, c.y, 5)) killComet(c, true, false);
   for (const m of mines.slice()) if (m.t < MINE_LIFE && inBeam(m.x, m.y, 3)) killMine(m, true);
   for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && inBeam(f.x, f.y, 3)) killFlitter(f, true, false);
   for (const e of eshots) if (e.life > 0 && inBeam(e.x, e.y, 2)) e.life = 0;
-  sfx.storm(); statPower("photon lance");
 }
 
-// PLASMA VOLLEY: a tight seven-bolt fan of high-energy forward projectiles.
-function useVolley() {
-  if (!canAct() || s1Charges <= 0 || nova || seekers.length || lance) return;
-  s1Charges--;
-  const spread = 0.72, power = weaponPower();
-  for (let i = 0; i < VOLLEY_SHOTS; i++) {
-    const da = (i / (VOLLEY_SHOTS - 1) - 0.5) * spread, a = ship.a + da;
+// spread: a fan of high-energy bolts that deal abilityPower and never charge the slot
+function useVolley(A) {
+  const power = weaponPower(), n = Math.max(1, A.count);
+  for (let i = 0; i < n; i++) {
+    const a = ship.a + (n > 1 ? (i / (n - 1) - 0.5) * A.spread : 0);
     shots.push({ x: wrapX(ship.x + Math.sin(a) * 6), y: wrapY(ship.y - Math.cos(a) * 6),
-      vx: ship.vx + Math.sin(a) * VOLLEY_SPEED, vy: ship.vy - Math.cos(a) * VOLLEY_SPEED,
-      life: VOLLEY_LIFE, weapon: "plasma", dmg: power });
+      vx: ship.vx + Math.sin(a) * A.speed, vy: ship.vy - Math.cos(a) * A.speed,
+      life: A.life, look: A.look || "plasma", dmg: power, ab: 1 });
   }
-  tone(180, 0.12, "sawtooth", 0.05, 720); statPower("plasma volley");
 }
 
-// Legacy field abilities removed; the active slot is now entirely weapon/energy based.
-// the touchpad's ability slots read these
-const ICON_NOVA = ["C..W..C", ".C...C.", "...W...", "W.WWW.W", "...W...", ".C...C.", "C..W..C"];
-const ICON_STORM = ["W..C..W", ".W.C.W.", "..WCW..", "CCCWCCC", "..WCW..", ".W.C.W.", "W..C..W"];
-const ICON_LANCE = ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."];
-const ICON_VOLLEY = ["W..W..W", ".W.W.W.", "..WWW..", "...W...", "..WWW..", ".W.W.W.", "W..W..W"];
+// the touchpad's ability slot reads these
 function slotInfo(i) {
   if (i !== 0) return null;
-  const id = prSlot(1);
-  const icons = { nova: ICON_NOVA, storm: ICON_STORM, lance: ICON_LANCE, volley: ICON_VOLLEY };
-  const labels = { nova: "NOVA", storm: "STORM", lance: "LANCE", volley: "VOLLEY" };
-  return { label: labels[id] || "NOVA", icon: icons[id] || ICON_NOVA, count: s1Charges,
-    ready: canAct() && s1Charges > 0 && !nova && !seekers.length && !lance,
+  const A = curAbility();
+  return { label: A.label || A.name, icon: A.slot, count: s1Charges, ready: abilityReady(),
     charge: s1Charges >= s1Max() ? 1 : s1Kills / s1Need() };
 }
 function useSlot(i) {
-  if (i !== 0) return;
-  const a = prSlot(1);
-  if (a === "storm") useStorm();
-  else if (a === "lance") useLance();
-  else if (a === "volley") useVolley();
-  else useNova();
+  if (i !== 0 || !abilityReady()) return;
+  const A = curAbility(), use = ABILITY_TYPES[A.type];
+  if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
+  s1Charges--;
+  use(A);
+  if (A.sound) playSound(A.sound);
+  statPower(A.stat || A.id);
 }
 
 // ---------- orbiters (allies) ----------
 function addOrbiter() {
   if (orbiters.length >= MAX_ORBITERS) return false;
-  orbiters.push({ t: rnd(0.3, ORBITER_GAP) }); sfx.orbiter();
+  orbiters.push({ t: rnd(0.3, S().orbiterGap) }); sfx.orbiter();
   return true;
 }
 function orbPos(i) {
-  const a = time * ORBIT_SPIN + i * Math.PI * 2 / Math.max(1, orbiters.length);
-  return { x: wrapX(ship.x + Math.cos(a) * ORBIT_R), y: wrapY(ship.y + Math.sin(a) * ORBIT_R) };
+  const a = time * ORB.spin + i * Math.PI * 2 / Math.max(1, orbiters.length);
+  return { x: wrapX(ship.x + Math.cos(a) * ORB.radius), y: wrapY(ship.y + Math.sin(a) * ORB.radius) };
 }
 const orbitersOut = () => ship && ship.alive && ship.warping <= 0 && (state === "play");
 function updateOrbiters(dt) {
   if (!orbitersOut()) return;
+  const st = S();
   orbiters.forEach((o, i) => {
     o.t -= dt;
     if (o.t > 0) return;
     const p = orbPos(i);
-    const reach = ORBITER_RANGE * (ch("bait") ? 1.35 : 1);
+    const reach = st.orbiterRange;
     let best = null, bd = reach;
     for (const r of rocks) { const d = wdist(p.x, p.y, r.x, r.y); if (d < bd) { bd = d; best = r; } }
     for (const f of flitters) { const d = wdist(p.x, p.y, f.x, f.y); if (!f.dead && f.age > FLIT_SAFE && d < bd) { bd = d; best = f; } }
     for (const e of raiders) { const d = wdist(p.x, p.y, e.x, e.y); if (raiderSafe(e) && d < bd) { bd = d; best = e; } }
     if (boss) { const d = wdist(p.x, p.y, boss.x, boss.y); if (d < bd) { bd = d; best = boss; } }
     if (!best) { o.t = 0.2; return; }
-    o.t = orbGap() * (ch("bait") ? 0.7 : 1) * rnd(0.85, 1.15);
-    const a = Math.atan2(wdy(best.y - p.y), wdx(best.x - p.x));
-    shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * SHOT_SPEED * (ch("bait") ? 1.15 : 1), vy: Math.sin(a) * SHOT_SPEED * (ch("bait") ? 1.15 : 1), life: reach / SHOT_SPEED + 0.1, o: 1 });
-    tone(1600, 0.04, "square", 0.012, 800);
+    o.t = st.orbiterGap * rnd(0.85, 1.15);
+    const a = Math.atan2(wdy(best.y - p.y), wdx(best.x - p.x)), spd = st.orbiterShotSpeed;
+    shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: reach / spd + CFG.orbiterShot.lifePad, o: 1, look: CFG.orbiterShot.look });
+    sfx.orbShot();
   });
 }
 function loseOrbiter(i, p) {
@@ -2118,8 +2317,9 @@ function hurt(cause) {
     explode(ship.x, ship.y, pal().plHi, 16, 45); sfx.bump(); popup(ship.x, ship.y - 10, "SHIELD");
     return;
   }
-  if (ch("lucky") && lastLightTimer <= 0) {
-    lastUsed = true; lastLightTimer = 35; ship.inv = 1.5; statPower("last light");
+  const ll = S().lastLight;
+  if (ll > 0 && lastLightTimer <= 0) {
+    lastUsed = true; lastLightTimer = ll; ship.inv = 1.5; statPower("last light");
     explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky();
     bannerText = "LAST LIGHT!"; bannerText2 = ""; bannerTimer = 1.2;
     return;
@@ -2129,23 +2329,25 @@ function hurt(cause) {
 function collide() {
   // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
   // (checked in small steps so fast shots never skip)
+  const st = S(), pierce = st.pierce > 0;
   for (const s of shots) {
     if (s.life <= 0) continue;
     const i = hitRock(s.x, s.y, 1);
-    if (i >= 0 && (!s.sp || rocks[i].size === SMALL)) {
+    const chg = !(s.ab || s.nc);                       // ability bolts (and weapons with chargesAbility: false) don't charge the slot
+    if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
-      const sz = scoreBreak(i, s.vx, s.vy, s.weapon === "plasma" ? "volley" : s.sp ? "spark" : "shot");
-      if (!(sz === SMALL && (rank >= PIERCE_RANK || hullNow().pierce) && !s.o)) s.life = 0;   // rank 3 or a heavy ship: shots go through small meteors
+      const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
+      if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (weapon rank, boons): shots go through small meteors
       continue;
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1);
-    if (e) { s.life = 0; e.hp -= s.dmg || 1; if (e.hp > 0) { e.flash = 0.1; tone(700, 0.04, "square", 0.03); } else killEnemy(e, true, s.weapon !== "plasma"); continue; }
-    if (bossRect(s.x, s.y, 1) && hitBoss(s.dmg || 1, s.x, s.y, s.weapon !== "plasma")) { s.life = 0; continue; }
+    if (e) { s.life = 0; e.hp -= s.dmg || 1; if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); } else killEnemy(e, true, chg); continue; }
+    if (bossRect(s.x, s.y, 1) && hitBoss(s.dmg || 1, s.x, s.y, chg)) { s.life = 0; continue; }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
-    if (c) { killComet(c, true, s.weapon !== "plasma"); s.life = 0; continue; }
+    if (c) { killComet(c, true, chg); s.life = 0; continue; }
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
     if (m) { killMine(m, true); s.life = 0; continue; }
-    for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, s.weapon !== "plasma"); s.life = 0; break; }
+    for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, chg); s.life = 0; break; }
   }
   shots = shots.filter(s => s.life > 0);
 
@@ -2172,17 +2374,17 @@ function collide() {
   if (!ship || !ship.alive || ship.warping > 0) return;
   // gems
   for (const g of gems) {
-    if (wdist(ship.x, ship.y, g.x, g.y) < (ch("magnet") ? 10 : 7)) {
+    if (wdist(ship.x, ship.y, g.x, g.y) < st.gemPickup) {
       const pts = gemPoints();
-      g.life = 0; addScore(pts); statPower("gem"); popup(g.x, g.y - 6, pts); sfx.gem(); achCount("gems", 20, "gems");
-      prFeat(GEM_ORE);
-      if (++gemsGot === 20) prFeat(FEAT_GEMS);
+      g.life = 0; addScore(pts); statPower("gem"); popup(g.x, g.y - 6, pts); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
+      prFeat(ECO.shardsPerGem);
+      if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
       // Gems are tactical pickups as well as salvage: restore a little ability
       // progress, accelerate every drone's next shot, and periodically recharge a shield.
-      chargeSlot1(ch("hop") ? 3 : 1);
-      for (const o of orbiters) o.t = Math.max(0, o.t - (ch("hop") ? 0.8 : 0.35));
+      chargeSlot1(st.gemCharge);
+      for (const o of orbiters) o.t = Math.max(0, o.t - st.gemDroneBoost);
       gemShieldCount++;
-      if (!guardUp && gemShieldCount >= (ch("hop") ? 3 : 5)) {
+      if (!guardUp && gemShieldCount >= st.gemShieldEvery) {
         guardUp = true; gemShieldCount = 0;
         popup(ship.x, ship.y - 12, "SHIELD RECHARGED");
         explode(ship.x, ship.y, pal().plHi, 12, 35);
@@ -2209,8 +2411,8 @@ function collide() {
   const i = hitRock(ship.x, ship.y, shipR() - 1);
   if (i >= 0) {
     const sz = rocks[i].size;
-    if ((sz === 1 || sz === SMALL) && ch("iron") && ironTimer <= 0) {      // Kinetic plating recharges during combat
-      ironUsed = true; ironTimer = 8; ship.inv = 0.8; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating");
+    if ((sz === 1 || sz === SMALL) && st.ramCooldown > 0 && ironTimer <= 0) {      // Kinetic plating recharges during combat
+      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = 0.8; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating");
       popup(ship.x, ship.y - 10, "KINETIC PLATING"); return;
     }
     scoreBreak(i, ship.vx, ship.vy, "ram"); return hurt(ROCK_NAMES[sz] + " meteor");
@@ -2228,9 +2430,11 @@ function collide() {
     if (wdist(ship.x, ship.y, s.x, s.y) < sr) { s.life = 0; return hurt(s.k === "boss" ? "harrow shot" : "raider shot"); }
   }
 }
+const maxShotSpeed = () => { const st = S(), w = gunWeapon();
+  return Math.max(st.shotSpeed * (w.speedMul || 1), st.orbiterShotSpeed, CFG.shatterShot.speed, ...ABILITIES.map(a => a.speed || 0)) + st.topSpeed; };
 function subStepShots(dt) {
-  // split movement so 230 px/s shots move at most 3 px between checks
-  const steps = Math.max(1, Math.ceil(SHOT_SPEED * 1.6 * dt / 3)), st0 = state;
+  // split movement so the fastest shots move at most 3 px between checks
+  const steps = Math.max(1, Math.ceil(maxShotSpeed() * dt / 3)), st0 = state;
   for (let k = 0; k < steps; k++) {
     shots = moveShots(shots, dt / steps);
     eshots = moveShots(eshots, dt / steps);
@@ -2253,13 +2457,12 @@ function updateParticles(dt) {
   if (particles.length > 400) particles.splice(0, particles.length - 400);
   for (const p of popups) { p.y -= 10 * dt; p.life -= dt; }
   popups = popups.filter(p => p.life > 0);
-  const pull = ch("magnet") && ship && ship.alive && state === "play";
+  const st = S(), pull = st.gemPull > 0 && ship && ship.alive && state === "play";
   for (const g of gems) {
     if (pull) {                                    // Gravity Well: gems drift toward your ship
       const dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
-      const pullPower = ch("hop") ? 145 : 125;
-      g.vx += dx / d * pullPower * dt; g.vy += dy / d * pullPower * dt;
-      const v = Math.hypot(g.vx, g.vy), cap = ch("hop") ? 105 : 90;
+      g.vx += dx / d * st.gemPull * dt; g.vy += dy / d * st.gemPull * dt;
+      const v = Math.hypot(g.vx, g.vy), cap = st.gemPullCap;
       if (v > cap) { g.vx *= cap / v; g.vy *= cap / v; }
     }
     g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt); g.life -= dt;
@@ -2273,7 +2476,7 @@ function addScore(n) {
   checkBadges(score);
   if (EXTRA_LIFE_EVERY > 0 && score >= nextLife) {
     nextLife += EXTRA_LIFE_EVERY;
-    lives = Math.min(lives + 1, 6);
+    lives = Math.min(lives + 1, MAX_LIVES);
     sfx.life();
     bannerText = "EXTRA SHIP"; bannerText2 = ""; bannerTimer = 1.2;
   }
@@ -2284,7 +2487,7 @@ function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
   waveLost = true; cleanRun = 0;
-  if (rank > 0) { rank--; popup(ship.x, ship.y - 10, "RANK " + rank); }
+  if (rank > 0) { rank--; statsDirty(); popup(ship.x, ship.y - 10, "RANK " + rank); }
   lance = null; nova = null; seekers = [];
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
@@ -2304,15 +2507,16 @@ function startGame() {
   fireTimer = 0; warpTimer = 0; warpRequest = false;
   rank = 0; cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
   ironTimer = 0; lastLightTimer = 0; gemShieldCount = 0;
-  s1Charges = SLOT1_START; s1Kills = 0; nova = null; seekers = []; lance = null;
+  s1Charges = CFG.charge.start; s1Kills = 0; nova = null; seekers = []; lance = null;
   orbiters = []; flitters = []; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run
-  lives = START_LIVES + tr("life");
-  if (tr("bay") >= 5) addOrbiter();
-  if (hullNow().orbit) addOrbiter();                 // the Arrowhead starts with an orbiter
+  statsDirty();
+  const st = S();
+  lives = Math.min(START_LIVES + st.extraLives, MAX_LIVES);
+  for (let k = 0; k < st.orbiters; k++) addOrbiter();   // drones from boons and the Drone Array
   if (warp) {                                        // warp start: later wave, bonus points, rank 1, an orbiter
-    wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); rank = 1; addOrbiter();
+    wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); rank = 1; statsDirty(); addOrbiter();
   }
   makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp));
   if (prRun.pending > 0) prOpenCards();
@@ -2375,15 +2579,15 @@ function update(dt) {
 
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !clearing) {
     clearing = true; clearTimer = 2; sfx.wave(); bannerText2 = ""; curText = "";
-    if (!achStat.thrust) { unlock("still"); prFeat(FEAT_STILL); }
+    if (!achStat.thrust) { unlock("still"); prFeat(FEAT.still); }
     if (!waveLost) {                                 // a clean wave: weapon rank up, and an orbiter every 2nd one
-      prFeat(FEAT_CLEAN);
+      prFeat(FEAT.clean);
       cleanRun++;
       if (cleanRun >= 3) unlock("streak3");
       if (cleanRun >= 5) unlock("streak5");
       const notes = [];
-      if (rank < RANK_MAX) { rank++; notes.push("RANK " + rank); setTimeout(sfx.rankUp, 400); }
-      if (cleanRun % 2 === 0 && addOrbiter()) notes.push("+1 ORBITER");
+      if (rank < RANK_MAX) { rank++; statsDirty(); notes.push("RANK " + rank); setTimeout(sfx.rankUp, 400); }
+      if (cleanRun % ORB.earnEveryClean === 0 && addOrbiter()) notes.push("+1 ORBITER");
       bannerText2 = notes.join("  ");
     }
     const got = prBank();
@@ -2405,14 +2609,33 @@ function update(dt) {
   if (raidersLeft > 0 || boss) {
     beatTimer -= dt;
     if (beatTimer <= 0) {
-      beatTimer = clamp(0.25 + (boss ? 3 : raidersLeft) * 0.06, 0.28, 0.9);
+      const B = CFG.beat;
+      beatTimer = clamp(B.base + (boss ? B.bossCounts : raidersLeft) * B.perRaider, B.min, B.max);
       beatFlip = !beatFlip;
-      tone(beatFlip ? 73 : 65, 0.1, "triangle", 0.16);
+      tone(B.notes[beatFlip ? 0 : 1], B.dur, B.wave, B.vol);
     }
   }
 }
 
 // ---------- drawing ----------
+// REGISTRY: projectile draw styles, picked by CFG.looks[look].style
+const SHOT_STYLES = {
+  bolt(s, x, y, L, p) {
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = colorOf(L.trail || L.head, p); ctx.fillRect(Math.round(x - s.vx * 0.008), Math.round(y - s.vy * 0.008), 1, 2);
+  },
+  dot(s, x, y, L, p) { ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2); },
+  plasma(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len;
+    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(Math.round(x - dx * 3), Math.round(y - dy * 3), 2, 2);
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = colorOf(L.tail, p); ctx.fillRect(Math.round(x - dx * 5), Math.round(y - dy * 5), 1, 1);
+  },
+};
+function drawShot(s, p) {
+  const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;
+  draw(s, Math.round(s.x), Math.round(s.y) + TOP, L, p);
+}
 function panel(x, y, w, h) { ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x, y, w, h); }
 
 // draw an image centered at (x, y) in play space, with copies across the wrap edges
@@ -2461,10 +2684,10 @@ function drawHUD(p) {
     for (let k = 0; k < RANK_MAX; k++) { ctx.fillStyle = k < rank ? p.hud : "#333333"; ctx.fillRect(21 + k * 5, by, 4, 3); }
     if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 42, by - 1, "#888888");
     // speed meter, bottom middle: the bar fills with speed; the marks are the x1.5 and x2 bonus speeds
-    const mx = Math.round(FW / 2) - 24, mw = 40, top = MAX_SPEED * thrustMul(), mul = speedMul();
+    const mx = Math.round(FW / 2) - 24, mw = 40, top = S().topSpeed, mul = speedMul();
     ctx.fillStyle = "#333333"; ctx.fillRect(mx, by, mw, 3);
     ctx.fillStyle = mul >= 2 ? "#ffffff" : mul > 1 ? p.hud : "#777777"; ctx.fillRect(mx, by, Math.round(mw * clamp(shipSpeed() / top, 0, 1)), 3);
-    ctx.fillStyle = "#000000"; for (const [v] of SPEED_BONUS) ctx.fillRect(mx + Math.round(mw * Math.min(1, v / top)), by, 1, 3);
+    ctx.fillStyle = "#000000"; for (const [f] of CFG.speedBonus) ctx.fillRect(mx + Math.round(mw * Math.min(1, f)), by, 1, 3);
     text(mul > 1 ? "X" + mul : "SPEED", mx + mw + 4, by - 1, mul >= 2 ? "#ffffff" : mul > 1 ? p.hud : "#888888");
   }
 }
@@ -2503,9 +2726,10 @@ function draw() {
     ctx.fillRect(Math.round(m.x) - 1, Math.round(m.y) + TOP, 3, 1); ctx.fillRect(Math.round(m.x), Math.round(m.y) - 1 + TOP, 1, 3);
   }
   for (const e of raiders) {
-    if (e.kind === "lancer" && e.aim > 0 && Math.floor(time * 16) % 2) continue;      // blinks before it dashes
-    if (e.age < RAIDER_SAFE && Math.floor(time * 16) % 2) continue;
-    const img = sprite(e.kind + anim, p, e.kind === "lancer" ? e.vx < 0 : false);
+    if (e.aim > 0 && Math.floor(time * 16) % 2) continue;      // a Lancer blinks before it dashes
+    if (e.age < RAID.safeSecs && Math.floor(time * 16) % 2) continue;
+    const R = raiderDef(e.kind);
+    const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false);
     if (e.flash > 0) ctx.globalAlpha = 0.4;            // a Warden flickers when a shot dents it
     ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(wrapY(e.y) - img.height / 2) + TOP);
     ctx.globalAlpha = 1;
@@ -2532,19 +2756,7 @@ function draw() {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
   }
-  for (const s of shots) {
-    const x = Math.round(s.x), y = Math.round(s.y) + TOP;
-    if (s.weapon === "plasma") {
-      const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len;
-      ctx.fillStyle = "#a58cff"; ctx.fillRect(Math.round(x - dx * 3), Math.round(y - dy * 3), 2, 2);
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, 2, 2);
-      ctx.fillStyle = PLAYER_COL; ctx.fillRect(Math.round(x - dx * 5), Math.round(y - dy * 5), 1, 1);
-    } else {
-      ctx.fillStyle = s.sp || s.o ? PLAYER_COL : "#ffffff";
-      ctx.fillRect(x, y, 2, 2);
-      if (!s.o) { ctx.fillStyle = p.plHi; ctx.fillRect(Math.round(x - s.vx * 0.008), Math.round(y - s.vy * 0.008), 1, 2); }
-    }
-  }
+  for (const s of shots) drawShot(s, p);
   
 
 // Shard Storm: directional energy shards
@@ -2604,7 +2816,7 @@ for (const s of seekers) {
     if (ship.thrust > 0 && !blink) {
       const bx = ship.x - Math.sin(ship.a) * 6, by = ship.y + Math.cos(ship.a) * 6;
       const flick = Math.floor(time * 34) % 2;
-      const flame = [PLAYER_COL, "#ffffff", "#a58cff"];
+      const flame = CFG.colors.flame.map(c => colorOf(c, p));
       for (let k = 0; k < 3; k++) {
         const d = 2 + k * 2 + (flick && k === 2 ? 1 : 0);
         const fx = Math.round(bx - Math.sin(ship.a) * d), fy = Math.round(by + Math.cos(ship.a) * d) + TOP;
@@ -2616,16 +2828,16 @@ for (const s of seekers) {
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
   }
   if (nova) {
-    const R = NOVA_RADIUS * Math.min(1, nova.t / NOVA_SECS);
+    const R = novaRadius();
     pixRing(nova.x, nova.y, R, "#ffffff", 90); pixRing(nova.x, nova.y, Math.max(0, R - 2), PLAYER_COL, 80);
   }
   if (lance) {
     const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), fade = Math.min(1, lance.t / 0.08);
-    for (let d = 0; d < LANCE_RANGE; d += 2) {
+    for (let d = 0; d < lance.range; d += 2) {
       const x = Math.round(wrapX(lance.x + dx * d)), y = Math.round(wrapY(lance.y + dy * d)) + TOP;
       ctx.fillStyle = d % 6 === 0 ? "#ffffff" : PLAYER_COL;
       ctx.fillRect(x, y, 2, 2);
-      if (d % 8 === 0) { ctx.fillStyle = "#a58cff"; ctx.fillRect(x + 1, y - 1, 1, 1); }
+      if (d % 8 === 0) { ctx.fillStyle = VIOLET; ctx.fillRect(x + 1, y - 1, 1, 1); }
     }
     ctx.globalAlpha = fade; pixRing(lance.x, lance.y, 5, "#ffffff", 20); ctx.globalAlpha = 1;
   }
@@ -2636,7 +2848,7 @@ for (const s of seekers) {
     const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;
     ctx.fillStyle = "#333333"; ctx.fillRect(bx, by, bw, 3);
     ctx.fillStyle = boss.hp < boss.max / 2 ? "#ffffff" : ENEMY_COL.boss[0]; ctx.fillRect(bx, by, Math.round(bw * clamp(boss.hp / boss.max, 0, 1)), 3);
-    text("HARROW", bx - 26, by - 1, ENEMY_COL.boss[0]);
+    text("HARROW", bx - 26, by - 1, ENEMY_COL.boss[0]);   // hull bar label
   }
   // warp cooldown bar under the HUD
   if (state === "play" && ship && warpTimer > 0) {
@@ -2788,7 +3000,7 @@ document.addEventListener("visibilitychange", () => {
     for (let i = 0; i < 18; i++) { g.fillStyle = i % 3 ? PALETTES[0].star : "#ffffff"; g.fillRect((i * 67) % 180, (i * 113) % 180, 4, 4); }
     g.drawImage(rockSprite(24, 2, 3, PALETTES[0]), 58, 14, 120, 120);
     g.drawImage(rockSprite(13, 4, 7, PALETTES[0]), 10, 18, 52, 52);
-    g.drawImage(shipSprite(PALETTES[0], -0.6, "hull_arrow"), 10, 96, 78, 78);
+    g.drawImage(shipSprite(PALETTES[0], -0.6, SHIPS[0].id), 10, 96, 78, 78);
     const l = document.createElement("link");
     l.rel = "apple-touch-icon"; l.href = c.toDataURL("image/png");
     document.head.appendChild(l);
@@ -2805,6 +3017,7 @@ function frame(now) {
   last = now;
   if (!(dt > 0)) dt = 0;
   if (dt > 0.05) dt = 0.05;
+  frameNo++;
   if (!paused) { update(dt); statTick(dt); }
   if (!paused) updateAchToasts(dt);
   slotRedraw -= dt;
@@ -3473,7 +3686,8 @@ const MENU = {
     prLoadRun(s.pr);
     score = s.score; lives = s.lives; wave = s.wave; nextLife = s.nextLife;
     rank = clamp(s.rank | 0, 0, RANK_MAX); cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
-    s1Charges = clamp(s.s1 == null ? SLOT1_START : s.s1 | 0, 0, s1Max()); s1Kills = clamp(s.s1Kills | 0, 0, s1Need() - 1);
+    statsDirty();
+    s1Charges = clamp(s.s1 == null ? CFG.charge.start : s.s1 | 0, 0, s1Max()); s1Kills = clamp(s.s1Kills | 0, 0, s1Need() - 1);
     lastUsed = !!s.last; ironUsed = !!s.iron; gemsGot = Math.max(0, s.gems | 0);
     orbiters = []; for (let k = clamp(s.orb | 0, 0, MAX_ORBITERS); k > 0; k--) addOrbiter();
     spawnWave();
@@ -3510,51 +3724,43 @@ const MENU = {
       "Keyboard: left and right turn, up thrusts, Space fires, 1 uses the ability, down or Shift warps, P pauses, Esc opens this menu, M mutes.",
       "#EARN YOUR POWER",
       "Clear a wave without losing a ship to raise your weapon RANK (up to 3, top left under the score). Losing a ship drops one rank.",
-      "RANK 1: 5 shots at a time. RANK 2: faster fire. RANK 3: faster still, and your shots go through small meteors.",
-      "Every 2nd clean sector in a row also brings a SENTINEL DRONE, up to 2.",
+      "RANK 1 and up: your shots go through small meteors. RANK 3: 3 more shots at a time and much faster fire.",
+      "Every 2nd clean sector in a row also brings a SENTINEL DRONE, up to 4.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
       "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds.",
       "A new large meteor joins every 2 sectors, up to 8. Flitters and additional raiders join as sectors advance. On a bigger screen (iPad) the sky is bigger, with more of everything. Reserve frames come from the NOVA ARMORY and Emergency Frame boon.",
       "#SPEED BONUS",
-      "Meteors and Flitters you break while flying fast pay more: x1.5 at half speed, x2 near top speed. The SPEED bar at the top shows it; the two marks are where each bonus starts.",
+      "Meteors and Flitters you break while flying fast pay more: x2 from about half your top speed, x4 near top speed. The SPEED bar at the top shows it; the two marks are where each bonus starts.",
     ] },
     { title: "DEBRIS", cards: [
-      { name: "XL METEOR", pts: "20   FROM WAVE 3", fps: 8, scale: 1, art: () => menuSpin(XL), lines: ["HUGE AND SLOW. SPLITS INTO TWO BIG METEORS."] },
-      { name: "BIG METEOR", pts: "25", fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO TWO MEDIUM METEORS."] },
-      { name: "MEDIUM METEOR", pts: "50", fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO TWO SMALL METEORS."] },
-      { name: "SMALL METEOR", pts: "100", fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY, SOMETIMES LEAVING A GEM. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
-      { name: "GEM", pts: "150", scale: 2, art: () => sprite("gem", pal()), lines: ["COLLECT IT FOR SALVAGE, ABILITY CHARGE, DRONE ENERGY AND OCCASIONAL SHIELD RECHARGE."] },
+      { name: "XL METEOR", pts: ROCK_POINTS[XL] + "   FROM WAVE " + MET.xlFromWave, fps: 8, scale: 1, art: () => menuSpin(XL), lines: ["HUGE AND SLOW. SPLITS INTO TWO BIG METEORS."] },
+      { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO TWO MEDIUM METEORS."] },
+      { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO TWO SMALL METEORS."] },
+      { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY, SOMETIMES LEAVING A GEM. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
+      { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal()), lines: ["COLLECT IT FOR SALVAGE, ABILITY CHARGE, DRONE ENERGY AND OCCASIONAL SHIELD RECHARGE."] },
     ] },
     { title: "RAIDERS", cards: [
-      { name: "MANTA", boss: true, pts: "250", art: () => [sprite("manta0", pal()), sprite("manta1", pal())], lines: ["A BIG ALIEN SHIP. CRUISES ACROSS AND FIRES SINGLE SHOTS IN RANDOM DIRECTIONS."] },
-      { name: "NEEDLE", boss: true, pts: "1000", fps: 8, art: () => [sprite("needle0", pal()), sprite("needle1", pal())], lines: ["SMALL AND QUICK. AIMS STRAIGHT AT YOU, AND GETS SHARPER AS YOU SCORE."] },
-      { name: "FLITTER", pts: "60   FROM WAVE 4", fps: 6, scale: 3, art: () => [sprite("flit0", pal()), sprite("flit1", pal())], lines: ["TINY MOTHS OF LIGHT THAT FLUTTER AT YOU IN FLOCKS. ONE HIT EACH. A METEOR SWATS THEM TOO. THEY CHARGE YOUR EQUIPPED NOVA SYSTEM."] },
+      { name: "MANTA", boss: true, pts: String(ENEMIES.manta.points), art: () => [sprite("manta0", pal()), sprite("manta1", pal())], lines: ["A BIG ALIEN SHIP. CRUISES ACROSS AND FIRES SINGLE SHOTS IN RANDOM DIRECTIONS."] },
+      { name: "NEEDLE", boss: true, pts: String(ENEMIES.needle.points), fps: 8, art: () => [sprite("needle0", pal()), sprite("needle1", pal())], lines: ["SMALL AND QUICK. AIMS STRAIGHT AT YOU, AND GETS SHARPER AS YOU SCORE."] },
+      { name: "FLITTER", pts: FLIT.points + "   FROM WAVE " + FLIT.fromWave, fps: 6, scale: 3, art: () => [sprite("flit0", pal()), sprite("flit1", pal())], lines: ["TINY MOTHS OF LIGHT THAT FLUTTER AT YOU IN FLOCKS. ONE HIT EACH. A METEOR SWATS THEM TOO. THEY CHARGE YOUR EQUIPPED NOVA SYSTEM."] },
     ] },
     { title: "MORE RAIDERS", cards: [
-      { name: "SKIMMER", pts: "400   FROM WAVE 3", fps: 6, scale: 3, art: () => [sprite("skimmer0", pal()), sprite("skimmer1", pal())], lines: ["WEAVES UP AND DOWN AND SHOOTS AT YOU. MANTAS AND SKIMMERS CAN COME IN GROUPS OF 2 OR 3."] },
-      { name: "LANCER", pts: "500   FROM WAVE 5", fps: 6, scale: 3, art: () => [sprite("lancer0", pal()), sprite("lancer1", pal())], lines: ["NO GUN. IT BLINKS, THEN DASHES STRAIGHT AT YOU. MOVE WHEN IT BLINKS."] },
-      { name: "WARDEN", pts: "600   FROM WAVE 7", fps: 4, scale: 3, art: () => [sprite("layer0", pal()), sprite("layer1", pal())], lines: ["A SLOW ARMORED SHIP. TAKES 3 SHOTS AND FIRES ONE SLOW SHOT AT YOU."] },
+      { name: "SKIMMER", pts: ENEMIES.skimmer.points + "   FROM WAVE " + ENEMIES.skimmer.fromWave, fps: 6, scale: 3, art: () => [sprite("skimmer0", pal()), sprite("skimmer1", pal())], lines: ["WEAVES UP AND DOWN AND SHOOTS AT YOU. MANTAS AND SKIMMERS CAN COME IN GROUPS OF 2 OR 3."] },
+      { name: "LANCER", pts: ENEMIES.lancer.points + "   FROM WAVE " + ENEMIES.lancer.fromWave, fps: 6, scale: 3, art: () => [sprite("lancer0", pal()), sprite("lancer1", pal())], lines: ["NO GUN. IT BLINKS, THEN DASHES STRAIGHT AT YOU. MOVE WHEN IT BLINKS."] },
+      { name: "WARDEN", pts: ENEMIES.layer.points + "   FROM WAVE " + ENEMIES.layer.fromWave, fps: 4, scale: 3, art: () => [sprite("layer0", pal()), sprite("layer1", pal())], lines: ["A SLOW ARMORED SHIP. TAKES " + ENEMIES.layer.hp + " SHOTS AND FIRES ONE SLOW SHOT AT YOU."] },
     ] },
     { title: "THE HARROW", cards: [
-      { name: "THE HARROW", boss: true, pts: "5000 X WAVE / 5", fps: 4, art: () => [sprite("harrow0", pal()), sprite("harrow1", pal())], lines: ["A BOSS SHIP EVERY 5TH WAVE. IT TAKES 14 HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES 5). IT FIRES ONE AIMED SHOT AT A TIME AND SOMETIMES CALLS 2 FLITTERS. THE WAVE ENDS ONCE IT IS DOWN."] },
-      { name: "COMET", pts: "400   FROM WAVE 2", scale: 3, art: () => rockSprite(8, 77, 0, pal()), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES METEORS IN ITS WAY."] },
+      { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal()), sprite("harrow1", pal())], lines: ["A BOSS SHIP EVERY " + BOSS.every + "TH WAVE. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + ABILITIES[0].bossDamage + "). IT FIRES ONE AIMED SHOT AT A TIME AND SOMETIMES CALLS " + BOSS.flitters + " FLITTERS. THE WAVE ENDS ONCE IT IS DOWN."] },
+      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal()), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES METEORS IN ITS WAY."] },
     ] },
     { title: "YOUR SHIP", cards: [
-      { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, "hull_arrow")), lines: ["TURNS, THRUSTS AND FIRES 4 SHOTS AT A TIME. NOVA FLEET FRAMES: COMET, WRAITH, PULSE, AEGIS AND STARFORGE."] },
+      { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
       { name: "WARP", art: () => menuWarpArt(), lines: ["DOUBLE-TAP TO PHASE-SKIP TO A SAFER POSITION. THE DRIVE RECHARGES AFTER EACH JUMP."] },
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP, TARGETS NEARBY THREATS AND FIRES AUTOMATICALLY. IT CAN BLOCK ONE CONTACT HIT. UP TO 4."] },
     ] },
-    { title: "NOVA SYSTEMS", cards: [
-      { name: "NOVA PULSE", pts: "CHARGES THROUGH COMBAT", art: () => slotArt("nova", ICON_NOVA), scale: 3,
-        lines: ["A RING OF ENERGY EXPANDS FROM YOUR FRAME, BREAKING METEORS AND DESTROYING RAIDERS IN ITS PATH."] },
-      { name: "SHARD STORM", pts: "UNLOCK: PILOT RANK 8", art: () => slotArt("storm", ICON_STORM), scale: 3,
-        lines: ["A STAGGERED BARRAGE OF SEEKING ENERGY SHARDS DISTRIBUTES TARGETS ACROSS THE FIELD."] },
-      { name: "PHOTON LANCE", pts: "UNLOCK: PILOT RANK 12", art: () => slotArt("lance", ICON_LANCE), scale: 3,
-        lines: ["A LONG-RANGE PIERCING BEAM FIRES IN YOUR SHIP'S CURRENT DIRECTION AND STRIKES EVERY TARGET IN ITS PATH."] },
-      { name: "PLASMA VOLLEY", pts: "UNLOCK: PILOT RANK 16", art: () => slotArt("volley", ICON_VOLLEY), scale: 3,
-        lines: ["SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE."] },
-    ] },
+    { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, a.slot),
+      pts: (a.rank || 1) > 1 ? "UNLOCK: PILOT RANK " + a.rank : "CHARGES THROUGH COMBAT", lines: [a.help || a.desc] })) },
   ],
 };
 function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play page
