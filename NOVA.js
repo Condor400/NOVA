@@ -8,8 +8,9 @@
 //   Scriptable/NOVA/data/*.js          config, palette, sprites, sounds, enemies, levels
 //   Scriptable/NOVA/engine/*.js        NOVA's screen, rendering, sound and input
 //   Scriptable/NOVA/shared/*           styles and code shared by every arcade game
-// Folder names must be lowercase ("data", "engine", "shared"): NOVA.html loads
-// them as data/..., engine/... and shared/..., and file names are case-sensitive.
+//   Scriptable/NOVA/game/*.js          the gameplay and menus
+// Folder names must be lowercase ("data", "shared", "engine", "game"): NOVA.html
+// loads them by those names, and file names are case-sensitive.
 const fm = FileManager.iCloud();
 const dir = fm.joinPath(fm.documentsDirectory(), "NOVA");
 const path = fm.joinPath(dir, "NOVA.html");
@@ -20,7 +21,7 @@ if (!fm.fileExists(path)) {
 
 // Check the folders by their exact names, so "Data" instead of "data" is caught.
 const names = fm.listContents(dir);
-for (const folder of ["data", "engine", "shared"]) {
+for (const folder of ["data", "shared", "engine", "game"]) {
   if (names.includes(folder)) continue;
   const near = names.find(n => n.toLowerCase() === folder);
   throw new Error(near
@@ -43,7 +44,7 @@ async function downloadAll(folder) {
 }
 await downloadAll(dir);
 
-// loadFile (not loadHTML) so the page can load data/, engine/ and shared/ by relative path.
+// loadFile (not loadHTML) so the page can load data/, shared/, engine/ and game/ by relative path.
 const web = new WebView();
 await web.loadFile(path);
 await web.present(true);

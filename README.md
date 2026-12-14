@@ -25,13 +25,42 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/render.js` | Colors, sprite caches (ship headings, spinning meteors), text, drawing across the wrap. |
 | `engine/sound.js` | `playSound`, `sfx.<event>()` and per-ship sounds. |
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
-| `NOVA.html` (inline script) | The gameplay and menus (split up in step 3). |
+| `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
+| `game/progress.js` | Nova Shards, Armory, Pilot Rank, saving, the shop screen and the Hangar (frames and DRONES). |
+| `game/player.js` | Game state and the player's ship. |
+| `game/enemies.js` | Meteors, raiders, the Harrow, comets, Flitters. |
+| `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
+| `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
+| `game/draw.js` | Everything drawn on the game screen. |
+| `game/menu.js` | The game menu: achievements, profile editor, settings, controls, sounds, How to Play. |
+| `game/main.js` | The main update, boot and the frame loop. Loads last. |
 
-Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then the inline game code.
+Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then `game/` with `main.js` last.
+
+## Menus
+
+The title, Armory, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Armory and the Hangar, tap an item to select it, then use its BUY / EQUIP button.
+
+## Orbiters
+
+Orbiters are drones that circle your ship and block one hit each. Each one has a class, set in `ENEMY_DATA.orbiters.classes` (`data/enemies.js`):
+
+| Stat | Meaning |
+| --- | --- |
+| `fireRate` | Seconds between shots. 0 means it never fires. |
+| `range`, `shotSpeed` | How far it looks for a target, and how fast its shots fly. |
+| `radius`, `spin` | Orbit size in px, and orbit speed in radians per second (negative turns the other way). |
+| `cooldown`, `power` | Its class power and how often it runs. `shield` recharges your shield. |
+
+The two classes are **Attack** (fires at enemies) and **Shield** (never fires, recharges your shield every 12 s). Only Attack-class orbiters fire. Pick which classes you fly with under DRONES in the Hangar; new orbiters take turns between the classes that are on. Ship boons that change `orbiterGap`, `orbiterRange` and `orbiterShotSpeed` scale every class. To add a class, add an entry to `classes`; for a new kind of power, add a function to `ORBITER_POWERS` in `game/abilities.js`.
+
+## Sounds
+
+Menu, SOUNDS: pick each ship's sound for every slot (fire, thrust, boost, hit, death, ability), with a PLAY button to hear it. Changes are saved on the device; RESET ALL puts the config's sounds back.
 
 ## Controls (iPad)
 
-- **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. While you drag, the controller shows the anchor ring, your thumb, the direction and a THRUST meter.
+- **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. The stick has no frame: it rests in the middle of its area and follows your thumb. While you drag, it shows the anchor ring, your thumb and the direction. The throttle (THR) and speedometer (SPD, with the speed bonus such as X1.5) sit beside it.
 - **FIRE:** hold it.
 - **Ability buttons:** the two abilities you picked in the Armory (ABILITIES, PICK TWO). Tapping one there puts it on button 1 and moves the old button 1 to button 2. Abilities share the charges you earn by breaking things, except WARP, which jumps to the safest spot nearby and recharges on its own timer.
 - Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.

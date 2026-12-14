@@ -25,6 +25,8 @@
      stick       { dead, thrust, full, max, scale }: stick zones in game units
                  and scale (game units per css px of drag at sensitivity 4)
      throttle()  0-1: the throttle the game is applying now (for the meter)
+     speed()     optional { frac 0-1, marks: [0-1], mul, hot }: the speedometer
+                 next to the throttle (mul is the bonus, shown as "X1.5")
    and then reads touchStick() ({ dx, dy } in game units, or null) and
    touchFireHeld() every frame, and calls touchDraw() every frame.
    touchRole(e) says whether a pointer event landed on a control.
@@ -195,9 +197,11 @@ function touchDraw() {
   const trim = CAB_TRIMS[cabSettings().trim];
   const hue = trim || col.c;
   const st = touchStick(), thr = st ? clamp(+(touch.cfg.throttle && touch.cfg.throttle()) || 0, 0, 1) : 0;
+  let spd = null;
+  try { spd = touch.cfg.speed ? touch.cfg.speed() : null; } catch (e) {}
   const slots = R.slots.map((r, i) => touchAbility(i));
   const key = [on, hue, R.stick.x, R.stick.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
-    touch.fire.size, JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
+    touch.fire.size, spd ? Math.round(spd.frac * 40) + "/" + spd.mul : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
   if (key === touch.key) return;
   touch.key = key;
   const O = c.getContext("2d");
@@ -207,19 +211,23 @@ function touchDraw() {
   g.clearRect(0, 0, L.width, L.height);
   const U = r => ({ x: Math.round(r.x / u), y: Math.round(r.y / u), w: Math.round(r.w / u), h: Math.round(r.h / u) });
 
-  // ---- the stick zone ----
-  const sz = U(R.stick);
-  g.globalAlpha = st ? 0.35 : 0.18; pixelFrame(g, sz.x, sz.y, sz.w, sz.h, "#ffffff"); g.globalAlpha = 1;
-  if (!st) {                                               // idle: a faint "drag here" mark in the middle
-    g.globalAlpha = 0.22;
-    drawIcon(g, CAB_ICON, Math.round(sz.x + sz.w / 2 - 13), Math.round(sz.y + sz.h / 2 - 13), 2, hue);
+  // ---- the stick: no frame around its zone; it rests at home and follows the thumb ----
+  const sz = U(R.stick), S = touch.cfg.stick, k = touchGain() * u;   // k: game units per controller pixel
+  const meterX = padHalves()[0] === "fire" ? sz.x + 14 : sz.x + sz.w - 20;  // meters along the zone's inner edge
+  let zone = 0;
+  if (!st) {                                               // idle: the stick waits in the middle of its zone
+    const hx = sz.x + sz.w / 2, hy = sz.y + sz.h / 2;
+    g.globalAlpha = 0.3; pixelCircle(g, hx, hy, S.max / k, "#ffffff");
+    g.globalAlpha = 0.35;
+    pixelSlab(g, Math.round(hx) - 5, Math.round(hy) - 5, 11, 11, "#ffffff");
+    pixelSlab(g, Math.round(hx) - 3, Math.round(hy) - 3, 7, 7, "#000000");
+    pixelSlab(g, Math.round(hx) - 2, Math.round(hy) - 2, 5, 5, hue);
     g.globalAlpha = 1;
   } else {
-    // live: anchor ring, zones, thumb, direction and throttle
-    const k = touchGain() * u, S = touch.cfg.stick;          // game units per controller pixel
+    // live: anchor ring, zones, thumb, direction
     const fx = touch.stick.cx / u, fy = touch.stick.cy / u;  // thumb
     const ax = fx - st.dx / k, ay = fy - st.dy / k;          // anchor
-    const zone = st.len <= S.dead ? 0 : st.len <= S.thrust ? 1 : 2;   // 0 dead, 1 steering, 2 steering + throttle
+    zone = st.len <= S.dead ? 0 : st.len <= S.thrust ? 1 : 2;   // 0 dead, 1 steering, 2 steering + throttle
     g.globalAlpha = 0.5; pixelCircle(g, ax, ay, S.max / k, "#ffffff");
     g.globalAlpha = 0.35; pixelCircle(g, ax, ay, S.thrust / k, hue); pixelCircle(g, ax, ay, S.dead / k, "#888888");
     g.globalAlpha = 0.9;
@@ -234,20 +242,37 @@ function touchDraw() {
     pixelSlab(g, Math.round(fx) - 5, Math.round(fy) - 5, 11, 11, zone === 2 ? hue : "#ffffff"); // thumb
     pixelSlab(g, Math.round(fx) - 3, Math.round(fy) - 3, 7, 7, "#000000");
     pixelSlab(g, Math.round(fx) - 2, Math.round(fy) - 2, 5, 5, zone === 2 ? hue : "#ffffff");
-    // throttle meter along the zone's inner edge
-    const mw = 6, mh = Math.min(sz.h - 24, 80), mx = padHalves()[0] === "fire" ? sz.x + 14 : sz.x + sz.w - mw - 14, my = sz.y + Math.round((sz.h - mh) / 2);
-    pixelSlab(g, mx, my, mw, mh, "rgba(0,0,0,0.6)"); pixelFrame(g, mx, my, mw, mh, "#888888");
-    const fh = Math.round((mh - 4) * thr);
-    if (fh > 0) { g.fillStyle = hue; g.fillRect(mx + 2, my + mh - 2 - fh, mw - 4, fh); }
-    drawText(g, Math.round(thr * 100) + "%", mx + mw / 2, my + mh + 4, thr > 0 ? hue : "#888888", 1, "center");
-    drawText(g, ["", "STEER", "THRUST"][zone], mx + mw / 2, my - 9, "#ffffff", 1, "center");
+  }
+  // throttle and speed meters, side by side; they stay put while the stick moves
+  {
+    const mw = 6, mh = Math.min(sz.h - 40, 80), my = sz.y + Math.round((sz.h - mh) / 2);
+    const meter = (x, frac, color, marks) => {
+      g.globalAlpha = 0.75;
+      pixelSlab(g, x, my, mw, mh, "rgba(0,0,0,0.6)"); pixelFrame(g, x, my, mw, mh, "#888888");
+      const fh = Math.round((mh - 4) * clamp(frac, 0, 1));
+      if (fh > 0) { g.fillStyle = color; g.fillRect(x + 2, my + mh - 2 - fh, mw - 4, fh); }
+      g.fillStyle = "#000000";
+      for (const f of marks || []) g.fillRect(x + 1, my + mh - 2 - Math.round((mh - 4) * Math.min(1, f)), mw - 2, 1);
+      g.globalAlpha = 1;
+    };
+    const tx = spd && padHalves()[0] !== "fire" ? meterX - 22 : meterX, sx = padHalves()[0] === "fire" ? meterX + 22 : meterX;
+    meter(tx, thr, hue);
+    drawText(g, "THR", tx + mw / 2, my - 9, "#888888", 1, "center");
+    drawText(g, Math.round(thr * 100) + "%", tx + mw / 2, my + mh + 4, thr > 0 ? hue : "#888888", 1, "center");
+    if (st && zone) drawText(g, ["", "STEER", "THRUST"][zone], tx + mw / 2, my - 18, "#ffffff", 1, "center");
+    if (spd) {
+      const c2 = spd.hot ? "#ffffff" : spd.mul > 1 ? hue : "#777777";
+      meter(sx, spd.frac, c2, spd.marks);
+      drawText(g, "SPD", sx + mw / 2, my - 9, "#888888", 1, "center");
+      drawText(g, spd.mul > 1 ? "X" + spd.mul : "X1", sx + mw / 2, my + mh + 4, spd.mul > 1 ? c2 : "#888888", 1, "center");
+    }
   }
 
   // ---- FIRE ----
   const fr = U(R.fire), held = touch.fire.size > 0;
-  if (held) { g.globalAlpha = 0.28; pixelSlab(g, fr.x, fr.y, fr.w, fr.h, hue); }
-  g.globalAlpha = held ? 0.9 : 0.4; pixelFrame(g, fr.x, fr.y, fr.w, fr.h, held ? hue : "#ffffff");
-  g.globalAlpha = held ? 1 : 0.55;
+  if (held) { g.globalAlpha = 0.1; pixelSlab(g, fr.x, fr.y, fr.w, fr.h, hue); }
+  g.globalAlpha = held ? 0.5 : 0.35; pixelFrame(g, fr.x, fr.y, fr.w, fr.h, held ? hue : "#ffffff");
+  g.globalAlpha = held ? 0.45 : 0.3;
   drawIcon(g, CAB_FIRE_ICON, Math.round(fr.x + fr.w / 2 - 13), Math.round(fr.y + fr.h / 2 - 17), 2, hue);
   drawText(g, touch.cfg.fireLabel || "FIRE", fr.x + fr.w / 2, Math.round(fr.y + fr.h / 2 + 12), "#ffffff", 2, "center");
   g.globalAlpha = 1;
@@ -257,7 +282,7 @@ function touchDraw() {
     const r = U(r0), a = slots[i], ready = !!a && a.ready !== false;
     if (ready) { g.globalAlpha = 0.1; pixelSlab(g, r.x, r.y, r.w, r.h, hue); }
     g.globalAlpha = ready ? 0.85 : 0.3; pixelFrame(g, r.x, r.y, r.w, r.h, ready ? hue : "#ffffff");
-    g.globalAlpha = ready ? 1 : 0.4;
+    g.globalAlpha = ready ? 0.5 : 0.25;
     if (a && Array.isArray(a.icon)) {
       const sc = Math.max(1, Math.min(3, Math.floor((r.h - 18) / a.icon.length)));
       drawIcon(g, a.icon, Math.round(r.x + r.w / 2 - a.icon[0].length * sc / 2), r.y + 4, sc, ready ? hue : "#888888");

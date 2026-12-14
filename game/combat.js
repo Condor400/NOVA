@@ -1,0 +1,235 @@
+"use strict";
+/* NOVA: combat and scoring
+   Shots, gems, collisions, scoring, effects, life and death. */
+
+// ---------- shots, gems & collisions ----------
+function moveShots(list, dt) {
+  for (const s of list) { s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt); s.life -= dt; }
+  return list.filter(s => s.life > 0);
+}
+function hitRock(x, y, pad) {
+  for (let i = 0; i < rocks.length; i++) {
+    const r = rocks[i];
+    if (wdist(x, y, r.x, r.y) < ROCK_SIZES[r.size] / 2 - 1 + pad) return i;
+  }
+  return -1;
+}
+// A hit on the ship: Last Light periodically cancels one hit.
+function hurt(cause) {
+  if (guardUp) {                                     // Bulwark: its shield takes the first hit each wave
+    guardUp = false; ship.inv = 1; statPower("bulwark shield");
+    explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
+    return;
+  }
+  const ll = S().lastLight;
+  if (ll > 0 && lastLightTimer <= 0) {
+    lastUsed = true; lastLightTimer = ll; ship.inv = 1.5; statPower("last light");
+    explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky();
+    bannerText = "LAST LIGHT!"; bannerText2 = ""; bannerTimer = 1.2;
+    return;
+  }
+  killShip(cause);
+}
+function collide() {
+  // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
+  // (checked in small steps so fast shots never skip)
+  const st = S(), pierce = st.pierce > 0;
+  for (const s of shots) {
+    if (s.life <= 0) continue;
+    const i = hitRock(s.x, s.y, 1);
+    const chg = !(s.ab || s.nc);                       // ability bolts (and weapons with chargesAbility: false) don't charge the slot
+    if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
+      if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
+      const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
+      if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (weapon rank, boons): shots go through small meteors
+      continue;
+    }
+    const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1);
+    if (e) { s.life = 0; e.hp -= s.dmg || 1; if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); } else killEnemy(e, true, chg); continue; }
+    if (bossRect(s.x, s.y, 1) && hitBoss(s.dmg || 1, s.x, s.y, chg)) { s.life = 0; continue; }
+    const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
+    if (c) { killComet(c, true, chg); s.life = 0; continue; }
+    const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
+    if (m) { killMine(m, true); s.life = 0; continue; }
+    for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, chg); s.life = 0; break; }
+  }
+  shots = shots.filter(s => s.life > 0);
+
+  // raider shots break meteors too (no points)
+  for (const s of eshots) {
+    const i = hitRock(s.x, s.y, 0);
+    if (i >= 0) { if (!chipRock(i)) breakRock(i, s.vx, s.vy); s.life = 0; }
+  }
+  eshots = eshots.filter(s => s.life > 0);
+
+  // raider vs meteor (a Lancer mid-dash smashes through)
+  for (const e of raiders.slice()) {
+    if (!raiderSafe(e) || e.x < 0 || e.x > FW) continue;
+    const i = hitRock(e.x, wrapY(e.y), enemyRadius(e) - 2);
+    if (i >= 0) { breakRock(i, e.vx, e.vy); if (e.dash <= 0) killEnemy(e, false); }
+  }
+  // a comet smashes through meteors (they break, no points)
+  for (const c of comets) if (cometOn(c)) { const i = hitRock(wrapX(c.x), wrapY(c.y), 3); if (i >= 0) breakRock(i, c.vx * 0.3, c.vy * 0.3); }
+  comets = comets.filter(c => c.x > -100);
+  mines = mines.filter(m => m.t < MINE_LIFE);
+  // Flitters that fly into a meteor are gone (no points)
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE && hitRock(f.x, f.y, 1) >= 0) killFlitter(f, false);
+
+  if (!ship || !ship.alive || ship.warping > 0) return;
+  // gems
+  for (const g of gems) {
+    if (wdist(ship.x, ship.y, g.x, g.y) < st.gemPickup) {
+      const pts = gemPoints();
+      g.life = 0; addScore(pts); statPower("gem"); popup(g.x, g.y - 6, pts); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
+      prFeat(ECO.shardsPerGem);
+      if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
+      // Gems are tactical pickups as well as salvage: restore a little ability
+      // progress, accelerate every drone's next shot, and periodically recharge a shield.
+      chargeSlot1(st.gemCharge);
+      for (const o of orbiters) o.t = Math.max(0, o.t - st.gemDroneBoost);
+      gemShieldCount++;
+      if (!guardUp && gemShieldCount >= st.gemShieldEvery) {
+        guardUp = true; gemShieldCount = 0;
+        popup(ship.x, ship.y - 12, "SHIELD RECHARGED");
+        explode(ship.x, ship.y, pal().plHi, 12, 35);
+      }
+      explode(g.x, g.y, pal().gem, 8, 30);
+    }
+  }
+  gems = gems.filter(g => g.life > 0);
+
+  // orbiters take a hit for you: a meteor, a raider shot or a Flitter that touches one destroys it
+  for (let k = orbiters.length - 1; k >= 0; k--) {
+    const p = orbPos(k);
+    const i = hitRock(p.x, p.y, 2);
+    if (i >= 0) { scoreBreak(i, 0, 0, "orb"); loseOrbiter(k, p); continue; }
+    const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < 3);
+    if (s) { s.life = 0; loseOrbiter(k, p); continue; }
+    const f = flitters.find(f => flitHit(f, p.x, p.y, 3));
+    if (f) { killFlitter(f, true); loseOrbiter(k, p); }
+  }
+  eshots = eshots.filter(s => s.life > 0);
+
+  if (ship.inv > 0) return;
+  // ship vs meteors, raider, Flitters, raider shots
+  const i = hitRock(ship.x, ship.y, shipR() - 1);
+  if (i >= 0) {
+    const sz = rocks[i].size;
+    if ((sz === 1 || sz === SMALL) && st.ramCooldown > 0 && ironTimer <= 0) {      // Kinetic plating recharges during combat
+      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = 0.8; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating");
+      popup(ship.x, ship.y - 10, "KINETIC PLATING"); return;
+    }
+    scoreBreak(i, ship.vx, ship.vy, "ram"); return hurt(ROCK_NAMES[sz] + " meteor");
+  }
+  const sr = shipR();
+  const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
+  if (e) { killEnemy(e, true); return hurt(e.kind); }
+  if (bossRect(ship.x, ship.y, sr - 2)) return hurt("harrow");
+  const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < 4 + sr - 1);
+  if (c) { killComet(c, false); return hurt("comet"); }
+  const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
+  if (m) { killMine(m, false); return hurt("mine"); }
+  for (const f of flitters) if (flitHit(f, ship.x, ship.y, sr + 1)) { killFlitter(f, true); return hurt("flitter"); }
+  for (const s of eshots) {
+    if (wdist(ship.x, ship.y, s.x, s.y) < sr) { s.life = 0; return hurt(s.k === "boss" ? "harrow shot" : "raider shot"); }
+  }
+}
+const maxShotSpeed = () => { const st = S(), w = gunWeapon();
+  return Math.max(st.shotSpeed * (w.speedMul || 1), st.orbiterShotSpeed, CFG.shatterShot.speed, ...ABILITIES.map(a => a.speed || 0)) + st.topSpeed; };
+function subStepShots(dt) {
+  // split movement so the fastest shots move at most 3 px between checks
+  const steps = Math.max(1, Math.ceil(maxShotSpeed() * dt / 3)), st0 = state;
+  for (let k = 0; k < steps; k++) {
+    shots = moveShots(shots, dt / steps);
+    eshots = moveShots(eshots, dt / steps);
+    collide();
+    if (state !== st0) break;
+  }
+}
+
+// ---------- effects ----------
+function explode(x, y, color, n = 12, spd = 50) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = spd * (0.3 + Math.random());
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.35 + Math.random() * 0.45, color });
+  }
+}
+function popup(x, y, txt) { popups.push({ x, y, text: String(txt), life: 1 }); }
+function updateParticles(dt) {
+  for (const p of particles) { p.x = wrapX(p.x + p.vx * dt); p.y = wrapY(p.y + p.vy * dt); p.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  if (particles.length > 400) particles.splice(0, particles.length - 400);
+  for (const p of popups) { p.y -= 10 * dt; p.life -= dt; }
+  popups = popups.filter(p => p.life > 0);
+  const st = S(), pull = st.gemPull > 0 && ship && ship.alive && state === "play";
+  for (const g of gems) {
+    if (pull) {                                    // Gravity Well: gems drift toward your ship
+      const dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
+      g.vx += dx / d * st.gemPull * dt; g.vy += dy / d * st.gemPull * dt;
+      const v = Math.hypot(g.vx, g.vy), cap = st.gemPullCap;
+      if (v > cap) { g.vx *= cap / v; g.vy *= cap / v; }
+    }
+    g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt); g.life -= dt;
+  }
+  gems = gems.filter(g => g.life > 0);
+}
+
+function addScore(n) {
+  score += n;
+  if (score > hi) hi = score;
+  checkBadges(score);
+  if (EXTRA_LIFE_EVERY > 0 && score >= nextLife) {
+    nextLife += EXTRA_LIFE_EVERY;
+    lives = Math.min(lives + 1, MAX_LIVES);
+    sfx.life();
+    bannerText = "EXTRA SHIP"; bannerText2 = ""; bannerTimer = 1.2;
+  }
+}
+
+// ---------- life & death ----------
+function killShip(cause) {
+  statHit(cause);
+  ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
+  waveLost = true; cleanRun = 0;
+  if (rank > 0) { rank--; statsDirty(); popup(ship.x, ship.y - 10, "RANK " + rank); }
+  lance = null; nova = null; seekers = [];
+  explode(ship.x, ship.y, pal().pl, 30, 55);
+  explode(ship.x, ship.y, pal().plHi, 16, 30);
+  shipSfx("death");
+}
+function centerClear() {
+  for (const r of rocks) if (wdist(FW / 2, PH / 2, r.x, r.y) < 36 + ROCK_SIZES[r.size] / 2) return false;
+  for (const e of raiders) if (wdist(FW / 2, PH / 2, e.x, e.y) < 40) return false;
+  for (const m of mines) if (wdist(FW / 2, PH / 2, m.x, m.y) < 24) return false;
+  return true;
+}
+function startGame() {
+  playStart = Date.now(); resetAchievements();
+  score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
+  ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
+  particles = []; popups = []; clearing = false; paused = false;
+  fireTimer = 0; warpTimer = 0; warpRequest = false;
+  rank = 0; cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
+  ironTimer = 0; lastLightTimer = 0; gemShieldCount = 0;
+  s1Charges = CFG.charge.start; s1Kills = 0; nova = null; seekers = []; lance = null;
+  orbiters = []; orbNext = 0; flitters = []; breakTimes = []; gemsGot = 0; curText = "";
+  state = "play";
+  const warp = prStart();                            // shop, charms and loadout for this run
+  statsDirty();
+  const st = S();
+  lives = Math.min(START_LIVES + st.extraLives, MAX_LIVES);
+  for (let k = 0; k < st.orbiters; k++) addOrbiter();   // drones from boons and the Drone Array
+  if (warp) {                                        // warp start: later wave, bonus points, rank 1, an orbiter
+    wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); rank = 1; statsDirty(); addOrbiter();
+  }
+  makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp));
+  if (prRun.pending > 0) prOpenCards();
+}
+function gameOver() {
+  prGameOver(wave);
+  state = "gameover"; goTimer = 1.5;
+  isBest = score > 0 && score >= (scores[0] || 0);
+  saveScore(score);
+  statsEnd(score);                         // save this run locally; no online profile or leaderboard
+  sfx.over();
+}

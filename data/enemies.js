@@ -54,5 +54,24 @@ const ENEMY_DATA = {
     gap: [6, 12], gapExtra: 4, safeSecs: 0.6,
   },
   // allies: the drones that circle your ship
-  orbiters: { max: 4, radius: 10, spin: 1.2, earnEveryClean: 2 },
+  // ===================================================================
+  // ORBITERS: allied drones circling the ship. They block a hit for you.
+  // Every orbiter has a class; the Armory's DRONES row picks which
+  // classes your new orbiters come in (they take turns).
+  //   fireRate  seconds between shots (0 = never fires). Ship boons
+  //             scale it (orbiterGap), and range / shotSpeed too.
+  //   range     px it looks for a target    shotSpeed  px/s
+  //   radius    px from the ship            spin       radians/s (- = the other way)
+  //   cooldown  seconds between uses of its class power (0 = none)
+  //   power     what it does every cooldown: "shield" recharges your shield
+  //   sprite    picture in sprites.js
+  // Only Attack-class orbiters fire. To add a class: add an entry here
+  // and, for a new power, an entry in ORBITER_POWERS (game/abilities.js).
+  // ===================================================================
+  orbiters: { max: 4, earnEveryClean: 2, classes: {
+    attack: { name: "ATTACK", desc: "FIRES AT ENEMIES IN RANGE", sprite: "orbiter",
+      fireRate: 0.85, range: 115, shotSpeed: 230, radius: 10, spin: 1.2, cooldown: 0 },
+    shield: { name: "SHIELD", desc: "RECHARGES YOUR SHIELD. NEVER FIRES", sprite: "orbiter_shield",
+      fireRate: 0, range: 0, shotSpeed: 0, radius: 14, spin: -0.8, cooldown: 12, power: "shield" },
+  } },
 };

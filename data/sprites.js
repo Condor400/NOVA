@@ -117,6 +117,13 @@ const SPRITES = {
     ".cWc.",
     "..c.." ],
     colors: { C: "player", c: "#2a8fb8", W: "#ffffff" } },
+  orbiter_shield: { rows: [
+    ".CCC.",
+    "CWWWc",
+    "CWcWc",
+    "cWWWc",
+    ".ccc." ],
+    colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
 
   // ---------------- raiders ----------------
   manta0: { rows: [

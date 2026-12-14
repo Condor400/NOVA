@@ -127,7 +127,7 @@ const SOUNDS = {
 const SHIP_SOUND_DEFAULTS = {
   fire:    "laserPulse",     // the main gun
   thrust:  "engineThrust",   // engine noise while thrusting
-  boost:   "warpJump",       // warp (double tap)
+  boost:   "warpJump",       // the WARP ability
   hit:     "shieldBlock",    // a shield blocks a hit
   death:   "shipExplode",    // the ship is lost
   ability: null,             // the touchpad ability; null = the ability's own sound

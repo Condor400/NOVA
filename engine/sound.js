@@ -29,7 +29,8 @@ function loadShipSounds() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(SHIP_SOUND_KEY) || "{}") || {}; } catch (e) {}
   for (const h of CFG.ships) {
-    h.sounds = Object.assign({}, h.sounds, saved[h.id]);
+    if (!h.baseSounds) h.baseSounds = Object.assign({}, h.sounds);   // the config's own sounds, for RESET
+    h.sounds = Object.assign({}, h.baseSounds, saved[h.id]);
     for (const slot in h.sounds) if (h.sounds[slot] && !SOUNDS[h.sounds[slot]]) {
       warnOnce("ship " + h.name + " has unknown " + slot + " sound '" + h.sounds[slot] + "'"); delete h.sounds[slot];
     }
@@ -44,11 +45,11 @@ window.setShipSound = (shipId, slot, name) => {
   try { saved = JSON.parse(localStorage.getItem(SHIP_SOUND_KEY) || "{}") || {}; } catch (e) {}
   saved[shipId] = Object.assign({}, saved[shipId], { [slot]: name || undefined });
   try { localStorage.setItem(SHIP_SOUND_KEY, JSON.stringify(saved)); } catch (e) {}
-  if (name) h.sounds[slot] = name; else delete h.sounds[slot];
+  if (name) h.sounds[slot] = name; else if (h.baseSounds[slot]) h.sounds[slot] = h.baseSounds[slot]; else delete h.sounds[slot];
   playSound(name);
   return true;
 };
 loadShipSounds();
-// resetShipSounds(): forget every on-the-fly change (the config's sounds return on the next load)
-window.resetShipSounds = () => { try { localStorage.removeItem(SHIP_SOUND_KEY); } catch (e) {} };
+// resetShipSounds(): forget every on-the-fly change and put the config's sounds back
+window.resetShipSounds = () => { try { localStorage.removeItem(SHIP_SOUND_KEY); } catch (e) {} loadShipSounds(); };
 window.soundNames = () => Object.keys(SOUNDS);
