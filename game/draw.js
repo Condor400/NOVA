@@ -21,6 +21,35 @@ function drawShot(s, p) {
   const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;
   draw(s, Math.round(s.x), Math.round(s.y) + TOP, L, p);
 }
+// the fast meteor: a tapering hot trail; an ore-rich one glows blue and sparks over its surface
+function drawComet(c, p) {
+  const n = c.trail.length, sp = Math.hypot(c.vx, c.vy) || 1, nx = -c.vy / sp, ny = c.vx / sp;
+  const hot = c.ore ? COMET_BLUE : ["#ffffff", "#ffffff", p.rockHi, p.rockHi, p.rock];
+  for (let i = n - 1; i >= 0; i--) {
+    const [tx, ty] = c.trail[i], f = i / n;                   // 0 at the head, 1 at the tail
+    const w = c.ore ? (f < 0.3 ? 2 : f < 0.65 ? 1 : 0) : (f < 0.35 ? 1 : 0);
+    ctx.globalAlpha = c.ore ? 1 - f * 0.75 : 1 - f * 0.85;
+    ctx.fillStyle = hot[Math.min(hot.length - 1, Math.floor(f * hot.length))];
+    for (let k = -w; k <= w; k++) ctx.fillRect(Math.round(tx + nx * k * 0.8), Math.round(ty + ny * k * 0.8) + TOP, 1, 1);
+    if (c.ore && i % 3 === 1 && Math.floor(time * 30 + i) % 2) {   // glints flickering in the glow
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(tx + nx * rnd(-3, 3)), Math.round(ty + ny * rnd(-3, 3)) + TOP, 1, 1);
+    }
+  }
+  const x = Math.round(c.x), y = Math.round(c.y) + TOP;
+  if (c.ore) {                                                   // a soft blue halo
+    ctx.globalAlpha = 0.18 + 0.08 * Math.sin(time * 18); ctx.fillStyle = "#3fa8ff";
+    ctx.fillRect(x - 6, y - 4, 13, 9); ctx.fillRect(x - 4, y - 6, 9, 13);
+    ctx.globalAlpha = 0.3; ctx.fillStyle = "#7fe0ff"; ctx.fillRect(x - 4, y - 3, 9, 7); ctx.fillRect(x - 3, y - 4, 7, 9);
+  }
+  ctx.globalAlpha = 1;
+  const img = rockSprite(8, c.seed, Math.floor(c.spin), p);
+  ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height / 2) + TOP);
+  if (c.ore) for (let k = 0; k < 3; k++) {                       // blue sparks crawling over its surface
+    if (Math.random() < 0.35) continue;
+    const a = rnd(0, Math.PI * 2), r = rnd(0, 3.5);
+    ctx.fillStyle = COMET_BLUE[(Math.random() * 3) | 0]; ctx.fillRect(Math.round(c.x + Math.cos(a) * r), Math.round(c.y + Math.sin(a) * r) + TOP, 1, 1);
+  }
+}
 function panel(x, y, w, h) { ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x, y, w, h); }
 
 
@@ -77,7 +106,7 @@ function draw() {
     const R = raiderDef(e.kind);
     const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false);
     if (e.flash > 0) ctx.globalAlpha = 0.4;            // a Warden flickers when a shot dents it
-    ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(wrapY(e.y) - img.height / 2) + TOP);
+    ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round((e.escort ? e.y : wrapY(e.y)) - img.height / 2) + TOP);
     ctx.globalAlpha = 1;
   }
   for (const c of comets) {
@@ -88,10 +117,7 @@ function draw() {
       ctx.fillStyle = p.rock; ctx.fillRect(Math.round(wx), Math.round(wy) + TOP, 1, 1);
       continue;
     }
-    c.trail.forEach(([tx, ty], i) => { ctx.fillStyle = i < 3 ? "#ffffff" : i < 6 ? p.rockHi : p.rock; ctx.fillRect(Math.round(tx), Math.round(ty) + TOP, 1, 1);
-      if (i < 5) ctx.fillRect(Math.round(tx + (c.vy ? 1 : 0)), Math.round(ty + (c.vx ? 1 : 0)) + TOP, 1, 1); });
-    const img = rockSprite(8, c.seed, Math.floor(c.spin), p);
-    ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height / 2) + TOP);
+    drawComet(c, p);
   }
   if (boss) {
     const img = sprite("harrow" + anim, p, false);
@@ -170,7 +196,7 @@ for (const s of seekers) {
       }
     }
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
-    orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter", p, false), q.x, q.y); });
+    orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false), q.x, q.y); });
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
   }
   if (nova) {
@@ -187,7 +213,20 @@ for (const s of seekers) {
     }
     ctx.globalAlpha = fade; pixRing(lance.x, lance.y, 5, "#ffffff", 20); ctx.globalAlpha = 1;
   }
-  for (const q of particles) { ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1); }
+  for (const r of blastRings) {                  // a comet impact's shock ring
+    const f = r.t / r.life;
+    ctx.globalAlpha = 1 - f; pixRing(r.x, r.y, 3 + f * r.r, f < 0.4 ? "#ffffff" : "#7fe0ff", 28); ctx.globalAlpha = 1;
+  }
+  for (const q of particles) {
+    if (q.tw != null) {                          // a twinkling sparkle: blinks, and shows a little cross while fresh
+      if (Math.floor(time * 24 + q.tw) % 3 === 0) continue;
+      const x = Math.round(q.x), y = Math.round(q.y) + TOP;
+      ctx.fillStyle = q.color; ctx.fillRect(x, y, 1, 1);
+      if (q.life > 0.45 && Math.floor(time * 12 + q.tw) % 2) { ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); }
+      continue;
+    }
+    ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1);
+  }
   for (const q of popups) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
 
   if (boss && state !== "title") {               // the Harrow's hull bar, under the second row

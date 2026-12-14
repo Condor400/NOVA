@@ -110,19 +110,55 @@ const SPRITES = {
     "..AMB..",
     "...B..." ],
     colors: { W: "#ffffff", H: "#d8fffb", A: "pal.gem", M: "#3aa6b6", B: "#1e4c5e" } },
-  orbiter: { rows: [
-    "..C..",
-    ".CWc.",
+  // orbiters: one shape for every type (a rounded ring); color = type, the
+  // level-II ones grow four white spikes. Breakers shoot meteors, attack enemies.
+  orbiter_attack1: { rows: [
+    ".CCC.",
+    "CcWcc",
     "CWWWc",
-    ".cWc.",
-    "..c.." ],
+    "ccWcc",
+    ".ccc." ],
     colors: { C: "player", c: "#2a8fb8", W: "#ffffff" } },
-  orbiter_shield: { rows: [
+  orbiter_attack2: { rows: [
+    "...W...",
+    "..CCC..",
+    ".CcWcc.",
+    "WCWWWcW",
+    ".ccWcc.",
+    "..ccc..",
+    "...W..." ],
+    colors: { C: "player", c: "#2a8fb8", W: "#ffffff" } },
+  orbiter_breaker1: { rows: [
+    ".CCC.",
+    "CcWcc",
+    "CWcWc",
+    "ccWcc",
+    ".ccc." ],
+    colors: { C: "#ff9a4a", c: "#a8502a", W: "#ffffff" } },
+  orbiter_breaker2: { rows: [
+    "...W...",
+    "..CCC..",
+    ".CcWcc.",
+    "WCWcWcW",
+    ".ccWcc.",
+    "..ccc..",
+    "...W..." ],
+    colors: { C: "#ff9a4a", c: "#a8502a", W: "#ffffff" } },
+  orbiter_shield1: { rows: [
     ".CCC.",
     "CWWWc",
     "CWcWc",
     "cWWWc",
     ".ccc." ],
+    colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
+  orbiter_shield2: { rows: [
+    "...W...",
+    "..CCC..",
+    ".CWWWc.",
+    "WCWcWcW",
+    ".cWWWc.",
+    "..ccc..",
+    "...W..." ],
     colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
 
   // ---------------- raiders ----------------

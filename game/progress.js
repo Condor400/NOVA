@@ -497,14 +497,14 @@ function drawHangar(p) {
   // the selected (or active) frame's gun and orbiters: they come with the frame
   const hi = SHIPS[hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === cur))];
   if (hi) {
-    const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).filter(c => ORB.classes[c]);
+    const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
     text("GUN " + w.name, 8, 207, "#aab8ca");
-    text("DRONES", 118, 207, "#aab8ca");
-    if (!orbs.length) text("NONE", 148, 207, "#6b7280");
-    orbs.forEach((id, i) => {
-      const c = ORB.classes[id], x = 148 + i * 44;
-      ctx.drawImage(sprite(c.sprite || "orbiter", p, false), x, 207);
-      text(c.name, x + 7, 207, "#ffffff");
+    text("DRONES", 8, 217, "#aab8ca");
+    if (!orbs.length) text("NONE", 38, 217, "#6b7280");
+    orbs.forEach((id, i) => {                      // up to 4: icon and short name (ATK2, SHD1...)
+      const c = ORB.classes[id], x = 38 + i * 50, img = sprite(c.sprite || "orbiter_attack1", p, false);
+      ctx.drawImage(img, x, 217 + Math.round((5 - img.height) / 2));
+      text(c.short || c.name, x + 9, 217, "#ffffff");
     });
   }
   if (hangSel >= 0) {

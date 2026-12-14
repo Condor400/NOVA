@@ -13,7 +13,7 @@ const MENU = {
     const lv = lost ? lives - 1 : lives;
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, pr: prSaveRun() };
+      s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun() };
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.wave = wave + 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
@@ -35,7 +35,9 @@ const MENU = {
     }
     lastUsed = !!s.last; ironUsed = !!s.iron; gemsGot = Math.max(0, s.gems | 0);
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
-    if (Array.isArray(s.orb) && s.orb.every(Array.isArray)) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
+    const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
+    if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
+    lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
     spawnWave();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, XL), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : 1, flash: 0 }));
@@ -59,7 +61,7 @@ const MENU = {
     ] },
     { title: "HOW TO PLAY", text: [
       "#GOAL",
-      "Each sector sends raiders at you: reduce the RAIDERS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Breaking them earns gems: every gem gives points and Nova Shards. Small pieces fly off the edge for good.",
+      "Each sector sends raiders at you: reduce the RAIDERS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Now and then a broken meteor leaves a gem: every gem gives points and Nova Shards, and gems bring back orbiters you lost. Small pieces fly off the edge for good.",
       "Big meteors split into two medium ones, medium into two small ones, and small ones crumble away.",
       "#CONTROLS",
       "NOVA fills the whole screen. The see-through stick and buttons float over the bottom of it.",
@@ -68,8 +70,8 @@ const MENU = {
       "Hold FIRE to keep firing. The two buttons above it are the abilities you picked in the Armory: tap one to use it. WARP jumps you to the safest spot nearby.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#EARN YOUR POWER",
-      "Each frame carries its own boons and up to 2 orbiters, all launched with it. Lost orbiters come back at the start of the next sector.",
-      "Two attack orbiters split the work: one shoots meteors, the other enemies. Two shield orbiters each recharge your shield a little. A lone orbiter of a class does its plain job.",
+      "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with gems.",
+      "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
       "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds.",
@@ -82,7 +84,7 @@ const MENU = {
       { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO TWO MEDIUM METEORS."] },
       { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO TWO SMALL METEORS."] },
       { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY, SOMETIMES LEAVING A GEM. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
-      { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal()), lines: ["COLLECT IT FOR SALVAGE, ABILITY CHARGE, DRONE ENERGY AND OCCASIONAL SHIELD RECHARGE."] },
+      { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal()), lines: ["RARE SALVAGE: POINTS AND NOVA SHARDS. WHILE YOUR SHIP IS MISSING AN ORBITER IT LOST THIS SECTOR, EVERY " + CFG.stats.gemOrbiter.base + " GEMS BRING ONE BACK. COMETS ALWAYS LEAVE ONE; METEORS AND RAIDERS SELDOM DO."] },
     ] },
     { title: "RAIDERS", cards: [
       { name: "MANTA", boss: true, pts: String(ENEMIES.manta.points), art: () => [sprite("manta0", pal()), sprite("manta1", pal())], lines: ["A BIG ALIEN SHIP. CRUISES ACROSS AND FIRES SINGLE SHOTS IN RANDOM DIRECTIONS."] },
@@ -95,13 +97,13 @@ const MENU = {
       { name: "WARDEN", pts: ENEMIES.layer.points + "   FROM WAVE " + ENEMIES.layer.fromWave, fps: 4, scale: 3, art: () => [sprite("layer0", pal()), sprite("layer1", pal())], lines: ["A SLOW ARMORED SHIP. TAKES " + ENEMIES.layer.hp + " SHOTS AND FIRES ONE SLOW SHOT AT YOU."] },
     ] },
     { title: "THE HARROW", cards: [
-      { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal()), sprite("harrow1", pal())], lines: ["A BOSS SHIP EVERY " + BOSS.every + "TH WAVE. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + ABILITIES[0].bossDamage + "). IT FIRES ONE AIMED SHOT AT A TIME AND SOMETIMES CALLS " + BOSS.flitters + " FLITTERS. THE WAVE ENDS ONCE IT IS DOWN."] },
-      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal()), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES METEORS IN ITS WAY."] },
+      { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal()), sprite("harrow1", pal())], lines: ["A BOSS SHIP EVERY " + BOSS.every + "TH WAVE. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + ABILITIES[0].bossDamage + "). IT FLIES IN FAST FROM ANY EDGE WITH A MANTA ESCORT, FIRES ONE AIMED SHOT AT A TIME AND SOMETIMES CALLS A FLITTER. THE WAVE ENDS ONCE IT IS DOWN."] },
+      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal()), lines: ["A RARE FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, RAIDERS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO SMALL PIECES. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE MORE GEMS."] },
     ] },
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
       { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU TO THE SAFEST SPOT NEARBY. IT RECHARGES ON ITS OWN AFTER EACH JUMP."] },
-      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO 2. ATTACK DRONES FIRE: A PAIR SPLITS INTO ONE ON METEORS AND ONE ON ENEMIES. SHIELD DRONES NEVER FIRE BUT RECHARGE YOUR SHIELD; A PAIR EACH ADDS A LITTLE, MORE OFTEN."] },
+      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
       pts: (a.rank || 1) > 1 ? "UNLOCK: PILOT RANK " + a.rank : "CHARGES THROUGH COMBAT", lines: [a.help || a.desc] })) },
@@ -116,7 +118,7 @@ function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play
 }
 function menuOrbitArt() {
   const p = pal();
-  const sh = shipSprite(p, 0), orb = sprite("orbiter", p, false), size = sh.width + 10, mid = size / 2;
+  const sh = shipSprite(p, 0), orb = sprite("orbiter_attack1", p, false), size = sh.width + 10, mid = size / 2;
   return Array.from({ length: 8 }, (_, k) => menuCanvas("orbit" + p.id + k, size, size, g => {
     g.drawImage(sh, Math.round(mid - sh.width / 2), Math.round(mid - sh.height / 2));
     const a = k / 8 * Math.PI * 2;
@@ -584,7 +586,7 @@ function menuReturnToTitle() {
   prChoice = null; prShopOpen = false; paused = false;
   state = "title"; ship = null; runSt = null; runSummary = null;
   shots = []; eshots = []; rocks = []; raiders = []; mines = []; comets = [];
-  gems = []; particles = []; popups = []; boss = null; orbiters = []; flitters = [];
+  gems = []; particles = []; popups = []; boss = null; orbiters = []; flitters = []; blastRings = []; cometDue = false;
   mnu.pausedIt = false; menuClose();
 }
 // ----- local NOVA profile / save editor -----

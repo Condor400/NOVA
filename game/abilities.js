@@ -183,16 +183,12 @@ function useSlot(i) {
 
 // ---------- orbiters (allies) ----------
 // Every ship carries its own orbiters (orbiters: [...] in NOVA_CONFIG.ships, at
-// most ORB.max), launched with it. Classes and their numbers: ENEMY_DATA.orbiters.
-// Two of the same class are a pair: the first and second each use their pair entry.
+// most ORB.max), launched with it. Types and levels: ENEMY_DATA.orbiters.
+// o.slot is its place in the ship's list, which is also its spot on the shared ring.
 const ORB_CLASSES = ORB.classes;
-const shipOrbiters = () => ((hullNow() || {}).orbiters || []).filter(c => ORB_CLASSES[c]).slice(0, MAX_ORBITERS);
-const orbPaired = cls => shipOrbiters().filter(c => c === cls).length >= 2;
-// orbiter o's numbers: its class, with its pair entry on top when the ship carries two
-function orbStats(o) {
-  const c = ORB_CLASSES[o.cls], pair = orbPaired(o.cls) && c.pair && c.pair[o.slot];
-  return pair ? Object.assign({}, c, pair) : c;
-}
+const orbClass = c => ORB_CLASSES[c] ? c : ORB.legacy && ORB_CLASSES[ORB.legacy[c]] ? ORB.legacy[c] : null;
+const shipOrbiters = () => ((hullNow() || {}).orbiters || []).map(orbClass).filter(Boolean).slice(0, MAX_ORBITERS);
+const orbStats = o => ORB_CLASSES[o.cls];
 const orbFires = c => c.fireRate > 0 && c.range > 0;
 // REGISTRY: orbiter powers, by class "power". Each runs every cooldown seconds;
 // returning false tries again half a second later.
@@ -208,32 +204,46 @@ const ORBITER_POWERS = {
     return true;
   },
 };
-// add one orbiter of class cls; slot: 0 for the first of its class, 1 for the second
+// add one orbiter of type cls at slot (its place in the ship's orbiter list)
 function addOrbiter(cls, slot) {
-  if (orbiters.length >= MAX_ORBITERS || !ORB_CLASSES[cls]) return false;
+  cls = orbClass(cls);
+  if (orbiters.length >= MAX_ORBITERS || !cls || orbiters.some(o => o.slot === (slot | 0))) return false;
   const o = { cls, slot: slot | 0, t: 0, cd: 0 }, c = orbStats(o);
   o.t = orbFires(c) ? rnd(0.3, orbGap(c)) : 0; o.cd = c.cooldown || 0;
   orbiters.push(o); sfx.orbiter();
   return true;
 }
+// the ship's orbiters that are not flying now, as [class, slot]
+function missingOrbiters() {
+  const out = [];
+  shipOrbiters().forEach((cls, slot) => { if (!orbiters.some(o => o.slot === slot)) out.push([cls, slot]); });
+  return out;
+}
 // launch the ship's orbiters that are missing (at launch and at every new sector)
 function fillOrbiters() {
-  const seen = {};
-  shipOrbiters().forEach(cls => {
-    const slot = seen[cls] = (seen[cls] == null ? 0 : seen[cls] + 1);
-    if (!orbiters.some(o => o.cls === cls && o.slot === slot)) addOrbiter(cls, slot);
-  });
+  for (const [cls, slot] of missingOrbiters()) addOrbiter(cls, slot);
+  gemOrbCount = 0;
+}
+// gems: bring back one orbiter the ship lost this sector (none if it has its full set); true if one came back
+function restoreOrbiter() {
+  const m = missingOrbiters()[0];
+  if (!m || !addOrbiter(m[0], m[1])) return false;
+  const k = orbiters.findIndex(o => o.slot === m[1]), p = orbPos(k);
+  explode(p.x, p.y, pal().gem, 10, 35); explode(p.x, p.y, "#ffffff", 4, 20);
+  popup(ship.x, ship.y - 12, "ORBITER RESTORED");
+  return true;
 }
 // a class's numbers with the ship's stats on top (orbiterGap, orbiterRange and orbiterShotSpeed scale them)
 const statBase = k => CFG.stats[k].base;
 const orbGap = c => c.fireRate * S().orbiterGap / statBase("orbiterGap");
 const orbRange = c => c.range * S().orbiterRange / statBase("orbiterRange");
 const orbShotSpeed = c => c.shotSpeed * S().orbiterShotSpeed / statBase("orbiterShotSpeed");
-// where orbiter i is: each class keeps its own ring, spacing and spin
+// where orbiter i is: all share one ring and spin together, each at its own fixed spot
+// (spread evenly over the ship's orbiter count; a lost one leaves its spot empty)
 function orbPos(i) {
-  const o = orbiters[i], c = ORB_CLASSES[o.cls], mates = orbiters.filter(x => x.cls === o.cls), k = mates.indexOf(o);
-  const a = time * c.spin + k * Math.PI * 2 / Math.max(1, mates.length);
-  return { x: wrapX(ship.x + Math.cos(a) * c.radius), y: wrapY(ship.y + Math.sin(a) * c.radius) };
+  const o = orbiters[i], n = Math.max(1, shipOrbiters().length);
+  const a = time * ORB.spin + o.slot * Math.PI * 2 / n;
+  return { x: wrapX(ship.x + Math.cos(a) * ORB.radius), y: wrapY(ship.y + Math.sin(a) * ORB.radius) };
 }
 const orbitersOut = () => ship && ship.alive && ship.warping <= 0 && (state === "play");
 function updateOrbiters(dt) {
