@@ -20,7 +20,18 @@
 <script src="data/sounds.js"></script>
 <script src="data/enemies.js"></script>
 <script src="data/levels.js"></script>
-<!-- the game (split into engine and gameplay files in the next steps) -->
+<!-- shared by every Retro Arcade game -->
+<script src="shared/pixels.js"></script>
+<script src="shared/audio.js"></script>
+<script src="shared/screen.js"></script>
+<script src="shared/touch.js"></script>
+<!-- NOVA engine -->
+<script src="engine/screen.js"></script>
+<script src="engine/collide.js"></script>
+<script src="engine/render.js"></script>
+<script src="engine/sound.js"></script>
+<script src="engine/input.js"></script>
+<!-- the game (split into gameplay files in step 3) -->
 <script>
 "use strict";
 /* =========================================================
@@ -36,21 +47,7 @@
    behavior (a new ability type, enemy ai or projectile style),
    look for the registries marked "REGISTRY" below.
    ========================================================= */
-const CFG = NOVA_CONFIG;
 
-// ---------- grid & screen ----------
-const CELL = 8, COLS = 30, ROWS = 32;
-const W = COLS * CELL, H = ROWS * CELL;      // 240 x 256: the base screen (title, shop, cards and menus are drawn for it)
-// The game screen covers the whole device screen (CAB.full): the field is FW x FH
-// logical px at the pixel size the base screen would get, and the 240 x 256
-// screens sit in its middle, OX, OY in.
-let FW = W, FH = H;
-const TOP = CELL;                            // play area starts under the HUD row
-let PH = FH - TOP;                           // play area height
-let OX = 0, OY = 0;
-const PIXEL_CSS = CFG.pixelScale;            // size of one game pixel in css px (NOVA_CONFIG.pixelScale); bigger screens get a bigger field
-const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
-const SCORE_KEY = "arcade." + GAME_ID + ".scores";
 
 // ---------- short names for config sections ----------
 const PLR = CFG.player, CTL = CFG.controls, ECO = CFG.economy;
@@ -60,7 +57,7 @@ const INVULN_TIME = PLR.invulnSecs;
 const START_LIVES = PLR.startLives, MAX_LIVES = PLR.maxLives, EXTRA_LIFE_EVERY = PLR.extraLifeEvery;
 // touch "thumb stick" (anchored where the finger lands, in logical px)
 const STICK_DEAD = CTL.stickDead, STICK_THRUST = CTL.stickThrust, STICK_FULL = CTL.stickFull, STICK_MAX = CTL.stickMax;
-const SENS = CTL.sensitivity;               // stick drag, x the shared scale (cabDrag): same thumb travel on every device
+const SENS = CTL.sensitivity;               // stick drag scale (shared/touch.js): same thumb travel on every device
 
 // meteors (size index: 0 big, 1 medium, 2 small, 3 XL; XL is last so older saves still load)
 const ROCK_SIZES = MET.sizes, ROCK_POINTS = MET.points, ROCK_SPEED = MET.speed, ROCK_NAMES = MET.names;
@@ -73,84 +70,7 @@ const MAX_ORBITERS = ORB.max;
 const SLIDE_SECS = CFG.achievementGoals.slideSecs, SLIDE_COUNT = CFG.achievementGoals.slideCount;
 const NOVA_ACH = CFG.achievementGoals.novaPieces;
 
-// ---------- canvas ----------
-const cvs = document.getElementById("c");
-const ctx = cvs.getContext("2d");
-cvs.width = W; cvs.height = H;
-ctx.imageSmoothingEnabled = false;
 
-window.addEventListener("resize", resize);   // resize() is in the cabinet frame section
-
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const rnd = (a, b) => a + Math.random() * (b - a);
-const wrapX = x => ((x % FW) + FW) % FW;
-const wrapY = y => ((y % PH) + PH) % PH;
-// shortest wrapped difference
-const wdx = d => d - FW * Math.round(d / FW);
-const wdy = d => d - PH * Math.round(d / PH);
-const wdist = (ax, ay, bx, by) => Math.hypot(wdx(bx - ax), wdy(by - ay));
-const warned = new Set();
-function warnOnce(msg) { if (!warned.has(msg)) { warned.add(msg); try { console.warn("NOVA config: " + msg); } catch (e) {} } }
-
-// ---------- colors (see PALETTE in data/palette.js) ----------
-const PALETTES = PALETTE.palettes;
-PALETTES.forEach((p, i) => p.id = i);
-const PLAYER_COL = PALETTE.colors.player, VIOLET = PALETTE.colors.violet;
-const ENEMY_COL = PALETTE.colors.enemy;
-const STAR_COLOR = PALETTES[0].star;              // wave 1 background stars, kept every wave
-// a config color: "#rrggbb", "player", "violet", "pal.<key>" or "enemy.<id>[.dark|.hi|.deep]"
-const ENEMY_SHADE = { dark: 1, hi: 2, deep: 3 };
-function colorOf(token, p) {
-  if (typeof token !== "string" || token[0] === "#") return token;
-  if (token === "player") return PLAYER_COL;
-  if (token === "violet") return VIOLET;
-  if (token.startsWith("pal.")) return (p || PALETTES[0])[token.slice(4)];
-  if (token.startsWith("enemy.")) { const [, id, shade] = token.split("."), c = ENEMY_COL[id] || ENEMY_COL.manta; return c[ENEMY_SHADE[shade] || 0] || c[0]; }
-  warnOnce("unknown color '" + token + "'");
-  return token;
-}
-
-// blend two "#rrggbb" colors (k 0 = a, 1 = b); anything else comes back unchanged
-const mixCache = new Map();
-function mixHex(a, b, k) {
-  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a;
-  const key = a + b + k;
-  let c = mixCache.get(key);
-  if (c) return c;
-  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
-  const ch = sh => Math.round(((x >> sh) & 255) * (1 - k) + ((y >> sh) & 255) * k);
-  c = "#" + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
-  mixCache.set(key, c);
-  return c;
-}
-// 4x4 ordered dither: true on about k of the pixels, in a fixed pattern (16-bit style blends)
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const dither = (x, y, k) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 < k;
-
-// ---------- pixel sprites (rows and colors in SPRITES, data/sprites.js) ----------
-const SPR = SPRITES;
-const spriteCache = new Map();
-function sprite(name, p, flip) {
-  const k = name + "|" + p.id + "|" + (flip ? 1 : 0);
-  let c = spriteCache.get(k);
-  if (c) return c;
-  const def = SPR[name];
-  if (!def) { warnOnce("unknown sprite '" + name + "'"); return document.createElement("canvas"); }
-  const w = Math.max(...def.rows.map(r => r.length));
-  c = document.createElement("canvas");
-  c.width = w; c.height = def.rows.length;
-  const g = c.getContext("2d");
-  def.rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      const tok = def.colors[row[x]];
-      if (!tok) continue;
-      g.fillStyle = colorOf(tok, p);
-      g.fillRect(flip ? w - 1 - x : x, y, 1, 1);
-    }
-  });
-  spriteCache.set(k, c);
-  return c;
-}
 
 // ---------- content tables ----------
 const SHIPS = CFG.ships;
@@ -235,228 +155,6 @@ window.novaShipStats = (opts = {}) => {
   return rows;
 };
 
-// The ship sprite turned to one of 32 headings (nearest-pixel, so it stays crisp).
-const HEADINGS = 32;
-function shipSprite(p, angle, hid) {
-  const hull = SHIPS.find(h => h.id === hid) || hullNow();
-  const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  const k = "shipR|" + hull.id + "|" + p.id + "|" + f;
-  let c = spriteCache.get(k);
-  if (c) return c;
-  const def = SPR[hull.sprite] || SPR.ship_arrow, colors = {};
-  if (!SPR[hull.sprite]) warnOnce("ship " + hull.name + " has unknown sprite '" + hull.sprite + "'");
-  const pal16 = def.colors || PALETTE.shipColors;
-  for (const key in pal16) colors[key] = colorOf(pal16[key], p);
-  const n = def.rows.length, half = (n - 1) / 2, out = n + 4, oh = (out - 1) / 2;   // room to turn without clipping
-  const a = f / HEADINGS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-  c = document.createElement("canvas");
-  c.width = c.height = out;
-  const g = c.getContext("2d");
-  for (let y = 0; y < out; y++) for (let x = 0; x < out; x++) {
-    // look at 4 points inside each pixel so thin parts survive the turn
-    let col = null;
-    for (const [ox, oy] of [[0, 0], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
-      const dx = x + ox - oh, dy = y + oy - oh;
-      const sx = Math.round(ca * dx + sa * dy + half), sy = Math.round(-sa * dx + ca * dy + half);
-      if (sx < 0 || sy < 0 || sx >= n || sy >= n) continue;
-      col = colors[def.rows[sy][sx]];
-      if (col) break;
-    }
-    if (!col) continue;
-    g.fillStyle = col; g.fillRect(x, y, 1, 1);
-  }
-  spriteCache.set(k, c);
-  return c;
-}
-
-// Meteors: each has a lumpy outline from its own seed, craters, and
-// light from the top-left. Drawn pixel by pixel into 16 spin frames.
-const SPIN_FRAMES = 16;
-function seeded(seed) {
-  let s = seed >>> 0 || 1;
-  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 10000) / 10000; };
-}
-const rockShapes = new Map();
-function rockShape(size, seed) {
-  const k = size + "|" + seed;
-  let sh = rockShapes.get(k);
-  if (sh) return sh;
-  const r = seeded(seed * 7919 + size * 31);
-  const n = size > 20 ? 11 : size > 10 ? 9 : 7;
-  const radii = [];
-  for (let i = 0; i < n; i++) radii.push(0.72 + r() * 0.28);
-  const craters = [];
-  const nc = size > 20 ? 4 : size > 10 ? 2 : 0;
-  for (let i = 0; i < nc; i++) {
-    const a = r() * Math.PI * 2, d = r() * 0.5;
-    craters.push({ a, d, cr: size > 20 ? 1.6 + r() * 1.6 : 1.1 + r() * 0.6 });
-  }
-  sh = { radii, craters };
-  rockShapes.set(k, sh);
-  return sh;
-}
-function rockSprite(size, seed, frame, p) {
-  const k = "rock|" + size + "|" + seed + "|" + frame + "|" + p.id;
-  let c = spriteCache.get(k);
-  if (c) return c;
-  const sh = rockShape(size, seed), n = sh.radii.length;
-  const R = size / 2, rot = frame / SPIN_FRAMES * Math.PI * 2;
-  const radiusAt = ang => {
-    let t = (((ang - rot) / (Math.PI * 2)) % 1 + 1) % 1 * n;
-    const i = Math.floor(t), f = t - i;
-    return R * (sh.radii[i % n] * (1 - f) + sh.radii[(i + 1) % n] * f);
-  };
-  const inside = (x, y) => Math.hypot(x, y) <= radiusAt(Math.atan2(y, x));
-  c = document.createElement("canvas");
-  c.width = c.height = size;
-  const g = c.getContext("2d");
-  const ctr = (size - 1) / 2;
-  // 16-bit shading: five tones from the palette's four (light from the top left), dithered between bands
-  const lit = mixHex(p.rock, p.rockHi, 0.45), dim = mixHex(p.rock, p.rockLo, 0.5);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = x - ctr, dy = y - ctr;
-    if (!inside(dx, dy)) continue;
-    const edgeTL = !inside(dx - 1, dy - 1), edgeBR = !inside(dx + 1, dy + 1);
-    const l = -(dx + dy) / (R * 1.41);                   // 1 at the top left, -1 at the bottom right
-    let col;
-    if (edgeBR) col = p.rockLo;
-    else if (edgeTL) col = p.rockHi;
-    else if (l > 0.35) col = dither(x, y, (l - 0.35) * 2.5) ? lit : p.rock;
-    else if (l > -0.15) col = p.rock;
-    else if (l > -0.45) col = dither(x, y, (-0.15 - l) * 3.3) ? dim : p.rock;
-    else col = dither(x, y, (-0.45 - l) * 2.5) ? p.rockLo : dim;
-    for (const cr of sh.craters) {
-      const cx = Math.cos(cr.a + rot) * cr.d * R, cy = Math.sin(cr.a + rot) * cr.d * R;
-      const ox = dx - cx, oy = dy - cy, d = Math.hypot(ox, oy);
-      if (d > cr.cr) continue;
-      if (d > cr.cr - 0.9) col = ox + oy > 0.6 ? p.rockHi : ox + oy < -0.6 ? p.crater : dim;   // lit far rim, dark near rim
-      else col = ox + oy > 0 ? dim : p.crater;                                                  // floor: shadow on the lit side
-    }
-    g.fillStyle = col; g.fillRect(x, y, 1, 1);
-  }
-  spriteCache.set(k, c);
-  return c;
-}
-
-// ---------- 3x5 pixel font ----------
-const FONT = {
-  "0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111",
-  "4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001010010010",
-  "8":"111101111101111","9":"111101111001111",
-  "A":"010101111101101","B":"110101110101110","C":"011100100100011","D":"110101101101110",
-  "E":"111100110100111","F":"111100110100100","G":"011100101101011","H":"101101111101101",
-  "I":"111010010010111","J":"001001001101010","K":"101101110101101","L":"100100100100111",
-  "M":"101111111101101","N":"110101101101101","O":"010101101101010","P":"110101110100100",
-  "Q":"010101101110011","R":"110101110101101","S":"011100010001110","T":"111010010010010",
-  "U":"101101101101111","V":"101101101101010","W":"101101111111101","X":"101101010101101",
-  "Y":"101101010010010","Z":"111001010100111",
-  "-":"000000111000000",".":"000000000000010",":":"000010000010000","!":"010010010000010",
-  "+":"000010111010000","/":"001001010100100","'":"010010000000000",
-};
-function text(str, x, y, color, sc = 1, align = "left") {
-  str = String(str).toUpperCase();
-  const w = str.length * 4 * sc - sc;
-  if (align === "center") x = Math.round(x - w / 2);
-  else if (align === "right") x = x - w;
-  ctx.fillStyle = color;
-  for (let i = 0; i < str.length; i++) {
-    const g = FONT[str[i]];
-    if (!g) continue;
-    for (let p = 0; p < 15; p++) {
-      if (g[p] === "1") ctx.fillRect(x + i * 4 * sc + (p % 3) * sc, y + Math.floor(p / 3) * sc, sc, sc);
-    }
-  }
-}
-
-// ---------- audio (Web Audio chiptune blips) ----------
-let actx = null, muted = false, noiseBuf = null;
-try { muted = localStorage.getItem("arcade.muted") === "1"; } catch (e) {}
-function unlockAudio() {
-  try {
-    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === "suspended") actx.resume();
-  } catch (e) {}
-}
-function tone(freq, dur, type = "square", vol = 0.05, slideTo = null, delay = 0) {
-  if (!actx || muted) return;
-  const t = actx.currentTime + delay;
-  const o = actx.createOscillator(), g = actx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(actx.destination);
-  o.start(t); o.stop(t + dur + 0.02);
-}
-function noise(dur, vol = 0.12, freq = 2000, delay = 0) {
-  if (!actx || muted) return;
-  if (!noiseBuf) {
-    noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate * 0.6), actx.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  const t = actx.currentTime + delay;
-  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-  src.buffer = noiseBuf; f.type = "lowpass"; f.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(actx.destination);
-  src.start(t); src.stop(t + dur);
-}
-// play a sound from the library (SOUNDS) or a game event (SOUND_EVENTS), both in
-// data/sounds.js. pitch scales every frequency, volMul every volume.
-function playSound(name, pitch = 1, volMul = 1) {
-  if (!actx || muted || !name) return;
-  const notes = SOUNDS[name] || SOUNDS[SOUND_EVENTS[name]];
-  if (!notes) { warnOnce("unknown sound '" + name + "'"); return; }
-  for (const n of notes) {
-    const at = n.at || 0, vol = (n.vol != null ? n.vol : 0.05) * volMul;
-    if (n.noise != null) noise(n.noise, vol, n.filter || 2000, at);
-    else if (n.arp) n.arp.forEach((f, i) => tone(f * pitch, n.dur, n.wave || "square", vol, n.slide ? f * pitch * n.slide : null, at + i * (n.step || 0)));
-    else tone(n.tone * pitch, n.dur, n.wave || "square", vol, n.slide ? n.slide * pitch : null, at);
-  }
-}
-const sfx = {};                                  // sfx.boss() etc.: every game event and every library sound
-for (const k of Object.keys(SOUNDS).concat(Object.keys(SOUND_EVENTS))) sfx[k] = () => playSound(k);
-for (const k in SOUND_EVENTS) if (!SOUNDS[SOUND_EVENTS[k]]) warnOnce("sound event " + k + " plays unknown sound '" + SOUND_EVENTS[k] + "'");
-
-// ----- ship sounds: each ship names its sounds (NOVA_CONFIG.ships[].sounds) -----
-// slots: fire, thrust, boost, hit, death, ability. Missing slots use SHIP_SOUND_DEFAULTS.
-// Changes made on the fly (setShipSound) are kept on this device.
-const SHIP_SOUND_KEY = "arcade." + GAME_ID + ".shipSounds";
-function shipSoundName(slot, hull, fallback) {
-  const own = hull && hull.sounds && hull.sounds[slot];
-  return own || fallback || SHIP_SOUND_DEFAULTS[slot] || null;
-}
-function shipSfx(slot, fallback, pitch, volMul) { playSound(shipSoundName(slot, hullNow(), fallback), pitch, volMul); }
-function loadShipSounds() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(SHIP_SOUND_KEY) || "{}") || {}; } catch (e) {}
-  for (const h of SHIPS) {
-    h.sounds = Object.assign({}, h.sounds, saved[h.id]);
-    for (const slot in h.sounds) if (h.sounds[slot] && !SOUNDS[h.sounds[slot]]) {
-      warnOnce("ship " + h.name + " has unknown " + slot + " sound '" + h.sounds[slot] + "'"); delete h.sounds[slot];
-    }
-  }
-}
-// setShipSound("hull_dart", "fire", "railgun"): change one ship's sound now and remember it.
-// name null puts the ship's own config sound back next time the game loads.
-window.setShipSound = (shipId, slot, name) => {
-  const h = SHIPS.find(x => x.id === shipId);
-  if (!h || !(slot in SHIP_SOUND_DEFAULTS) || (name != null && !SOUNDS[name])) return false;
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(SHIP_SOUND_KEY) || "{}") || {}; } catch (e) {}
-  saved[shipId] = Object.assign({}, saved[shipId], { [slot]: name || undefined });
-  try { localStorage.setItem(SHIP_SOUND_KEY, JSON.stringify(saved)); } catch (e) {}
-  if (name) h.sounds[slot] = name; else delete h.sounds[slot];
-  playSound(name);
-  return true;
-};
-loadShipSounds();
-// resetShipSounds(): forget every on-the-fly change (the config's sounds return on the next load)
-window.resetShipSounds = () => { try { localStorage.removeItem(SHIP_SOUND_KEY); } catch (e) {} };
-window.soundNames = () => Object.keys(SOUNDS);
 
 // ---------- high scores ----------
 function loadScores() {
@@ -890,31 +588,6 @@ function prTap(q, ready) {
   }
   return false;
 }
-// keys: S opens the shop; in the shop arrows pick, Enter buys, Escape goes back. 1-3 pick a card, R rerolls.
-function prKey(e, ready) {
-  if (prChoice) {
-    const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code];
-    if (n != null) { prChoice.t = Math.max(prChoice.t, 0.4); prPick(n); }
-    else if (e.code === "ArrowLeft" || e.code === "KeyA") prChoice.sel = (prChoice.sel + prChoice.cards.length - 1) % prChoice.cards.length;
-    else if (e.code === "ArrowRight" || e.code === "KeyD") prChoice.sel = (prChoice.sel + 1) % prChoice.cards.length;
-    else if (e.code === "Enter" || e.code === "Space") prPick(prChoice.sel);
-    else if (e.code === "KeyR") prReroll();
-    else return e.code !== "KeyM" && e.code !== "KeyP";
-    e.preventDefault(); return true;
-  }
-  if (state === "title" && prShopOpen) {
-    const rows = PROG.tracks.length;
-    if (e.code === "ArrowDown" || e.code === "KeyS") prSel = prSel < 0 ? 0 : (prSel + 1) % rows;
-    else if (e.code === "ArrowUp" || e.code === "KeyW") prSel = prSel < 0 ? 0 : (prSel + rows - 1) % rows;
-    else if (e.code === "Enter" && prSel >= 0 && prSel < rows) prBuyTrack(prSel);
-    else if (e.code === "Escape" || e.code === "Backspace") prShopOpen = false;
-    else if (e.code === "Space") { prShopOpen = false; startGame(); }
-    else return e.code !== "KeyM";
-    e.preventDefault(); return true;
-  }
-  if ((state === "title" || state === "gameover") && ready && e.code === "KeyS") { prOpenShop(); return true; }
-  return false;
-}
 // canvas buttons get a haptic switch under them (see the game menu section)
 function gameHapRects() {
   if (prChoice) return prChoice.cards.map((c, i) => PR_CARD(i)).concat([PR_REROLL]);
@@ -1055,18 +728,6 @@ function hangarTap(q) {
   else if (prIn(q, HG_GO)) { hangarOpen = false; startGame(); }
   return true;
 }
-function hangarKey(e) {
-  if (!hangarOpen) { if (state === "title" && !prShopOpen && e.code === "KeyH") { openHangar(); return true; } return false; }
-  if (e.code === "ArrowRight" || e.code === "KeyD") hangSel = (hangSel < 0 ? 0 : (hangSel + 1) % SHIPS.length);
-  else if (e.code === "ArrowLeft" || e.code === "KeyA") hangSel = (hangSel < 0 ? 0 : (hangSel + SHIPS.length - 1) % SHIPS.length);
-  else if (e.code === "ArrowDown" || e.code === "KeyS") hangSel = hangSel < 0 ? 0 : (hangSel + 2) % SHIPS.length;
-  else if (e.code === "ArrowUp" || e.code === "KeyW") hangSel = hangSel < 0 ? 0 : (hangSel + SHIPS.length - 2 + SHIPS.length) % SHIPS.length;
-  else if (e.code === "Enter" && hangSel >= 0) { const i = hangSel; hangSel = -1; hangarPick(i); hangarPick(i); }
-  else if (e.code === "Escape" || e.code === "Backspace") hangarOpen = false;
-  else if (e.code === "Space") { hangarOpen = false; startGame(); }
-  else return e.code !== "KeyM";
-  e.preventDefault(); return true;
-}
 // a ship's key stats (with your Armory upgrades), for the Hangar
 function hangarStatLine(h) {
   const st = computeStats({ ship: h, upgrades: prShop.r, rank: 0 });
@@ -1111,11 +772,9 @@ let raidersLeft = 0, rockTimer = 0;
 let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
 let dieTimer = 0, goTimer = 0, respawnWait = 0;
 let beatTimer = 0, beatFlip = false, thrustSnd = 0;
-let ptr = null;                     // the steering finger: { id, ax, ay, x, y } in logical px
-let warpRequest = false;                       // true (keyboard: safest spot) or {x, y} (double tap: right there)
+let warpRequest = false;                       // true (WARP button: safest spot) or {x, y} (double tap: right there)
 let fieldTap = null;                           // the last single tap on the field, for a double tap
 const DOUBLE_TAP_SECS = CTL.doubleTapSecs, DOUBLE_TAP_PX = CTL.doubleTapPx;   // a double tap: 2 taps this close in time and place
-const keys = {};
 let stars = [];
 // abilities, weapon rank, orbiters and Flitters
 let rank = 0, cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
@@ -1156,17 +815,10 @@ function newShip() {
 }
 function steer(dt) {
   const s = ship;
-  let turn = 0, thrust = 0;
-  const kl = keys.ArrowLeft || keys.KeyA, kr = keys.ArrowRight || keys.KeyD;
-  if (kl) turn -= 1;
-  if (kr) turn += 1;
-  if (keys.ArrowUp || keys.KeyW) thrust = 1;
-  const st = S();
-  s.a += turn * st.turnRate * dt;
-
-  if (ptr) {
-    const dx = ptr.x - ptr.ax, dy = ptr.y - ptr.ay;
-    const len = Math.hypot(dx, dy);
+  let thrust = 0;
+  const st = S(), stick = touchStick();       // the thumb stick (shared/touch.js), in logical px
+  if (stick) {
+    const { dx, dy, len } = stick;
     if (len > STICK_DEAD) {
       // turn toward the drag direction, quickly but not instantly
       const want = Math.atan2(dx, -dy);
@@ -1214,7 +866,7 @@ function updateShip(dt) {
   if (warpRequest && warpTimer <= 0) doWarp(warpRequest);
   warpRequest = false;
   fireTimer -= dt;
-  if (((ptr && ptr.fire) || cabFireHeld() || keys.Space) && fireTimer <= 0) fire();
+  if (touchFireHeld() && fireTimer <= 0) fire();
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
 function fire() {
@@ -1229,7 +881,7 @@ function fire() {
   }
   shipSfx("fire", w.sound);
 }
-// Warp: a double tap lands where you tapped; the keyboard lands at the safest of a dozen random spots.
+// Warp: a double tap lands where you tapped; the WARP button lands at the safest of a dozen random spots.
 function doWarp(at) {
   const s = ship;
   let best = at && at.x != null ? { x: wrapX(at.x), y: wrapY(at.y) } : null, bestD = best ? 999 : -1;
@@ -1766,14 +1418,17 @@ function useVolley(A) {
   }
 }
 
-// the touchpad's ability slot reads these
+// the controller's ability buttons read these: 0 = the equipped ability, 1 = warp
+const WARP_ART = ICONS.warp.map(r => r.replace(/#/g, "C").replace(/w/g, "W"));
 function slotInfo(i) {
+  if (i === 1) return { label: "WARP", icon: WARP_ART, ready: canAct() && warpTimer <= 0, charge: 1 - warpTimer / warpGap() };
   if (i !== 0) return null;
   const A = curAbility();
   return { label: A.label || A.name, icon: ABILITY_ART[A.id], count: s1Charges, ready: abilityReady(),
     charge: s1Charges >= s1Max() ? 1 : s1Kills / s1Need() };
 }
 function useSlot(i) {
+  if (i === 1) { if (canAct() && warpTimer <= 0) warpRequest = true; return; }
   if (i !== 0 || !abilityReady()) return;
   const A = curAbility(), use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
@@ -2160,26 +1815,6 @@ function drawShot(s, p) {
 }
 function panel(x, y, w, h) { ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x, y, w, h); }
 
-// draw an image centered at (x, y) in play space, with copies across the wrap edges
-function drawAt(img, x, y) {                  // no wrap copy (small meteors fly off the edge)
-  ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2) + TOP);
-}
-function drawWrapped(img, x, y) {
-  const w = img.width, h = img.height;
-  const left = Math.round(x - w / 2), top = Math.round(y - h / 2) + TOP;
-  const xs = [left], ys = [top];
-  if (left < 0) xs.push(left + FW); else if (left + w > FW) xs.push(left - FW);
-  if (top < TOP) ys.push(top + PH); else if (top + h > FH) ys.push(top - PH);
-  for (const dx of xs) for (const dy of ys) ctx.drawImage(img, dx, dy);
-}
-// a ring of pixels in play space (wraps)
-function pixRing(cx, cy, r, color, n) {
-  ctx.fillStyle = color;
-  for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2;
-    ctx.fillRect(Math.round(wrapX(cx + Math.cos(a) * r)), Math.round(wrapY(cy + Math.sin(a) * r)) + TOP, 1, 1);
-  }
-}
 
 function drawHUD(p) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, CELL);
@@ -2214,14 +1849,9 @@ function drawHUD(p) {
   }
 }
 
-// where the 240 x 256 screens sit: in the middle, but above the see-through pad in portrait
+// where the 240 x 256 screens sit: in the middle (the controller hides while they show)
 function placeBox() {
-  let oy = Math.floor((FH - H) / 2);
-  if (cabGeo && !cabGeo.land && cabHalfRects.length) {
-    const padTop = Math.floor((Math.min(...cabHalfRects.map(r => r.y)) - cabGeo.y) / cabGeo.s);
-    oy = Math.min(oy, padTop - H - 2);
-  }
-  OY = Math.max(0, oy);
+  OY = Math.max(0, Math.floor((FH - H) / 2));
   if (PROG.lvAt) { PROG.lvAt.x = FW - 42 - OX; PROG.lvAt.y = TOP + 2 - OY; }   // LV sits on the second row, top right (drawn with the offset)
 }
 function draw() {
@@ -2431,86 +2061,6 @@ for (const s of seekers) {
   ctx.restore();
 }
 
-// ---------- input ----------
-// Touch: the first finger is a thumb stick anchored where it lands. Drag a
-// little to point the ship that way, drag farther to thrust. The
-// FIRE button fires. Double tap the field to warp right there. The ability
-// slots on the touchpad (or keys 1 and 2) are read by the cabinet frame.
-function toggleMute() {
-  muted = !muted;
-  try { localStorage.setItem("arcade.muted", muted ? "1" : "0"); } catch (e) {}
-}
-function togglePause() {
-  if (state === "title" || state === "gameover") return;
-  paused = !paused;
-  ptr = null;
-}
-function toLogical(cx, cy) {
-  const r = cvs.getBoundingClientRect();
-  return { x: (cx - r.left) * FW / r.width, y: (cy - r.top) * FH / r.height };
-}
-const ready = () => state === "title" || (state === "gameover" && goTimer <= 0);
-window.addEventListener("pointerdown", e => {
-  unlockAudio();
-  const lp = toLogical(e.clientX, e.clientY);
-  if (lp.y >= -12 && lp.y < 18 && !ptr) {
-    if (lp.x > FW - 26) { toggleMute(); return; }
-    if (lp.x < 26 && (state === "play" || state === "dying")) { togglePause(); return; }
-  }
-  if (paused) { paused = false; return; }
-  const bq = { x: lp.x - OX, y: lp.y - OY };          // on the 240 x 256 screen
-  if (state === "title" && bq.x >= NOVA_T_LAUNCH.x && bq.x <= NOVA_T_LAUNCH.x + NOVA_T_LAUNCH.w && bq.y >= NOVA_T_LAUNCH.y && bq.y <= NOVA_T_LAUNCH.y + NOVA_T_LAUNCH.h) { startGame(); return; }
-  if (state === "title" && hangarTap(bq)) return;
-  if (prTap(bq, ready())) return;
-  if (ready()) startGame();
-  const role = cabRole(e);                       // only touches on the touchpad play
-  if (!role && state === "play" && !prChoice && lp.y >= TOP + 10 && lp.y < FH) {   // double tap the field: warp right there
-    const now = performance.now() / 1000, at = { x: lp.x, y: lp.y - TOP };
-    if (fieldTap && now - fieldTap.t < DOUBLE_TAP_SECS && Math.hypot(at.x - fieldTap.x, at.y - fieldTap.y) < DOUBLE_TAP_PX) { warpRequest = at; fieldTap = null; }
-    else fieldTap = { t: now, x: at.x, y: at.y };
-    return;
-  }
-  if (!role || role === "fire") return;          // a fire button is read by cabFireHeld()
-  if (ptr && e.pointerId !== ptr.id) return;
-  ptr = { id: e.pointerId, cx: e.clientX, cy: e.clientY, ax: lp.x, ay: lp.y, x: lp.x, y: lp.y, fire: role === "both" };
-}, { passive: false });
-window.addEventListener("pointermove", e => {
-  if (!ptr || e.pointerId !== ptr.id) return;
-  ptr.x += cabDrag(e.clientX - ptr.cx) * SENS;   // stick units: logical px, but measured by finger travel
-  ptr.y += cabDrag(e.clientY - ptr.cy) * SENS;
-  ptr.cx = e.clientX; ptr.cy = e.clientY;
-  const dx = ptr.x - ptr.ax, dy = ptr.y - ptr.ay, len = Math.hypot(dx, dy);
-  if (len > STICK_MAX) {                           // drag the anchor along behind the finger
-    ptr.ax = ptr.x - dx / len * STICK_MAX;
-    ptr.ay = ptr.y - dy / len * STICK_MAX;
-  }
-});
-const endPtr = e => { if (ptr && e.pointerId === ptr.id) ptr = null; unlockAudio(); };
-window.addEventListener("pointerup", endPtr);
-window.addEventListener("pointercancel", endPtr);
-window.addEventListener("touchend", unlockAudio);
-document.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
-document.addEventListener("gesturestart", e => e.preventDefault());
-document.addEventListener("contextmenu", e => e.preventDefault());
-
-window.addEventListener("keydown", e => {
-  unlockAudio();
-  keys[e.code] = true;
-  if (state === "title" && hangarKey(e)) return;
-  if (prKey(e, ready())) { if (e.code === "KeyP") togglePause(); return; }
-  if (!e.repeat && (e.code === "ArrowDown" || e.code === "KeyS" || e.code === "ShiftLeft" || e.code === "ShiftRight") && state === "play" && !paused) warpRequest = true;
-  if (e.code === "KeyM") toggleMute();
-  if (e.code === "KeyP" || e.code === "Escape") togglePause();
-  if ((e.code === "Enter" || e.code === "Space") && ready()) startGame();
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
-});
-window.addEventListener("keyup", e => { keys[e.code] = false; });
-window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; ptr = null; });
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && (state === "play" || state === "dying")) paused = true;
-  ptr = null;
-});
-
 // ---------- Home Screen icon (generated from a meteor and the ship) ----------
 (function makeIcon() {
   try {
@@ -2533,7 +2083,7 @@ document.addEventListener("visibilitychange", () => {
 makeStars();
 spawnWave();          // attract-mode meteors on the title screen
 bannerTimer = 0;
-let last = performance.now(), slotRedraw = 0;
+let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000;
   last = now;
@@ -2542,649 +2092,23 @@ function frame(now) {
   frameNo++;
   if (!paused) { update(dt); statTick(dt); }
   if (!paused) updateAchToasts(dt);
-  slotRedraw -= dt;
-  if (slotRedraw <= 0) { slotRedraw = 0.1; cabDraw(); }   // the ability slots on the touchpad follow the game
+  touchDraw();                                  // the controller follows the stick, FIRE and the ability buttons
   draw();
   drawAchToast();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// ---------- cabinet frame (same block in every game; only CAB changes) ----------
-// The game screen sits near the top so thumbs stay below it, inside a bezel.
-// The rest of the screen is a cabinet backdrop (pixel sweeps and stars) in this
-// game's current palette (it changes with the wave).
-// The touchpad: portrait screens get it under the game, never wider than the
-// screen; landscape puts its two halves either side of the screen. Only touches
-// that land on the pad play the game. The pad is two halves, each its own
-// control: "pad" (drag to move, a held finger also fires), "move" (drag to move
-// only) or "fire" (a button: hold it to fire or act). Two touch halves side by
-// side look like one pad. CAB.pad.layouts lists the layouts this game offers
-// (PAD_LAYOUTS, the first is the default); the player picks one on the game
-// menu's CONTROLS page (kept in arcade.<game-id>.pad), and drag sensitivity. A half lights up while a finger is on it.
-// Games ask cabRole(e) on pointerdown ("both", "move", "fire" or null when the
-// touch is not on the pad), cabFireHeld() for a held fire button, and multiply
-// their drag by cabSens().
-// Custom deck (optional): a game can give CAB a deck() that returns null for the
-// touchpad, or { key, title, cols, buttons: [{ label, active, on(), draw(g, x, y, w, h, col) }] }
-// to show a grid of buttons in the touchpad's place (key changes whenever the
-// buttons should be redrawn). A tap on a button calls its on(event) and never reaches
-// the game. Call cabDraw() after anything that changes the deck.
-// A button can also give its own spot as fractions of the panel (x, y, w, h),
-// be disabled (drawn dim, taps do nothing), or be passive (drawn only: touches
-// pass through to the game, e.g. a joystick zone).
-// Ability slots (optional): CAB.pad.slots = 1 to 3 puts a row of small slots
-// above the fire button, which keeps most of its half. A slot stays dim and does
-// nothing until the game fills it: CAB.ability(i) returns null (empty) or
-// { label, icon: [pixel rows] or draw(g, x, y, w, h, col), ready, count, charge (0-1) },
-// and a tap (or key 1, 2, 3) calls CAB.useAbility(i). Call cabDraw() whenever a
-// slot changes. With ONE PAD, the slot row sits along the top of the pad, and
-// only once a game has filled a slot.
-const CAB_DECK_MIN = 0.2;       // portrait: keep at least this share of the height for thumbs
-// the whole device screen: the pixels stay the base screen's size, the field fills the rest
-function setScreenSize(w, h) {
-  FW = w; FH = h; PH = FH - TOP; OX = Math.floor((FW - W) / 2); OY = Math.floor((FH - H) / 2);
-  cvs.width = FW; cvs.height = FH; ctx.imageSmoothingEnabled = false;
+// ---------- screen and controller ----------
+// the field was resized (engine/screen.js): move what depends on its size
+function onScreenSize() {
   if (PROG.lvAt) { PROG.lvAt.x = FW - 42 - OX; PROG.lvAt.y = TOP + 2 - OY; }   // LV sits on the second row, top right (drawn with the offset)
   makeStars();
 }
 // canvas buttons (shop, cards, title) sit OX, OY in on the bigger screen
 { const prHaps = gameHapRects; gameHapRects = () => (hangarOpen ? [] : prHaps()).concat(hangarRects()).map(r => ({ x: r.x + OX, y: r.y + OY, w: r.w, h: r.h })); }
-const CAB = {
-  full: { set: setScreenSize, px: PIXEL_CSS },
-  title: "NOVA",
-  pad: { fire: "FIRE", layouts: ["movefire", "firemove"], slots: 1 },   // touchpad layouts for the CONTROLS page (PAD_LAYOUTS), the first is the default; slots: ability slots
-  ability: i => slotInfo(i),      // the one ability picked in the shop (see "abilities")
-  useAbility: i => useSlot(i),
-  seed: 55,
-  colors: () => { const p = pal(); return { a: p.hud, b: p.manta, c: p.plHi }; },
-};
-// ==== local display and touch controls ====
-try { localStorage.removeItem("arcade.layout"); } catch (e) {}   // the old fold switch's setting
-// local cabinet settings, picked on the game menu's SETTINGS page: trim colour (auto = the wave palette), bezel, backdrop
-const CAB_SET_KEY = "arcade.cabinet";
-const CAB_TRIMS = { red: "#ff4f4f", orange: "#ff9a3c", gold: "#ffd23f", lime: "#7dff4f", mint: "#4fffc2",
-  cyan: "#4fd8ff", blue: "#4f7dff", purple: "#c27dff", pink: "#ff4f9a" };
-const CAB_BEZELS = { graphite: ["#3a3a42", "#1c1c22", "#2c2c34"], chrome: ["#f4f4fa", "#6c6c78", "#c4c4d0"],
-  gold: ["#ffe7a0", "#9a6a08", "#e0b040"], wood: ["#a06a36", "#3e2410", "#7a4c22"], black: ["#1a1a1a", "#000000", "#0c0c0c"] };
-function cabSettings() {
-  try { const o = JSON.parse(localStorage.getItem(CAB_SET_KEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }
-  catch (e) { return {}; }
-}
-// ----- the touchpad's halves and the CONTROLS settings -----
-const PAD_SET_KEY = "arcade.pad";                    // local drag sensitivity: { sens: 0-6 }
-const PAD_SENS = [0.5, 0.65, 0.8, 1, 1.25, 1.55, 1.9];   // drag multipliers; 3 = the game's own feel
-const PAD_SENS_DEFAULT = 3;
-const PAD_LAYOUTS = {                                // [left half, right half]
-  pad: { name: "ONE PAD", halves: ["pad", "pad"] },
-  movefire: { name: "PAD + BUTTON", halves: ["move", "fire"] },
-  firemove: { name: "BUTTON + PAD", halves: ["fire", "move"] },
-};
-const padLayoutKey = () => "arcade." + GAME_ID + ".pad";
-function padLayoutList() {
-  try { const l = (CAB.pad && CAB.pad.layouts || ["pad"]).filter(k => PAD_LAYOUTS[k]); return l.length ? l : ["pad"]; }
-  catch (e) { return ["pad"]; }
-}
-let padSet = (() => {
-  try { const o = JSON.parse(localStorage.getItem(PAD_SET_KEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }
-  catch (e) { return {}; }
-})();
-let padLayoutCur = (() => { try { return localStorage.getItem(padLayoutKey()); } catch (e) { return null; } })();
-function padLayoutName() { const l = padLayoutList(); return l.includes(padLayoutCur) ? padLayoutCur : l[0]; }
-// a saved layout this game no longer offers (e.g. ONE PAD in a PAD + BUTTON game) becomes the default
-if (padLayoutCur && !padLayoutList().includes(padLayoutCur)) {
-  padLayoutCur = padLayoutList()[0];
-  try { localStorage.setItem(padLayoutKey(), padLayoutCur); } catch (e) {}
-}
-// a PAD + BUTTON layout gives the pad about 2/3 of the controller and the button side 1/3
-const PAD_MOVE_SHARE = 2 / 3;
-const padHalves = () => PAD_LAYOUTS[padLayoutName()].halves;
-function padSensStep() { const i = padSet.sens; return Number.isInteger(i) && i >= 0 && i < PAD_SENS.length ? i : PAD_SENS_DEFAULT; }
-const cabSens = () => PAD_SENS[padSensStep()];
-// Finger drag is measured in css px (close to a fixed physical distance), never
-// against the size of the screen or the pad, so the same thumb travel moves the
-// same distance on iPhone and iPad. About 4 cm of thumb travel crosses the field.
-const PAD_GAIN = 0.87;                               // logical px per css px of drag at sensitivity 4
-const PAD_CARRY = 60;                                // drag over a game's top speed waits here (logical px)
-const cabDrag = cssPx => cssPx * PAD_GAIN * cabSens();
-// one frame of touch movement, capped at maxSpeed (logical px/s); the rest is
-// carried (up to PAD_CARRY) so the ship catches up instead of jumping
-function cabCapMove(dx, dy, maxSpeed, dt) {
-  const m = maxSpeed * dt, len = Math.hypot(dx, dy);
-  if (len <= m) return { x: dx, y: dy, rx: 0, ry: 0 };
-  const k = m / len, rx = dx - dx * k, ry = dy - dy * k, rl = Math.hypot(rx, ry), c = rl > PAD_CARRY ? PAD_CARRY / rl : 1;
-  return { x: dx * k, y: dy * k, rx: rx * c, ry: ry * c };
-}
-function padSetLayout(name) {
-  if (!PAD_LAYOUTS[name]) return;
-  padLayoutCur = name;
-  try { localStorage.setItem(padLayoutKey(), name); } catch (e) {}
-  padDown.clear(); cabLight();
-  cabKey = ""; cabDraw();
-}
-function padSetSens(i) {
-  padSet = Object.assign({}, padSet, { sens: clamp(i, 0, PAD_SENS.length - 1) });
-  try { localStorage.setItem(PAD_SET_KEY, JSON.stringify(padSet)); } catch (e) {}
-}
-const cabBg = document.createElement("canvas");
-cabBg.style.cssText = "position:fixed;left:0;top:0;z-index:0;pointer-events:none";
-document.body.insertBefore(cabBg, document.body.firstChild);
-cvs.style.position = "fixed"; cvs.style.zIndex = "1";
-const cabSafe = document.createElement("div");
-cabSafe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
-  "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
-document.body.appendChild(cabSafe);
-let cabButtons = [];             // the custom deck's buttons, in css px
-let cabHalfRects = [];           // the touchpad's two halves, in css px (empty while a deck shows)
-let cabHapRects = [];            // fire buttons on the pad: they get a haptic switch
-window.addEventListener("pointerdown", e => {
-  if (window.arcadeMenuOpen) return;            // the game menu takes every tap while it is open
-  const b = cabButtons.find(b => e.clientX >= b.x && e.clientX < b.x + b.w && e.clientY >= b.y && e.clientY < b.y + b.h);
-  if (!b) return;
-  e.stopImmediatePropagation();
-  if (!(e.target && e.target.dataset && e.target.dataset.hap)) e.preventDefault();   // a haptic switch must still toggle
-  try { unlockAudio(); } catch (err) {}
-  try { b.on(e); } catch (err) {}
-  cabDraw();
-}, { capture: true, passive: false });
-function cabDeck() { try { return CAB.deck ? CAB.deck() : null; } catch (e) { return null; } }
-// ability slots: how many this game has, and what fills each (null = empty)
-const cabSlotCount = () => { const n = CAB.pad && CAB.pad.slots; return Number.isInteger(n) ? clamp(n, 0, 3) : 0; };
-function cabSlots() {
-  const out = [];
-  for (let i = 0; i < cabSlotCount(); i++) {
-    let a = null;
-    try { a = CAB.ability ? CAB.ability(i) : null; } catch (e) { a = null; }
-    out.push(a && typeof a === "object" ? a : null);
-  }
-  return out;
-}
-function cabUseSlot(i) {
-  if (window.arcadeMenuOpen) return;
-  const a = cabSlots()[i];
-  if (!a || a.ready === false) return;
-  try { if (CAB.useAbility) CAB.useAbility(i); } catch (e) {}
-  cabDraw();
-}
-window.addEventListener("keydown", e => {
-  const i = ["1", "2", "3"].indexOf(e.key);
-  if (i < 0 || i >= cabSlotCount() || e.repeat) return;
-  cabUseSlot(i);
-});
-function cabHalfAt(x, y) {
-  return cabHalfRects.findIndex(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-}
-// what a new touch does: "both" (move, and a held finger fires), "move", "fire", or null (not on the pad)
-function cabRole(e) {
-  if (window.arcadeMenuOpen) return null;
-  const i = cabHalfAt(e.clientX, e.clientY);
-  if (i < 0) return null;
-  const k = padHalves()[i];
-  return k === "pad" ? "both" : k;
-}
-// fingers (and a mouse) down on the pad, by the half they landed on. Raw touch
-// events keep this right even where iOS stops a finger's pointer events (a
-// finger held on a haptic switch).
-const padDown = new Map();
-function cabFireHeld() {
-  if (window.arcadeMenuOpen) return false;
-  const h = padHalves();
-  for (const i of padDown.values()) if (h[i] === "fire") return true;
-  return false;
-}
-const cabGlow = [0, 1].map(() => {               // lights a half while a finger is on it
-  const d = document.createElement("div");
-  d.style.cssText = "position:fixed;z-index:0;pointer-events:none;opacity:0;transition:opacity .12s;display:none;box-sizing:border-box";
-  document.body.appendChild(d);
-  return d;
-});
-let cabJoined = false, cabGlowMax = "1";       // full screen: the touch glow stays dim
-function cabLight() {
-  const on = [false, false];
-  for (const i of padDown.values()) if (i >= 0) on[cabJoined ? 0 : i] = true;
-  cabGlow.forEach((d, i) => { d.style.opacity = on[i] ? cabGlowMax : "0"; });
-}
-const padTouch = e => {
-  if (e.type === "touchstart" && !window.arcadeMenuOpen)
-    for (const t of e.changedTouches) { const i = cabHalfAt(t.clientX, t.clientY); if (i >= 0) padDown.set("t" + t.identifier, i); }
-  const live = new Set([...e.touches].map(t => "t" + t.identifier));
-  for (const k of [...padDown.keys()]) if (k[0] === "t" && !live.has(k)) padDown.delete(k);
-  cabLight();
-};
-window.addEventListener("touchstart", padTouch, { capture: true, passive: true });
-window.addEventListener("touchend", padTouch, { capture: true, passive: true });
-window.addEventListener("touchcancel", padTouch, { capture: true, passive: true });
-window.addEventListener("pointerdown", e => {
-  if (e.pointerType === "touch" || window.arcadeMenuOpen) return;
-  const i = cabHalfAt(e.clientX, e.clientY);
-  if (i >= 0) { padDown.set("m" + e.pointerId, i); cabLight(); }
-}, true);
-const padLift = e => { if (padDown.delete("m" + e.pointerId)) cabLight(); };
-window.addEventListener("pointerup", padLift, true);
-window.addEventListener("pointercancel", padLift, true);
-window.addEventListener("blur", () => { padDown.clear(); cabLight(); });
-let cabGeo = null, cabKey = "";
-let cabTall = 0;                                  // extra screen height (css px) while How to Play fills the cabinet
-
-function cabLayout() {
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const cs = getComputedStyle(cabSafe);
-  const sT = parseFloat(cs.paddingTop) || 0, sR = parseFloat(cs.paddingRight) || 0;
-  const sB = parseFloat(cs.paddingBottom) || 0, sL = parseFloat(cs.paddingLeft) || 0;
-  const aw = vw - sL - sR, ah = vh - sT - sB;
-  const land = vw > vh * 1.05;
-  const bez = Math.round(clamp(Math.min(vw, vh) * 0.022, 6, 20));
-  const pad = 6;
-  // CAB.full = { set(w, h), px }: the game screen covers the whole (safe) screen and
-  // the touchpad floats over it, see-through. The pixels keep the size the base
-  // W x H screen would get, but never more than px css px each (so a phone and an
-  // iPad show characters the same size and the iPad gets a much bigger field);
-  // the game resizes its field to w x h in set().
-  const full = CAB.full && typeof CAB.full.set === "function" ? CAB.full : null;
-  let s;
-  if (land) s = Math.min(aw * 0.62 / W, (ah - 2 * bez - 2 * pad) / H);
-  else s = Math.min((aw - 2 * bez - 2 * pad) / W, (ah * (1 - CAB_DECK_MIN) - 2 * bez - pad) / H);
-  s = Math.max(s, 0.5);
-  if (s >= 2) s = Math.floor(s * 4) / 4;
-  if (full && full.px > 0) s = Math.min(s, full.px);
-  if (full) {
-    const fw = Math.max(160, Math.floor(aw / s)), fh = Math.max(160, Math.floor(ah / s));
-    if (fw !== cvs.width || fh !== cvs.height) { try { full.set(fw, fh); } catch (e) {} }
-  }
-  const gw = Math.round(cvs.width * s), gh = Math.round(cvs.height * s);
-  const x = Math.round(sL + (aw - gw) / 2);
-  const y = full || land ? Math.round(sT + (ah - gh) / 2) : Math.round(sT + pad + bez);
-  cvs.style.left = x + "px"; cvs.style.top = y + "px";
-  cvs.style.width = gw + "px"; cvs.style.height = gh + "px";
-  cabGeo = { vw, vh, sT, sR, sB, sL, s, x, y, gw, gh, bez: full ? 0 : bez, land, full: !!full };
-  cabKey = "";
-  cabDraw();
-}
-function resize() { cabLayout(); }
-
-function cabMix(hex, to, k) {                     // blend two #rrggbb colours
-  const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16);
-  const ch = sh => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k);
-  return "rgb(" + ch(16) + "," + ch(8) + "," + ch(0) + ")";
-}
-function cabText(g, str, x, y, color, sc) {       // the 3x5 font onto any canvas
-  str = String(str).toUpperCase();
-  g.fillStyle = color;
-  for (let i = 0; i < str.length; i++) {
-    const f = FONT[str[i]];
-    if (!f) continue;
-    for (let p = 0; p < 15; p++)
-      if (f[p] === "1") g.fillRect(x + i * 4 * sc + (p % 3) * sc, y + Math.floor(p / 3) * sc, sc, sc);
-  }
-}
-const cabTextW = (str, sc) => String(str).length * 4 * sc - sc;
-function cabWrap(lines, maxChars) {               // break long lines on spaces
-  const out = [];
-  for (const line of lines) {
-    let cur = "";
-    for (const w of line.split(" ")) {
-      if (cur && (cur + " " + w).length > maxChars) { out.push(cur); cur = w; }
-      else cur = cur ? cur + " " + w : w;
-    }
-    if (cur) out.push(cur);
-  }
-  return out;
-}
-function cabFit(lines, maxW, prefer) {            // biggest text scale whose wrapped lines fit
-  for (let sc = prefer; sc >= 1; sc--) {
-    const wrapped = cabWrap(lines, Math.floor((maxW + sc) / (4 * sc)));
-    if (wrapped.every(l => cabTextW(l, sc) <= maxW)) return { lines: wrapped, sc };
-  }
-  return { lines: cabWrap(lines, Math.floor(maxW / 4)), sc: 1 };
-}
-function cabRng(seed) {
-  let t = seed >>> 0;
-  return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t);
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
-}
-function cabRoundRect(g, x, y, w, h, r) {
-  g.beginPath();
-  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-}
-// finger dot with arrows: "drag any way"
-const CAB_ICON = ["......W......", ".....WWW.....", "....WWWWW....", ".............", "..W..OOO..W..",
-  ".WW.OOOOO.WW.", "WWW.OOOOO.WWW", ".WW.OOOOO.WW.", "..W..OOO..W..", ".............",
-  "....WWWWW....", ".....WWW.....", "......W......"];
-// a round arcade button: "hold to fire"
-const CAB_FIRE_ICON = ["....DDDDD....", "..DDOOOOODD..", ".DOOWWOOOOOD.", ".DOWWOOOOOOD.", "DOOWOOOOOOOOD",
-  "DOOOOOOOOOOOD", "DOOOOOOOOOOOD", "DOOOOOOOOOOOD", ".DOOOOOOOOOD.", ".DDOOOOOOODD.", "..DDDOOODDD..",
-  "....DDDDD....", "............."];
-// one touchpad panel: a dark slab with grip dots and clipped corners, no edge
-function cabPadPanel(g, r, col) {
-  const { x, y, w, h } = r;
-  g.fillStyle = cabMix(col.a, "#000000", 0.84);
-  g.fillRect(x + 2, y, w - 4, h); g.fillRect(x, y + 2, w, h - 4); g.fillRect(x + 1, y + 1, w - 2, h - 2);
-  g.fillStyle = cabMix(col.c, "#000000", 0.62);
-  for (let yy = y + 3; yy < y + h - 2; yy += 4)
-    for (let xx = x + 3 + ((yy - y) % 8 === 3 ? 0 : 2); xx < x + w - 2; xx += 4) g.fillRect(xx, yy, 1, 1);
-}
-function cabPadIcon(g, r, kind, col) {
-  const art = kind === "fire" ? CAB_FIRE_ICON : CAB_ICON;
-  const k = Math.min(r.w, r.h) > 70 ? 3 : 2;
-  const iw = art[0].length * k, ih = art.length * k;
-  if (iw + 6 > r.w || ih + 6 > r.h) return;
-  const ix = Math.round(r.x + (r.w - iw) / 2), iy = Math.round(r.y + (r.h - ih) / 2);
-  const dark = cabMix(col.a, "#000000", 0.45);
-  art.forEach((row, ry) => [...row].forEach((ch, rx) => {
-    if (ch === ".") return;
-    g.fillStyle = ch === "O" ? col.a : ch === "D" ? dark : "#ffffff";
-    g.fillRect(ix + rx * k, iy + ry * k, k, k);
-  }));
-}
-
-// CAB.full: the touchpad floats over the game screen, see-through: a band along
-// the bottom (portrait) or the two bottom corners (landscape)
-let cabOv = null;
-const CAB_SEE = 0.16, CAB_SEE_READY = 0.3, CAB_GLOW_FULL = 0.3;  // outline strength (almost invisible), a ready slot's outline, touch glow
-// one see-through control: a thin rounded outline, matching for the pad, the button and the slots
-function cabSeeFrame(g, r, color) {
-  const { x, y, w, h } = r;
-  g.fillStyle = color;
-  g.fillRect(x + 2, y, w - 4, 1); g.fillRect(x + 2, y + h - 1, w - 4, 1); g.fillRect(x, y + 2, 1, h - 4); g.fillRect(x + w - 1, y + 2, 1, h - 4);
-  g.fillRect(x + 1, y + 1, 1, 1); g.fillRect(x + w - 2, y + 1, 1, 1); g.fillRect(x + 1, y + h - 2, 1, 1); g.fillRect(x + w - 2, y + h - 2, 1, 1);
-}
-function cabDrawFull(G, col, halves, slots, dpr) {
-  const B = cabBg.getContext("2d");
-  B.setTransform(1, 0, 0, 1, 0, 0); B.fillStyle = "#000000"; B.fillRect(0, 0, cabBg.width, cabBg.height);
-  if (!cabOv) {
-    cabOv = document.createElement("canvas");
-    cabOv.style.cssText = "position:fixed;left:0;top:0;z-index:2;pointer-events:none";
-    document.body.appendChild(cabOv);
-  }
-  cabOv.style.display = "block";
-  cabOv.width = cabBg.width; cabOv.height = cabBg.height;
-  cabOv.style.width = G.vw + "px"; cabOv.style.height = G.vh + "px";
-  const u = Math.max(2, Math.round(G.s));
-  const lw = Math.ceil(G.vw / u), lh = Math.ceil(G.vh / u);
-  const L = document.createElement("canvas");
-  L.width = lw; L.height = lh;
-  const g = L.getContext("2d");
-  const left = Math.ceil(G.sL / u) + 3, right = Math.floor((G.vw - G.sR) / u) - 3, bottom = Math.floor((G.vh - G.sB) / u) - 3;
-  const ah = G.vh - G.sT - G.sB, aw = G.vw - G.sL - G.sR;
-  let rects;
-  if (!G.land) {
-    const ph = Math.round(Math.min(ah * 0.27, 260) / u), py = bottom - ph, w = right - left;
-    const hw = halves[0] === "fire" ? Math.round(w * (1 - PAD_MOVE_SHARE))
-      : halves[1] === "fire" ? Math.round(w * PAD_MOVE_SHARE) : Math.floor(w / 2);
-    rects = [{ x: left, y: py, w: hw, h: ph }, { x: left + hw, y: py, w: w - hw, h: ph }];
-  } else {
-    const ph = Math.round(ah * 0.62 / u), py = bottom - ph;
-    const pw = Math.round(aw * 0.22 / u), bw = Math.max(16, Math.round(pw * (1 - PAD_MOVE_SHARE) / PAD_MOVE_SHARE));
-    const wl = halves[0] === "fire" ? bw : pw, wr = halves[1] === "fire" ? bw : pw;
-    rects = [{ x: left, y: py, w: wl, h: ph }, { x: right - wr, y: py, w: wr, h: ph }];
-  }
-  cabJoined = !G.land && halves[0] !== "fire" && halves[1] !== "fire";
-  cabGlowMax = String(CAB_GLOW_FULL);
-  cabGlow.forEach(d => { d.style.display = "none"; d.style.zIndex = "2"; });
-  const fi = halves.indexOf("fire");
-  if (slots.length && fi >= 0) {                   // ability slots along the top of the fire half
-    const host = rects[fi], gap = 2, n = slots.length;
-    const sw = Math.floor((host.w - gap * (n - 1)) / n);
-    const sh = Math.max(10, Math.min(sw, Math.round(host.h * 0.3), 40));
-    if (sw >= 10 && host.h - sh - gap > 24) {
-      slots.forEach((a, i) => {
-        const r = { x: host.x + i * (sw + gap), y: host.y, w: i === n - 1 ? host.w - i * (sw + gap) : sw, h: sh };
-        const ready = a && a.ready !== false;
-        g.globalAlpha = a && ready ? CAB_SEE_READY : CAB_SEE; cabSeeFrame(g, r, a && ready ? col.c : "#ffffff");   // see-through: the border tells it is ready
-        if (a && !ready && a.charge != null) { g.globalAlpha = CAB_SEE_READY; g.fillStyle = col.c; g.fillRect(r.x + 2, r.y + r.h - 1, Math.round((r.w - 4) * clamp(a.charge, 0, 1)), 1); }   // recharge fills the bottom border
-        if (a && a.count > 1) { g.globalAlpha = 0.45; cabText(g, String(a.count), r.x + r.w - 3 - cabTextW(String(a.count), 1), r.y + 3, "#ffffff", 1); }
-        g.globalAlpha = 1;
-        cabButtons.push({ x: r.x * u, y: r.y * u, w: r.w * u, h: r.h * u, on: a ? () => cabUseSlot(i) : () => {}, off: !ready });
-      });
-      host.y += sh + gap; host.h -= sh + gap;
-    }
-  }
-  const whole = { x: rects[0].x, y: rects[0].y, w: rects[1].x + rects[1].w - rects[0].x, h: rects[0].h };
-  const shown = cabJoined ? [whole] : rects.map((r, i) => G.land ? r : { x: r.x + (i ? 2 : 0), y: r.y, w: r.w - 2, h: r.h });
-  shown.forEach((r, i) => {
-    g.globalAlpha = CAB_SEE; cabSeeFrame(g, r, "#ffffff");                       // border only, nothing inside
-    g.globalAlpha = 1;
-    Object.assign(cabGlow[i].style, { display: "block", left: r.x * u + "px", top: r.y * u + "px",
-      width: r.w * u + "px", height: r.h * u + "px", borderRadius: (2 * u) + "px",
-      boxShadow: "inset 0 0 " + (10 * u) + "px " + col.c + ", inset 0 0 " + (3 * u) + "px " + col.c });
-  });
-  cabHalfRects = rects.map(r => ({ x: r.x * u, y: r.y * u, w: r.w * u, h: r.h * u }));
-  cabHapRects = cabHalfRects.filter((r, i) => halves[i] === "fire");
-  cabLight();
-  const O = cabOv.getContext("2d");
-  O.setTransform(1, 0, 0, 1, 0, 0); O.clearRect(0, 0, cabOv.width, cabOv.height);
-  O.imageSmoothingEnabled = false;
-  O.drawImage(L, 0, 0, lw * u * dpr, lh * u * dpr);
-}
-function cabDraw() {
-  const G = cabGeo;
-  if (!G) return;
-  let col;
-  const deck = cabDeck();
-  try { col = CAB.colors(); } catch (e) { return; }
-  const cset = cabSettings(), trim = CAB_TRIMS[cset.trim];
-  col = { a: col.a, b: col.b, c: trim || col.c, rim: trim || col.a };
-  const halves = padHalves(), slots = cabSlots();
-  const slotKey = slots.map(a => a ? [a.label, a.ready, a.count, a.charge == null ? "" : Math.round(a.charge * 20)].join("/") : "-").join();
-  const key = col.a + col.b + col.c + G.vw + "x" + G.vh + (deck ? "|" + deck.key : "") + JSON.stringify(cset) + halves.join() + slotKey + "|" + cabTall;
-  if (key === cabKey) return;
-  cabKey = key;
-  cabButtons = []; cabHalfRects = []; cabHapRects = [];
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  cabBg.width = Math.round(G.vw * dpr); cabBg.height = Math.round(G.vh * dpr);
-  cabBg.style.width = G.vw + "px"; cabBg.style.height = G.vh + "px";
-  if (G.full) { cabDrawFull(G, col, halves, slots, dpr); return; }
-  if (cabOv) cabOv.style.display = "none";
-
-  // everything chunky is drawn on a low-res canvas of "u"-sized pixels, then scaled up
-  const u = Math.max(2, Math.round(G.s));
-  const lw = Math.ceil(G.vw / u), lh = Math.ceil(G.vh / u);
-  const L = document.createElement("canvas");
-  L.width = lw; L.height = lh;
-  const g = L.getContext("2d");
-  const base = cabMix(col.a, "#000000", 0.9), band = cabMix(col.b, "#000000", 0.72);
-  g.fillStyle = base; g.fillRect(0, 0, lw, lh);
-  const rnd = cabRng(CAB.seed);
-  // diagonal sweeps with ragged, pixelly edges
-  g.fillStyle = band;
-  if (cset.back === "stars" || cset.back === "plain") g.fillStyle = "rgba(0,0,0,0)";
-  const gap = 34, slope = 0.55;
-  const phases = Array.from({ length: Math.ceil((lw + lh) / gap) + 2 }, () => rnd() * 1000);
-  for (let yy = 0; yy < lh; yy++) {
-    phases.forEach((ph, i) => {
-      const cx = i * gap - yy * slope;
-      const wob = Math.sin((yy + ph) * 0.21) * 2 + Math.sin((yy + ph) * 0.057) * 4;
-      const w = 7 + Math.sin((yy + ph) * 0.031) * 4;
-      if (w > 1.5) g.fillRect(Math.round(cx + wob), yy, Math.round(w), 1);
-    });
-  }
-  // stars
-  for (let i = 0; i < lw * lh / 90; i++) {
-    const sx = Math.floor(rnd() * lw), sy = Math.floor(rnd() * lh);
-    g.fillStyle = rnd() < 0.7 ? "#ffffff" : [col.a, col.b, col.c][i % 3];
-    g.globalAlpha = cset.back === "plain" ? 0 : 0.35 + rnd() * 0.65;
-    g.fillRect(sx, sy, 1, 1);
-  }
-  g.globalAlpha = 1;
-
-  // the touchpad, in low-res units: under the screen and no wider than it
-  // (portrait), or a half either side of the screen (landscape)
-  const scrL = Math.ceil((G.x - G.bez) / u), scrR = Math.floor((G.x + G.gw + G.bez) / u);
-  const left = Math.ceil(G.sL / u) + 3, right = Math.floor(lw - G.sR / u) - 3;
-  const top = Math.ceil(G.sT / u) + 3, bottom = Math.floor(lh - G.sB / u) - 3;
-  let whole, rects;
-  if (!G.land) {
-    const py = Math.ceil((G.y + G.gh + G.bez) / u) + 4;
-    whole = { x: scrL, y: py, w: scrR - scrL, h: bottom - py };
-    const hw = halves[0] === "fire" ? Math.round(whole.w * (1 - PAD_MOVE_SHARE))
-      : halves[1] === "fire" ? Math.round(whole.w * PAD_MOVE_SHARE) : Math.floor(whole.w / 2);
-    rects = [{ x: whole.x, y: py, w: hw, h: whole.h }, { x: whole.x + hw, y: py, w: whole.w - hw, h: whole.h }];
-  } else {
-    const sw = scrR - scrL;
-    const lx = Math.max(left, scrL - 4 - sw), rx = scrR + 4;
-    rects = [{ x: lx, y: top, w: scrL - 4 - lx, h: bottom - top }, { x: rx, y: top, w: Math.min(right - rx, sw), h: bottom - top }];
-    whole = rects[1];
-    // the button side is half as wide as the pad side (2/3 : 1/3), kept at the outer edge under the thumb
-    const fi = halves.indexOf("fire");
-    if (fi >= 0 && halves[1 - fi] !== "fire") {
-      const r = rects[fi], bw = Math.max(16, Math.min(r.w, Math.round(rects[1 - fi].w * (1 - PAD_MOVE_SHARE) / PAD_MOVE_SHARE)));
-      if (fi === 1) r.x += r.w - bw;
-      r.w = bw;
-    }
-  }
-  const hasPad = !cabTall && rects.every(r => r.w > 16 && r.h > 16);   // How to Play covers the pad while it is open
-  cabJoined = !G.land && halves[0] !== "fire" && halves[1] !== "fire";   // two touch halves read as one pad
-  cabGlowMax = "1";
-  cabGlow.forEach(d => { d.style.display = "none"; d.style.zIndex = "0"; });
-  if (hasPad && deck) cabDeckDraw(g, deck, whole, 0, u, col);
-  else if (hasPad) {
-    // ability slots take a row at the top of the fire half (or of the pad, with ONE PAD once one is filled)
-    if (slots.length) {
-      const fi = halves.indexOf("fire");
-      const host = fi >= 0 ? (G.land ? rects[fi] : { x: rects[fi].x + (fi ? 2 : 0), y: rects[fi].y, w: rects[fi].w - 2, h: rects[fi].h })
-        : slots.some(a => a) ? (G.land ? rects[1] : whole) : null;
-      if (host) {
-        const gap = 2, n = slots.length;
-        const sw = Math.floor((host.w - gap * (n - 1)) / n);
-        const sh = Math.max(10, Math.min(sw, Math.round(host.h * (fi >= 0 ? 0.28 : 0.22)), 40));
-        if (sw >= 10 && host.h - sh - gap > 24) {
-          slots.forEach((a, i) => cabSlotDraw(g, { x: host.x + i * (sw + gap), y: host.y, w: i === n - 1 ? host.w - i * (sw + gap) : sw, h: sh }, a, i, u, col));
-          const cut = sh + gap;
-          const trim = r => { r.y += cut; r.h -= cut; };
-          if (fi >= 0) trim(rects[fi]);
-          else if (G.land) trim(rects[1]);
-          else { rects.forEach(trim); trim(whole); }
-        }
-      }
-    }
-    const shown = cabJoined ? [whole] : rects.map((r, i) =>
-      G.land ? r : { x: r.x + (i ? 2 : 0), y: r.y, w: r.w - 2, h: r.h });   // a seam between two different halves
-    shown.forEach((r, i) => {
-      cabPadPanel(g, r, col);
-      cabPadIcon(g, r, halves[i], col);
-      Object.assign(cabGlow[i].style, { display: "block", left: r.x * u + "px", top: r.y * u + "px",
-        width: r.w * u + "px", height: r.h * u + "px", borderRadius: (2 * u) + "px",
-        boxShadow: "inset 0 0 " + (10 * u) + "px " + col.c + ", inset 0 0 " + (3 * u) + "px " + col.c });
-    });
-    cabHalfRects = rects.map(r => ({ x: r.x * u, y: r.y * u, w: r.w * u, h: r.h * u }));
-    cabHapRects = cabHalfRects.filter((r, i) => halves[i] === "fire");
-  }
-  cabLight();
-
-  // upscale the pixels, then the smooth bezel on top
-  const B = cabBg.getContext("2d");
-  B.setTransform(1, 0, 0, 1, 0, 0);
-  B.imageSmoothingEnabled = false;
-  B.drawImage(L, 0, 0, lw * u * dpr, lh * u * dpr);
-  B.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const bx = G.x - G.bez, by = G.y - G.bez, bw = G.gw + 2 * G.bez, bh = G.gh + cabTall + 2 * G.bez;
-  const rad = G.bez * 1.6;
-  B.shadowColor = "rgba(0,0,0,0.7)"; B.shadowBlur = G.bez; B.shadowOffsetY = G.bez * 0.4;
-  const grd = B.createLinearGradient(0, by, 0, by + bh);
-  const bz = CAB_BEZELS[cset.bezel] || CAB_BEZELS.graphite;
-  grd.addColorStop(0, bz[0]); grd.addColorStop(0.5, bz[1]); grd.addColorStop(1, bz[2]);
-  B.fillStyle = grd; cabRoundRect(B, bx, by, bw, bh, rad); B.fill();
-  B.shadowColor = "transparent";
-  B.lineWidth = 2; B.strokeStyle = col.rim; cabRoundRect(B, bx + 1, by + 1, bw - 2, bh - 2, rad - 1); B.stroke();
-  B.lineWidth = 1; B.strokeStyle = "rgba(255,255,255,0.18)"; cabRoundRect(B, bx + 4, by + 4, bw - 8, bh - 8, rad - 3); B.stroke();
-  B.fillStyle = "#000000"; B.fillRect(G.x - 2, G.y - 2, G.gw + 4, G.gh + cabTall + 4);
-}
-// one ability slot: a dim socket while empty, the game's icon once filled
-function cabSlotDraw(g, r, a, i, u, col) {
-  const { x, y, w, h } = r;
-  const ready = a && a.ready !== false;
-  g.fillStyle = a ? cabMix(col.a, "#000000", ready ? 0.7 : 0.82) : "#0a0a0a";
-  g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2);
-  g.fillStyle = !a ? cabMix(col.c, "#000000", 0.75) : ready ? col.c : cabMix(col.c, "#000000", 0.5);
-  g.fillRect(x + 1, y, w - 2, 1); g.fillRect(x + 1, y + h - 1, w - 2, 1); g.fillRect(x, y + 1, 1, h - 2); g.fillRect(x + w - 1, y + 1, 1, h - 2);
-  if (!a) {                                         // empty: its number, faint
-    const sc = h >= 22 ? 2 : 1;
-    cabText(g, String(i + 1), Math.round(x + (w - cabTextW("1", sc)) / 2), Math.round(y + (h - 5 * sc) / 2), cabMix("#ffffff", "#000000", 0.78), sc);
-    cabButtons.push({ x: x * u, y: y * u, w: w * u, h: h * u, on: () => {}, off: true });
-    return;
-  }
-  const ix = x + 2, iw = w - 4;
-  let ih = h - 4;
-  const lab = a.label ? cabFit([String(a.label)], iw, 1) : null;
-  if (lab && h >= 20) ih -= 6;
-  if (typeof a.draw === "function") { try { a.draw(g, ix, y + 2, iw, ih, ready ? col : Object.assign({}, col, { a: "#555555", c: "#444444" })); } catch (e) {} }
-  else if (Array.isArray(a.icon) && a.icon.length) {
-    const k = Math.max(1, Math.floor(Math.min(iw / a.icon[0].length, ih / a.icon.length)));
-    const ox = Math.round(ix + (iw - a.icon[0].length * k) / 2), oy = Math.round(y + 2 + (ih - a.icon.length * k) / 2);
-    a.icon.forEach((row, ry) => [...row].forEach((ch, rx) => {
-      if (ch === ".") return;
-      g.fillStyle = !ready ? "#555555" : ch === "W" ? "#ffffff" : ch === "D" ? cabMix(col.a, "#000000", 0.45) : ch === "C" ? col.c : col.a;
-      g.fillRect(ox + rx * k, oy + ry * k, k, k);
-    }));
-  }
-  if (lab && h >= 20) cabText(g, lab.lines[0], Math.round(x + (w - cabTextW(lab.lines[0], 1)) / 2), y + h - 7, ready ? "#ffffff" : "#777777", 1);
-  if (a.count > 1) cabText(g, String(a.count), x + w - 2 - cabTextW(String(a.count), 1), y + 2, "#ffffff", 1);
-  if (!ready && a.charge != null) {                 // recharging: a bar along the bottom
-    g.fillStyle = col.c; g.fillRect(x + 1, y + h - 2, Math.round((w - 2) * clamp(a.charge, 0, 1)), 1);
-  }
-  cabButtons.push({ x: x * u, y: y * u, w: w * u, h: h * u, on: () => cabUseSlot(i), off: !ready });
-}
-// the custom deck: a grid of buttons filling the touchpad panel
-function cabDeckDraw(g, deck, padR, th, u, col) {
-  const btns = deck.buttons || [];
-  if (!btns.length) return;
-  const { x: px, y: py, w: pw, h: ph } = padR;
-  const ix = px + 6, iy = py + Math.ceil(th / 2) + 4, iw = pw - 12, ih = ph - Math.ceil(th / 2) - 10;
-  if (btns.some(b => b.w)) return cabDeckFree(g, btns, ix, iy, iw, ih, u, col);
-  const gap = 3, cell = c => {
-    const r = Math.ceil(btns.length / c);
-    return { c, r, w: Math.floor((iw - gap * (c - 1)) / c), h: Math.floor((ih - gap * (r - 1)) / r) };
-  };
-  // columns: the caller's choice, else the most square buttons whose longest word fits
-  const word = Math.max(...btns.map(b => Math.max(...String(b.label || "").split(" ").map(w => cabTextW(w, 1)))));
-  let best = cell(deck.cols || 1);
-  if (!deck.cols) for (let c = 2; c <= 4; c++) {
-    const k = cell(c), fits = k.w - 4 >= word, bestFits = best.w - 4 >= word;
-    if ((fits && !bestFits) || (fits === bestFits && Math.min(k.w, k.h) > Math.min(best.w, best.h))) best = k;
-  }
-  const cols = best.c, bw = best.w, bh = best.h;
-  if (bw < 8 || bh < 8) return;
-  const sc = Math.min(...btns.map(b => cabFit([String(b.label || "")], bw - 4, 2).sc));   // one text size for all
-  btns.forEach((b, i) => {
-    const bx = ix + (i % cols) * (bw + gap), by = iy + Math.floor(i / cols) * (bh + gap);
-    g.fillStyle = b.active ? cabMix(col.c, "#000000", 0.55) : "#000000"; g.fillRect(bx, by, bw, bh);
-    g.fillStyle = b.active ? "#ffffff" : col.c;
-    g.fillRect(bx, by, bw, 1); g.fillRect(bx, by + bh - 1, bw, 1); g.fillRect(bx, by, 1, bh); g.fillRect(bx + bw - 1, by, 1, bh);
-    const lab = cabFit([String(b.label || "")], bw - 4, sc);
-    const lh = lab.lines.length * 6 * lab.sc;
-    lab.lines.forEach((l, j) => cabText(g, l, Math.round(bx + (bw - cabTextW(l, lab.sc)) / 2), by + bh - lh - 2 + j * 6 * lab.sc, "#ffffff", lab.sc));
-    if (b.draw && bh - lh - 8 > 6) { try { b.draw(g, bx + 3, by + 3, bw - 6, bh - lh - 8, col); } catch (e) {} }
-    cabButtons.push({ x: bx * u, y: by * u, w: bw * u, h: bh * u, on: b.on || (() => {}) });
-  });
-}
-// deck buttons placed by fractions of the panel
-function cabDeckFree(g, btns, ix, iy, iw, ih, u, col) {
-  const gap = 3;
-  btns.forEach(b => {
-    const bx = Math.round(ix + (b.x || 0) * (iw + gap)), by = Math.round(iy + (b.y || 0) * (ih + gap));
-    const bw = Math.round((b.w || 1) * (iw + gap)) - gap, bh = Math.round((b.h || 1) * (ih + gap)) - gap;
-    if (bw < 8 || bh < 8) return;
-    const edge = b.disabled ? cabMix(col.c, "#000000", 0.7) : b.active ? "#ffffff" : col.c;
-    g.fillStyle = b.disabled ? "#0a0a0a" : b.active ? cabMix(col.c, "#000000", 0.55) : b.passive ? cabMix(col.a, "#000000", 0.84) : "#000000";
-    g.fillRect(bx, by, bw, bh);
-    g.fillStyle = edge;
-    g.fillRect(bx, by, bw, 1); g.fillRect(bx, by + bh - 1, bw, 1); g.fillRect(bx, by, 1, bh); g.fillRect(bx + bw - 1, by, 1, bh);
-    const lab = cabFit([String(b.label || "")], bw - 6, 4);
-    const lh = lab.lines.length * 6 * lab.sc;
-    const room = bh - lh - 8;
-    const ly = b.draw && room > 10 ? by + bh - lh - 3 : Math.round(by + (bh - lh) / 2);
-    lab.lines.forEach((l, j) => cabText(g, l, Math.round(bx + (bw - cabTextW(l, lab.sc)) / 2), ly + j * 6 * lab.sc,
-      b.disabled ? cabMix("#ffffff", "#000000", 0.65) : "#ffffff", lab.sc));
-    if (b.draw && room > 10) { try { b.draw(g, bx + 3, by + 3, bw - 6, room, b.disabled ? Object.assign({}, col, { a: "#555555", c: "#444444" }) : col); } catch (e) {} }
-    if (!b.passive) cabButtons.push({ x: bx * u, y: by * u, w: bw * u, h: bh * u, on: b.disabled ? () => {} : b.on || (() => {}), off: !!b.disabled });
-  });
-}
-// the palette changes with the wave, so check now and then whether to repaint
-setInterval(() => { if (!document.hidden) cabDraw(); }, 500);
-window.addEventListener("orientationchange", () => setTimeout(cabLayout, 120));
-resize();
-// ==== end of local display and touch controls ====
+novaTouchInit();
+layoutScreen();
 // ---------- standalone game menu ----------
 // Game-specific instructions and display settings for the standalone menu
 const MENU = {
@@ -3367,8 +2291,6 @@ function hapSync() {
   if (!HAPTICS_ON || hapFingers > 0 || performance.now() < hapHoldUntil) return;
   const r = cvs.getBoundingClientRect(), k = r.width / cvs.width;
   const boxes = hapRects.map(([x, y, w, h]) => [r.left + x * k, r.top + y * k, w * k, h * k]);
-  if (!mnu.open) for (const b of cabButtons) if (!b.off) boxes.push([b.x, b.y, b.w, b.h]);    // a game's own deck buttons
-  if (!mnu.open) for (const b of cabHapRects) boxes.push([b.x, b.y, b.w, b.h]);         // fire buttons on the touchpad
   const key = boxes.map(b => b.map(Math.round).join(",")).join(";");
   if (key === hapLast) return;
   hapLast = key;
@@ -3400,7 +2322,7 @@ function menuOpen(view) {
   if (!mnu.open) {
     mnu.pausedIt = false;
     if (menuPlaying() && !paused) { paused = true; mnu.pausedIt = true; }
-    try { ptr = null; } catch (e) {}
+    touchReset();
   }
   mnu.open = true; mnu.view = view || "main"; mnu.sel = 0; mnu.page = 0; mnu.t = 0;
   window.arcadeMenuOpen = true; document.body.classList.add("arcade-menu-open");
@@ -3410,7 +2332,7 @@ function menuClose() {
   mnu.open = false; window.arcadeMenuOpen = false; document.body.classList.remove("arcade-menu-open");
   if (mnu.pausedIt) paused = false;
   mnu.pausedIt = false;
-  try { ptr = null; } catch (e) {}
+  touchReset();
   menuBeep(440);
 }
 function menuGo(view) { mnu.view = view; mnu.page = 0; mnu.sel = 0; menuBeep(880); }
@@ -3443,9 +2365,9 @@ function menuResume() {
 // ----- drawing helpers (the 3x5 font from the cabinet section) -----
 function mText(s, x, y, col, sc, align) {
   sc = sc || 1;
-  const w = cabTextW(s, sc);
+  const w = textWidth(s, sc);
   if (align === "center") x = Math.round(x - w / 2); else if (align === "right") x -= w;
-  cabText(mg, s, x, y, col, sc);
+  drawText(mg, s, x, y, col, sc);
 }
 function mBox(x, y, w, h, edge, fill) {
   mg.fillStyle = fill || "#000000"; mg.fillRect(x, y, w, h);
@@ -3454,7 +2376,7 @@ function mBox(x, y, w, h, edge, fill) {
 }
 function mButton(x, y, w, h, label, col, on) {
   hapAdd(x, y, w, h);
-  mBox(x, y, w, h, on ? "#ffffff" : col, on ? cabMix(col, "#000000", 0.45) : "#000000");
+  mBox(x, y, w, h, on ? "#ffffff" : col, on ? mixHex(col, "#000000", 0.45) : "#000000");
   mText(label, x + w / 2, y + Math.floor((h - 5) / 2), on ? "#ffffff" : col, 1, "center");
 }
 const menuHud = () => { try { return MENU.hud(); } catch (e) { return "#ffffff"; } };
@@ -3468,7 +2390,7 @@ function menuIcon(x, y, col) {
 const SUB = { x: 6, y: 10, w: 228, h: 238 };
 function menuFrame(title, col) {
   mBox(SUB.x, SUB.y, SUB.w, SUB.h, col);
-  mBox(SUB.x + 2, SUB.y + 2, SUB.w - 4, SUB.h - 4, cabMix(col, "#000000", 0.6));
+  mBox(SUB.x + 2, SUB.y + 2, SUB.w - 4, SUB.h - 4, mixHex(col, "#000000", 0.6));
   mg.fillStyle = col; mg.fillRect(SUB.x, SUB.y, SUB.w, 15);
   mText("X", SUB.x + 8, SUB.y + 5, "#000000", 1);
   mText(title, W / 2, SUB.y + 5, "#000000", 1, "center");
@@ -3484,31 +2406,26 @@ const HT_H = 206;                                 // page height on the game scr
 let menuPageCache = null;
 // In portrait, How to Play reaches down over the touchpad to the bottom of the
 // cabinet: the screen's bezel grows and the page gets taller by this many px.
-let MH = H, menuExt = 0, menuExtKey = "";
+let MH = H, menuExt = 0, menuExtKey = "", cabTall = 0;
 function menuTallExt() {
-  const G = cabGeo;
-  if (!mnu.open || mnu.view !== "howto" || !G || G.land || G.full) return 0;
-  const css = G.vh - G.sB - 6 - G.bez - G.y - G.gh;
-  const ext = Math.floor(css * cvs.height / G.gh);
-  return ext >= 16 ? ext : 0;
+  return 0;                                         // NOVA fills the screen: How to Play never needs to grow
 }
 function menuSetTall() {
-  const ext = menuTallExt(), key = ext + "/" + (cabGeo ? cabGeo.gh : 0) + "/" + cvs.width + "x" + cvs.height;
+  const ext = menuTallExt(), key = ext + "/" + (screenGeo ? screenGeo.gh : 0) + "/" + cvs.width + "x" + cvs.height;
   if (key === menuExtKey) return;
   menuExtKey = key;
   menuExt = ext; menuPageCache = null;
   MH = cvs.height + ext; HT.h = HT_H + (cvs.height - H) + ext;
   mnuC.width = cvs.width; mnuC.height = MH; mg.imageSmoothingEnabled = false;
-  cabTall = ext && cabGeo ? Math.round(ext * cabGeo.gh / cvs.height) : 0;
+  cabTall = ext && screenGeo ? Math.round(ext * screenGeo.gh / cvs.height) : 0;
   menuLastPos = "";
-  cabDraw();
 }
 // how tall a boss picture may be: big when alone, and bosses that share a page
 // grow into the room the taller manual gives them
 function bossBig(bosses, rest) {
   if (rest.length) return 56;
   if (bosses.length < 2) return 110;
-  const text = bosses.reduce((s, c) => s + 30 + (c.pts ? 8 : 0) + cabWrap(c.lines || [], 52).length * 7, 0);
+  const text = bosses.reduce((s, c) => s + 30 + (c.pts ? 8 : 0) + wrapText(c.lines || [], 52).length * 7, 0);
   return Math.max(56, Math.min(110, Math.floor((HT.h - 8 - text) / bosses.length) - 6));
 }
 // height a set of cards needs (smallest gaps), to see if two pages fit on one
@@ -3521,7 +2438,7 @@ function cardsNeed(cards) {
       const big = bossBig(bosses, rest);
       h += img.height * Math.max(1, Math.min(8, Math.floor((HT.w - 20) / img.width), Math.floor(big / img.height))) + 12;
     }
-    h += 12 + (c.pts ? 8 : 0) + cabWrap(c.lines || [], 52).length * 7 + 6;
+    h += 12 + (c.pts ? 8 : 0) + wrapText(c.lines || [], 52).length * 7 + 6;
   }
   if (rest.length) h += cardsLay(rest).total + 2 * rest.length;
   return h;
@@ -3541,7 +2458,7 @@ function menuPages() {
     const rows = [];
     for (const line of pg.text) {
       if (line[0] === "#") { if (rows.length) rows.push({ gap: 4 }); rows.push({ head: line.slice(1) }); }
-      else for (const l of cabWrap([line], Math.floor((HT.w - 4) / 4))) rows.push({ t: l });
+      else for (const l of wrapText([line], Math.floor((HT.w - 4) / 4))) rows.push({ t: l });
       if (line[0] !== "#") rows.push({ gap: 3 });
     }
     const rowH = r => r.head ? 9 : r.gap ? r.gap : 7;
@@ -3583,7 +2500,7 @@ function cardsLay(rest) {
   const kOf = (c, img) => c.scale || Math.max(1, Math.min(4, Math.floor(36 / img.width), Math.floor(30 / img.height)));
   const artW = Math.max(40, ...rest.map((c, i) => imgs[i] ? imgs[i].width * kOf(c, imgs[i]) + 6 : 0));
   const chars = Math.floor((HT.w - artW - 10) / 4);
-  const rowsOf = c => cabWrap(c.lines || [], chars);
+  const rowsOf = c => wrapText(c.lines || [], chars);
   const hOf = (c, i) => Math.max(28, 7 + rowsOf(c).length * 7 + 4, imgs[i] ? imgs[i].height * kOf(c, imgs[i]) + 6 : 0);
   const total = rest.reduce((s, c, i) => s + hOf(c, i), 0);
   return { imgs, kOf, artW, rowsOf, hOf, total };
@@ -3607,7 +2524,7 @@ function drawCards(cards, col) {
     }
     mText(c.name, W / 2, y, menuCol(c, col), 2, "center"); y += 12;
     if (c.pts) { mText(c.pts, W / 2, y, "#ffffff", 1, "center"); y += 8; }
-    for (const l of cabWrap(c.lines || [], 52)) { mText(l, W / 2, y, "#cccccc", 1, "center"); y += 7; }
+    for (const l of wrapText(c.lines || [], 52)) { mText(l, W / 2, y, "#cccccc", 1, "center"); y += 7; }
     y += 6;
   }
   const n = rest.length;
@@ -3617,7 +2534,7 @@ function drawCards(cards, col) {
   const gap = Math.max(2, Math.min(10, Math.floor((room - total) / n)));
   rest.forEach((c, i) => {
     const h = hOf(c, i), img = imgs[i];
-    mg.fillStyle = cabMix(menuCol(c, col), "#000000", 0.8); mg.fillRect(HT.x + 2, y, artW, h - 2);
+    mg.fillStyle = mixHex(menuCol(c, col), "#000000", 0.8); mg.fillRect(HT.x + 2, y, artW, h - 2);
     if (img) {
       const k = kOf(c, img);
       mg.drawImage(img, Math.round(HT.x + 2 + artW / 2 - img.width * k / 2), Math.round(y + (h - 2) / 2 - img.height * k / 2), img.width * k, img.height * k);
@@ -3634,7 +2551,7 @@ function drawHowTo(col) {
   mnu.page = clamp(mnu.page, 0, Math.max(0, n - 1));
   const pg = pages[mnu.page] || { title: "HOW TO PLAY", rows: [] };
   mg.fillStyle = "#000000"; mg.fillRect(0, 0, W, MH);
-  mg.fillStyle = cabMix(col, "#000000", 0.82); mg.fillRect(0, 0, W, 16);
+  mg.fillStyle = mixHex(col, "#000000", 0.82); mg.fillRect(0, 0, W, 16);
   mg.fillStyle = col; mg.fillRect(0, 16, W, 1);
   mText("X", 6, 6, col, 1);                       // top left: X leaves the manual (nothing at the top right)
   mText(pg.title || "HOW TO PLAY", W / 2, 6, "#ffffff", 1, "center");
@@ -3642,7 +2559,7 @@ function drawHowTo(col) {
   if (pg.rows) {
     let y = HT.y + 2;
     for (const r of pg.rows) {
-      if (r.head) { mText(r.head, HT.x + 2, y, col, 1); mg.fillStyle = cabMix(col, "#000000", 0.5); mg.fillRect(HT.x + 2, y + 6, cabTextW(r.head, 1), 1); y += 9; }
+      if (r.head) { mText(r.head, HT.x + 2, y, col, 1); mg.fillStyle = mixHex(col, "#000000", 0.5); mg.fillRect(HT.x + 2, y + 6, textWidth(r.head, 1), 1); y += 9; }
       else if (r.gap) y += r.gap;
       else { mText(r.t, HT.x + 2, y, "#ffffff", 1); y += 7; }
     }
@@ -3656,7 +2573,7 @@ function drawHowTo(col) {
   if (mnu.page === 0) { mg.fillStyle = "rgba(0,0,0,0.7)"; mg.fillRect(6, fy + 2, 52, 18); }
   if (mnu.page >= n - 1) { mg.fillStyle = "rgba(0,0,0,0.7)"; mg.fillRect(W - 58, fy + 2, 52, 18); }
   const dw = Math.min(10, Math.floor(100 / Math.max(1, n)));
-  for (let i = 0; i < n; i++) { mg.fillStyle = i === mnu.page ? "#ffffff" : cabMix(col, "#000000", 0.4); mg.fillRect(Math.round(W / 2 - n * dw / 2 + i * dw + 1), fy + 6, dw - 3, 3); }
+  for (let i = 0; i < n; i++) { mg.fillStyle = i === mnu.page ? "#ffffff" : mixHex(col, "#000000", 0.4); mg.fillRect(Math.round(W / 2 - n * dw / 2 + i * dw + 1), fy + 6, dw - 3, 3); }
   mText((mnu.page + 1) + "/" + n, W / 2, fy + 13, "#888888", 1, "center");
 }
 function howToTap(q) {
@@ -3693,14 +2610,12 @@ function drawAchPage(col) {
     mg.fillStyle = has ? (Math.floor(mnu.t * 3 + i) % 6 ? "#62eaff" : "#ffffff") : "#333333";
     ACH_ICON.forEach((r, j) => { for (let k = 0; k < 5; k++) if (r[k] === "#") mg.fillRect(ix + k * sc, iy + j * sc, sc, sc); });
     mText(a.name, SUB.x + 26, y + 4, has ? "#62eaff" : "#888888", 1);
-    for (const [j, l] of cabWrap([a.desc || ""], 46).slice(0, 2).entries()) mText(l, SUB.x + 26, y + 11 + j * 6, has ? "#ffffff" : "#666666", 1);
+    for (const [j, l] of wrapText([a.desc || ""], 46).slice(0, 2).entries()) mText(l, SUB.x + 26, y + 11 + j * 6, has ? "#ffffff" : "#666666", 1);
     if (has) mText("GOT", SUB.x + SUB.w - 10, y + 4, "#62eaff", 1, "right");
   });
 }
 const SET_ROWS = [
   { key: "trim", title: "TRIM COLOR", opts: ["auto"].concat(Object.keys(CAB_TRIMS)) },
-  { key: "bezel", title: "BEZEL", opts: Object.keys(CAB_BEZELS) },
-  { key: "back", title: "BACKDROP", opts: ["sweeps", "stars", "plain"] },
 ];
 function setLayout() {          // every option's button, in logical px
   const out = [];
@@ -3726,14 +2641,10 @@ function drawSetPage(col) {
     if (b.row.key === "trim") {
       if (b.o === "auto") { mText("AUTO", b.x + b.w / 2, b.y + 7, on ? "#ffffff" : "#aaaaaa", 1, "center"); }
       else { mg.fillStyle = CAB_TRIMS[b.o]; mg.fillRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6); }
-    } else if (b.row.key === "bezel") {
-      const st = CAB_BEZELS[b.o];
-      for (let i = 0; i < b.h - 10; i++) { mg.fillStyle = cabMix(st[0], st[1], Math.min(1, i / ((b.h - 10) / 2))); if (i > (b.h - 10) / 2) mg.fillStyle = cabMix(st[1], st[2], (i - (b.h - 10) / 2) / ((b.h - 10) / 2)); mg.fillRect(b.x + 3, b.y + 3 + i, 8, 1); }
-      mText(b.o, b.x + 14 + (b.w - 14) / 2, b.y + 8, on ? "#ffffff" : "#aaaaaa", 1, "center");
     } else mText(b.o, b.x + b.w / 2, b.y + 8, on ? "#ffffff" : "#aaaaaa", 1, "center");
     if (on) { mg.fillStyle = "#ffffff"; mg.fillRect(b.x + 1, b.y + 1, b.w - 2, 1); mg.fillRect(b.x + 1, b.y + b.h - 2, b.w - 2, 1); }
   }
-  mText("THE CABINET AROUND THE SCREEN CHANGES", W / 2, SUB.y + SUB.h - 18, "#888888", 1, "center");
+  mText("THE CONTROLLER'S COLOR CHANGES", W / 2, SUB.y + SUB.h - 18, "#888888", 1, "center");
   mText("AS YOU TAP. SAVED ON THIS DEVICE.", W / 2, SUB.y + SUB.h - 10, "#888888", 1, "center");
 }
 function setTap(q) {
@@ -3743,7 +2654,7 @@ function setTap(q) {
   cur[b.row.key] = b.o; cur.t = Date.now();      // local settings timestamp
   try { localStorage.setItem(CAB_SET_KEY, JSON.stringify(cur)); } catch (e) {}
   menuBeep(1046);
-  cabKey = ""; cabDraw();
+  touch.key = ""; touchDraw();
 }
 // ----- CONTROLS: the touchpad's layout (this game) and drag sensitivity (every game) -----
 function padPageLayout() {      // every button, in logical px
@@ -3757,7 +2668,7 @@ function padPageLayout() {      // every button, in logical px
   return out;
 }
 function padMiniIcon(art, x, y, col) {
-  const dark = cabMix(col, "#000000", 0.45);
+  const dark = mixHex(col, "#000000", 0.45);
   art.forEach((row, ry) => [...row].forEach((ch, rx) => {
     if (ch === ".") return;
     mg.fillStyle = ch === "O" ? col : ch === "D" ? dark : "#ffffff";
@@ -3769,7 +2680,7 @@ function drawPadPage(col) {
   const cur = padLayoutName(), step = padSensStep();
   let lastKind = null;
   for (const b of padPageLayout()) {
-    if (b.kind !== lastKind) { lastKind = b.kind; mText(b.kind === "layout" ? (padLayoutList().includes("pad") ? "TOUCHPAD LAYOUT" : "PAD AND BUTTON SIDES") : "DRAG SENSITIVITY", SUB.x + 8, b.y - 10, col, 1); }
+    if (b.kind !== lastKind) { lastKind = b.kind; mText(b.kind === "layout" ? "STICK SIDE" : "DRAG SENSITIVITY", SUB.x + 8, b.y - 10, col, 1); }
     const on = b.kind === "layout" ? b.o === cur : b.o === step;
     hapAdd(b.x, b.y, b.w, b.h);
     mBox(b.x, b.y, b.w, b.h, on ? "#ffffff" : "#555555", "#000000");
@@ -3778,17 +2689,17 @@ function drawPadPage(col) {
     // a little picture of the pad: one slab, or two halves with their own icons
     const halves = PAD_LAYOUTS[b.o].halves, px = b.x + 5, py = b.y + 5, pw = b.w - 10, ph = 24;
     const slab = (x, w, kind) => {
-      mg.fillStyle = cabMix(col, "#000000", 0.8); mg.fillRect(x, py, w, ph);
+      mg.fillStyle = mixHex(col, "#000000", 0.8); mg.fillRect(x, py, w, ph);
       const n = kind === "fire" ? cabSlotCount() : 0;   // ability slots above the button
       for (let i = 0; i < n; i++) {
         const sw = Math.floor((w - 2 - (n - 1)) / n);
-        mg.fillStyle = on ? cabMix(col, "#000000", 0.45) : "#444444"; mg.fillRect(x + 1 + i * (sw + 1), py + 1, sw, 4);
+        mg.fillStyle = on ? mixHex(col, "#000000", 0.45) : "#444444"; mg.fillRect(x + 1 + i * (sw + 1), py + 1, sw, 4);
       }
       padMiniIcon(kind === "fire" ? CAB_FIRE_ICON : CAB_ICON, Math.round(x + (w - 13) / 2), py + (n ? 9 : 6), on ? col : "#888888");
     };
     if (halves[0] !== "fire" && halves[1] !== "fire") slab(px, pw, halves[0]);
     else {
-      const hw = Math.round((pw - 2) * (halves[0] === "fire" ? 1 - PAD_MOVE_SHARE : PAD_MOVE_SHARE));
+      const hw = Math.round((pw - 2) * (halves[0] === "fire" ? 0.4 : 0.6));
       slab(px, hw, halves[0]); slab(px + hw + 2, pw - hw - 2, halves[1]);
     }
     mText(PAD_LAYOUTS[b.o].name, b.x + b.w / 2, b.y + b.h - 10, on ? "#ffffff" : "#aaaaaa", 1, "center");
@@ -3796,11 +2707,10 @@ function drawPadPage(col) {
   const sens = padPageLayout().filter(b => b.kind === "sens"), sy = sens[0].y + sens[0].h + 4;
   mText("SLOW", sens[0].x, sy, "#888888", 1);
   mText("FAST", sens[sens.length - 1].x + sens[sens.length - 1].w, sy, "#888888", 1, "right");
-  const tips = { pad: CAB.pad && CAB.pad.fire ? "DRAG ON THE PAD TO MOVE. A HELD FINGER ALSO " + CAB.pad.fire + (/[SH]$/.test(CAB.pad.fire) ? "ES." : "S.") : "DRAG OR SWIPE ON THE PAD TO MOVE.",
-    movefire: "DRAG ON THE PAD ON THE LEFT. HOLD THE BUTTON ON THE RIGHT TO " + ((CAB.pad && CAB.pad.fire) || "FIRE") + ".",
-    firemove: "DRAG ON THE PAD ON THE RIGHT. HOLD THE BUTTON ON THE LEFT TO " + ((CAB.pad && CAB.pad.fire) || "FIRE") + "." };
-  const slotTip = cabSlotCount() && padHalves().includes("fire") ? " THE SMALL SLOTS ABOVE IT HOLD SPECIALS (KEYS 1-" + cabSlotCount() + ")." : "";
-  const tip = cabWrap([(tips[cur] || "") + slotTip], 52);
+  const tips = { movefire: "DRAG THE STICK ON THE LEFT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE RIGHT.",
+    firemove: "DRAG THE STICK ON THE RIGHT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE LEFT." };
+  const slotTip = " THE TWO BUTTONS ABOVE FIRE ARE YOUR ABILITY AND WARP.";
+  const tip = wrapText([(tips[cur] || "") + slotTip], 52);
   tip.forEach((l, i) => mText(l, W / 2, sy + 18 + i * 8, "#ffffff", 1, "center"));
   mText("LAYOUT IS SAVED FOR THIS GAME.", W / 2, SUB.y + SUB.h - 18, "#888888", 1, "center");
   mText("SENSITIVITY IS SAVED ON THIS DEVICE.", W / 2, SUB.y + SUB.h - 10, "#888888", 1, "center");
@@ -3815,12 +2725,12 @@ function menuBox() { return { x: 4, y: 10, w: 140, h: 18 + menuItemsForView().le
 function drawMain(col) {
   const b = menuBox();
   mBox(b.x, b.y, b.w, b.h, col);
-  mBox(b.x + 2, b.y + 2, b.w - 4, b.h - 4, cabMix(col, "#000000", 0.6));
+  mBox(b.x + 2, b.y + 2, b.w - 4, b.h - 4, mixHex(col, "#000000", 0.6));
   mg.fillStyle = col; mg.fillRect(b.x, b.y, b.w, 14);
   mText(menuPlaying() ? "PAUSED" : "MENU", b.x + b.w / 2, b.y + 5, "#000000", 1, "center");
   menuItemsForView().forEach((it, i) => {
     const y = b.y + 17 + i * MENU_ITEM_H, on = i === mnu.sel;
-    mg.fillStyle = on ? cabMix(col, "#000000", 0.55) : "#000000"; mg.fillRect(b.x + 4, y, b.w - 8, MENU_ITEM_H - 2);
+    mg.fillStyle = on ? mixHex(col, "#000000", 0.55) : "#000000"; mg.fillRect(b.x + 4, y, b.w - 8, MENU_ITEM_H - 2);
     mText(it, b.x + 9, y + 4, on ? "#ffffff" : i === 0 ? col : "#ffffff", 2);
     hapAdd(b.x + 4, y, b.w - 8, MENU_ITEM_H - 2);
   });
@@ -4009,7 +2919,7 @@ function profileTap(q) {
 function drawResume(col) {
   const r = mnu.save, x = 20, y = 70, w = 200, h = 112;
   mBox(x, y, w, h, col);
-  mBox(x + 2, y + 2, w - 4, h - 4, cabMix(col, "#000000", 0.6));
+  mBox(x + 2, y + 2, w - 4, h - 4, mixHex(col, "#000000", 0.6));
   mText("WELCOME BACK!", W / 2, y + 10, col, 2, "center");
   mText("YOU HAVE A SAVED GAME", W / 2, y + 30, "#ffffff", 1, "center");
   mText(r.line || "", W / 2, y + 40, "#62eaff", 1, "center");
@@ -4114,27 +3024,6 @@ window.addEventListener("pointerup", e => {
   if (dx < -24) { if (mnu.page < n - 1) { mnu.page++; menuBeep(900); } }
   else if (dx > 24) { if (mnu.page > 0) { mnu.page--; menuBeep(700); } }
   else howToTap(q);
-}, true);
-window.addEventListener("keydown", e => {
-  if (!mnu.open) {
-    if (e.code === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); menuOpen("main"); }
-    return;
-  }
-  e.stopImmediatePropagation(); e.preventDefault();
-  const v = mnu.view;
-  if (e.code === "KeyM") { try { toggleMute(); } catch (err) {} return; }
-  if (v === "resume") { if (e.code === "Enter" || e.code === "Space") menuResume(); else if (e.code === "Escape") { mnu.save = null; menuDropSave(); menuClose(); } return; }
-  if (e.code === "Escape" || e.code === "Backspace") { if (v === "main") menuClose(); else menuGo("main"); return; }
-  if (v === "main") {
-    const items = menuItemsForView();
-    if (e.code === "ArrowUp" || e.code === "KeyW") mnu.sel = (mnu.sel + items.length - 1) % items.length;
-    if (e.code === "ArrowDown" || e.code === "KeyS") mnu.sel = (mnu.sel + 1) % items.length;
-    if (e.code === "Enter" || e.code === "Space") mainPick(mnu.sel);
-  } else if (v === "howto") {
-    const n = menuPages().length;
-    if ((e.code === "ArrowRight" || e.code === "KeyD" || e.code === "Space") && mnu.page < n - 1) mnu.page++;
-    if ((e.code === "ArrowLeft" || e.code === "KeyA") && mnu.page > 0) mnu.page--;
-  } else if (v === "ach" && (e.code === "ArrowLeft" || e.code === "ArrowRight")) achTap({ x: e.code === "ArrowRight" ? W : 0, y: 0 });
 }, true);
 mnu.save = menuReadSave();
 if (mnu.save) menuOpen("resume");

@@ -303,7 +303,7 @@ const NOVA_CONFIG = {
     invulnSecs: 2.2, warpCooldown: 15, warpSecs: 0.45,
   },
   controls: {
-    stickTurnRatio: 6 / 4.3,           // touch steering turns this much faster than the keyboard
+    stickTurnRatio: 6 / 4.3,           // the stick turns the ship this many times its turnRate stat
     stickDead: 10, stickThrust: 18, stickFull: 36, stickMax: 40, sensitivity: 0.77,
     doubleTapSecs: 0.35, doubleTapPx: 30,
   },
