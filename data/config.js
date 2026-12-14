@@ -100,43 +100,46 @@ const NOVA_CONFIG = {
   // ===================================================================
   // 2. BOONS — the building blocks of every ship
   // mods are PER LEVEL. max caps the level a ship (or a level-up card)
-  // can give. rar: card rarity (0 common, 1 rare, 2 epic), rank: Pilot
+  // can give. Steps are small and ceilings high (Connor, Dec 14 2026):
+  // a ship's level sets how much of a boon it has. rar: card rarity (0 common, 1 rare, 2 epic), rank: Pilot
   // Rank needed before it can show up as a level-up card.
   // To add a boon: copy one, give it a new id, point mods at any stats.
   // ===================================================================
   boons: [
-    { id: "engine",  name: "ION ENGINE",      lines: ["+8% THRUST", "AND TOP SPEED"],  max: 4, rar: 0, icon: "speed",
-      mods: { thrust: { pct: 0.08 }, topSpeed: { pct: 0.08 } } },
-    { id: "gyro",    name: "VECTOR GYRO",     lines: ["TURN 10%", "FASTER"],           max: 3, rar: 0, icon: "orbit",
-      mods: { turnRate: { pct: 0.10 } } },
-    { id: "glide",   name: "LOW-DRAG HULL",   lines: ["12% LESS DRAG:", "LONGER DRIFT"], max: 4, rar: 0, icon: "wing",
-      mods: { drag: { pct: -0.12 } } },
-    { id: "brake",   name: "INERTIA BRAKE",   lines: ["COAST TO A STOP", "30% SOONER"], max: 2, rar: 0, icon: "anchor",
-      mods: { coastBrake: { add: 0.3 } } },
-    { id: "compact", name: "COMPACT FRAME",   lines: ["SMALLER HITBOX"],               max: 3, rar: 1, icon: "ship",
-      mods: { hitRadius: { add: -0.4 } } },
-    { id: "rapid",   name: "OVERDRIVE COIL",  lines: ["FIRE 6%", "FASTER"],            max: 4, rar: 0, icon: "gap",
-      mods: { fireGap: { pct: -0.06 } } },
-    { id: "barrel",  name: "MULTI-BARREL",    lines: ["+1 SHOT", "ON SCREEN"],         max: 3, rar: 0, icon: "plus",
-      mods: { shots: { add: 1 } } },
-    { id: "range",   name: "LONG BARREL",     lines: ["+20% SHOT", "RANGE"],           max: 4, rar: 0, icon: "beam",
-      mods: { shotLife: { pct: 0.20 } } },
+    { id: "engine",  name: "ION ENGINE",      lines: ["+4% THRUST"],                   max: 12, rar: 0, icon: "speed",
+      mods: { thrust: { pct: 0.04 } } },
+    { id: "velocity", name: "VELOCITY CORE",  lines: ["+4% TOP SPEED"],                max: 12, rar: 0, icon: "speed",
+      mods: { topSpeed: { pct: 0.04 } } },
+    { id: "gyro",    name: "VECTOR GYRO",     lines: ["TURN 5%", "FASTER"],            max: 10, rar: 0, icon: "orbit",
+      mods: { turnRate: { pct: 0.05 } } },
+    { id: "glide",   name: "LOW-DRAG HULL",   lines: ["6% LESS DRAG:", "LONGER DRIFT"], max: 10, rar: 0, icon: "wing",
+      mods: { drag: { pct: -0.06 } } },
+    { id: "brake",   name: "INERTIA BRAKE",   lines: ["COAST TO A STOP", "15% SOONER"], max: 6, rar: 0, icon: "anchor",
+      mods: { coastBrake: { add: 0.15 } } },
+    { id: "compact", name: "COMPACT FRAME",   lines: ["SMALLER HITBOX"],               max: 10, rar: 1, icon: "ship",
+      mods: { hitRadius: { add: -0.2 } } },                                           // floor: hitRadius min 2
+    { id: "rapid",   name: "OVERDRIVE COIL",  lines: ["FIRE 3%", "FASTER"],            max: 12, rar: 0, icon: "gap",
+      mods: { fireGap: { pct: -0.03 } } },
+    { id: "barrel",  name: "MULTI-BARREL",    lines: ["+1 SHOT", "ON SCREEN"],         max: 5, rar: 0, icon: "plus",
+      mods: { shots: { add: 1 } } },                                                  // whole shots: no smaller step
+    { id: "range",   name: "LONG BARREL",     lines: ["+10% SHOT", "RANGE"],           max: 12, rar: 0, icon: "beam",
+      mods: { shotLife: { pct: 0.10 } } },
     { id: "pierce",  name: "PIERCING ROUNDS", lines: ["SHOTS PASS", "SMALL METEORS"],  max: 1, rar: 1, icon: "pierce",
       mods: { pierce: { add: 1 } } },
-    { id: "novac",   name: "REACTOR CHARGE",  lines: ["ABILITY: HOLD", "1 MORE CHARGE"], max: 2, rar: 1, icon: "nova",
+    { id: "novac",   name: "REACTOR CHARGE",  lines: ["ABILITY: HOLD", "1 MORE CHARGE"], max: 4, rar: 1, icon: "nova",
       mods: { charges: { add: 1 } } },
     { id: "shield",  name: "AEGIS SHIELD",    lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"], max: 1, rar: 1, icon: "shield",
       mods: { shield: { add: 1 } } },
-    { id: "reserve", name: "EMERGENCY FRAME", lines: ["+1 SPARE SHIP"],                max: 2, rar: 2, icon: "heart",
+    { id: "reserve", name: "EMERGENCY FRAME", lines: ["+1 SPARE SHIP"],                max: 3, rar: 2, icon: "heart",
       mods: { extraLives: { add: 1 } } },
-    { id: "gemluck", name: "SALVAGE LUCK",    lines: ["+40% GEMS,", "+50 EACH"],       max: 3, rar: 0, icon: "gem",
-      mods: { gemChance: { pct: 0.40 }, gemPoints: { add: 50 } } },
-    { id: "salvage", name: "SALVAGE BAY",     lines: ["GEMS LAST 2S MORE", "WIDER PICKUP"], max: 2, rar: 0, icon: "gem",
-      mods: { gemLife: { add: 2 }, gemPickup: { add: 1 } } },
-    { id: "chain",   name: "FRACTURE CHAIN",  lines: ["BIG METEORS MAY", "BREAK TWICE"], max: 2, rar: 1, rank: 6, icon: "pierce",
-      mods: { chainChance: { add: 0.15 } } },
-    { id: "bounty",  name: "RAIDER CONTRACT", lines: ["RAIDERS X1.5", "AND DROP A GEM"], max: 1, rar: 1, rank: 6, icon: "coin",
-      mods: { raiderPoints: { pct: 0.5 }, raiderGem: { add: 1 } } },
+    { id: "gemluck", name: "SALVAGE LUCK",    lines: ["+20% GEMS,", "+25 EACH"],       max: 10, rar: 0, icon: "gem",
+      mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 25 } } },
+    { id: "salvage", name: "SALVAGE BAY",     lines: ["GEMS LAST 1S MORE", "WIDER PICKUP"], max: 6, rar: 0, icon: "gem",
+      mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } } },
+    { id: "chain",   name: "FRACTURE CHAIN",  lines: ["BIG METEORS MAY", "BREAK TWICE"], max: 8, rar: 1, rank: 6, icon: "pierce",
+      mods: { chainChance: { add: 0.075 } } },
+    { id: "bounty",  name: "RAIDER CONTRACT", lines: ["RAIDERS +25%", "AND DROP A GEM"], max: 6, rar: 1, rank: 6, icon: "coin",
+      mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 1 } } },
   ],
 
   // ===================================================================
@@ -144,9 +147,9 @@ const NOVA_CONFIG = {
   // The first ship is the free starter. A ship is: its sprite (in
   // sprites.js), cost in Nova Shards, which weapon it fires, its boons
   // { boonId: level }, its orbiters and its hull class.
-  //   orbiters  up to 2 orbiter classes (data/enemies.js), all launched with
-  //             the ship: ["attack"], ["attack", "shield"], ["shield", "shield"]...
-  //             Two of the same class work as a pair (see enemies.js).
+  //   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
+  //             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
+  //             Each does its own job; there are no pair bonuses.
   //   hull      "light", "standard" or "heavy": picks its engine, warp, hit and
   //             death sounds (HULL_SOUNDS in sounds.js). Its gun sound comes
   //             from its weapon (weapons below).
@@ -155,31 +158,31 @@ const NOVA_CONFIG = {
   ships: [
     { id: "hull_arrow", name: "NOVA PRIME", cost: 0, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
       weapon: "blaster",
-      boons: { engine: 1, gyro: 1, glide: 1, rapid: 1, barrel: 1, range: 1, novac: 1, shield: 1 },
-      sprite: "ship_arrow", orbiters: ["attack"], hull: "standard" },
+      boons: { engine: 2, velocity: 2, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 2, novac: 1, shield: 1 },
+      sprite: "ship_arrow", orbiters: ["attack1", "breaker1"], hull: "standard" },
     { id: "hull_dart", name: "COMET", cost: 8000, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid",
-      boons: { engine: 4, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 1, pierce: 1 },
-      sprite: "ship_dart", orbiters: ["attack", "attack"], hull: "light" },
+      boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
+      sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light" },
     { id: "hull_glider", name: "WRAITH", cost: 8000, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
       weapon: "accelerator",
-      boons: { engine: 1, gyro: 2, glide: 4, barrel: 1, range: 3, gemluck: 1, bounty: 1 },
-      sprite: "ship_glider", orbiters: [], hull: "light" },
+      boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
+      sprite: "ship_glider", orbiters: ["breaker1", "attack1", "shield1"], hull: "light" },
     { id: "hull_wisp", name: "PULSE", cost: 10000, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin",
-      boons: { engine: 2, gyro: 3, brake: 1, compact: 3, rapid: 3, barrel: 2, novac: 2, chain: 1 },
+      boons: { engine: 4, velocity: 4, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 2, novac: 2, chain: 2 },
       mods: { shotLife: { pct: -0.30 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light" },
     { id: "hull_bulwark", name: "AEGIS", cost: 6000, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
       weapon: "repeater",
-      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 1 },
+      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 2 },
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } },   // drawback: heavy
-      sprite: "ship_bulwark", orbiters: ["shield", "shield"], hull: "heavy" },
+      sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy" },
     { id: "hull_hauler", name: "STARFORGE", cost: 7500, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining",
-      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 3, salvage: 2 },
+      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } },   // drawback: slow hauler
-      sprite: "ship_hauler", orbiters: ["attack", "shield"], hull: "heavy" },
+      sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy" },
   ],
 
   // ===================================================================

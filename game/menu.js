@@ -35,7 +35,8 @@ const MENU = {
     }
     lastUsed = !!s.last; ironUsed = !!s.iron; gemsGot = Math.max(0, s.gems | 0);
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
-    if (Array.isArray(s.orb) && s.orb.every(Array.isArray)) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
+    const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
+    if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
     spawnWave();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, XL), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: 0,
@@ -69,8 +70,8 @@ const MENU = {
       "Hold FIRE to keep firing. The two buttons above it are the abilities you picked in the Armory: tap one to use it. WARP jumps you to the safest spot nearby.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#EARN YOUR POWER",
-      "Each frame carries its own boons and up to 2 orbiters, all launched with it. Lost orbiters come back at the start of the next sector.",
-      "Two attack orbiters split the work: one shoots meteors, the other enemies. Two shield orbiters each recharge your shield a little. A lone orbiter of a class does its plain job.",
+      "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with gems.",
+      "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
       "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds.",
@@ -102,7 +103,7 @@ const MENU = {
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
       { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU TO THE SAFEST SPOT NEARBY. IT RECHARGES ON ITS OWN AFTER EACH JUMP."] },
-      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO 2. ATTACK DRONES FIRE: A PAIR SPLITS INTO ONE ON METEORS AND ONE ON ENEMIES. SHIELD DRONES NEVER FIRE BUT RECHARGE YOUR SHIELD; A PAIR EACH ADDS A LITTLE, MORE OFTEN."] },
+      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
       pts: (a.rank || 1) > 1 ? "UNLOCK: PILOT RANK " + a.rank : "CHARGES THROUGH COMBAT", lines: [a.help || a.desc] })) },
@@ -117,7 +118,7 @@ function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play
 }
 function menuOrbitArt() {
   const p = pal();
-  const sh = shipSprite(p, 0), orb = sprite("orbiter", p, false), size = sh.width + 10, mid = size / 2;
+  const sh = shipSprite(p, 0), orb = sprite("orbiter_attack1", p, false), size = sh.width + 10, mid = size / 2;
   return Array.from({ length: 8 }, (_, k) => menuCanvas("orbit" + p.id + k, size, size, g => {
     g.drawImage(sh, Math.round(mid - sh.width / 2), Math.round(mid - sh.height / 2));
     const a = k / 8 * Math.PI * 2;
