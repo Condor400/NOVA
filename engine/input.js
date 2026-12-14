@@ -24,7 +24,7 @@ function novaTouchInit() {
     colors: () => { const p = pal(); return { a: p.hud, c: p.plHi }; },
     stick: { dead: STICK_DEAD, thrust: STICK_THRUST, full: STICK_FULL, max: STICK_MAX, scale: SENS },
     throttle: () => ship && ship.alive ? ship.thrust : 0,
-    speed: () => ({ frac: clamp(shipSpeed() / S().topSpeed, 0, 1), marks: CFG.speedBonus.map(b => b[0]), mul: speedMul(), hot: speedMul() >= 2 }),
+    speed: () => ({ frac: clamp(shipSpeed() / S().topSpeed, 0, 1), marks: CFG.speedBonus.map(b => b[0]), mul: speedMul(), hot: speedMul() >= 2, px: shipSpeed() }),
   });
 }
 

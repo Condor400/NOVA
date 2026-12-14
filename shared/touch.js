@@ -25,8 +25,9 @@
      stick       { dead, thrust, full, max, scale }: stick zones in game units
                  and scale (game units per css px of drag at sensitivity 4)
      throttle()  0-1: the throttle the game is applying now (for the meter)
-     speed()     optional { frac 0-1, marks: [0-1], mul, hot }: the speedometer
-                 next to the throttle (mul is the bonus, shown as "X1.5")
+     speed()     optional { frac 0-1, marks: [0-1], mul, hot, px }: the speedometer
+                 next to the throttle (mul is the bonus, shown as "X1.5";
+                 px the speed in px/s, shown under it)
    and then reads touchStick() ({ dx, dy } in game units, or null) and
    touchFireHeld() every frame, and calls touchDraw() every frame.
    touchRole(e) says whether a pointer event landed on a control.
@@ -201,7 +202,7 @@ function touchDraw() {
   try { spd = touch.cfg.speed ? touch.cfg.speed() : null; } catch (e) {}
   const slots = R.slots.map((r, i) => touchAbility(i));
   const key = [on, hue, R.stick.x, R.stick.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
-    touch.fire.size, spd ? Math.round(spd.frac * 40) + "/" + spd.mul : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
+    touch.fire.size, spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
   if (key === touch.key) return;
   touch.key = key;
   const O = c.getContext("2d");
@@ -213,7 +214,7 @@ function touchDraw() {
 
   // ---- the stick: no frame around its zone; it rests at home and follows the thumb ----
   const sz = U(R.stick), S = touch.cfg.stick, k = touchGain() * u;   // k: game units per controller pixel
-  const meterX = padHalves()[0] === "fire" ? sz.x + 14 : sz.x + sz.w - 20;  // meters along the zone's inner edge
+  const meterX = sz.x + 10;                                // THR and SPD meters: on the left of the stick
   let zone = 0;
   if (!st) {                                               // idle: the stick waits in the middle of its zone
     const hx = sz.x + sz.w / 2, hy = sz.y + sz.h / 2;
@@ -255,7 +256,7 @@ function touchDraw() {
       for (const f of marks || []) g.fillRect(x + 1, my + mh - 2 - Math.round((mh - 4) * Math.min(1, f)), mw - 2, 1);
       g.globalAlpha = 1;
     };
-    const tx = spd && padHalves()[0] !== "fire" ? meterX - 22 : meterX, sx = padHalves()[0] === "fire" ? meterX + 22 : meterX;
+    const tx = meterX, sx = meterX + 22;
     meter(tx, thr, hue);
     drawText(g, "THR", tx + mw / 2, my - 9, "#888888", 1, "center");
     drawText(g, Math.round(thr * 100) + "%", tx + mw / 2, my + mh + 4, thr > 0 ? hue : "#888888", 1, "center");
@@ -265,6 +266,10 @@ function touchDraw() {
       meter(sx, spd.frac, c2, spd.marks);
       drawText(g, "SPD", sx + mw / 2, my - 9, "#888888", 1, "center");
       drawText(g, spd.mul > 1 ? "X" + spd.mul : "X1", sx + mw / 2, my + mh + 4, spd.mul > 1 ? c2 : "#888888", 1, "center");
+      if (spd.px != null) {                                // the speed itself, small, under the bonus
+        drawText(g, String(Math.round(spd.px)), sx + mw / 2, my + mh + 12, "#cccccc", 1, "center");
+        drawText(g, "PX/S", sx + mw / 2, my + mh + 19, "#666666", 1, "center");
+      }
     }
   }
 
