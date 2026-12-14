@@ -1,0 +1,348 @@
+"use strict";
+/* =====================================================================
+   NOVA — GAME CONFIG
+   ---------------------------------------------------------------------
+   Tuning and content. The game code only reads it, so you can balance
+   and add content without touching gameplay code. The other data files:
+     palette.js   colors and sector palettes
+     sprites.js   every sprite, menu icon and ability slot art
+     sounds.js    the sound FX library (ships pick their sounds by name)
+     enemies.js   raiders, the boss, comets, Flitters and orbiters
+     levels.js    the meteor field and how waves grow
+
+   QUICK MAP
+     0. pixelScale      how big one game pixel is on screen
+     1. stats           base ship stats (every ship starts here)
+     2. boons           stat modifiers that ships are built from
+     3. ships           the Hangar: each ship = sprite + sounds + cost + boons
+     4. weapons         main gun and projectile types (+ how they look)
+     5. abilities       the touchpad ability slot (Nova Pulse etc.)
+     6. upgrades        Armory tracks bought with Nova Shards
+     7. charms          Armory modules (also stat modifiers)
+     8. weaponRanks     what clean-wave weapon RANK 0-3 adds
+     9. economy         player, controls, points, Nova Shards, Pilot Rank
+    10. achievements
+
+   HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
+   A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
+       add  adds a flat amount       (shots: { add: 1 } = +1 shot per level)
+       pct  adds a percent of base   (fireGap: { pct: -0.06 } = 6% faster per level)
+       mul  multiplies               (orbiterGap: { mul: 0.7 })
+   final = (base + all add) x (1 + all pct) x all mul, then clamped to
+   the stat's min/max and rounded if the stat says so.
+   pct stacks additively (3 x +10% = +30%), so stacking stays predictable.
+
+   Keep ids stable once released: saves refer to ship, upgrade, charm and
+   ability ids.
+   ===================================================================== */
+const NOVA_CONFIG = {
+
+  // ===================================================================
+  // 0. PIXEL SCALE  <<< the one number to change for size on screen >>>
+  // The size of ONE game pixel, in screen points (css px). Lower = smaller
+  // sprites and a bigger field; higher = bigger sprites and a smaller
+  // field. Best values on iPad are multiples of 0.5 (1, 1.5, 2): an iPad
+  // screen has 2 device pixels per point, so these give every game pixel
+  // the same whole number of device pixels and keep edges sharp.
+  // ===================================================================
+  pixelScale: 1.5,
+
+  // ===================================================================
+  // 1. BASE SHIP STATS
+  // Every ship starts from these values, then its boons are applied.
+  // They are deliberately modest: the boons are what make a ship strong.
+  // label: shown in the Hangar stat line and the balancing table.
+  // ===================================================================
+  stats: {
+    // flight
+    thrust:       { base: 100,  min: 20,  label: "THRUST" },     // px/s² at full thrust
+    topSpeed:     { base: 105,  min: 30,  label: "SPEED" },      // px/s
+    turnRate:     { base: 4.3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
+    drag:         { base: 0.6,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift
+    coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
+    hitRadius:    { base: 4.2,  min: 2,   label: "SIZE" },       // px; smaller is harder to hit
+    // main gun
+    fireGap:      { base: 0.28, min: 0.125, label: "FIRE GAP" }, // seconds between shots
+    shots:        { base: 2,    min: 1, round: "round", label: "SHOTS" },   // your shots on screen at once
+    shotSpeed:    { base: 230,  min: 60 },                      // px/s
+    shotLife:     { base: 0.6,  min: 0.15, label: "RANGE" },     // seconds a shot flies (range = speed x life)
+    damage:       { base: 1,    min: 1, round: "floor" },       // main gun damage per hit
+    pierce:       { base: 0,    min: 0 },                       // > 0: shots fly through small meteors
+    // ability slot
+    charges:      { base: 1,    min: 1, round: "round", label: "CHARGES" },  // ability charges held at once
+    chargeNeed:   { base: 40,   min: 18, round: "floor" },      // breaks (kill points) to fill one charge
+    abilityPower: { base: 1,    min: 1, round: "floor" },       // Photon Lance / Plasma Volley damage
+    // defense
+    shield:       { base: 0,    min: 0 },                       // > 0: a shield takes the first hit each wave
+    extraLives:   { base: 0,    min: 0, round: "round" },       // spare ships on top of economy.startLives
+    ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s
+    lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds
+    // drones
+    orbiters:     { base: 0,    min: 0, round: "round", label: "DRONES" },   // orbiters at the start of a run
+    orbiterGap:   { base: 0.85, min: 0.2 },                     // seconds between orbiter shots
+    orbiterRange: { base: 115,  min: 20 },                      // px
+    orbiterShotSpeed: { base: 230, min: 60 },                   // px/s
+    // salvage
+    gemChance:    { base: 0.25, min: 0, max: 1 },               // chance a small meteor leaves a gem
+    gemPoints:    { base: 150,  min: 0, round: "round" },
+    gemLife:      { base: 8,    min: 1 },                       // seconds before a gem fades
+    gemPickup:    { base: 7,    min: 2 },                       // pickup radius, px
+    gemPull:      { base: 0,    min: 0 },                       // > 0: gems accelerate toward you (px/s²)
+    gemPullCap:   { base: 90,   min: 0 },                       // top speed of pulled gems
+    gemCharge:    { base: 1,    min: 0 },                       // ability charge per gem
+    gemDroneBoost:{ base: 0.35, min: 0 },                       // seconds taken off every orbiter's next shot per gem
+    gemShieldEvery:{ base: 5,   min: 1, round: "round" },       // gems to recharge the shield
+    // scoring and specials
+    chainChance:  { base: 0,    min: 0, max: 1 },               // chance a broken big meteor's piece also crumbles
+    raiderPoints: { base: 1,    min: 0 },                       // raider points multiplier
+    raiderGem:    { base: 0,    min: 0 },                       // > 0: raiders drop a gem
+    needleBonus:  { base: 0,    min: 0 },                       // extra points for a Needle
+    shatterShards:{ base: 0,    min: 0, round: "round" },       // seeking sparks from each small meteor you break
+    raiderDelay:  { base: 1,    min: 0.2 },                     // multiplier on the time between raider arrivals
+  },
+
+  // ===================================================================
+  // 2. BOONS — the building blocks of every ship
+  // mods are PER LEVEL. max caps the level a ship (or a level-up card)
+  // can give. rar: card rarity (0 common, 1 rare, 2 epic), rank: Pilot
+  // Rank needed before it can show up as a level-up card.
+  // To add a boon: copy one, give it a new id, point mods at any stats.
+  // ===================================================================
+  boons: [
+    { id: "engine",  name: "ION ENGINE",      lines: ["+8% THRUST", "AND TOP SPEED"],  max: 4, rar: 0, icon: "speed",
+      mods: { thrust: { pct: 0.08 }, topSpeed: { pct: 0.08 } } },
+    { id: "gyro",    name: "VECTOR GYRO",     lines: ["TURN 10%", "FASTER"],           max: 3, rar: 0, icon: "orbit",
+      mods: { turnRate: { pct: 0.10 } } },
+    { id: "glide",   name: "LOW-DRAG HULL",   lines: ["12% LESS DRAG:", "LONGER DRIFT"], max: 4, rar: 0, icon: "wing",
+      mods: { drag: { pct: -0.12 } } },
+    { id: "brake",   name: "INERTIA BRAKE",   lines: ["COAST TO A STOP", "30% SOONER"], max: 2, rar: 0, icon: "anchor",
+      mods: { coastBrake: { add: 0.3 } } },
+    { id: "compact", name: "COMPACT FRAME",   lines: ["SMALLER HITBOX"],               max: 3, rar: 1, icon: "ship",
+      mods: { hitRadius: { add: -0.4 } } },
+    { id: "rapid",   name: "OVERDRIVE COIL",  lines: ["FIRE 6%", "FASTER"],            max: 4, rar: 0, icon: "gap",
+      mods: { fireGap: { pct: -0.06 } } },
+    { id: "barrel",  name: "MULTI-BARREL",    lines: ["+1 SHOT", "ON SCREEN"],         max: 3, rar: 0, icon: "plus",
+      mods: { shots: { add: 1 } } },
+    { id: "range",   name: "LONG BARREL",     lines: ["+20% SHOT", "RANGE"],           max: 4, rar: 0, icon: "beam",
+      mods: { shotLife: { pct: 0.20 } } },
+    { id: "pierce",  name: "PIERCING ROUNDS", lines: ["SHOTS PASS", "SMALL METEORS"],  max: 1, rar: 1, icon: "pierce",
+      mods: { pierce: { add: 1 } } },
+    { id: "novac",   name: "REACTOR CHARGE",  lines: ["ABILITY: HOLD", "1 MORE CHARGE"], max: 2, rar: 1, icon: "nova",
+      mods: { charges: { add: 1 } } },
+    { id: "shield",  name: "AEGIS SHIELD",    lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"], max: 1, rar: 1, icon: "shield",
+      mods: { shield: { add: 1 } } },
+    { id: "drone",   name: "SENTINEL DRONE",  lines: ["START WITH", "+1 ORBITER"],     max: 2, rar: 0, icon: "orbit",
+      mods: { orbiters: { add: 1 } } },
+    { id: "reserve", name: "EMERGENCY FRAME", lines: ["+1 SPARE SHIP"],                max: 2, rar: 2, icon: "heart",
+      mods: { extraLives: { add: 1 } } },
+    { id: "gemluck", name: "SALVAGE LUCK",    lines: ["+40% GEMS,", "+50 EACH"],       max: 3, rar: 0, icon: "gem",
+      mods: { gemChance: { pct: 0.40 }, gemPoints: { add: 50 } } },
+    { id: "salvage", name: "SALVAGE BAY",     lines: ["GEMS LAST 2S MORE", "WIDER PICKUP"], max: 2, rar: 0, icon: "gem",
+      mods: { gemLife: { add: 2 }, gemPickup: { add: 1 } } },
+    { id: "chain",   name: "FRACTURE CHAIN",  lines: ["BIG METEORS MAY", "BREAK TWICE"], max: 2, rar: 1, rank: 6, icon: "pierce",
+      mods: { chainChance: { add: 0.15 } } },
+    { id: "bounty",  name: "RAIDER CONTRACT", lines: ["RAIDERS X1.5", "AND DROP A GEM"], max: 1, rar: 1, rank: 6, icon: "coin",
+      mods: { raiderPoints: { pct: 0.5 }, raiderGem: { add: 1 } } },
+  ],
+
+  // ===================================================================
+  // 3. SHIPS (the Nova Fleet in the Hangar)
+  // The first ship is the free starter. A ship is: its sprite (in
+  // sprites.js), cost in Nova Shards, which weapon it fires, its boons
+  // { boonId: level }, and its sounds by name (from sounds.js):
+  //   fire, thrust, boost (warp), hit (shield block), death, ability.
+  // A slot a ship leaves out uses SHIP_SOUND_DEFAULTS in sounds.js.
+  // Optional mods are ship-only quirks/drawbacks, like a boon's mods.
+  // ===================================================================
+  ships: [
+    { id: "hull_arrow", name: "NOVA PRIME", cost: 0, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
+      weapon: "blaster",
+      boons: { engine: 1, gyro: 1, glide: 1, rapid: 1, barrel: 1, range: 1, novac: 1, drone: 1, shield: 1 },
+      sprite: "ship_arrow", sounds: { fire: "laserPulse" } },
+    { id: "hull_dart", name: "COMET", cost: 8000, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
+      weapon: "blaster",
+      boons: { engine: 4, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 1, pierce: 1, drone: 1 },
+      sprite: "ship_dart", sounds: { fire: "rapidBlaster", thrust: "engineHiss", boost: "warpBlink" } },
+    { id: "hull_glider", name: "WRAITH", cost: 8000, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
+      weapon: "blaster",
+      boons: { engine: 1, gyro: 2, glide: 4, barrel: 1, range: 3, gemluck: 1, bounty: 1 },
+      sprite: "ship_glider", sounds: { fire: "particleAccelerator", thrust: "engineHiss" } },
+    { id: "hull_wisp", name: "PULSE", cost: 10000, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
+      weapon: "blaster",
+      boons: { engine: 2, gyro: 3, brake: 1, compact: 3, rapid: 3, barrel: 2, novac: 2, chain: 1 },
+      mods: { shotLife: { pct: -0.30 } },            // drawback: short range
+      sprite: "ship_wisp", sounds: { fire: "twinLaser", boost: "warpBlink" } },
+    { id: "hull_bulwark", name: "AEGIS", cost: 6000, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
+      weapon: "blaster",
+      boons: { barrel: 1, pierce: 1, shield: 1, drone: 2, novac: 1, chain: 1 },
+      mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } },   // drawback: heavy
+      sprite: "ship_bulwark", sounds: { fire: "heavyRepeater", thrust: "engineRumble", boost: "warpHeavy", hit: "impactShield" } },
+    { id: "hull_hauler", name: "STARFORGE", cost: 7500, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
+      weapon: "blaster",
+      boons: { barrel: 1, pierce: 1, shield: 1, drone: 1, novac: 1, gemluck: 3, salvage: 2 },
+      mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } },   // drawback: slow hauler
+      sprite: "ship_hauler", sounds: { fire: "miningLaser", thrust: "engineRumble", boost: "warpHeavy", hit: "impactMetal" } },
+  ],
+
+  // ===================================================================
+  // 4. WEAPONS — projectile types
+  // A ship's `weapon` is its main gun. Gun stats (fire gap, speed, range,
+  // damage, shots on screen) come from the ship's stats; the weapon
+  // shapes them: count/spread make a fan, speedMul/lifeMul/gapMul scale
+  // the stats, look picks how it is drawn (see looks). Its sound is the
+  // ship's "fire" sound.
+  // chargesAbility: false = its kills do not charge the ability slot.
+  // To add a weapon type: add an entry here, then set weapon: "<id>" on a ship.
+  // ===================================================================
+  weapons: {
+    blaster: { name: "BLASTER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt" },
+    // e.g. a 3-way scatter gun (unused):
+    // scatter: { name: "SCATTER", count: 3, spread: 0.35, speedMul: 0.9, lifeMul: 0.6, gapMul: 1.5, look: "bolt" },
+  },
+  // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
+  // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
+  looks: {
+    bolt:   { style: "bolt",   head: "#ffffff", trail: "pal.plHi" },
+    drone:  { style: "dot",    head: "player" },
+    spark:  { style: "dot",    head: "player" },
+    plasma: { style: "plasma", head: "#ffffff", mid: "violet", tail: "player" },
+  },
+  // fixed projectiles used by charms and abilities
+  orbiterShot: { look: "drone", lifePad: 0.1 },       // life = range / speed + lifePad
+  shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
+
+  // ===================================================================
+  // 5. ABILITIES — the touchpad ability slot
+  // type picks the behavior; every other number is that behavior's
+  // tuning, so a new ability can reuse a type with different numbers:
+  //   pulse   ring that grows from the ship (radius, secs, bossDamage)
+  //   seekers homing shards (count, speed, life, stagger, homing, bossDamage)
+  //   beam    instant piercing line (range, life, width, bossBonus)
+  //   spread  a fan of bolts (count, spread, speed, life, look) dealing abilityPower
+  // rank: Pilot Rank that unlocks it. icon: menu icon (ICONS); its touchpad
+  // art is ABILITY_ART[id] in sprites.js. sound: a name from sounds.js.
+  // desc: one line for the Armory; help: the How to Play text.
+  // Charges come from the charges/chargeNeed stats and economy.charge.
+  // ===================================================================
+  abilities: [
+    { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", rank: 1, sound: "novaPulse", stat: "nova ring",
+      desc: "A SHOCKWAVE BREAKS EVERY PIECE NEAR YOU",
+      help: "A RING OF ENERGY EXPANDS FROM YOUR FRAME, BREAKING METEORS AND DESTROYING RAIDERS IN ITS PATH.",
+      radius: 128, secs: 2.0, bossDamage: 5 },
+    { id: "storm", type: "seekers", name: "SHARD STORM", label: "STORM", icon: "split", rank: 8, sound: "shardStorm", stat: "shard storm",
+      desc: "8 SEEKING ENERGY SHARDS HUNT NEARBY TARGETS",
+      help: "A STAGGERED BARRAGE OF SEEKING ENERGY SHARDS DISTRIBUTES TARGETS ACROSS THE FIELD.",
+      count: 8, speed: 230, life: 2.2, stagger: 0.05, homing: 7, bossDamage: 2 },
+    { id: "lance", type: "beam", name: "PHOTON LANCE", label: "LANCE", icon: "beam", rank: 12, sound: "photonLance", stat: "photon lance",
+      desc: "FIRE A LONG-RANGE PIERCING ENERGY BEAM",
+      help: "A LONG-RANGE PIERCING BEAM FIRES IN YOUR SHIP'S CURRENT DIRECTION AND STRIKES EVERY TARGET IN ITS PATH.",
+      range: 188, life: 0.24, width: 1.5, bossBonus: 1 },
+    { id: "volley", type: "spread", name: "PLASMA VOLLEY", label: "VOLLEY", icon: "burst", rank: 16, sound: "plasmaVolley", stat: "plasma volley",
+      desc: "UNLEASH A 7-BOLT FORWARD SPREAD",
+      help: "SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE.",
+      count: 7, spread: 0.72, speed: 285, life: 1.0, look: "plasma" },
+  ],
+
+  // ===================================================================
+  // 6. ARMORY UPGRADES (bought with Nova Shards, permanent)
+  // mods are per rank, like boons. atRank adds a one-off bonus once that
+  // rank is reached. costs: the Nova Shards for rank 1, 2, 3...
+  // ===================================================================
+  upgrades: [
+    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [500],
+      refund: [150, 400, 900],                       // what the old 3-rank track cost: ranks above max are refunded
+      mods: { extraLives: { add: 1 } } },
+    { id: "coil",   name: "OVERDRIVE COILS", desc: "-2% TIME BETWEEN SHOTS",     max: 10, icon: "gap",
+      mods: { fireGap: { pct: -0.02 } } },
+    { id: "thrust", name: "ION THRUSTERS",   desc: "+6% THRUST AND TOP SPEED",   max: 6, icon: "speed",
+      mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
+    { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova",
+      mods: { chargeNeed: { add: -3 } } },
+    { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova",
+      mods: { chargeNeed: { pct: -0.06 }, abilityPower: { add: 0.5 } } },
+    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS +4% FIRE. 5: START", max: 8, icon: "orbit",
+      mods: { orbiterGap: { pct: -0.04 } }, atRank: { 5: { orbiters: { add: 1 } } } },
+  ],
+  upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
+
+  // ===================================================================
+  // 7. CHARMS (bought once, equipped in sockets; mods apply while equipped)
+  // ===================================================================
+  charms: [
+    { id: "magnet",  name: "GRAVITY WELL",     cost: 300,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
+      mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 125 } } },
+    { id: "hop",     name: "GEM SYNCHRONIZER", cost: 400,  icon: "nova",  desc: "GEMS RESTORE ABILITY CHARGE AND DRONE ENERGY",
+      mods: { gemCharge: { add: 2 }, gemDroneBoost: { add: 0.45 }, gemShieldEvery: { add: -2 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
+    { id: "bait",    name: "SENTINEL LINK",    cost: 500,  icon: "orbit", desc: "ORBITERS FIRE 30% FASTER AND TARGET ENEMIES",
+      mods: { orbiterGap: { mul: 0.7 }, orbiterRange: { mul: 1.35 }, orbiterShotSpeed: { mul: 1.15 }, raiderDelay: { mul: 0.6 }, needleBonus: { add: 500 } } },
+    { id: "shatter", name: "FRACTURE ROUNDS",  cost: 600,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
+      mods: { shatterShards: { add: 2 } } },
+    { id: "iron",    name: "KINETIC PLATING",  cost: 800,  icon: "ship",  desc: "RAM SMALL OR MEDIUM METEORS; 8 SECOND COOLDOWN",
+      mods: { ramCooldown: { add: 8 } } },
+    { id: "lucky",   name: "LAST LIGHT",       cost: 1200, icon: "star",  desc: "NEGATE ONE HIT EVERY 35 SECONDS",
+      mods: { lastLight: { add: 35 } } },
+  ],
+
+  // ===================================================================
+  // 8. WEAPON RANK — earned by clearing waves without losing a ship
+  // (lost again one at a time when you lose a ship). Each entry is the
+  // full set of mods at that rank (not added to the rank before it).
+  // ===================================================================
+  weaponRanks: [
+    {},                                                                  // rank 0
+    { pierce: { add: 1 } },                                              // rank 1
+    { pierce: { add: 1 } },                                              // rank 2
+    { pierce: { add: 1 }, shots: { add: 3 }, fireGap: { pct: -0.36 } }, // rank 3
+  ],
+
+  // ===================================================================
+  // 9. ECONOMY, PLAYER AND PROGRESSION
+  // ===================================================================
+  player: {
+    startLives: 2, maxLives: 6, extraLifeEvery: 50000,
+    invulnSecs: 2.2, warpCooldown: 15, warpSecs: 0.45,
+  },
+  controls: {
+    stickTurnRatio: 6 / 4.3,           // touch steering turns this much faster than the keyboard
+    stickDead: 10, stickThrust: 18, stickFull: 36, stickMax: 40, sensitivity: 0.77,
+    doubleTapSecs: 0.35, doubleTapPx: 30,
+  },
+  // flying fast pays more: [fraction of your top speed, points multiplier], fastest first
+  speedBonus: [[0.78, 4], [0.45, 2]],
+  // ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run
+  charge: { start: 0, meteor: 1, raider: 3, flitter: 1, comet: 2, boss: 10 },
+  economy: {
+    currency: "NOVA SHARDS", shop: "NOVA ARMORY", rankName: "PILOT RANK", unit: "SECTOR",
+    pointsPerShard: 120, shardsPerGem: 50,
+    feats: { clean: 3, needle: 3, manta: 1, still: 4, gems: 5, gemsCount: 20 },
+    rankBase: 200, rankStep: 60,                       // Pilot Rank r needs rankBase + rankStep x r XP
+    charmRank: 4, socketRanks: [4, 10, 12, 14, 16, 18],
+    levelUpBoonCards: false,                           // true: run XP levels offer boon cards again (stack on the ship's boons)
+    rerolls: 1,
+    warp: [{ wave: 6, rank: 4, best: 10, bonus: 5000 }, { wave: 11, rank: 15, best: 15, bonus: 15000 }, { wave: 16, rank: 20, best: 20, bonus: 30000 }],
+  },
+  rarity: [{ name: "COMMON", col: "#9a9aa8", w: 60 }, { name: "RARE", col: "#3fa8d8", w: 30 }, { name: "EPIC", col: "#c86cff", w: 14 }],
+
+  // ===================================================================
+  // 10. ACHIEVEMENTS (score: unlocks at that score; the rest are earned
+  // by the game code under the same id). goals tune the counted ones.
+  // ===================================================================
+  achievements: [
+    { id: "bronze", name: "ROCK HOPPER", score: 10000, desc: "SCORE 10,000" },
+    { id: "silver", name: "ROCK BREAKER", score: 40000, desc: "SCORE 40,000" },
+    { id: "gold", name: "STAR SWEEPER", score: 100000, desc: "SCORE 100,000" },
+    { id: "needle", name: "NEEDLE POINT", desc: "DOWN A NEEDLE RAIDER" },
+    { id: "gems", name: "GEM HOARDER", desc: "COLLECT 20 GEMS IN ONE GAME" },
+    { id: "still", name: "SITTING DUCK", desc: "CLEAR A WAVE WITHOUT THRUSTING" },
+    { id: "warps", name: "WARP JUNKIE", desc: "WARP 10 TIMES IN ONE GAME" },
+    { id: "wave10", name: "DEEP SPACE", desc: "REACH WAVE 10" },
+    { id: "nova", name: "NOVA BURST", desc: "BREAK 10 PIECES WITH ONE NOVA PULSE" },
+    { id: "slide", name: "ROCK SLIDE", desc: "BREAK 6 PIECES WITHIN 1 SECOND" },
+    { id: "streak3", name: "CLEAN SWEEP", desc: "CLEAR 3 WAVES IN A ROW WITHOUT LOSING A SHIP" },
+    { id: "streak5", name: "SPOTLESS SKY", desc: "CLEAR 5 WAVES IN A ROW WITHOUT LOSING A SHIP" },
+    { id: "wave20", name: "FAR OUT", desc: "REACH WAVE 20" },
+    { id: "salvage", name: "SALVAGE RIGHTS", desc: "BUY AN UPGRADE AT THE SALVAGE DOCK, THEN CLEAR A WAVE" },
+    { id: "fullsalvage", name: "FULLY SALVAGED", desc: "MAX EVERY SALVAGE DOCK UPGRADE, THEN CLEAR A WAVE" },
+  ],
+  achievementGoals: { gems: 20, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
+};
