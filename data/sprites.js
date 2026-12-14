@@ -274,5 +274,6 @@ const ABILITY_ART = {
   nova:   ["C..W..C", ".C...C.", "...W...", "W.WWW.W", "...W...", ".C...C.", "C..W..C"],
   storm:  ["W..C..W", ".W.C.W.", "..WCW..", "CCCWCCC", "..WCW..", ".W.C.W.", "W..C..W"],
   lance:  ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."],
+  warp:   ["C.....C", ".C.W.C.", "...W...", "CWWWWWC", "...W...", ".C.W.C.", "C.....C"],
   volley: ["W..W..W", ".W.W.W.", "..WWW..", "...W...", "..WWW..", ".W.W.W.", "W..W..W"],
 };

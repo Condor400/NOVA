@@ -303,7 +303,7 @@ const PROG = {
   ach: { first: "salvage", max: "fullsalvage" },
   tracks: CFG.upgrades,
   charms: CFG.charms,
-  slot1: ABILITIES,                            // one active ability slot: any unlocked ability
+  slot1: ABILITIES,                            // two ability buttons (s1, s3): any two unlocked abilities
   get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
   warp: ECO.warp,                              // warp start: needs this Pilot Rank and a best wave this high
 };
@@ -353,7 +353,7 @@ const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y 
 let prBankN = 0, prShop = null, prRankXP = 0, prBest = 0;
 function prLoad() {
   try { const n = Number(localStorage.getItem(PR_BANK_KEY)); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; } catch (e) { prBankN = 0; }
-  prShop = { r: {}, own: [], eq: [], s1: PROG.slot1[0].id, s2: SHIPS[0].id, warp: 0 };
+  prShop = { r: {}, own: [], eq: [], s1: PROG.slot1[0].id, s3: PROG.slot1[1].id, s2: SHIPS[0].id, warp: 0 };
   let refund = false;
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
@@ -367,6 +367,8 @@ function prLoad() {
       if (Array.isArray(s.own)) prShop.own = s.own.filter(id => ids.includes(id) || SHIP_IDS.includes(id));   // charms and Hangar ships
       if (Array.isArray(s.eq)) prShop.eq = s.eq.filter(id => ids.includes(id) && prShop.own.includes(id)).slice(0, 6);
       if (PROG.slot1.some(a => a.id === s.s1)) prShop.s1 = s.s1;
+      if (PROG.slot1.some(a => a.id === s.s3) && s.s3 !== prShop.s1) prShop.s3 = s.s3;   // s3: the second ability button
+      if (prShop.s3 === prShop.s1) prShop.s3 = PROG.slot1.find(a => a.id !== prShop.s1).id;
       if (shipOwned(s.s2)) prShop.s2 = s.s2;            // s2: the ship you fly
       prShop.warp = clamp(s.warp | 0, 0, PROG.warp.length);
     }
@@ -401,18 +403,20 @@ const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // what the game reads
 const tr = id => (prShop.r[id] | 0);                          // shop rank of a track
 const ch = id => prRun.charms.includes(id);                   // charm equipped for this run
-const prSlot = n => prRun.s1;                               // the single active ability
+const prSlot = n => n === 1 ? prRun.s3 : prRun.s1;           // the ability on button 0 or 1
 const prSockets = () => PR_SOCKET_RANKS.filter(r => prRank() >= r).length;
 const prAllMaxed = () => PROG.tracks.every(t => tr(t.id) >= t.max);
 
 // ----- this run -----
-let prRun = { boons: {}, charms: [], s1: "", s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
+let prRun = { boons: {}, charms: [], s1: "", s3: "", s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
 let prChoice = null, prShopOpen = false, prSel = -1, prMsg = "", prMsg2 = "", prMsgT = 0, prResuming = false, prLastGain = 0;
 const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 // call from startGame (after the game has reset itself). Returns the warp entry, or null.
 function prStart() {
-  prRun = { boons: {}, charms: prShop.eq.slice(0, prSockets()), s1: prShop.s1, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
-  if (!prLoadout().some(L => L.a.id === prRun.s1 && prRank() >= L.rank)) prRun.s1 = PROG.slot1[0].id;   // one slot: any unlocked ability
+  prRun = { boons: {}, charms: prShop.eq.slice(0, prSockets()), s1: prShop.s1, s3: prShop.s3, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
+  const unlocked = id => prLoadout().some(L => L.a.id === id && prRank() >= L.rank);   // two buttons: any two unlocked abilities
+  if (!unlocked(prRun.s1)) prRun.s1 = PROG.slot1[0].id;
+  if (!unlocked(prRun.s3) || prRun.s3 === prRun.s1) prRun.s3 = PROG.slot1.find(a => a.id !== prRun.s1 && unlocked(a.id)).id;
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
   prChoice = null; prShopOpen = false; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
@@ -450,7 +454,7 @@ function prGameOver(w) { prWaveReached(w); prBank(); prLastGain = prRun.banked; 
 // the shop loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
-  return ["ABILITY " + nm(PROG.slot1, prRun.s1), "SHIP " + nm(SHIPS, prRun.s2),
+  return ["ABILITY " + nm(PROG.slot1, prRun.s1), "ABILITY " + nm(PROG.slot1, prRun.s3), "SHIP " + nm(SHIPS, prRun.s2),
     ...prRun.charms.map(id => "CHARM " + nm(PROG.charms, id)),
     ...PROG.tracks.filter(t => tr(t.id) > 0).map(t => t.name + " " + tr(t.id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
@@ -501,13 +505,14 @@ function prUpdate(dt) {
   if (prRun.lvFlash > 0) prRun.lvFlash -= dt;
 }
 // mid-run save and resume
-const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s1: prRun.s1, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls });
+const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s1: prRun.s1, s3: prRun.s3, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls });
 function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
   const ids = PROG.boons.map(b => b.id);
   if (d.b && typeof d.b === "object") for (const k of Object.keys(d.b)) if (ids.includes(k)) prRun.boons[k] = clamp(d.b[k] | 0, 0, 9);
   if (Array.isArray(d.c)) prRun.charms = d.c.filter(id => PROG.charms.some(c => c.id === id)).slice(0, 6);
   if (PROG.slot1.some(a => a.id === d.s1)) prRun.s1 = d.s1;
+  if (PROG.slot1.some(a => a.id === d.s3) && d.s3 !== prRun.s1) prRun.s3 = d.s3;
   if (shipOwned(d.s2)) prRun.s2 = d.s2;
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
@@ -517,11 +522,11 @@ function prLoadRun(d) {
 // ----- the shop screen (opened from the title or game-over screen) -----
 const PR_ROW = i => ({ x: 6, y: 38 + i * 19, w: 228, h: 17 });
 const PR_CHARM = i => ({ x: 6 + i * 38, y: 162, w: 36, h: 20 });
-const PR_LOAD = i => ({ x: 6 + i * 58, y: 206, w: 54, h: 15 });
+const PR_LOAD = i => ({ x: 6 + i * 46, y: 206, w: 44, h: 15 });
 const PR_BACK = { x: 6, y: 230, w: 64, h: 16 }, PR_GO = { x: 170, y: 230, w: 64, h: 16 }, PR_WARP = { x: 74, y: 230, w: 92, h: 16 };
 const PR_T_SHOP = { x: 14, y: 139, w: 98, h: 16 }, PR_T_WARP = { x: 122, y: 241, w: 104, h: 13 };
 const NOVA_T_LAUNCH = { x: 54, y: 105, w: 132, h: 24 };
-const prLoadout = () => PROG.slot1.map(a => ({ a, slot: "s1", rank: a.rank || 1 }));   // one slot: 4 abilities to pick from
+const prLoadout = () => PROG.slot1.slice(0, 5).map(a => ({ a, rank: a.rank || 1 }));   // pick two of these (the row has room for 5)
 const prWarpOpenCount = () => PROG.warp.filter(prWarpOpen).length;
 function prSay(a, b, t = 1.6) { prMsg = a; prMsg2 = b || ""; prMsgT = t; }
 function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : (t.costs || PR_COST)[r]; }
@@ -548,7 +553,10 @@ function prTapCharm(i) {
 function prTapLoad(i) {
   const L = prLoadout()[i];
   if (prRank() < L.rank) { prSay("UNLOCKS AT RANK " + L.rank, L.a.desc, 3); menuBeep(160, 0.1); return; }
-  prShop[L.slot] = L.a.id; prSave(); prSay(L.a.name, L.a.desc, 3); menuBeep(880);
+  const id = L.a.id;
+  if (prShop.s1 === id || prShop.s3 === id) { prSay(L.a.name + " ON BUTTON " + (prShop.s1 === id ? 1 : 2), L.a.desc, 3); menuBeep(660); return; }
+  prShop.s3 = prShop.s1; prShop.s1 = id;          // the new pick takes button 1, the old button 1 moves to button 2
+  prSave(); prSay(L.a.name + " ON BUTTON 1", L.a.desc, 3); menuBeep(880);
 }
 function prCycleWarp() {
   const opts = [0].concat(PROG.warp.map((w, i) => prWarpOpen(w) ? i + 1 : -1).filter(i => i > 0));
@@ -576,7 +584,7 @@ function prTap(q, ready) {
       return true;
     }
     for (let i = 0; i < PROG.charms.length; i++) if (prIn(q, PR_CHARM(i))) { prTapCharm(i); return true; }
-    for (let i = 0; i < 4; i++) if (prIn(q, PR_LOAD(i))) { prTapLoad(i); return true; }
+    for (let i = 0; i < prLoadout().length; i++) if (prIn(q, PR_LOAD(i))) { prTapLoad(i); return true; }
     if (prIn(q, PR_WARP)) { prCycleWarp(); return true; }
     if (prIn(q, PR_BACK)) { prShopOpen = false; menuBeep(660); return true; }
     if (prIn(q, PR_GO)) { prShopOpen = false; startGame(); return true; }
@@ -591,7 +599,7 @@ function prTap(q, ready) {
 // canvas buttons get a haptic switch under them (see the game menu section)
 function gameHapRects() {
   if (prChoice) return prChoice.cards.map((c, i) => PR_CARD(i)).concat([PR_REROLL]);
-  if (state === "title" && prShopOpen) return PROG.tracks.map((t, i) => PR_ROW(i)).concat(PROG.charms.map((c, i) => PR_CHARM(i)), [0, 1, 2, 3].map(PR_LOAD), [PR_BACK, PR_WARP, PR_GO]);
+  if (state === "title" && prShopOpen) return PROG.tracks.map((t, i) => PR_ROW(i)).concat(PROG.charms.map((c, i) => PR_CHARM(i)), prLoadout().map((L, i) => PR_LOAD(i)), [PR_BACK, PR_WARP, PR_GO]);
   if (state === "title" || state === "gameover") return (state === "title" ? [NOVA_T_LAUNCH, PR_T_HANG] : []).concat(prWarpOpenCount() ? [PR_T_SHOP, PR_T_WARP] : [PR_T_SHOP]);
   return [];
 }
@@ -656,12 +664,13 @@ function prDrawShop() {
     text(eq ? "ON" : own ? "OWN" : String(c.cost), b.x + 33, b.y + 8, eq ? PROG.curCol : own ? "#cccccc" : prBankN >= c.cost ? "#ffffff" : "#666666", 1, "right");
   });
   if (prMsgT > 0) { text(prMsg, W / 2, 186, "#62eaff", 1, "center"); if (prMsg2) text(prMsg2, W / 2, 194, "#cccccc", 1, "center"); }
-  text("ABILITY  PICK ONE", 8, 199, "#c8c0d8");
+  text("ABILITIES  PICK TWO", 8, 199, "#c8c0d8");
   prLoadout().forEach((L, i) => {
-    const b = PR_LOAD(i), lock = prRank() < L.rank, on = prShop[L.slot] === L.a.id;
+    const b = PR_LOAD(i), lock = prRank() < L.rank, btn = prShop.s1 === L.a.id ? 1 : prShop.s3 === L.a.id ? 2 : 0, on = btn > 0;
     prBox(b.x, b.y, b.w, b.h, lock ? "#0c0c10" : "#12121a", on && !lock ? "#62eaff" : "#333344");
     prIcon(lock ? "lock" : L.a.icon, b.x + 7, b.y + 7.5, lock ? "#555555" : PROG.curCol);
-    text(lock ? "RANK " + L.rank : L.a.name, b.x + 14, b.y + 5, lock ? "#666666" : "#ffffff");
+    text(lock ? "R" + L.rank : L.a.label || L.a.name, b.x + 14, b.y + 5, lock ? "#666666" : "#ffffff");
+    if (on && !lock) { ctx.fillStyle = "#62eaff"; ctx.fillRect(b.x + b.w - 6, b.y - 2, 6, 7); text(String(btn), b.x + b.w - 4, b.y - 1, "#000000"); }   // which button
   });
   prBox(PR_BACK.x, PR_BACK.y, PR_BACK.w, PR_BACK.h, "#12121a", "#666688");
   text("BACK", PR_BACK.x + PR_BACK.w / 2, PR_BACK.y + 6, "#ffffff", 1, "center");
@@ -772,9 +781,7 @@ let raidersLeft = 0, rockTimer = 0;
 let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
 let dieTimer = 0, goTimer = 0, respawnWait = 0;
 let beatTimer = 0, beatFlip = false, thrustSnd = 0;
-let warpRequest = false;                       // true (WARP button: safest spot) or {x, y} (double tap: right there)
-let fieldTap = null;                           // the last single tap on the field, for a double tap
-const DOUBLE_TAP_SECS = CTL.doubleTapSecs, DOUBLE_TAP_PX = CTL.doubleTapPx;   // a double tap: 2 taps this close in time and place
+let warpRequest = false;                       // the WARP ability was used: jump to the safest spot at the next update
 let stars = [];
 // abilities, weapon rank, orbiters and Flitters
 let rank = 0, cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
@@ -799,7 +806,7 @@ const shipR = () => S().hitRadius;
 const shipSpeed = () => ship && ship.alive ? Math.hypot(ship.vx, ship.vy) : 0;
 // speed bonus: [fraction of top speed, points multiplier] (CFG.speedBonus)
 const speedMul = () => { const v = shipSpeed() / S().topSpeed, b = CFG.speedBonus.find(([min]) => v >= min); return b ? b[1] : 1; };
-const warpGap = () => PLR.warpCooldown;
+const warpGap = () => (ABILITIES.find(a => a.type === "warp") || { cooldown: 15 }).cooldown;   // the WARP ability's cooldown
 const runScore = () => Math.max(0, score - prRun.bonus);   // raiders sharpen with this run's points, not the warp bonus
 const gunWeapon = () => WEAPONS[hullNow().weapon] || WEAPONS.blaster;
 const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0 && !paused && !clearing && !prChoice;
@@ -881,7 +888,7 @@ function fire() {
   }
   shipSfx("fire", w.sound);
 }
-// Warp: a double tap lands where you tapped; the WARP button lands at the safest of a dozen random spots.
+// Warp (the WARP ability): jump to the safest of a dozen random spots.
 function doWarp(at) {
   const s = ship;
   let best = at && at.x != null ? { x: wrapX(at.x), y: wrapY(at.y) } : null, bestD = best ? 999 : -1;
@@ -898,7 +905,7 @@ function doWarp(at) {
   explode(s.x, s.y, pal().plHi, 14, 40);
   s.x = best.x; s.y = best.y; s.vx = s.vy = 0;
   s.warping = PLR.warpSecs; warpTimer = warpGap();
-  achCount("warps", CFG.achievementGoals.warps, "warps"); statPower("warp");
+  achCount("warps", CFG.achievementGoals.warps, "warps");
   shipSfx("boost");
 }
 
@@ -1283,7 +1290,7 @@ function chargeSlot1(n) {
   s1Kills += n;
   while (s1Kills >= s1Need() && s1Charges < s1Max()) {
     s1Kills -= s1Need(); s1Charges++; sfx.charged();
-    if (ship) popup(ship.x, ship.y - 10, curAbility().name + " READY");
+    if (ship) popup(ship.x, ship.y - 10, curAbility().name + " READY");   // the first equipped ability that uses charges
   }
   if (s1Charges >= s1Max()) s1Kills = 0;
 }
@@ -1291,11 +1298,19 @@ function chargeSlot1(n) {
 
 // REGISTRY: ability behaviors by CFG.abilities[].type. use(A) fires ability A
 // (its config entry); the shared update and draw code reads the numbers off A.
-const curAbility = () => ABILITIES.find(a => a.id === prSlot(1)) || ABILITIES[0];
+// Two ability buttons. Most abilities spend the shared charges (earned by breaking
+// things); an ability with a cooldown (WARP) recharges on its own timer instead.
+const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
+const curAbility = () => [slotAbility(0), slotAbility(1)].find(a => a && !a.cooldown) || ABILITIES[0];
 const abilityBusy = () => !!(nova || seekers.length || lance);
-const abilityReady = () => canAct() && s1Charges > 0 && !abilityBusy();
+const abilityCooldown = A => A.type === "warp" ? warpTimer : 0;   // seconds left on a cooldown ability
+function abilityReady(A = curAbility()) {
+  if (!A || !canAct()) return false;
+  return A.cooldown ? abilityCooldown(A) <= 0 : s1Charges > 0 && !abilityBusy();
+}
 const ABILITY_TYPES = {
   pulse: useNova, seekers: useStorm, beam: useLance, spread: useVolley,
+  warp: () => { warpRequest = true; },        // jumps at the next update, to the safest of a dozen spots
 };
 
 // pulse: an expanding energy shockwave that breaks rocks one size down
@@ -1418,21 +1433,21 @@ function useVolley(A) {
   }
 }
 
-// the controller's ability buttons read these: 0 = the equipped ability, 1 = warp
-const WARP_ART = ICONS.warp.map(r => r.replace(/#/g, "C").replace(/w/g, "W"));
+// the controller's two ability buttons read these
 function slotInfo(i) {
-  if (i === 1) return { label: "WARP", icon: WARP_ART, ready: canAct() && warpTimer <= 0, charge: 1 - warpTimer / warpGap() };
-  if (i !== 0) return null;
-  const A = curAbility();
-  return { label: A.label || A.name, icon: ABILITY_ART[A.id], count: s1Charges, ready: abilityReady(),
-    charge: s1Charges >= s1Max() ? 1 : s1Kills / s1Need() };
+  const A = slotAbility(i);
+  if (!A) return null;
+  const info = { label: A.label || A.name, icon: ABILITY_ART[A.id], ready: abilityReady(A) };
+  if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
+  else { info.count = s1Charges; info.charge = s1Charges >= s1Max() ? 1 : s1Kills / s1Need(); }
+  return info;
 }
 function useSlot(i) {
-  if (i === 1) { if (canAct() && warpTimer <= 0) warpRequest = true; return; }
-  if (i !== 0 || !abilityReady()) return;
-  const A = curAbility(), use = ABILITY_TYPES[A.type];
+  const A = slotAbility(i);
+  if (!A || !abilityReady(A)) return;
+  const use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
-  s1Charges--;
+  if (!A.cooldown) s1Charges--;
   use(A);
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id);
@@ -2036,7 +2051,7 @@ for (const s of seekers) {
       const v = scores[i] != null ? String(scores[i]).padStart(6, "0") : "------";
       text((i + 1) + ". " + v, W / 2, 179 + i * 9, "#d9e8ff", 1, "center");
     }
-    text("DRAG TO STEER / HOLD FIRE / DOUBLE-TAP TO WARP", W / 2, 222, "#8297ad", 1, "center");
+    text("DRAG TO STEER / HOLD FIRE / TAP AN ABILITY", W / 2, 222, "#8297ad", 1, "center");
   } else if (state === "gameover") {
     panel(30, 80, 180, 96);
     text("MISSION ENDED", W / 2, 92, p.manta, 3, "center");
@@ -2202,7 +2217,7 @@ const MENU = {
     ] },
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
-      { name: "WARP", art: () => menuWarpArt(), lines: ["DOUBLE-TAP TO PHASE-SKIP TO A SAFER POSITION. THE DRIVE RECHARGES AFTER EACH JUMP."] },
+      { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU TO THE SAFEST SPOT NEARBY. IT RECHARGES ON ITS OWN AFTER EACH JUMP."] },
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP, TARGETS NEARBY THREATS AND FIRES AUTOMATICALLY. IT CAN BLOCK ONE CONTACT HIT. UP TO 4."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
@@ -2709,7 +2724,7 @@ function drawPadPage(col) {
   mText("FAST", sens[sens.length - 1].x + sens[sens.length - 1].w, sy, "#888888", 1, "right");
   const tips = { movefire: "DRAG THE STICK ON THE LEFT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE RIGHT.",
     firemove: "DRAG THE STICK ON THE RIGHT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE LEFT." };
-  const slotTip = " THE TWO BUTTONS ABOVE FIRE ARE YOUR ABILITY AND WARP.";
+  const slotTip = " THE TWO BUTTONS ABOVE FIRE ARE YOUR TWO ABILITIES (PICK THEM IN THE ARMORY).";
   const tip = wrapText([(tips[cur] || "") + slotTip], 52);
   tip.forEach((l, i) => mText(l, W / 2, sy + 18 + i * 8, "#ffffff", 1, "center"));
   mText("LAYOUT IS SAVED FOR THIS GAME.", W / 2, SUB.y + SUB.h - 18, "#888888", 1, "center");
@@ -2851,6 +2866,7 @@ function profileImport() {
     const own = Array.isArray(shop.own) ? shop.own.filter(id => PROG.charms.some(c => c.id === id) || SHIP_IDS.includes(id)) : [];
     const eq = Array.isArray(shop.eq) ? shop.eq.filter(id => PROG.charms.some(c => c.id === id) && own.includes(id)).slice(0, 6) : [];
     const safeShop = { r: {}, own, eq, s1: PROG.slot1.some(a => a.id === shop.s1) ? shop.s1 : PROG.slot1[0].id,
+      s3: PROG.slot1.some(a => a.id === shop.s3) && shop.s3 !== shop.s1 ? shop.s3 : PROG.slot1.find(a => a.id !== shop.s1).id,
       s2: SHIP_IDS.includes(shop.s2) && (shop.s2 === SHIPS[0].id || own.includes(shop.s2)) ? shop.s2 : SHIPS[0].id,
       warp: clamp(shop.warp | 0, 0, PROG.warp.length) };
     PROG.tracks.forEach(t => safeShop.r[t.id] = clamp((shop.r && shop.r[t.id]) | 0, 0, t.max));
@@ -2880,7 +2896,7 @@ function profileTap(q) {
     else if (inR(q,105,178,116,19)) {
       const i=PROG.slot1.findIndex(a=>a.id===prShop.s1), next=PROG.slot1[(i+1+PROG.slot1.length)%PROG.slot1.length];
       const needRank=next.rank||1; let needXP=0; for(let r=1;r<needRank;r++) needXP+=PR_RANK_BASE+PR_RANK_STEP*r;
-      prRankXP=Math.max(prRankXP,needXP); prShop.s1=next.id;
+      prRankXP=Math.max(prRankXP,needXP); if (prShop.s3===next.id) prShop.s3=prShop.s1; prShop.s1=next.id;
     }
     else return; prSave();
   } else if (tab===1) {

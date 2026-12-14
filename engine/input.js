@@ -6,7 +6,6 @@
    This file connects it to NOVA and handles every other tap:
      - the speaker (top right) and pause (top left) corners of the HUD
      - title, shop, Hangar and card buttons on the 240 x 256 base screen
-     - a double tap on the field: warp right there
      - game over: a tap anywhere plays again
    ===================================================================== */
 function togglePause() {
@@ -16,8 +15,8 @@ function togglePause() {
 }
 const ready = () => state === "title" || (state === "gameover" && goTimer <= 0);
 
-// the touch controller's setup (see shared/touch.js); ability button 1 is the
-// equipped ability, button 2 is warp to the safest spot nearby
+// the touch controller's setup (see shared/touch.js); its two ability buttons
+// are the two abilities picked in the Armory
 function novaTouchInit() {
   touchInit({
     id: GAME_ID,
@@ -46,11 +45,6 @@ window.addEventListener("pointerdown", e => {
   if (state === "title" && hangarTap(bq)) return;
   if (prTap(bq, ready())) return;
   if (state === "gameover" && ready()) { startGame(); return; }  // the title only starts from LAUNCH MISSION
-  if (state === "play" && !prChoice && lp.y >= TOP + 10) {     // double tap the field: warp right there
-    const now = performance.now() / 1000, at = { x: lp.x, y: lp.y - TOP };
-    if (fieldTap && now - fieldTap.t < DOUBLE_TAP_SECS && Math.hypot(at.x - fieldTap.x, at.y - fieldTap.y) < DOUBLE_TAP_PX) { warpRequest = at; fieldTap = null; }
-    else fieldTap = { t: now, x: at.x, y: at.y };
-  }
 }, { passive: false });
 
 // no scrolling, zooming or long-press menus

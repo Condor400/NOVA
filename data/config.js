@@ -219,6 +219,9 @@ const NOVA_CONFIG = {
   //   seekers homing shards (count, speed, life, stagger, homing, bossDamage)
   //   beam    instant piercing line (range, life, width, bossBonus)
   //   spread  a fan of bolts (count, spread, speed, life, look) dealing abilityPower
+  //   warp    jump to the safest spot nearby (cooldown: its own timer, no charges)
+  // The Armory equips two abilities, one on each controller button. Abilities
+  // without a cooldown share the charges.
   // rank: Pilot Rank that unlocks it. icon: menu icon (ICONS); its touchpad
   // art is ABILITY_ART[id] in sprites.js. sound: a name from sounds.js.
   // desc: one line for the Armory; help: the How to Play text.
@@ -229,6 +232,10 @@ const NOVA_CONFIG = {
       desc: "A SHOCKWAVE BREAKS EVERY PIECE NEAR YOU",
       help: "A RING OF ENERGY EXPANDS FROM YOUR FRAME, BREAKING METEORS AND DESTROYING RAIDERS IN ITS PATH.",
       radius: 128, secs: 2.0, bossDamage: 5 },
+    { id: "warp", type: "warp", name: "PHASE WARP", label: "WARP", icon: "warp", rank: 1, stat: "warp",
+      desc: "JUMP TO THE SAFEST SPOT NEARBY",
+      help: "YOUR FRAME PHASE-SKIPS TO THE SAFEST SPOT NEARBY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN.",
+      cooldown: 15 },                                 // seconds; no charges (the ship's "boost" sound plays)
     { id: "storm", type: "seekers", name: "SHARD STORM", label: "STORM", icon: "split", rank: 8, sound: "shardStorm", stat: "shard storm",
       desc: "8 SEEKING ENERGY SHARDS HUNT NEARBY TARGETS",
       help: "A STAGGERED BARRAGE OF SEEKING ENERGY SHARDS DISTRIBUTES TARGETS ACROSS THE FIELD.",
@@ -300,12 +307,11 @@ const NOVA_CONFIG = {
   // ===================================================================
   player: {
     startLives: 2, maxLives: 6, extraLifeEvery: 50000,
-    invulnSecs: 2.2, warpCooldown: 15, warpSecs: 0.45,
+    invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes
   },
   controls: {
     stickTurnRatio: 6 / 4.3,           // the stick turns the ship this many times its turnRate stat
     stickDead: 10, stickThrust: 18, stickFull: 36, stickMax: 40, sensitivity: 0.77,
-    doubleTapSecs: 0.35, doubleTapPx: 30,
   },
   // flying fast pays more: [fraction of your top speed, points multiplier], fastest first
   speedBonus: [[0.78, 4], [0.45, 2]],

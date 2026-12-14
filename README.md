@@ -33,8 +33,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 
 - **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. While you drag, the controller shows the anchor ring, your thumb, the direction and a THRUST meter.
 - **FIRE:** hold it.
-- **Ability buttons:** the left one is your equipped ability (it fills up as you break things), the right one warps you to a safe spot.
-- **Double-tap the field** to warp right where you tapped.
+- **Ability buttons:** the two abilities you picked in the Armory (ABILITIES, PICK TWO). Tapping one there puts it on button 1 and moves the old button 1 to button 2. Abilities share the charges you earn by breaking things, except WARP, which jumps to the safest spot nearby and recharges on its own timer.
 - Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.
 
 ## How ship stats work
@@ -69,7 +68,7 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Add a weapon type.** Add an entry to `weapons` (`count`, `spread`, `speedMul`, `lifeMul`, `gapMul`, `look`, `sound`) and set `weapon: "<id>"` on a ship. There is a commented-out `scatter` example. For a new projectile look, add an entry to `looks` that uses the style `bolt`, `dot` or `plasma`. A new style needs a draw function in `SHOT_STYLES` in the game code.
 
-**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`) with its own numbers, name, `rank` and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`). It shows up in the Armory and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
+**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`, `warp`) with its own numbers, name, `rank` and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`). It shows up in the Armory and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
 
 **Add an enemy.** Add an entry to `enemies` with `ai` (`cruise`, `weave` or `lancer`), `fire`, `points`, `fromWave` and `weight`. Then add its `<sprite>0` and `<sprite>1` frames to `SPRITES` and its four colors (main, dark, hi, deep) to `PALETTE.colors.enemy`. A new movement pattern needs a function in `RAIDER_AI` in the game code.
 
