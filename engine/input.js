@@ -5,14 +5,10 @@
    The controller itself (stick, FIRE, ability buttons) is shared/touch.js.
    This file connects it to NOVA and handles every other tap:
      - the speaker (top right) and pause (top left) corners of the HUD
-     - title, shop, Hangar and card buttons on the 240 x 256 base screen
-     - game over: a tap anywhere plays again
+     - title, shop, Hangar, card, pause and game-over buttons on the
+       240 x 256 screen (drawn US times bigger, see engine/screen.js)
+   Only buttons act: a tap anywhere else does nothing.
    ===================================================================== */
-function togglePause() {
-  if (state === "title" || state === "gameover") return;
-  paused = !paused;
-  touchReset();
-}
 const ready = () => state === "title" || (state === "gameover" && goTimer <= 0);
 
 // the touch controller's setup (see shared/touch.js); its two ability buttons
@@ -28,6 +24,7 @@ function novaTouchInit() {
     colors: () => { const p = pal(); return { a: p.hud, c: p.plHi }; },
     stick: { dead: STICK_DEAD, thrust: STICK_THRUST, full: STICK_FULL, max: STICK_MAX, scale: SENS },
     throttle: () => ship && ship.alive ? ship.thrust : 0,
+    speed: () => ({ frac: clamp(shipSpeed() / S().topSpeed, 0, 1), marks: CFG.speedBonus.map(b => b[0]), mul: speedMul(), hot: speedMul() >= 2, px: shipSpeed() }),
   });
 }
 
@@ -35,16 +32,16 @@ function novaTouchInit() {
 window.addEventListener("pointerdown", e => {
   if (window.arcadeMenuOpen) return;
   const lp = screenToGame(cvs, e.clientX, e.clientY);
-  if (lp.y >= -12 && lp.y < 18) {                              // HUD corners
-    if (lp.x > FW - 26) { toggleMute(); return; }
-    if (lp.x < 26 && (state === "play" || state === "dying")) { togglePause(); return; }
-  }
-  if (paused) { paused = false; return; }
-  const bq = { x: lp.x - OX, y: lp.y - OY };                   // on the 240 x 256 base screen
-  if (state === "title" && prIn(bq, NOVA_T_LAUNCH)) { startGame(); return; }
+  if (lp.y >= -12 && lp.y < 22 && lp.x > FW - 32) { toggleMute(); return; }   // speaker, top right
+  const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
+  if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
+  if (state === "title" && !hangarOpen && !prShopOpen && prIn(bq, NOVA_T_LAUNCH)) { startGame(); return; }
   if (state === "title" && hangarTap(bq)) return;
   if (prTap(bq, ready())) return;
-  if (state === "gameover" && ready()) { startGame(); return; }  // the title only starts from LAUNCH MISSION
+  if (state === "gameover" && ready()) {
+    if (prIn(bq, GO_AGAIN)) startGame();
+    else if (prIn(bq, GO_TITLE)) { menuReturnToTitle(); beep(660); }
+  }
 }, { passive: false });
 
 // no scrolling, zooming or long-press menus

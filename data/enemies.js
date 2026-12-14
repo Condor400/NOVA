@@ -54,5 +54,30 @@ const ENEMY_DATA = {
     gap: [6, 12], gapExtra: 4, safeSecs: 0.6,
   },
   // allies: the drones that circle your ship
-  orbiters: { max: 4, radius: 10, spin: 1.2, earnEveryClean: 2 },
+  // ===================================================================
+  // ORBITERS: allied drones circling the ship. Each blocks one hit for you.
+  // Ships carry them (orbiters: [...] on each ship in config.js), up to
+  // max, and launch with all of them. Lost ones return at the next sector.
+  //   fireRate  seconds between shots (0 = never fires). Ship stats scale
+  //             it (orbiterGap), and range / shotSpeed too.
+  //   range     px it looks for a target    shotSpeed  px/s
+  //   targets   "all", "rocks" (meteors only) or "enemies" (raiders, the
+  //             Harrow, Flitters)
+  //   radius    px from the ship            spin       radians/s (- = the other way)
+  //   cooldown  seconds between uses of its power (0 = none)
+  //   power     "shield": adds charge (1 = a full shield) to your shield
+  //   sprite    picture in sprites.js
+  // pair: when a ship carries two of a class, the first and the second use
+  // these changes instead (one alone, or one of each class, uses the plain
+  // numbers). To add a class: add an entry; for a new kind of power, add
+  // an entry to ORBITER_POWERS (game/abilities.js).
+  // ===================================================================
+  orbiters: { max: 2, classes: {
+    attack: { name: "ATTACK", sprite: "orbiter",
+      fireRate: 0.85, range: 115, shotSpeed: 230, targets: "all", radius: 10, spin: 1.2, cooldown: 0,
+      pair: [{ targets: "rocks" }, { targets: "enemies" }] },               // two: one on meteors, one on enemies
+    shield: { name: "SHIELD", sprite: "orbiter_shield",
+      fireRate: 0, range: 0, shotSpeed: 0, radius: 14, spin: -0.8, cooldown: 12, power: "shield", charge: 1,
+      pair: [{ cooldown: 8, charge: 0.5 }, { cooldown: 8, charge: 0.5 }] }, // two: each a little, more often
+  } },
 };

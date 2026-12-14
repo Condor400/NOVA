@@ -19,7 +19,6 @@
      5. abilities       the touchpad ability slot (Nova Pulse etc.)
      6. upgrades        Armory tracks bought with Nova Shards
      7. charms          Armory modules (also stat modifiers)
-     8. weaponRanks     what clean-wave weapon RANK 0-3 adds
      9. economy         player, controls, points, Nova Shards, Pilot Rank
     10. achievements
 
@@ -78,7 +77,6 @@ const NOVA_CONFIG = {
     ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s
     lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds
     // drones
-    orbiters:     { base: 0,    min: 0, round: "round", label: "DRONES" },   // orbiters at the start of a run
     orbiterGap:   { base: 0.85, min: 0.2 },                     // seconds between orbiter shots
     orbiterRange: { base: 115,  min: 20 },                      // px
     orbiterShotSpeed: { base: 230, min: 60 },                   // px/s
@@ -131,8 +129,6 @@ const NOVA_CONFIG = {
       mods: { charges: { add: 1 } } },
     { id: "shield",  name: "AEGIS SHIELD",    lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"], max: 1, rar: 1, icon: "shield",
       mods: { shield: { add: 1 } } },
-    { id: "drone",   name: "SENTINEL DRONE",  lines: ["START WITH", "+1 ORBITER"],     max: 2, rar: 0, icon: "orbit",
-      mods: { orbiters: { add: 1 } } },
     { id: "reserve", name: "EMERGENCY FRAME", lines: ["+1 SPARE SHIP"],                max: 2, rar: 2, icon: "heart",
       mods: { extraLives: { add: 1 } } },
     { id: "gemluck", name: "SALVAGE LUCK",    lines: ["+40% GEMS,", "+50 EACH"],       max: 3, rar: 0, icon: "gem",
@@ -149,39 +145,43 @@ const NOVA_CONFIG = {
   // 3. SHIPS (the Nova Fleet in the Hangar)
   // The first ship is the free starter. A ship is: its sprite (in
   // sprites.js), cost in Nova Shards, which weapon it fires, its boons
-  // { boonId: level }, and its sounds by name (from sounds.js):
-  //   fire, thrust, boost (warp), hit (shield block), death, ability.
-  // A slot a ship leaves out uses SHIP_SOUND_DEFAULTS in sounds.js.
+  // { boonId: level }, its orbiters and its hull class.
+  //   orbiters  up to 2 orbiter classes (data/enemies.js), all launched with
+  //             the ship: ["attack"], ["attack", "shield"], ["shield", "shield"]...
+  //             Two of the same class work as a pair (see enemies.js).
+  //   hull      "light", "standard" or "heavy": picks its engine, warp, hit and
+  //             death sounds (HULL_SOUNDS in sounds.js). Its gun sound comes
+  //             from its weapon (weapons below).
   // Optional mods are ship-only quirks/drawbacks, like a boon's mods.
   // ===================================================================
   ships: [
     { id: "hull_arrow", name: "NOVA PRIME", cost: 0, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
       weapon: "blaster",
-      boons: { engine: 1, gyro: 1, glide: 1, rapid: 1, barrel: 1, range: 1, novac: 1, drone: 1, shield: 1 },
-      sprite: "ship_arrow", sounds: { fire: "laserPulse" } },
+      boons: { engine: 1, gyro: 1, glide: 1, rapid: 1, barrel: 1, range: 1, novac: 1, shield: 1 },
+      sprite: "ship_arrow", orbiters: ["attack"], hull: "standard" },
     { id: "hull_dart", name: "COMET", cost: 8000, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
-      weapon: "blaster",
-      boons: { engine: 4, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 1, pierce: 1, drone: 1 },
-      sprite: "ship_dart", sounds: { fire: "rapidBlaster", thrust: "engineHiss", boost: "warpBlink" } },
+      weapon: "rapid",
+      boons: { engine: 4, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 1, pierce: 1 },
+      sprite: "ship_dart", orbiters: ["attack", "attack"], hull: "light" },
     { id: "hull_glider", name: "WRAITH", cost: 8000, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
-      weapon: "blaster",
+      weapon: "accelerator",
       boons: { engine: 1, gyro: 2, glide: 4, barrel: 1, range: 3, gemluck: 1, bounty: 1 },
-      sprite: "ship_glider", sounds: { fire: "particleAccelerator", thrust: "engineHiss" } },
+      sprite: "ship_glider", orbiters: [], hull: "light" },
     { id: "hull_wisp", name: "PULSE", cost: 10000, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
-      weapon: "blaster",
+      weapon: "twin",
       boons: { engine: 2, gyro: 3, brake: 1, compact: 3, rapid: 3, barrel: 2, novac: 2, chain: 1 },
       mods: { shotLife: { pct: -0.30 } },            // drawback: short range
-      sprite: "ship_wisp", sounds: { fire: "twinLaser", boost: "warpBlink" } },
+      sprite: "ship_wisp", orbiters: [], hull: "light" },
     { id: "hull_bulwark", name: "AEGIS", cost: 6000, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
-      weapon: "blaster",
-      boons: { barrel: 1, pierce: 1, shield: 1, drone: 2, novac: 1, chain: 1 },
+      weapon: "repeater",
+      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 1 },
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } },   // drawback: heavy
-      sprite: "ship_bulwark", sounds: { fire: "heavyRepeater", thrust: "engineRumble", boost: "warpHeavy", hit: "impactShield" } },
+      sprite: "ship_bulwark", orbiters: ["shield", "shield"], hull: "heavy" },
     { id: "hull_hauler", name: "STARFORGE", cost: 7500, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
-      weapon: "blaster",
-      boons: { barrel: 1, pierce: 1, shield: 1, drone: 1, novac: 1, gemluck: 3, salvage: 2 },
+      weapon: "mining",
+      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 3, salvage: 2 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } },   // drawback: slow hauler
-      sprite: "ship_hauler", sounds: { fire: "miningLaser", thrust: "engineRumble", boost: "warpHeavy", hit: "impactMetal" } },
+      sprite: "ship_hauler", orbiters: ["attack", "shield"], hull: "heavy" },
   ],
 
   // ===================================================================
@@ -189,13 +189,19 @@ const NOVA_CONFIG = {
   // A ship's `weapon` is its main gun. Gun stats (fire gap, speed, range,
   // damage, shots on screen) come from the ship's stats; the weapon
   // shapes them: count/spread make a fan, speedMul/lifeMul/gapMul scale
-  // the stats, look picks how it is drawn (see looks). Its sound is the
-  // ship's "fire" sound.
+  // the stats, look picks how it is drawn (see looks). sound: what it
+  // sounds like when it fires (a name from sounds.js).
   // chargesAbility: false = its kills do not charge the ability slot.
   // To add a weapon type: add an entry here, then set weapon: "<id>" on a ship.
   // ===================================================================
   weapons: {
-    blaster: { name: "BLASTER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt" },
+    // the guns play the same; each has its own sound
+    blaster:     { name: "BLASTER",       count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "laserPulse" },
+    rapid:       { name: "RAPID BLASTER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "rapidBlaster" },
+    accelerator: { name: "ACCELERATOR",   count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "particleAccelerator" },
+    twin:        { name: "TWIN LASER",    count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "twinLaser" },
+    repeater:    { name: "REPEATER",      count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "heavyRepeater" },
+    mining:      { name: "MINING LASER",  count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "miningLaser" },
     // e.g. a 3-way scatter gun (unused):
     // scatter: { name: "SCATTER", count: 3, spread: 0.35, speedMul: 0.9, lifeMul: 0.6, gapMul: 1.5, look: "bolt" },
   },
@@ -267,8 +273,8 @@ const NOVA_CONFIG = {
       mods: { chargeNeed: { add: -3 } } },
     { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova",
       mods: { chargeNeed: { pct: -0.06 }, abilityPower: { add: 0.5 } } },
-    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS +4% FIRE. 5: START", max: 8, icon: "orbit",
-      mods: { orbiterGap: { pct: -0.04 } }, atRank: { 5: { orbiters: { add: 1 } } } },
+    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 4% FASTER", max: 8, icon: "orbit",
+      mods: { orbiterGap: { pct: -0.04 } } },
   ],
   upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
 
@@ -288,18 +294,6 @@ const NOVA_CONFIG = {
       mods: { ramCooldown: { add: 8 } } },
     { id: "lucky",   name: "LAST LIGHT",       cost: 1200, icon: "star",  desc: "NEGATE ONE HIT EVERY 35 SECONDS",
       mods: { lastLight: { add: 35 } } },
-  ],
-
-  // ===================================================================
-  // 8. WEAPON RANK — earned by clearing waves without losing a ship
-  // (lost again one at a time when you lose a ship). Each entry is the
-  // full set of mods at that rank (not added to the rank before it).
-  // ===================================================================
-  weaponRanks: [
-    {},                                                                  // rank 0
-    { pierce: { add: 1 } },                                              // rank 1
-    { pierce: { add: 1 } },                                              // rank 2
-    { pierce: { add: 1 }, shots: { add: 3 }, fireGap: { pct: -0.36 } }, // rank 3
   ],
 
   // ===================================================================

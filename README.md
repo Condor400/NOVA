@@ -12,7 +12,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/config.js` | `NOVA_CONFIG`: **`pixelScale`** (size on screen), base stats, boons, ships, weapons, abilities, Armory, economy, achievements. |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`: every sprite (16-bit style), menu icon and ability slot. |
-| `data/sounds.js` | `SOUNDS` (the sound FX library), `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
+| `data/sounds.js` | `SOUNDS` (the sound FX library), `HULL_SOUNDS`, `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
 | `data/enemies.js` | `ENEMY_DATA`: raiders, the Harrow, comets, Flitters, orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
 | `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
@@ -25,13 +25,53 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/render.js` | Colors, sprite caches (ship headings, spinning meteors), text, drawing across the wrap. |
 | `engine/sound.js` | `playSound`, `sfx.<event>()` and per-ship sounds. |
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
-| `NOVA.html` (inline script) | The gameplay and menus (split up in step 3). |
+| `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
+| `game/progress.js` | Nova Shards, Armory, Pilot Rank, saving, the shop screen and the Hangar. |
+| `game/player.js` | Game state and the player's ship. |
+| `game/enemies.js` | Meteors, raiders, the Harrow, comets, Flitters. |
+| `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
+| `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
+| `game/draw.js` | Everything drawn on the game screen. |
+| `game/menu.js` | The game menu: achievements, profile editor, settings, controls, How to Play. |
+| `game/main.js` | The main update, boot and the frame loop. Loads last. |
 
-Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then the inline game code.
+Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then `game/` with `main.js` last.
+
+## Menus
+
+The title, Armory, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Armory and the Hangar, tap an item to select it, then use its BUY / EQUIP button.
+
+## Orbiters
+
+Orbiters are drones that circle your ship and block one hit each. Each ship carries its own, like its boons: `orbiters: ["attack", "shield"]` on the ship in `data/config.js`, at most 2. A ship launches with all of them, and lost ones come back at the start of the next sector.
+
+Classes are in `ENEMY_DATA.orbiters.classes` (`data/enemies.js`):
+
+| Stat | Meaning |
+| --- | --- |
+| `fireRate` | Seconds between shots. 0 means it never fires. |
+| `range`, `shotSpeed` | How far it looks for a target, and how fast its shots fly. |
+| `targets` | `all`, `rocks` (meteors only) or `enemies` (raiders, the Harrow, Flitters). |
+| `radius`, `spin` | Orbit size in px, and orbit speed in radians per second (negative turns the other way). |
+| `cooldown`, `power`, `charge` | Its power and how often it runs. `shield` adds `charge` to your shield (1 = a full shield). |
+| `pair` | What changes for the first and second orbiter when a ship carries two of the class. |
+
+- **One attack orbiter** (alone or with a shield one) fires at everything. **Two attack orbiters:** the first fires only at meteors, the second only at enemies.
+- **One shield orbiter** recharges your whole shield every 12 s. **Two shield orbiters:** each recharges half a shield every 8 s.
+
+Ship stats that change `orbiterGap`, `orbiterRange` and `orbiterShotSpeed` scale every class. To add a class, add an entry to `classes`. For a new kind of power, add a function to `ORBITER_POWERS` in `game/abilities.js`.
+
+## Sounds
+
+Each ship's sounds come from its weapon and its hull class, set in `data/config.js`:
+
+- `fire` is the weapon's `sound` (`weapons` in `data/config.js`).
+- `thrust`, `boost` (WARP), `hit` (a shield blocks a hit) and `death` come from `HULL_SOUNDS[ship.hull]` in `data/sounds.js`. The hull classes are `light`, `standard` and `heavy`.
+- An ability plays its own sound.
 
 ## Controls (iPad)
 
-- **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. While you drag, the controller shows the anchor ring, your thumb, the direction and a THRUST meter.
+- **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. The stick has no frame: it rests in the middle of its area and follows your thumb. While you drag, it shows the anchor ring, your thumb and the direction. The throttle (THR) and speedometer (SPD, with the speed bonus such as X1.5 and your speed in px/s under it) sit on the left of the stick.
 - **FIRE:** hold it.
 - **Ability buttons:** the two abilities you picked in the Armory (ABILITIES, PICK TWO). Tapping one there puts it on button 1 and moves the old button 1 to button 2. Abilities share the charges you earn by breaking things, except WARP, which jumps to the safest spot nearby and recharges on its own timer.
 - Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.
@@ -41,7 +81,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 A ship's final stats are worked out like this:
 
 ```
-base (stats) → the ship's boons → the ship's own mods → Armory upgrades → equipped charms → weapon rank
+base (stats) → the ship's boons → the ship's own mods → Armory upgrades → equipped charms
 ```
 
 Every modifier has the same shape, `{ statName: { add, pct, mul } }`, and the values are **per level**:
@@ -58,9 +98,9 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Tune a ship.** Change the levels in its `boons`, for example `{ engine: 2, rapid: 1 }`. You can also give it a quirk or a drawback with `mods`, for example `mods: { shotLife: { pct: -0.3 } }`.
 
-**Add a ship.** Copy an entry in `ships` and give it a new `id`, `name`, `cost`, `boons`, `sprite` and `sounds`. Draw its sprite in `data/sprites.js` as an 11×11 `ship_<name>` entry, nose up; the letters are listed at the top of that file (colors in `PALETTE.shipColors`). The ship appears in the Hangar automatically. The Hangar has room for 6 cards.
+**Add a ship.** Copy an entry in `ships` and give it a new `id`, `name`, `cost`, `weapon`, `boons`, `orbiters`, `hull` and `sprite`. Draw its sprite in `data/sprites.js` as an 11×11 `ship_<name>` entry, nose up; the letters are listed at the top of that file (colors in `PALETTE.shipColors`). The ship appears in the Hangar automatically. The Hangar has room for 6 cards.
 
-**Change a ship's sounds.** Each ship has `sounds: { fire, thrust, boost, hit, death, ability }`, each a name from `SOUNDS` in `data/sounds.js`. Slots you leave out use `SHIP_SOUND_DEFAULTS`. On the fly, from the console: `setShipSound("hull_dart", "fire", "railgun")` (kept on this device), `resetShipSounds()`, `playSound("railgun")`, `soundNames()`.
+**Change a ship's sounds.** Change its `weapon` (the gun sound) or its `hull` class (engine, warp, hit and death), or change the sounds of that weapon or hull class (see Sounds above). To hear a sound from the console: `playSound("railgun")`.
 
 **Add a boon.** Add an entry to `boons` with `mods` pointing at any stats, then use its id in a ship's `boons`. Set `economy.levelUpBoonCards: true` to offer boons as level-up cards again. Cards stack on top of the ship's own boons.
 

@@ -1,0 +1,142 @@
+"use strict";
+/* NOVA: player
+   Game state and the player's ship. */
+
+// ---------- game state ----------
+let state = "title", paused = false, time = 0;
+let score = 0, lives = START_LIVES, wave = 1, nextLife = EXTRA_LIFE_EVERY;
+let scores = loadScores(), hi = scores[0] || 0, isBest = false;
+let ship = null, rocks = [], shots = [], eshots = [], raiders = [], mines = [], comets = [], boss = null, gems = [];
+let particles = [], popups = [];
+let fireTimer = 0, warpTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false;
+let raidersLeft = 0, rockTimer = 0;
+let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
+let dieTimer = 0, goTimer = 0, respawnWait = 0;
+let beatTimer = 0, beatFlip = false, thrustSnd = 0;
+let warpRequest = false;                       // the WARP ability was used: jump to the safest spot at the next update
+let stars = [];
+// abilities, clean-wave streak, orbiters and Flitters
+let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
+let ironTimer = 0, lastLightTimer = 0, gemShieldCount = 0;
+let s1Charges = CFG.charge.start, s1Kills = 0, nova = null, novaId = 0, seekers = [];
+let lance = null;
+let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;
+let breakTimes = [], gemsGot = 0;
+
+const pal = () => PALETTES[(wave - 1) % PALETTES.length];
+// derived values (the stats themselves come from S(), see "SHIP STATS")
+const fireGap = () => S().fireGap;
+const shotMax = () => S().shots;
+const s1Max = () => S().charges;
+const slotCharged = () => true;                // every active weapon/ability charges through combat
+const weaponPower = () => S().abilityPower;
+const s1Need = () => S().chargeNeed;
+const gemChance = () => S().gemChance;
+const gemPoints = () => S().gemPoints;
+const gemLife = () => S().gemLife;
+const shipR = () => S().hitRadius;
+const shipSpeed = () => ship && ship.alive ? Math.hypot(ship.vx, ship.vy) : 0;
+// speed bonus: [fraction of top speed, points multiplier] (CFG.speedBonus)
+const speedMul = () => { const v = shipSpeed() / S().topSpeed, b = CFG.speedBonus.find(([min]) => v >= min); return b ? b[1] : 1; };
+const warpGap = () => (ABILITIES.find(a => a.type === "warp") || { cooldown: 15 }).cooldown;   // the WARP ability's cooldown
+const runScore = () => Math.max(0, score - prRun.bonus);   // raiders sharpen with this run's points, not the warp bonus
+const gunWeapon = () => WEAPONS[hullNow().weapon] || WEAPONS.blaster;
+const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0 && !paused && !clearing && !prChoice;
+
+function makeStars() {
+  stars = [];
+  for (let i = 0, n = Math.round(60 * FW * PH / 240 / 248); i < n; i++) stars.push({ x: (Math.random() * FW) | 0, y: (Math.random() * PH) | 0, tw: Math.random() * 6, b: Math.random() < 0.2 });
+}
+
+// ---------- ship ----------
+function newShip() {
+  return { x: FW / 2, y: PH / 2, vx: 0, vy: 0, a: 0, thrust: 0, inv: INVULN_TIME, warping: 0, alive: true };
+}
+function steer(dt) {
+  const s = ship;
+  let thrust = 0;
+  const st = S(), stick = touchStick();       // the thumb stick (shared/touch.js), in logical px
+  if (stick) {
+    const { dx, dy, len } = stick;
+    if (len > STICK_DEAD) {
+      // turn toward the drag direction, quickly but not instantly
+      const want = Math.atan2(dx, -dy);
+      let diff = want - s.a;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      const step = st.turnRate * CTL.stickTurnRatio * dt;
+      s.a += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
+      if (len > STICK_THRUST && Math.abs(diff) < 1.2)
+        thrust = Math.max(thrust, clamp((len - STICK_THRUST) / (STICK_FULL - STICK_THRUST), 0.35, 1));
+    }
+  }
+  s.a = Math.atan2(Math.sin(s.a), Math.cos(s.a));
+  s.thrust = thrust;
+  if (thrust > 0) achStat.thrust = 1;
+  if (thrust > 0) {
+    s.vx += Math.sin(s.a) * st.thrust * thrust * dt;
+    s.vy -= Math.cos(s.a) * st.thrust * thrust * dt;
+    thrustSnd -= dt;
+    if (thrustSnd <= 0) { thrustSnd = 0.07; shipSfx("thrust", null, 1, thrust); }
+    if (Math.random() < 0.6) {
+      const bx = s.x - Math.sin(s.a) * 5, by = s.y + Math.cos(s.a) * 5;
+      particles.push({ x: bx, y: by, vx: s.vx * 0.5 - Math.sin(s.a + rnd(-0.4, 0.4)) * 50, vy: s.vy * 0.5 + Math.cos(s.a + rnd(-0.4, 0.4)) * 50,
+        life: 0.12 + Math.random() * 0.12, color: Math.random() < 0.5 ? PLAYER_COL : "#ffffff" });
+    }
+  }
+  const sp = Math.hypot(s.vx, s.vy);
+  const top = st.topSpeed;
+  if (sp > top) { s.vx *= top / sp; s.vy *= top / sp; }
+  const k = Math.exp(-st.drag * (thrust > 0 ? 1 : 1 + st.coastBrake) * dt);   // coastBrake: coast to a stop sooner
+  s.vx *= k; s.vy *= k;
+  s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
+}
+function updateShip(dt) {
+  const s = ship;
+  if (ironTimer > 0) ironTimer = Math.max(0, ironTimer - dt);
+  if (lastLightTimer > 0) lastLightTimer = Math.max(0, lastLightTimer - dt);
+  if (s.inv > 0) s.inv -= dt;
+  if (warpTimer > 0) warpTimer -= dt;
+  if (s.warping > 0) {
+    s.warping -= dt;
+    if (s.warping <= 0) { s.inv = Math.max(s.inv, 0.6); explode(s.x, s.y, pal().plHi, 14, 40); }
+    return;
+  }
+  steer(dt);
+  if (warpRequest && warpTimer <= 0) doWarp(warpRequest);
+  warpRequest = false;
+  fireTimer -= dt;
+  if (touchFireHeld() && fireTimer <= 0) fire();
+}
+// the main gun: the ship's weapon (CFG.weapons) shaped by its stats
+function fire() {
+  const s = ship, st = S(), w = gunWeapon();
+  if (shots.filter(x => !x.o).length >= st.shots) return;
+  fireTimer = st.fireGap * (w.gapMul || 1);
+  const life = st.shotLife * (w.lifeMul || 1), spd = st.shotSpeed * (w.speedMul || 1), n = Math.max(1, w.count || 1);
+  for (let i = 0; i < n; i++) {
+    const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0);
+    shots.push({ x: wrapX(s.x + Math.sin(a) * 6), y: wrapY(s.y - Math.cos(a) * 6),
+      vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, look: w.look || "bolt", dmg: st.damage, nc: w.chargesAbility === false });
+  }
+  shipSfx("fire", w.sound);
+}
+// Warp (the WARP ability): jump to the safest of a dozen random spots.
+function doWarp(at) {
+  const s = ship;
+  let best = at && at.x != null ? { x: wrapX(at.x), y: wrapY(at.y) } : null, bestD = best ? 999 : -1;
+  for (let i = 0; i < (best ? 0 : 12); i++) {
+    const x = rnd(16, FW - 16), y = rnd(16, PH - 16);
+    let d = 999;
+    for (const r of rocks) d = Math.min(d, wdist(x, y, r.x, r.y) - ROCK_SIZES[r.size] / 2);
+    for (const f of flitters) d = Math.min(d, wdist(x, y, f.x, f.y) - 4);
+    for (const e of raiders) d = Math.min(d, wdist(x, y, e.x, e.y) - 10);
+    if (boss) d = Math.min(d, wdist(x, y, boss.x, boss.y) - 18);
+    for (const m of mines) d = Math.min(d, wdist(x, y, m.x, m.y) - 4);
+    if (d > bestD) { bestD = d; best = { x, y }; }
+  }
+  explode(s.x, s.y, pal().plHi, 14, 40);
+  s.x = best.x; s.y = best.y; s.vx = s.vy = 0;
+  s.warping = PLR.warpSecs; warpTimer = warpGap();
+  achCount("warps", CFG.achievementGoals.warps, "warps");
+  shipSfx("boost");
+}

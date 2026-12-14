@@ -122,12 +122,21 @@ const SOUNDS = {
   gameOver:            [{ arp: [440, 349, 294, 220], dur: 0.26, wave: "triangle", vol: 0.07, step: 0.22 }],
 };
 
-// The sounds a ship plays, by slot. A ship's own `sounds` (in NOVA_CONFIG.ships)
-// overrides any of these. ability: null = the ability's own sound.
+// A ship's sounds come from its hull class and its weapon (NOVA_CONFIG.ships):
+//   fire              the ship's weapon's sound (NOVA_CONFIG.weapons.<id>.sound)
+//   thrust, boost, hit, death   HULL_SOUNDS[ship.hull]
+// boost is the WARP ability; hit is a shield blocking a hit. To give a ship
+// different sounds, change its hull or weapon, or a hull class's sounds here.
+const HULL_SOUNDS = {
+  light:    { thrust: "engineHiss",   boost: "warpBlink", hit: "impactEnergy", death: "shipExplode" },   // fast frames
+  standard: { thrust: "engineThrust", boost: "warpJump",  hit: "shieldBlock",  death: "shipExplode" },
+  heavy:    { thrust: "engineRumble", boost: "warpHeavy", hit: "impactShield", death: "shipExplode" },   // armored frames
+};
+// Anything a hull class or weapon leaves out. ability: null = the ability's own sound.
 const SHIP_SOUND_DEFAULTS = {
   fire:    "laserPulse",     // the main gun
   thrust:  "engineThrust",   // engine noise while thrusting
-  boost:   "warpJump",       // warp (double tap)
+  boost:   "warpJump",       // the WARP ability
   hit:     "shieldBlock",    // a shield blocks a hit
   death:   "shipExplode",    // the ship is lost
   ability: null,             // the touchpad ability; null = the ability's own sound

@@ -1,0 +1,286 @@
+"use strict";
+/* NOVA: drawing
+   Everything drawn on the game canvas, and the Home Screen icon. */
+
+// ---------- drawing ----------
+// REGISTRY: projectile draw styles, picked by CFG.looks[look].style
+const SHOT_STYLES = {
+  bolt(s, x, y, L, p) {
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = colorOf(L.trail || L.head, p); ctx.fillRect(Math.round(x - s.vx * 0.008), Math.round(y - s.vy * 0.008), 1, 2);
+  },
+  dot(s, x, y, L, p) { ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2); },
+  plasma(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len;
+    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(Math.round(x - dx * 3), Math.round(y - dy * 3), 2, 2);
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = colorOf(L.tail, p); ctx.fillRect(Math.round(x - dx * 5), Math.round(y - dy * 5), 1, 1);
+  },
+};
+function drawShot(s, p) {
+  const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;
+  draw(s, Math.round(s.x), Math.round(s.y) + TOP, L, p);
+}
+function panel(x, y, w, h) { ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x, y, w, h); }
+
+
+function drawHUD(p) {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, CELL);
+  const inGame = state === "play" || state === "dying";
+  ctx.fillStyle = p.hud;
+  if (inGame) { ctx.fillRect(2, 1, 2, 5); ctx.fillRect(5, 1, 2, 5); }      // pause button
+  text(String(score).padStart(6, "0"), 11, 1, p.hud);
+  text("HI " + String(hi).padStart(6, "0"), FW / 2, 1, "#ffffff", 1, "center");
+  if (state !== "title") {
+    const spare = Math.max(0, lives - 1);
+    for (let i = 0; i < Math.min(spare, 5); i++) ctx.drawImage(sprite("mini", p, false), FW - 24 - i * 7, 2);
+  }
+  // speaker / mute button (top right)
+  ctx.save(); ctx.translate(FW - W, 0);
+  ctx.fillStyle = muted ? "#777777" : "#ffffff";
+  ctx.fillRect(231, 3, 2, 3); ctx.fillRect(233, 2, 1, 5); ctx.fillRect(234, 1, 1, 7);
+  if (muted) { ctx.fillRect(236, 2, 1, 1); ctx.fillRect(237, 3, 1, 1); ctx.fillRect(238, 4, 1, 1); ctx.fillRect(237, 5, 1, 1); ctx.fillRect(236, 6, 1, 1); ctx.fillRect(238, 2, 1, 1); ctx.fillRect(238, 6, 1, 1); }
+  else { ctx.fillRect(236, 3, 1, 3); ctx.fillRect(238, 2, 1, 5); }
+  ctx.restore();
+  // second row, under the HUD: raiders left
+  if (inGame) {
+    const by = TOP + 3;
+    if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 3, by - 1, "#888888");
+  }
+}
+
+function draw() {
+  const p = pal();
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
+
+  for (const s of stars) {
+    const on = Math.sin(time * 2 + s.tw) > -0.6;
+    if (!on) continue;
+    ctx.fillStyle = s.b ? "#ffffff" : STAR_COLOR;
+    ctx.fillRect(s.x, s.y + TOP, 1, 1);
+  }
+  for (const r of rocks) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.iron && r.flash <= 0 ? ironPal(p) : p), r.x, r.y);
+  for (const g of gems) {
+    if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
+    drawWrapped(sprite("gem", p, false), g.x, g.y);
+  }
+  const anim = Math.floor(time * 6) % 2;
+  for (const m of mines) {                         // a Layer's mines: a blinking cross, faster just before they fade
+    if (m.t > MINE_LIFE - 1.5 && Math.floor(time * 10) % 2) continue;
+    const on = m.t > MINE_ARM && Math.floor(time * 4 + m.x) % 2;
+    ctx.fillStyle = on ? "#ffffff" : p.flit;
+    ctx.fillRect(Math.round(m.x) - 1, Math.round(m.y) + TOP, 3, 1); ctx.fillRect(Math.round(m.x), Math.round(m.y) - 1 + TOP, 1, 3);
+  }
+  for (const e of raiders) {
+    if (e.aim > 0 && Math.floor(time * 16) % 2) continue;      // a Lancer blinks before it dashes
+    if (e.age < RAID.safeSecs && Math.floor(time * 16) % 2) continue;
+    const R = raiderDef(e.kind);
+    const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false);
+    if (e.flash > 0) ctx.globalAlpha = 0.4;            // a Warden flickers when a shot dents it
+    ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(wrapY(e.y) - img.height / 2) + TOP);
+    ctx.globalAlpha = 1;
+  }
+  for (const c of comets) {
+    if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from
+      if (Math.floor(time * 8) % 2) continue;
+      const wx = clamp(c.x, 3, FW - 4), wy = clamp(c.y, 3, PH - 4);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(wx) - 1, Math.round(wy) - 1 + TOP, 3, 3);
+      ctx.fillStyle = p.rock; ctx.fillRect(Math.round(wx), Math.round(wy) + TOP, 1, 1);
+      continue;
+    }
+    c.trail.forEach(([tx, ty], i) => { ctx.fillStyle = i < 3 ? "#ffffff" : i < 6 ? p.rockHi : p.rock; ctx.fillRect(Math.round(tx), Math.round(ty) + TOP, 1, 1);
+      if (i < 5) ctx.fillRect(Math.round(tx + (c.vy ? 1 : 0)), Math.round(ty + (c.vx ? 1 : 0)) + TOP, 1, 1); });
+    const img = rockSprite(8, c.seed, Math.floor(c.spin), p);
+    ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height / 2) + TOP);
+  }
+  if (boss) {
+    const img = sprite("harrow" + anim, p, false);
+    if (!(boss.flash > 0 && Math.floor(time * 30) % 2)) ctx.drawImage(img, Math.round(boss.x - img.width / 2), Math.round(boss.y - img.height / 2) + TOP);
+    else { ctx.globalAlpha = 0.5; ctx.drawImage(img, Math.round(boss.x - img.width / 2), Math.round(boss.y - img.height / 2) + TOP); ctx.globalAlpha = 1; }
+  }
+  for (const f of flitters) {
+    if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
+    drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
+  }
+  for (const s of shots) drawShot(s, p);
+  
+
+// Shard Storm: directional energy shards
+for (const s of seekers) {
+  if (s.wait > 0) continue;
+
+  const x = Math.round(s.x);
+  const y = Math.round(s.y) + TOP;
+
+  // Normalize projectile velocity
+  const len = Math.hypot(s.vx, s.vy) || 1;
+  const dx = s.vx / len;
+  const dy = s.vy / len;
+
+  // Perpendicular direction
+  const px = -dy;
+  const py = dx;
+
+  // Animated energy intensity
+  const flash = Math.floor(time * 20) % 2;
+
+  // Trailing energy glow
+  ctx.fillStyle = p.gem;
+  ctx.fillRect(
+    Math.round(x - dx * 2),
+    Math.round(y - dy * 2),
+    2, 2
+  );
+
+  // Directional shard body
+  ctx.fillStyle = flash ? "#ffffff" : p.gem;
+  ctx.beginPath();
+  ctx.moveTo(x + dx * 3, y + dy * 3);
+  ctx.lineTo(x + px, y + py);
+  ctx.lineTo(x - dx * 2, y - dy * 2);
+  ctx.lineTo(x - px, y - py);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bright leading tip
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(
+    Math.round(x + dx * 2),
+    Math.round(y + dy * 2),
+    1, 1
+  );
+}
+
+
+  for (const s of eshots) {
+    ctx.fillStyle = Math.floor(time * 16) % 2 ? "#ffffff" : raiderCol(s.k, p);
+    ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y) + TOP, 3, 1);
+    ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1 + TOP, 1, 3);
+  }
+  if (ship && ship.alive && (state === "play") && ship.warping <= 0) {
+    const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
+    if (ship.thrust > 0 && !blink) {
+      const bx = ship.x - Math.sin(ship.a) * 6, by = ship.y + Math.cos(ship.a) * 6;
+      const flick = Math.floor(time * 34) % 2;
+      const flame = PALETTE.colors.flame.map(c => colorOf(c, p));
+      for (let k = 0; k < 3; k++) {
+        const d = 2 + k * 2 + (flick && k === 2 ? 1 : 0);
+        const fx = Math.round(bx - Math.sin(ship.a) * d), fy = Math.round(by + Math.cos(ship.a) * d) + TOP;
+        ctx.fillStyle = flame[k]; ctx.fillRect(fx, fy, k === 0 ? 2 : 1, k === 0 ? 2 : 1);
+      }
+    }
+    if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
+    orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter", p, false), q.x, q.y); });
+    if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
+  }
+  if (nova) {
+    const R = novaRadius();
+    pixRing(nova.x, nova.y, R, "#ffffff", 90); pixRing(nova.x, nova.y, Math.max(0, R - 2), PLAYER_COL, 80);
+  }
+  if (lance) {
+    const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), fade = Math.min(1, lance.t / 0.08);
+    for (let d = 0; d < lance.range; d += 2) {
+      const x = Math.round(wrapX(lance.x + dx * d)), y = Math.round(wrapY(lance.y + dy * d)) + TOP;
+      ctx.fillStyle = d % 6 === 0 ? "#ffffff" : PLAYER_COL;
+      ctx.fillRect(x, y, 2, 2);
+      if (d % 8 === 0) { ctx.fillStyle = VIOLET; ctx.fillRect(x + 1, y - 1, 1, 1); }
+    }
+    ctx.globalAlpha = fade; pixRing(lance.x, lance.y, 5, "#ffffff", 20); ctx.globalAlpha = 1;
+  }
+  for (const q of particles) { ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1); }
+  for (const q of popups) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
+
+  if (boss && state !== "title") {               // the Harrow's hull bar, under the second row
+    const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;
+    ctx.fillStyle = "#333333"; ctx.fillRect(bx, by, bw, 3);
+    ctx.fillStyle = boss.hp < boss.max / 2 ? "#ffffff" : ENEMY_COL.boss[0]; ctx.fillRect(bx, by, Math.round(bw * clamp(boss.hp / boss.max, 0, 1)), 3);
+    text("HARROW", bx - 26, by - 1, ENEMY_COL.boss[0]);   // hull bar label
+  }
+  // warp cooldown bar under the HUD
+  if (state === "play" && ship && warpTimer > 0) {
+    ctx.fillStyle = p.hud;
+    ctx.fillRect(FW / 2 - 15, TOP + 1, Math.round(30 * (1 - warpTimer / warpGap())), 1);
+  }
+
+  drawHUD(p);
+
+  // the shop, the Hangar and the boon cards dim the whole field under them
+  const shade = prChoice ? "rgba(0,0,0,0.72)" : state === "title" && (prShopOpen || hangarOpen) ? "rgba(4,4,10,0.94)" : null;
+  if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
+  // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
+  // into the middle of the field (engine/screen.js)
+  ctx = uiCtx; ctx.clearRect(0, 0, W, H);
+  drawBox(p);
+  ctx = fieldCtx;
+  ctx.drawImage(uiC, UX, UY, W * US, H * US);
+}
+// title, game over, banners, pause, shop, Hangar and cards, on the 240 x 256 screen
+const GO_AGAIN = { x: 40, y: 140, w: 160, h: 22 }, GO_SHOP = { x: 40, y: 168, w: 78, h: 18 }, GO_TITLE = { x: 122, y: 168, w: 78, h: 18 };
+const GAME_RESUME = { x: 70, y: 134, w: 100, h: 20 };
+function drawBox(p) {
+  if (state === "title" && hangarOpen) drawHangar(p);
+  else if (state === "title" && !prShopOpen) {
+    panel(10, 16, 220, 224);
+    text("NOVA", W / 2, 29, "#62eaff", 6, "center");
+    text("DEEP-SPACE SURVIVAL", W / 2, 67, "#d9e8ff", 1, "center");
+    text("PILOT THE LAST ACTIVE FRAME", W / 2, 81, "#8ea9c4", 1, "center");
+    prBox(NOVA_T_LAUNCH.x, NOVA_T_LAUNCH.y, NOVA_T_LAUNCH.w, NOVA_T_LAUNCH.h, "#102a36", "#52e6ff");
+    text("LAUNCH MISSION", W / 2, NOVA_T_LAUNCH.y + 8, "#62eaff", 2, "center");
+    prBox(PR_T_SHOP.x, PR_T_SHOP.y, PR_T_SHOP.w, PR_T_SHOP.h, "#0b1725", "#527087");
+    text("NOVA ARMORY", PR_T_SHOP.x + PR_T_SHOP.w / 2, PR_T_SHOP.y + 5, "#d9e8ff", 1, "center");
+    prBox(PR_T_HANG.x, PR_T_HANG.y, PR_T_HANG.w, PR_T_HANG.h, "#0b1725", "#52e6ff");
+    text("FLEET: " + hullNow().name, PR_T_HANG.x + PR_T_HANG.w / 2, PR_T_HANG.y + 5, "#62eaff", 1, "center");
+    text("TOP FLIGHT SCORES", W / 2, 168, "#62eaff", 1, "center");
+    for (let i = 0; i < 3; i++) {
+      const v = scores[i] != null ? String(scores[i]).padStart(6, "0") : "------";
+      text((i + 1) + ". " + v, W / 2, 179 + i * 9, "#d9e8ff", 1, "center");
+    }
+    text("DRAG TO STEER / HOLD FIRE / TAP AN ABILITY", W / 2, 222, "#8297ad", 1, "center");
+  } else if (state === "gameover") {
+    panel(20, 56, 200, 150);
+    text("MISSION ENDED", W / 2, 66, p.manta, 3, "center");
+    text("SCORE " + score, W / 2, 92, "#ffffff", 2, "center");
+    text("REACHED WAVE " + wave, W / 2, 106, "#cccccc", 1, "center");
+    if (isBest && Math.floor(time * 3) % 2 === 0) text("NEW HIGH SCORE!", W / 2, 115, p.hud, 1, "center");
+    if (goTimer <= 0) {                              // each action has its own button
+      prBox(GO_AGAIN.x, GO_AGAIN.y, GO_AGAIN.w, GO_AGAIN.h, "#102a36", "#52e6ff");
+      text("PLAY AGAIN", W / 2, GO_AGAIN.y + 6, "#62eaff", 2, "center");
+      prBox(GO_SHOP.x, GO_SHOP.y, GO_SHOP.w, GO_SHOP.h, "#0b1725", "#527087");
+      text("ARMORY " + prBankN, GO_SHOP.x + GO_SHOP.w / 2, GO_SHOP.y + 6, "#d9e8ff", 1, "center");
+      prBox(GO_TITLE.x, GO_TITLE.y, GO_TITLE.w, GO_TITLE.h, "#0b1725", "#527087");
+      text("TITLE", GO_TITLE.x + GO_TITLE.w / 2, GO_TITLE.y + 6, "#d9e8ff", 1, "center");
+    }
+  } else if (clearing && (state === "play" || state === "dying")) {
+    text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
+    if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");
+    if (curText) text(curText, W / 2, 128, PROG.curCol, 1, "center");
+  } else if (bannerTimer > 0 && (state === "play" || state === "dying")) {
+    text(bannerText, W / 2, 112, "#ffffff", 2, "center");
+    if (bannerText2) text(bannerText2, W / 2, 128, p.hud, 1, "center");
+  }
+  if (!hangarOpen) prDraw(state === "title" || goTimer <= 0);         // shop, title buttons, boon cards, LV
+  if (paused && !mnu.open) {                      // paused without the menu (the app went to the background)
+    panel(50, 96, 140, 66);
+    text("PAUSED", W / 2, 106, p.hud, 3, "center");
+    prBox(GAME_RESUME.x, GAME_RESUME.y, GAME_RESUME.w, GAME_RESUME.h, "#102a36", "#52e6ff");
+    text("RESUME", W / 2, GAME_RESUME.y + 6, "#62eaff", 1, "center");
+  }
+}
+
+// ---------- Home Screen icon (generated from a meteor and the ship) ----------
+(function makeIcon() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 180;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = "#000"; g.fillRect(0, 0, 180, 180);
+    for (let i = 0; i < 18; i++) { g.fillStyle = i % 3 ? PALETTES[0].star : "#ffffff"; g.fillRect((i * 67) % 180, (i * 113) % 180, 4, 4); }
+    g.drawImage(rockSprite(24, 2, 3, PALETTES[0]), 58, 14, 120, 120);
+    g.drawImage(rockSprite(13, 4, 7, PALETTES[0]), 10, 18, 52, 52);
+    g.drawImage(shipSprite(PALETTES[0], -0.6, SHIPS[0].id), 10, 96, 78, 78);
+    const l = document.createElement("link");
+    l.rel = "apple-touch-icon"; l.href = c.toDataURL("image/png");
+    document.head.appendChild(l);
+  } catch (e) {}
+})();
