@@ -81,15 +81,13 @@ const NOVA_CONFIG = {
     orbiterRange: { base: 115,  min: 20 },                      // px
     orbiterShotSpeed: { base: 230, min: 60 },                   // px/s
     // salvage
-    gemChance:    { base: 0.25, min: 0, max: 1 },               // chance a small meteor leaves a gem
+    gemChance:    { base: 0.05, min: 0, max: 1 },               // chance a small meteor leaves a gem (bigger ones never do)
     gemPoints:    { base: 150,  min: 0, round: "round" },
     gemLife:      { base: 8,    min: 1 },                       // seconds before a gem fades
     gemPickup:    { base: 7,    min: 2 },                       // pickup radius, px
     gemPull:      { base: 0,    min: 0 },                       // > 0: gems accelerate toward you (px/s²)
     gemPullCap:   { base: 90,   min: 0 },                       // top speed of pulled gems
-    gemCharge:    { base: 1,    min: 0 },                       // ability charge per gem
-    gemDroneBoost:{ base: 0.35, min: 0 },                       // seconds taken off every orbiter's next shot per gem
-    gemShieldEvery:{ base: 5,   min: 1, round: "round" },       // gems to recharge the shield
+    gemOrbiter:   { base: 2,    min: 1, round: "round" },       // gems that bring back one orbiter lost this sector
     // scoring and specials
     chainChance:  { base: 0,    min: 0, max: 1 },               // chance a broken big meteor's piece also crumbles
     raiderPoints: { base: 1,    min: 0 },                       // raider points multiplier
@@ -284,8 +282,8 @@ const NOVA_CONFIG = {
   charms: [
     { id: "magnet",  name: "GRAVITY WELL",     cost: 300,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
       mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 125 } } },
-    { id: "hop",     name: "GEM SYNCHRONIZER", cost: 400,  icon: "nova",  desc: "GEMS RESTORE ABILITY CHARGE AND DRONE ENERGY",
-      mods: { gemCharge: { add: 2 }, gemDroneBoost: { add: 0.45 }, gemShieldEvery: { add: -2 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
+    { id: "hop",     name: "GEM SYNCHRONIZER", cost: 400,  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
+      mods: { gemOrbiter: { add: -1 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
     { id: "bait",    name: "SENTINEL LINK",    cost: 500,  icon: "orbit", desc: "ORBITERS FIRE 30% FASTER AND TARGET ENEMIES",
       mods: { orbiterGap: { mul: 0.7 }, orbiterRange: { mul: 1.35 }, orbiterShotSpeed: { mul: 1.15 }, raiderDelay: { mul: 0.6 }, needleBonus: { add: 500 } } },
     { id: "shatter", name: "FRACTURE ROUNDS",  cost: 600,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",

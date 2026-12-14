@@ -56,7 +56,7 @@ function spawnWave(fresh) {
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
   for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
   raidersLeft = waveRaiders(wave); rockTimer = MET.refill;
-  enemyTimer = Math.min(enemyDelay(), 1.5); cometTimer = cometDelay(); guardUp = S().shield > 0 && state !== "title";
+  enemyTimer = Math.min(enemyDelay(), 1.5); planComet(); guardUp = S().shield > 0 && state !== "title";
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave); flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
@@ -85,6 +85,18 @@ function breakRock(i, hitVX, hitVY) {
     gems.push({ x: r.x, y: r.y, vx: r.vx * 0.3, vy: r.vy * 0.3, life: gemLife() });
   }
   return kids;
+}
+// a big or XL meteor bursts straight into small pieces (a comet hit it): no points
+function shatterRock(i) {
+  const r = rocks[i], p = pal(), n = r.size === XL ? 8 : 4, a0 = rnd(0, Math.PI * 2);
+  rocks.splice(i, 1);
+  explode(r.x, r.y, p.rock, 30, 70); explode(r.x, r.y, p.rockHi, 14, 50);
+  sfx.big();
+  for (let k = 0; k < n; k++) {
+    const a = a0 + k * Math.PI * 2 / n, d = ROCK_SIZES[r.size] / 4;
+    const c = makeRock(SMALL, wrapX(r.x + Math.cos(a) * d), wrapY(r.y + Math.sin(a) * d), a, r.iron);
+    c.vx *= 1.25; c.vy *= 1.25; rocks.push(c);
+  }
 }
 // the player broke meteor i (with a shot, an orbiter, an ability or by ramming it): points, XP and charge
 function scoreBreak(i, vx, vy, how) {
@@ -184,7 +196,7 @@ function spawnEnemy(kind) {
 }
 const enemyRadius = e => raiderDef(e.kind).r;
 const raiderOn = e => e.x > -8 && e.x < FW + 8;
-const raiderSafe = e => raiderOn(e) && e.age > RAID.safeSecs;          // fairness: nothing hits or is hit on the way in
+const raiderSafe = e => !e.escort && raiderOn(e) && e.age > RAID.safeSecs;          // fairness: nothing hits or is hit on the way in
 function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none while the sky already holds enough
   if (eshots.length >= enemyShotsMax()) return;
   sfx.eshot();
@@ -208,6 +220,7 @@ function updateEnemy(dt) {
   }
   const live = ship && ship.alive && state === "play";
   for (const e of raiders) {
+    if (e.escort && escortFly(e)) continue;      // still flying in beside the Harrow
     e.age += dt;
     const R = raiderDef(e.kind);
     const toShip = live ? Math.atan2(wdy(ship.y - e.y), wdx(ship.x - e.x)) : 0;
@@ -236,7 +249,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
   if (byPlayer) {
     let pts = R.points + (e.kind === "needle" ? st.needleBonus : 0);
     pts = Math.round(pts * st.raiderPoints);
-    if (st.raiderGem > 0) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
+    if (st.raiderGem > 0 || Math.random() < ENEMY_DATA.raiderGemChance) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
     addScore(pts); popup(e.x, e.y - 6, pts); statKill(R.stat || e.kind);
     if (R.achievement) unlock(R.achievement);
     if (R.feat) prFeat(R.feat);
@@ -254,13 +267,48 @@ function killMine(m, byPlayer) {
 }
 
 // ---------- the Harrow (boss ship, every 5th wave) ----------
-// Slides in from the top and drifts side to side. It fires one aimed shot at a time
-// and sometimes calls 2 Flitters; a little quicker once it's half broken.
+// Flies in fast from a random point on a random edge (top, bottom, left or right) with a Manta
+// escort, then drifts side to side near the top. It fires one aimed shot at a time and
+// sometimes calls a Flitter; a little quicker once it's half broken.
 const isBossWave = w => w % BOSS.every === 0;
+// where the Harrow patrols at phase ph (near the top, clear of the touch controls)
+const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - 30), y: BOSS.home + Math.sin(ph * 2.6) * 10 });
 function spawnBoss() {
   const n = wave / BOSS.every, hp = BOSS.hp + BOSS.hpStep * (n - 1);
-  boss = { x: FW / 2, y: -14, hp, max: hp, t: 0, atk: 2.2, step: 0, flash: 0, nv: 0 };
+  const side = (Math.random() * 4) | 0, ph = rnd(-1.2, 1.2), at = bossPatrol(ph), out = BOSS.w / 2 + 4;
+  const x = side === 2 ? -out : side === 3 ? FW + out : rnd(FW * 0.15, FW * 0.85);
+  const y = side === 0 ? -out : side === 1 ? PH + out : rnd(PH * 0.1, PH * 0.6);
+  const d = Math.hypot(at.x - x, at.y - y) || 1;
+  boss = { x, y, hp, max: hp, t: 0, atk: 2.2, step: 0, flash: 0, nv: 0, ph0: ph, entered: false,
+    dx: (at.x - x) / d, dy: (at.y - y) / d, spd: Math.max(BOSS.enterSpeed, d / BOSS.enterSecs) };
+  spawnEscort(boss);
   bannerText = BOSS.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
+}
+// Mantas that fly in beside the Harrow (2 on one side, 1 on the other), then break off and cruise
+function spawnEscort(b) {
+  const E = BOSS.escort;
+  if (!E || !ENEMIES[E.kind]) return;
+  const dir = [b.dx, b.dy], along = [-b.dy, b.dx], flip = Math.random() < 0.5 ? 1 : -1;   // the way it flies in, and across it
+  const place = (k, sgn) => {                                       // a shallow V: outer ones trail a little
+    const off = sgn * (E.gap + k * E.step), back = (k + 1) * 4;
+    raiders.push({ kind: E.kind, x: b.x, y: b.y, ox: along[0] * off - dir[0] * back, oy: along[1] * off - dir[1] * back,
+      vx: 0, vy: 0, turn: rnd(0.8, 1.8), shoot: rnd(0.8, 1.4) + k * 0.4, age: 0, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null,
+      hp: ENEMIES[E.kind].hp || 1, flash: 0, escort: true, sgn });
+  };
+  for (let k = 0; k < E.pair; k++) place(k, flip);
+  for (let k = 0; k < E.single; k++) place(k, -flip);
+  raiders.forEach(e => { if (e.escort) { e.x = b.x + e.ox; e.y = b.y + e.oy; } });
+}
+// an escort Manta keeps its place beside the Harrow until it has arrived; then it flies off on
+// its own across the screen. Returns true while it is still in formation.
+function escortFly(e) {
+  if (boss && !boss.entered) { e.x = boss.x + e.ox; e.y = boss.y + e.oy; return true; }
+  e.escort = false; e.age = RAID.safeSecs;
+  const R = raiderDef(e.kind), b = boss || { dx: 0, dy: 1 };
+  // flew in up or down: break away outward to the sides; flew in sideways: keep going across the screen
+  e.vx = (Math.abs(b.dx) > 0.6 ? Math.sign(b.dx) : Math.sign(e.ox) || 1) * R.speed; e.vy = 0;
+  e.y = wrapY(e.y);
+  return false;
 }
 const bossRect = (x, y, pad = 0) => boss && Math.abs(wdx(x - boss.x)) < BOSS.w / 2 + pad && Math.abs(wdy(y - boss.y)) < BOSS.h / 2 + pad;
 function updateBoss(dt) {
@@ -268,22 +316,28 @@ function updateBoss(dt) {
   if (!boss) return;
   const b = boss;
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
-  const home = BOSS.home, rage = b.hp < b.max / 2;
-  if (b.y < home && !b.ph) b.y = Math.min(home, b.y + 24 * dt);
-  else {                                           // drift side to side (smoothly from where it arrived)
-    b.ph = (b.ph || 0) + dt * (rage ? 0.7 : 0.5);
-    b.x = FW / 2 + Math.sin(b.ph) * (FW / 2 - 30); b.y = home + Math.sin(b.ph * 2.6) * 10;
+  const rage = b.hp < b.max / 2;
+  if (!b.entered) {                                // fly in fast to its spot on the patrol
+    const at = bossPatrol(b.ph0), dx = at.x - b.x, dy = at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
+    if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; }
+    else { b.x += dx / d * step; b.y += dy / d * step; }
+  } else {                                         // patrol along its edge (smoothly from where it arrived)
+    b.ph += dt * (rage ? 0.7 : 0.5);
+    const at = bossPatrol(b.ph); b.x = at.x; b.y = at.y;
   }
-  if (!b.ph || !(ship && ship.alive && state === "play")) return;
+  if (!b.entered || !(ship && ship.alive && state === "play")) return;
   b.atk -= dt;
   if (b.atk > 0) return;
   b.atk = BOSS.shotGap[rage ? 1 : 0];
   // one aimed shot at a time (no bursts, fans, rings or mines); every 4th move calls 2 Flitters instead
-  if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) { for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + rnd(-10, 10), y: b.y + 6, vx: 0, vy: 20, ph: rnd(0, 6), age: 0, dead: false }); }
+  if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) {
+    const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
+    for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false });
+  }
   else raiderShot({ x: b.x, y: b.y + 4, kind: "boss" }, Math.atan2(wdy(ship.y - b.y - 4), wdx(ship.x - b.x)), RAID.shotSpeed * BOSS.shotSpeed);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
-  if (!boss || boss.y < 4) return false;
+  if (!boss || !boss.entered) return false;
   boss.hp -= dmg; boss.flash = 0.08;
   explode(x, y, "#ffffff", 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
@@ -302,37 +356,84 @@ function killBoss(chargeAbility = true) {
 }
 
 // ---------- comets (fast meteors that streak across once, from wave 2) ----------
-const cometDelay = () => rnd(COMET.gap[0], COMET.gap[1]) * Math.max(COMET.quickenMin, 1 - (wave - COMET.fromWave) * COMET.quickenPerWave) / crowdK();
+// Rare: each wave rolls COMET.chance by the waves since the last one, so one comes about every
+// 2-4 waves and seldom two waves running. It smashes through medium and small meteors, raiders,
+// Flitters and your ship without stopping; a big or XL meteor stops it and both burst (the big one
+// straight into small pieces). About 30% are ore-rich: a glowing blue trail, sparks, more gems.
+let cometDue = false, lastCometWave = 0, blastRings = [];
+const COMET_BLUE = ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"];
+function planComet() {                             // at each new wave: does one come this wave?
+  cometTimer = rnd(COMET.delay[0], COMET.delay[1]);
+  if (cometDue || state === "title" || wave < COMET.fromWave) return;
+  const ch = COMET.chance;
+  cometDue = Math.random() < ch[clamp(wave - lastCometWave - 1, 0, ch.length - 1)];
+}
+function launchComet() {
+  // aim through a point near the middle, from a random edge, with a warning first
+  const side = Math.floor(Math.random() * 4), tx = rnd(FW * 0.25, FW * 0.75), ty = rnd(PH * 0.25, PH * 0.75);
+  const x = side === 0 ? -8 : side === 1 ? FW + 8 : rnd(0, FW), y = side === 2 ? -8 : side === 3 ? PH + 8 : rnd(0, PH);
+  const a = Math.atan2(ty - y, tx - x), spd = Math.min(COMET.speed + wave * COMET.speedPerWave, COMET.speedMax);
+  comets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, warn: COMET.warn, seed: Math.floor(rnd(0, 9999)), spin: 0, trail: [],
+    ore: Math.random() < COMET.oreChance, bossHit: false });
+  sfx.comet();
+}
 function updateComets(dt) {
-  if (state === "play" && !clearing && wave >= COMET.fromWave) {
+  if (state === "play" && !clearing && cometDue) {
     cometTimer -= dt;
-    if (cometTimer <= 0) {
-      cometTimer = cometDelay();
-      // aim through a point near the middle, from a random edge, with a warning first
-      const side = Math.floor(Math.random() * 4), tx = rnd(FW * 0.25, FW * 0.75), ty = rnd(PH * 0.25, PH * 0.75);
-      const x = side === 0 ? -8 : side === 1 ? FW + 8 : rnd(0, FW), y = side === 2 ? -8 : side === 3 ? PH + 8 : rnd(0, PH);
-      const a = Math.atan2(ty - y, tx - x), spd = Math.min(COMET.speed + wave * COMET.speedPerWave, COMET.speedMax);
-      comets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, warn: COMET.warn, seed: Math.floor(rnd(0, 9999)), spin: 0, trail: [] });
-      sfx.comet();
-    }
+    if (cometTimer <= 0) { cometDue = false; lastCometWave = wave; launchComet(); }
   }
   for (const c of comets) {
     if (c.warn > 0) { c.warn -= dt; continue; }
-    c.trail.unshift([c.x, c.y]); if (c.trail.length > 10) c.trail.pop();
+    c.trail.unshift([c.x, c.y]); if (c.trail.length > (c.ore ? 18 : 12)) c.trail.pop();
     c.x += c.vx * dt; c.y += c.vy * dt; c.spin = (c.spin + dt * 20) % SPIN_FRAMES;
+    if (c.ore && cometOn(c) && Math.random() < dt * 40)  // ore-rich: blue sparks shed from its surface
+      particles.push({ x: c.x + rnd(-3, 3), y: c.y + rnd(-3, 3), vx: -c.vx * 0.15 + rnd(-25, 25), vy: -c.vy * 0.15 + rnd(-25, 25),
+        life: rnd(0.2, 0.5), color: COMET_BLUE[(Math.random() * 4) | 0], tw: rnd(0, 9) });
   }
   comets = comets.filter(c => c.warn > 0 || (c.x > -20 && c.x < FW + 20 && c.y > -20 && c.y < PH + 20));
+  for (const r of blastRings) r.t += dt;
+  blastRings = blastRings.filter(r => r.t < r.life);
 }
 const cometOn = c => c.warn <= 0 && c.x > -4 && c.x < FW + 4 && c.y > -4 && c.y < PH + 4;
-function killComet(c, byPlayer, chargeAbility = true) {
+// a comet's impact: a big burst with blue sparkles and a shock ring
+function cometBlast(x, y, big = 1) {
+  const p = pal();
+  explode(x, y, p.rock, Math.round(22 * big), 85); explode(x, y, p.rockHi, Math.round(12 * big), 60); explode(x, y, "#ffffff", Math.round(10 * big), 45);
+  for (let i = 0; i < 26 * big; i++) {               // blue sparkles that twinkle as they fly
+    const a = Math.random() * Math.PI * 2, v = 95 * (0.2 + Math.random());
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.8, color: COMET_BLUE[(Math.random() * COMET_BLUE.length) | 0], tw: rnd(0, 9) });
+  }
+  blastRings.push({ x, y, t: 0, life: 0.35, r: 22 * big });
+  sfx.cometBlast();
+}
+// the comet is gone: byPlayer scores it; drop: it leaves its gems (when shot, or when it hits a big meteor)
+function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer) {
   const x = c.x, y = c.y;
   c.x = c.y = -999; c.warn = 0;
-  explode(x, y, pal().rock, 14, 60); explode(x, y, "#ffffff", 6, 40);
-  sfx.enemy();
+  cometBlast(x, y, c.ore ? 1.4 : 1);
+  if (drop) {
+    const n = c.ore ? COMET.oreGems : COMET.gems;
+    for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife() });
+  }
   if (byPlayer) {
     addScore(COMET.points); popup(x, y - 6, COMET.points); statKill("comet");
-    gems.push({ x: wrapX(x), y: wrapY(y), vx: 0, vy: 0, life: gemLife() });
     if (chargeAbility) chargeSlot1(CFG.charge.comet);
+  }
+}
+// a comet on its way through: meteors, raiders, Flitters and the Harrow (the ship is in collide())
+function cometSmash(c) {
+  const i = hitRock(wrapX(c.x), wrapY(c.y), 3);
+  if (i >= 0) {
+    const r = rocks[i];
+    if (r.size === 0 || r.size === XL) { shatterRock(i); killComet(c, false, false, true); return; }
+    breakRock(i, c.vx * 0.3, c.vy * 0.3);            // medium and small: it smashes through
+  }
+  for (const e of raiders.slice())
+    if (raiderSafe(e) && Math.hypot(wdx(e.x - c.x), wdy(e.y - c.y)) < enemyRadius(e) + 3) { cometBlast(e.x, wrapY(e.y), 0.7); killEnemy(e, false); }
+  for (const f of flitters) if (flitHit(f, c.x, c.y, 5)) killFlitter(f, false);
+  if (!c.bossHit && boss && boss.entered && bossRect(c.x, c.y, 3)) {   // it can't finish the Harrow off
+    c.bossHit = true; cometBlast(c.x, c.y, 0.8);
+    hitBoss(Math.min(COMET.bossDamage, boss.hp - 1), c.x, c.y, false);
   }
 }
 

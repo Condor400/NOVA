@@ -36,16 +36,28 @@ const ENEMY_DATA = {
   },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
+  // raiders (not Flitters) leave a gem this rarely; the Raider Contract boon makes it every time
+  raiderGemChance: 0.06,
   boss: {
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
     shotGap: [1.5, 1.1],                               // seconds between shots (calm, below half hp)
-    w: 28, h: 12, points: 5000, gems: 10, feat: 500, xp: 30, enterDelay: 2.5, home: 40,
-    flittersEvery: 4, flitters: 2,                     // every 4th attack calls 2 Flitters instead
+    w: 28, h: 12, points: 5000, gems: 3, feat: 500, xp: 30, enterDelay: 2.5, home: 40,
+    // it flies in from a random point on a random edge (no safe spot to camp) to its patrol near
+    // the top: at least enterSpeed px/s, and fast enough to arrive within enterSecs
+    enterSpeed: 110, enterSecs: 1.5,
+    flittersEvery: 5, flitters: 1,                     // every 5th attack calls 1 Flitter instead
     shotSpeed: 0.9,
+    // Mantas that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
+    escort: { kind: "manta", pair: 2, single: 1, gap: 22, step: 13 },
   },
+  // the fast meteor: one streaks across now and then, roughly every 2-4 waves
   comets: {
-    fromWave: 2, gap: [14, 26], speed: 155, speedPerWave: 3, speedMax: 200, warn: 1, points: 1000,
-    quickenPerWave: 0.03, quickenMin: 0.55,
+    fromWave: 2, speed: 155, speedPerWave: 3, speedMax: 200, warn: 1, points: 1000,
+    chance: [0.1, 0.4, 0.75, 1],                       // odds it comes this wave, by waves since the last one (1, 2, 3, 4+)
+    delay: [5, 20],                                    // seconds into the wave it comes
+    oreChance: 0.3,                                    // ore-rich: glowing trail, blue sparks, more gems
+    gems: 1, oreGems: 2,                               // gems it leaves when it is destroyed (always)
+    bossDamage: 4,                                     // hits it does to the Harrow on the way through
   },
   flitters: {
     fromWave: 6, flock: 2, flockGrowEvery: 4, flockMax: 8,

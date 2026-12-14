@@ -17,7 +17,7 @@ let warpRequest = false;                       // the WARP ability was used: jum
 let stars = [];
 // abilities, clean-wave streak, orbiters and Flitters
 let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
-let ironTimer = 0, lastLightTimer = 0, gemShieldCount = 0;
+let ironTimer = 0, lastLightTimer = 0, gemOrbCount = 0;                  // gems collected toward restoring a lost orbiter
 let slotCharges = [CFG.charge.start, CFG.charge.start], slotKills = [0, 0], nova = null, novaId = 0, seekers = [];
 let lance = null;
 let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;

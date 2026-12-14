@@ -68,8 +68,8 @@ function collide() {
     const i = hitRock(e.x, wrapY(e.y), enemyRadius(e) - 2);
     if (i >= 0) { breakRock(i, e.vx, e.vy); if (e.dash <= 0) killEnemy(e, false); }
   }
-  // a comet smashes through meteors (they break, no points)
-  for (const c of comets) if (cometOn(c)) { const i = hitRock(wrapX(c.x), wrapY(c.y), 3); if (i >= 0) breakRock(i, c.vx * 0.3, c.vy * 0.3); }
+  // a comet smashes through meteors, raiders and Flitters (no points); a big meteor stops it
+  for (const c of comets) if (cometOn(c)) cometSmash(c);
   comets = comets.filter(c => c.x > -100);
   mines = mines.filter(m => m.t < MINE_LIFE);
   // Flitters that fly into a meteor are gone (no points)
@@ -83,15 +83,11 @@ function collide() {
       g.life = 0; addScore(pts); statPower("gem"); popup(g.x, g.y - 6, pts); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
       prFeat(ECO.shardsPerGem);
       if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
-      // Gems are tactical pickups as well as salvage: restore a little ability
-      // progress, accelerate every drone's next shot, and periodically recharge a shield.
-      chargeSlot1(st.gemCharge);
-      for (const o of orbiters) o.t = Math.max(0, o.t - st.gemDroneBoost);
-      gemShieldCount++;
-      if (!guardUp && gemShieldCount >= st.gemShieldEvery) {
-        guardUp = true; gemShieldCount = 0;
-        popup(ship.x, ship.y - 12, "SHIELD RECHARGED");
-        explode(ship.x, ship.y, pal().plHi, 12, 35);
+      // gems are salvage: points and shards, and while the ship is missing an orbiter it
+      // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise)
+      if (missingOrbiters().length) {
+        if (++gemOrbCount >= st.gemOrbiter) { gemOrbCount = 0; restoreOrbiter(); }
+        else popup(ship.x, ship.y - 12, "ORBITER " + gemOrbCount + "/" + st.gemOrbiter);
       }
       explode(g.x, g.y, pal().gem, 8, 30);
     }
@@ -126,7 +122,7 @@ function collide() {
   if (e) { killEnemy(e, true); return hurt(e.kind); }
   if (bossRect(ship.x, ship.y, sr - 2)) return hurt("harrow");
   const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < 4 + sr - 1);
-  if (c) { killComet(c, false); return hurt("comet"); }
+  if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
   for (const f of flitters) if (flitHit(f, ship.x, ship.y, sr + 1)) { killFlitter(f, true); return hurt("flitter"); }
@@ -209,9 +205,9 @@ function startGame() {
   particles = []; popups = []; clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
-  ironTimer = 0; lastLightTimer = 0; gemShieldCount = 0;
+  ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; seekers = []; lance = null;
-  orbiters = []; shieldCharge = 0; flitters = []; breakTimes = []; gemsGot = 0; curText = "";
+  orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run
   statsDirty();
@@ -221,6 +217,7 @@ function startGame() {
   if (warp) {                                        // warp start: later wave, bonus points
     wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); statsDirty();
   }
+  lastCometWave = wave - 1;                          // the first comet can come from the next wave on
   makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp));
   if (prRun.pending > 0) prOpenCards();
 }

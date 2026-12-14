@@ -216,13 +216,28 @@ function addOrbiter(cls, slot) {
   orbiters.push(o); sfx.orbiter();
   return true;
 }
-// launch the ship's orbiters that are missing (at launch and at every new sector)
-function fillOrbiters() {
-  const seen = {};
+// the ship's orbiters that are not flying now, as [class, slot]
+function missingOrbiters() {
+  const seen = {}, out = [];
   shipOrbiters().forEach(cls => {
     const slot = seen[cls] = (seen[cls] == null ? 0 : seen[cls] + 1);
-    if (!orbiters.some(o => o.cls === cls && o.slot === slot)) addOrbiter(cls, slot);
+    if (!orbiters.some(o => o.cls === cls && o.slot === slot)) out.push([cls, slot]);
   });
+  return out;
+}
+// launch the ship's orbiters that are missing (at launch and at every new sector)
+function fillOrbiters() {
+  for (const [cls, slot] of missingOrbiters()) addOrbiter(cls, slot);
+  gemOrbCount = 0;
+}
+// gems: bring back one orbiter the ship lost this sector (none if it has its full set); true if one came back
+function restoreOrbiter() {
+  const m = missingOrbiters()[0];
+  if (!m || !addOrbiter(m[0], m[1])) return false;
+  const k = orbiters.length - 1, p = orbPos(k);
+  explode(p.x, p.y, pal().gem, 10, 35); explode(p.x, p.y, "#ffffff", 4, 20);
+  popup(ship.x, ship.y - 12, "ORBITER RESTORED");
+  return true;
 }
 // a class's numbers with the ship's stats on top (orbiterGap, orbiterRange and orbiterShotSpeed scale them)
 const statBase = k => CFG.stats[k].base;
