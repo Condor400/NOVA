@@ -3,33 +3,38 @@
 A pixel-art drifting-rock space shooter for iPad.
 
 - `NOVA.html` is the page. It loads the files below with plain `<script src>` tags (no modules), data first and the game last. Open it in Safari, or edit everything in Textastic.
-- `NOVA.js` is the Scriptable launcher. It opens `NOVA/NOVA.html` from iCloud Drive with `WebView.loadFile`, so the relative paths to the other files work. Keep the whole folder together.
+- `NOVA.js` is the Scriptable launcher. It opens `NOVA/NOVA.html` from iCloud Drive with `WebView.loadFile`, so the relative paths to the other files work. Keep the whole folder together, with lowercase `data`, `engine` and `shared` folders.
 
 ## Files
 
 | File | What it holds |
 | --- | --- |
-| `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
 | `data/config.js` | `NOVA_CONFIG`: **`pixelScale`** (size on screen), base stats, boons, ships, weapons, abilities, Armory, economy, achievements. |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`: every sprite (16-bit style), menu icon and ability slot. |
 | `data/sounds.js` | `SOUNDS` (the sound FX library), `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
 | `data/enemies.js` | `ENEMY_DATA`: raiders, the Harrow, comets, Flitters, orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
-| `NOVA.html` (inline script) | The game code. It only reads the data files. |
+| `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
+| `shared/pixels.js` | Pixel drawing: the 3x5 font, color mixing, dithering, pixel lines and frames. |
+| `shared/audio.js` | Web Audio blips: `tone`, `noise`, `playNotes`, mute. |
+| `shared/screen.js` | Fits the pixel canvas to the iPad screen and its safe areas. |
+| `shared/touch.js` | The iPad touch controller: stick, FIRE and ability buttons, live stick display, both orientations. |
+| `engine/screen.js` | NOVA's screen size, canvas and `layoutScreen()`. |
+| `engine/collide.js` | Wraparound positions and distances. |
+| `engine/render.js` | Colors, sprite caches (ship headings, spinning meteors), text, drawing across the wrap. |
+| `engine/sound.js` | `playSound`, `sfx.<event>()` and per-ship sounds. |
+| `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
+| `NOVA.html` (inline script) | The gameplay and menus (split up in step 3). |
 
-Script order in `NOVA.html`:
+Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then the inline game code.
 
-```html
-<link rel="stylesheet" href="shared/arcade.css">
-<script src="data/config.js"></script>
-<script src="data/palette.js"></script>
-<script src="data/sprites.js"></script>
-<script src="data/sounds.js"></script>
-<script src="data/enemies.js"></script>
-<script src="data/levels.js"></script>
-<script> ...game code... </script>
-```
+## Controls (iPad)
+
+- **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. While you drag, the controller shows the anchor ring, your thumb, the direction and a THRUST meter.
+- **FIRE:** hold it.
+- **Ability buttons:** the two abilities you picked in the Armory (ABILITIES, PICK TWO). Tapping one there puts it on button 1 and moves the old button 1 to button 2. Abilities share the charges you earn by breaking things, except WARP, which jumps to the safest spot nearby and recharges on its own timer.
+- Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.
 
 ## How ship stats work
 
@@ -63,7 +68,7 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Add a weapon type.** Add an entry to `weapons` (`count`, `spread`, `speedMul`, `lifeMul`, `gapMul`, `look`, `sound`) and set `weapon: "<id>"` on a ship. There is a commented-out `scatter` example. For a new projectile look, add an entry to `looks` that uses the style `bolt`, `dot` or `plasma`. A new style needs a draw function in `SHOT_STYLES` in the game code.
 
-**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`) with its own numbers, name, `rank` and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`). It shows up in the Armory and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
+**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`, `warp`) with its own numbers, name, `rank` and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`). It shows up in the Armory and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
 
 **Add an enemy.** Add an entry to `enemies` with `ai` (`cruise`, `weave` or `lancer`), `fire`, `points`, `fromWave` and `weight`. Then add its `<sprite>0` and `<sprite>1` frames to `SPRITES` and its four colors (main, dark, hi, deep) to `PALETTE.colors.enemy`. A new movement pattern needs a function in `RAIDER_AI` in the game code.
 
