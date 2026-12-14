@@ -2,30 +2,39 @@
 /* NOVA: abilities
    Abilities (two buttons) and orbiters. */
 
-// ---------- abilities (the one touchpad slot, key 1) ----------
+// ---------- abilities (two buttons, each with its own charges) ----------
+// Every kill charges each equipped charge ability on its own: slotCharges[i] and
+// slotKills[i] belong to button i, so using one never spends the other's charges.
 function chargeSlot1(n) {
   if (!slotCharged()) return;
-  if (state === "title" || s1Charges >= s1Max()) { s1Kills = 0; return; }
-  s1Kills += n;
-  while (s1Kills >= s1Need() && s1Charges < s1Max()) {
-    s1Kills -= s1Need(); s1Charges++; sfx.charged();
-    if (ship) popup(ship.x, ship.y - 10, curAbility().name + " READY");   // the first equipped ability that uses charges
+  for (let i = 0; i < 2; i++) {
+    const A = slotAbility(i);
+    if (!A || A.cooldown) continue;                // a cooldown ability (WARP) recharges on its own timer
+    if (state === "title" || slotCharges[i] >= s1Max()) { slotKills[i] = 0; continue; }
+    slotKills[i] += n;
+    while (slotKills[i] >= s1Need() && slotCharges[i] < s1Max()) {
+      slotKills[i] -= s1Need(); slotCharges[i]++; sfx.charged();
+      if (ship) popup(ship.x, ship.y - 10 - 7 * i, A.name + " READY");
+    }
+    if (slotCharges[i] >= s1Max()) slotKills[i] = 0;
   }
-  if (s1Charges >= s1Max()) s1Kills = 0;
 }
+// add one charge to every charge ability (a boon that gives a charge right away)
+function giveCharge() { for (let i = 0; i < 2; i++) slotCharges[i] = Math.min(s1Max(), slotCharges[i] + 1); }
 
 
 // REGISTRY: ability behaviors by CFG.abilities[].type. use(A) fires ability A
 // (its config entry); the shared update and draw code reads the numbers off A.
-// Two ability buttons. Most abilities spend the shared charges (earned by breaking
-// things); an ability with a cooldown (WARP) recharges on its own timer instead.
+// Two ability buttons, each with its own charges (earned by breaking things);
+// an ability with a cooldown (WARP) recharges on its own timer instead.
 const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
-const curAbility = () => [slotAbility(0), slotAbility(1)].find(a => a && !a.cooldown) || ABILITIES[0];
-const abilityBusy = () => !!(nova || seekers.length || lance);
+// an ability can't fire again while its own effect is still out (the other button can)
+const abilityBusy = A => A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance : false;
 const abilityCooldown = A => A.type === "warp" ? warpTimer : 0;   // seconds left on a cooldown ability
-function abilityReady(A = curAbility()) {
+function abilityReady(i) {
+  const A = slotAbility(i);
   if (!A || !canAct()) return false;
-  return A.cooldown ? abilityCooldown(A) <= 0 : s1Charges > 0 && !abilityBusy();
+  return A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0 && !abilityBusy(A);
 }
 const ABILITY_TYPES = {
   pulse: useNova, seekers: useStorm, beam: useLance, spread: useVolley,
@@ -156,17 +165,17 @@ function useVolley(A) {
 function slotInfo(i) {
   const A = slotAbility(i);
   if (!A) return null;
-  const info = { label: A.label || A.name, icon: ABILITY_ART[A.id], ready: abilityReady(A) };
+  const info = { label: A.label || A.name, icon: ABILITY_ART[A.id], ready: abilityReady(i) };
   if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
-  else { info.count = s1Charges; info.charge = s1Charges >= s1Max() ? 1 : s1Kills / s1Need(); }
+  else { info.count = slotCharges[i]; info.charge = slotCharges[i] >= s1Max() ? 1 : slotKills[i] / s1Need(); }
   return info;
 }
 function useSlot(i) {
   const A = slotAbility(i);
-  if (!A || !abilityReady(A)) return;
+  if (!A || !abilityReady(i)) return;
   const use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
-  if (!A.cooldown) s1Charges--;
+  if (!A.cooldown) slotCharges[i]--;
   use(A);
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id);

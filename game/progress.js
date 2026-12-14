@@ -196,7 +196,7 @@ function prPick(i) {
   statsDirty();
   const m = b.mods || {};                        // boons that give something right away
   if (m.extraLives) lives = Math.min(lives + 1, MAX_LIVES);
-  if (m.charges) s1Charges = Math.min(s1Max(), s1Charges + 1);
+  if (m.charges) giveCharge();
   statPick("boon", b.name);
   beep(1180, 0.12);
   prRun.pending--; prChoice = null;

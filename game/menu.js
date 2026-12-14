@@ -13,7 +13,7 @@ const MENU = {
     const lv = lost ? lives - 1 : lives;
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      s1: s1Charges, s1Kills, orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, pr: prSaveRun() };
+      s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, pr: prSaveRun() };
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.wave = wave + 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
@@ -26,7 +26,13 @@ const MENU = {
     score = s.score; lives = s.lives; wave = s.wave; nextLife = s.nextLife;
     cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
     statsDirty();
-    s1Charges = clamp(s.s1 == null ? CFG.charge.start : s.s1 | 0, 0, s1Max()); s1Kills = clamp(s.s1Kills | 0, 0, s1Need() - 1);
+    // each button's charges (an older save kept one shared count: both buttons get it)
+    const per = (v, i) => Array.isArray(v) ? v[i] : v;
+    for (let i = 0; i < 2; i++) {
+      const c = per(s.s1, i), k = per(s.s1Kills, i);
+      slotCharges[i] = clamp(c == null ? CFG.charge.start : c | 0, 0, s1Max());
+      slotKills[i] = clamp(k | 0, 0, s1Need() - 1);
+    }
     lastUsed = !!s.last; ironUsed = !!s.iron; gemsGot = Math.max(0, s.gems | 0);
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray)) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
