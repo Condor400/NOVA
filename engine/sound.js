@@ -16,40 +16,19 @@ const sfx = {};                                  // sfx.boss() etc.: every game 
 for (const k of Object.keys(SOUNDS).concat(Object.keys(SOUND_EVENTS))) sfx[k] = () => playSound(k);
 for (const k in SOUND_EVENTS) if (!SOUNDS[SOUND_EVENTS[k]]) warnOnce("sound event " + k + " plays unknown sound '" + SOUND_EVENTS[k] + "'");
 
-// ----- ship sounds: each ship names its sounds (NOVA_CONFIG.ships[].sounds) -----
-// slots: fire, thrust, boost, hit, death, ability. Missing slots use SHIP_SOUND_DEFAULTS.
-// Changes made on the fly (setShipSound) are kept on this device.
-const SHIP_SOUND_KEY = "arcade." + GAME_ID + ".shipSounds";
+// ----- ship sounds: from the ship's hull class and weapon (see data/sounds.js) -----
+// slots: fire, thrust, boost, hit, death, ability. ability: null = the ability's own sound.
 function shipSoundName(slot, hull, fallback) {
-  const own = hull && hull.sounds && hull.sounds[slot];
+  let own = null;
+  if (hull) {
+    if (slot === "fire") { const w = CFG.weapons[hull.weapon]; own = w && w.sound; }
+    else own = (HULL_SOUNDS[hull.hull] || {})[slot];
+  }
   return own || fallback || SHIP_SOUND_DEFAULTS[slot] || null;
 }
 function shipSfx(slot, fallback, pitch, volMul) { playSound(shipSoundName(slot, hullNow(), fallback), pitch, volMul); }
-function loadShipSounds() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(SHIP_SOUND_KEY) || "{}") || {}; } catch (e) {}
-  for (const h of CFG.ships) {
-    if (!h.baseSounds) h.baseSounds = Object.assign({}, h.sounds);   // the config's own sounds, for RESET
-    h.sounds = Object.assign({}, h.baseSounds, saved[h.id]);
-    for (const slot in h.sounds) if (h.sounds[slot] && !SOUNDS[h.sounds[slot]]) {
-      warnOnce("ship " + h.name + " has unknown " + slot + " sound '" + h.sounds[slot] + "'"); delete h.sounds[slot];
-    }
-  }
-}
-// setShipSound("hull_dart", "fire", "railgun"): change one ship's sound now and remember it.
-// name null puts the ship's own config sound back next time the game loads.
-window.setShipSound = (shipId, slot, name) => {
-  const h = CFG.ships.find(x => x.id === shipId);
-  if (!h || !(slot in SHIP_SOUND_DEFAULTS) || (name != null && !SOUNDS[name])) return false;
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(SHIP_SOUND_KEY) || "{}") || {}; } catch (e) {}
-  saved[shipId] = Object.assign({}, saved[shipId], { [slot]: name || undefined });
-  try { localStorage.setItem(SHIP_SOUND_KEY, JSON.stringify(saved)); } catch (e) {}
-  if (name) h.sounds[slot] = name; else if (h.baseSounds[slot]) h.sounds[slot] = h.baseSounds[slot]; else delete h.sounds[slot];
-  playSound(name);
-  return true;
-};
-loadShipSounds();
-// resetShipSounds(): forget every on-the-fly change and put the config's sounds back
-window.resetShipSounds = () => { try { localStorage.removeItem(SHIP_SOUND_KEY); } catch (e) {} loadShipSounds(); };
-window.soundNames = () => Object.keys(SOUNDS);
+// check the config's names once
+for (const [id, w] of Object.entries(CFG.weapons)) if (w.sound && !SOUNDS[w.sound]) warnOnce("weapon " + id + " has unknown sound '" + w.sound + "'");
+for (const [id, set] of Object.entries(HULL_SOUNDS)) for (const slot in set) if (set[slot] && !SOUNDS[set[slot]]) warnOnce("hull " + id + " has unknown " + slot + " sound '" + set[slot] + "'");
+for (const h of CFG.ships) if (h.hull && !HULL_SOUNDS[h.hull]) warnOnce("ship " + h.name + " has unknown hull '" + h.hull + "'");
+try { localStorage.removeItem("arcade." + GAME_ID + ".shipSounds"); } catch (e) {}   // picks from the old SOUNDS page no longer apply

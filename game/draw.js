@@ -42,12 +42,10 @@ function drawHUD(p) {
   if (muted) { ctx.fillRect(236, 2, 1, 1); ctx.fillRect(237, 3, 1, 1); ctx.fillRect(238, 4, 1, 1); ctx.fillRect(237, 5, 1, 1); ctx.fillRect(236, 6, 1, 1); ctx.fillRect(238, 2, 1, 1); ctx.fillRect(238, 6, 1, 1); }
   else { ctx.fillRect(236, 3, 1, 3); ctx.fillRect(238, 2, 1, 5); }
   ctx.restore();
-  // second row, under the HUD (the touchpad covers the bottom): RANK and three pips at left
+  // second row, under the HUD: raiders left
   if (inGame) {
     const by = TOP + 3;
-    text("RANK", 3, by - 1, "#888888");
-    for (let k = 0; k < RANK_MAX; k++) { ctx.fillStyle = k < rank ? p.hud : "#333333"; ctx.fillRect(21 + k * 5, by, 4, 3); }
-    if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 46, by - 1, "#888888");
+    if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 3, by - 1, "#888888");
   }
 }
 
@@ -172,7 +170,7 @@ for (const s of seekers) {
       }
     }
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
-    orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(orbClass(o).sprite || "orbiter", p, false), q.x, q.y); });
+    orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter", p, false), q.x, q.y); });
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
   }
   if (nova) {

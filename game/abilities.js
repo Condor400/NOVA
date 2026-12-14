@@ -173,36 +173,56 @@ function useSlot(i) {
 }
 
 // ---------- orbiters (allies) ----------
-// Every orbiter has a class from ENEMY_DATA.orbiters.classes (attack, shield, ...).
-// The Armory's DRONES row picks which classes you fly with; new orbiters take turns.
+// Every ship carries its own orbiters (orbiters: [...] in NOVA_CONFIG.ships, at
+// most ORB.max), launched with it. Classes and their numbers: ENEMY_DATA.orbiters.
+// Two of the same class are a pair: the first and second each use their pair entry.
 const ORB_CLASSES = ORB.classes;
-const orbClass = o => ORB_CLASSES[o && o.cls] || ORB_CLASSES.attack || Object.values(ORB_CLASSES)[0];
-const orbFires = c => c.fireRate > 0 && c.range > 0;               // only Attack-type classes fire
-// REGISTRY: orbiter class powers, by class "power". Each runs every class cooldown.
+const shipOrbiters = () => ((hullNow() || {}).orbiters || []).filter(c => ORB_CLASSES[c]).slice(0, MAX_ORBITERS);
+const orbPaired = cls => shipOrbiters().filter(c => c === cls).length >= 2;
+// orbiter o's numbers: its class, with its pair entry on top when the ship carries two
+function orbStats(o) {
+  const c = ORB_CLASSES[o.cls], pair = orbPaired(o.cls) && c.pair && c.pair[o.slot];
+  return pair ? Object.assign({}, c, pair) : c;
+}
+const orbFires = c => c.fireRate > 0 && c.range > 0;
+// REGISTRY: orbiter powers, by class "power". Each runs every cooldown seconds;
+// returning false tries again half a second later.
+let shieldCharge = 0;                                              // 0-1: a full shield at 1
 const ORBITER_POWERS = {
-  shield(o, c) {                                                   // recharge the ship's shield
-    if (guardUp) return false;
-    guardUp = true; const p = orbPos(orbiters.indexOf(o));
-    popup(ship.x, ship.y - 12, "SHIELD RECHARGED"); explode(p.x, p.y, "#ffd23f", 8, 25); sfx.orbiter();
+  shield(o, c) {
+    if (guardUp) return false;                                     // the shield is already up
+    shieldCharge += c.charge || 1;
+    const p = orbPos(orbiters.indexOf(o));
+    explode(p.x, p.y, "#ffd23f", 6, 20);
+    if (shieldCharge >= 1) { shieldCharge = 0; guardUp = true; popup(ship.x, ship.y - 12, "SHIELD RECHARGED"); sfx.orbiter(); }
+    else popup(ship.x, ship.y - 12, "SHIELD " + Math.round(shieldCharge * 100) + "%");
     return true;
   },
 };
-let orbNext = 0;                                                   // which equipped class the next new orbiter gets
-function addOrbiter(cls) {
-  if (orbiters.length >= MAX_ORBITERS) return false;
-  if (!ORB_CLASSES[cls]) { const eq = prOrbClasses(); cls = eq[orbNext++ % eq.length]; }
-  const c = ORB_CLASSES[cls];
-  orbiters.push({ cls, t: orbFires(c) ? rnd(0.3, orbGap(c)) : 0, cd: c.cooldown || 0 }); sfx.orbiter();
+// add one orbiter of class cls; slot: 0 for the first of its class, 1 for the second
+function addOrbiter(cls, slot) {
+  if (orbiters.length >= MAX_ORBITERS || !ORB_CLASSES[cls]) return false;
+  const o = { cls, slot: slot | 0, t: 0, cd: 0 }, c = orbStats(o);
+  o.t = orbFires(c) ? rnd(0.3, orbGap(c)) : 0; o.cd = c.cooldown || 0;
+  orbiters.push(o); sfx.orbiter();
   return true;
 }
-// a class's numbers with the ship's boons on top (orbiterGap, orbiterRange and orbiterShotSpeed scale them)
+// launch the ship's orbiters that are missing (at launch and at every new sector)
+function fillOrbiters() {
+  const seen = {};
+  shipOrbiters().forEach(cls => {
+    const slot = seen[cls] = (seen[cls] == null ? 0 : seen[cls] + 1);
+    if (!orbiters.some(o => o.cls === cls && o.slot === slot)) addOrbiter(cls, slot);
+  });
+}
+// a class's numbers with the ship's stats on top (orbiterGap, orbiterRange and orbiterShotSpeed scale them)
 const statBase = k => CFG.stats[k].base;
 const orbGap = c => c.fireRate * S().orbiterGap / statBase("orbiterGap");
 const orbRange = c => c.range * S().orbiterRange / statBase("orbiterRange");
 const orbShotSpeed = c => c.shotSpeed * S().orbiterShotSpeed / statBase("orbiterShotSpeed");
 // where orbiter i is: each class keeps its own ring, spacing and spin
 function orbPos(i) {
-  const o = orbiters[i], c = orbClass(o), mates = orbiters.filter(x => x.cls === o.cls), k = mates.indexOf(o);
+  const o = orbiters[i], c = ORB_CLASSES[o.cls], mates = orbiters.filter(x => x.cls === o.cls), k = mates.indexOf(o);
   const a = time * c.spin + k * Math.PI * 2 / Math.max(1, mates.length);
   return { x: wrapX(ship.x + Math.cos(a) * c.radius), y: wrapY(ship.y + Math.sin(a) * c.radius) };
 }
@@ -210,7 +230,7 @@ const orbitersOut = () => ship && ship.alive && ship.warping <= 0 && (state === 
 function updateOrbiters(dt) {
   if (!orbitersOut()) return;
   orbiters.forEach((o, i) => {
-    const c = orbClass(o);
+    const c = orbStats(o);
     if (c.power && c.cooldown > 0 && ORBITER_POWERS[c.power]) {      // a class power, every cooldown seconds
       o.cd -= dt;
       if (o.cd <= 0) o.cd = ORBITER_POWERS[c.power](o, c) ? c.cooldown : 0.5;
@@ -221,10 +241,13 @@ function updateOrbiters(dt) {
     const p = orbPos(i);
     const reach = orbRange(c);
     let best = null, bd = reach;
-    for (const r of rocks) { const d = wdist(p.x, p.y, r.x, r.y); if (d < bd) { bd = d; best = r; } }
-    for (const f of flitters) { const d = wdist(p.x, p.y, f.x, f.y); if (!f.dead && f.age > FLIT_SAFE && d < bd) { bd = d; best = f; } }
-    for (const e of raiders) { const d = wdist(p.x, p.y, e.x, e.y); if (raiderSafe(e) && d < bd) { bd = d; best = e; } }
-    if (boss) { const d = wdist(p.x, p.y, boss.x, boss.y); if (d < bd) { bd = d; best = boss; } }
+    const rocksOk = c.targets !== "enemies", enemiesOk = c.targets !== "rocks";
+    if (rocksOk) for (const r of rocks) { const d = wdist(p.x, p.y, r.x, r.y); if (d < bd) { bd = d; best = r; } }
+    if (enemiesOk) {
+      for (const f of flitters) { const d = wdist(p.x, p.y, f.x, f.y); if (!f.dead && f.age > FLIT_SAFE && d < bd) { bd = d; best = f; } }
+      for (const e of raiders) { const d = wdist(p.x, p.y, e.x, e.y); if (raiderSafe(e) && d < bd) { bd = d; best = e; } }
+      if (boss) { const d = wdist(p.x, p.y, boss.x, boss.y); if (d < bd) { bd = d; best = boss; } }
+    }
     if (!best) { o.t = 0.2; return; }
     o.t = orbGap(c) * rnd(0.85, 1.15);
     const a = Math.atan2(wdy(best.y - p.y), wdx(best.x - p.x)), spd = orbShotSpeed(c);

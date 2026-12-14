@@ -15,8 +15,8 @@ let dieTimer = 0, goTimer = 0, respawnWait = 0;
 let beatTimer = 0, beatFlip = false, thrustSnd = 0;
 let warpRequest = false;                       // the WARP ability was used: jump to the safest spot at the next update
 let stars = [];
-// abilities, weapon rank, orbiters and Flitters
-let rank = 0, cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
+// abilities, clean-wave streak, orbiters and Flitters
+let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
 let ironTimer = 0, lastLightTimer = 0, gemShieldCount = 0;
 let s1Charges = CFG.charge.start, s1Kills = 0, nova = null, novaId = 0, seekers = [];
 let lance = null;

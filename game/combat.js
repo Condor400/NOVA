@@ -41,7 +41,7 @@ function collide() {
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
       const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
-      if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (weapon rank, boons): shots go through small meteors
+      if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1);
@@ -191,7 +191,6 @@ function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
   waveLost = true; cleanRun = 0;
-  if (rank > 0) { rank--; statsDirty(); popup(ship.x, ship.y - 10, "RANK " + rank); }
   lance = null; nova = null; seekers = [];
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
@@ -209,18 +208,18 @@ function startGame() {
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false;
-  rank = 0; cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
+  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
   ironTimer = 0; lastLightTimer = 0; gemShieldCount = 0;
   s1Charges = CFG.charge.start; s1Kills = 0; nova = null; seekers = []; lance = null;
-  orbiters = []; orbNext = 0; flitters = []; breakTimes = []; gemsGot = 0; curText = "";
+  orbiters = []; shieldCharge = 0; flitters = []; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run
   statsDirty();
   const st = S();
   lives = Math.min(START_LIVES + st.extraLives, MAX_LIVES);
-  for (let k = 0; k < st.orbiters; k++) addOrbiter();   // drones from boons and the Drone Array
-  if (warp) {                                        // warp start: later wave, bonus points, rank 1, an orbiter
-    wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); rank = 1; statsDirty(); addOrbiter();
+  fillOrbiters();                                    // the ship's own orbiters
+  if (warp) {                                        // warp start: later wave, bonus points
+    wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); statsDirty();
   }
   makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp));
   if (prRun.pending > 0) prOpenCards();

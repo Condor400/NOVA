@@ -63,15 +63,12 @@ function update(dt) {
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !clearing) {
     clearing = true; clearTimer = 2; sfx.wave(); bannerText2 = ""; curText = "";
     if (!achStat.thrust) { unlock("still"); prFeat(FEAT.still); }
-    if (!waveLost) {                                 // a clean wave: weapon rank up, and an orbiter every 2nd one
+    if (!waveLost) {                                 // a clean wave
       prFeat(FEAT.clean);
       cleanRun++;
       if (cleanRun >= 3) unlock("streak3");
       if (cleanRun >= 5) unlock("streak5");
-      const notes = [];
-      if (rank < RANK_MAX) { rank++; statsDirty(); notes.push("RANK " + rank); setTimeout(sfx.rankUp, 400); }
-      if (cleanRun % ORB.earnEveryClean === 0 && addOrbiter()) notes.push("+1 ORBITER");
-      bannerText2 = notes.join("  ");
+      if (cleanRun > 1) bannerText2 = cleanRun + " CLEAN IN A ROW";
     }
     const got = prBank();
     if (got > 0) curText = "+" + got + " " + PROG.cur;
@@ -85,6 +82,7 @@ function update(dt) {
       if (wave >= 10) unlock("wave10");
       if (wave >= 20) unlock("wave20");
       spriteCache.size > 3000 && spriteCache.clear(); spawnWave(false);
+      fillOrbiters();                              // lost orbiters return for the new sector
     }
   }
 

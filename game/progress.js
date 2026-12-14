@@ -58,12 +58,10 @@ function prBox(x, y, w, h, fill, edge) {
 const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y + b.h;
 
 // ----- saved progress -----
-const ORB_DEFAULT = ORB.classes.attack ? "attack" : Object.keys(ORB.classes)[0];
-const prOrbClasses = () => { const l = ((prShop && prShop.orb) || []).filter(c => ORB.classes[c]); return l.length ? l : [ORB_DEFAULT]; };
 let prBankN = 0, prShop = null, prRankXP = 0, prBest = 0;
 function prLoad() {
   try { const n = Number(localStorage.getItem(PR_BANK_KEY)); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; } catch (e) { prBankN = 0; }
-  prShop = { r: {}, own: [], eq: [], s1: PROG.slot1[0].id, s3: PROG.slot1[1].id, s2: SHIPS[0].id, warp: 0, orb: [ORB_DEFAULT] };
+  prShop = { r: {}, own: [], eq: [], s1: PROG.slot1[0].id, s3: PROG.slot1[1].id, s2: SHIPS[0].id, warp: 0 };
   let refund = false;
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
@@ -81,8 +79,6 @@ function prLoad() {
       if (prShop.s3 === prShop.s1) prShop.s3 = PROG.slot1.find(a => a.id !== prShop.s1).id;
       if (shipOwned(s.s2)) prShop.s2 = s.s2;            // s2: the ship you fly
       prShop.warp = clamp(s.warp | 0, 0, PROG.warp.length);
-      if (Array.isArray(s.orb)) prShop.orb = s.orb.filter(c => ORB.classes[c]);   // orb: the orbiter classes picked in the Hangar
-      if (!prShop.orb.length) prShop.orb = [ORB_DEFAULT];
     }
   } catch (e) {}
   try { const r = JSON.parse(localStorage.getItem(PR_RANK_KEY) || "{}"); prRankXP = r && Number.isFinite(r.xp) ? Math.max(0, Math.floor(r.xp)) : 0; prBest = r && Number.isFinite(r.best) ? Math.max(0, r.best | 0) : 0; } catch (e) {}
@@ -199,7 +195,6 @@ function prPick(i) {
   prRun.boons[b.id] = (prRun.boons[b.id] | 0) + 1;
   statsDirty();
   const m = b.mods || {};                        // boons that give something right away
-  if (m.orbiters) addOrbiter();
   if (m.extraLives) lives = Math.min(lives + 1, MAX_LIVES);
   if (m.charges) s1Charges = Math.min(s1Max(), s1Charges + 1);
   statPick("boon", b.name);
@@ -447,18 +442,10 @@ function prDraw(ready) {
 let hangarOpen = false, hangSel = -1;
 const HG_CLS_COL = { CORE: "#55eaff", FLEET: "#a58cff" };
 const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(i / 2) * 58, w: 112, h: 54 });
-const HG_ORB = i => ({ x: 52 + i * 62, y: 203, w: 58, h: 18 });     // DRONES: the orbiter classes you fly with
 const HG_BACK = { x: 6, y: 226, w: 64, h: 18 }, HG_GO = { x: 170, y: 226, w: 64, h: 18 }, HG_ACT = { x: 74, y: 226, w: 92, h: 18 };
 const PR_T_HANG = { x: 127, y: 139, w: 99, h: 15 };
 function openHangar() { psSoon(0); hangarOpen = true; hangSel = -1; prMsgT = 0; beep(880); }
 function hangarSelect(i) { hangSel = i; prMsgT = 0; beep(660); }
-// DRONES: turn an orbiter class on or off (one always stays on); new orbiters take turns between the ones on
-function hangarOrb(id) {
-  const on = prOrbClasses(), c = ORB.classes[id];
-  if (on.includes(id)) { if (on.length < 2) { prSay("KEEP ONE DRONE CLASS ON"); beep(160, 0.1); return; } prShop.orb = on.filter(x => x !== id); prSay(c.name + " DRONES OFF"); }
-  else { prShop.orb = on.concat(id); prSay(c.name + " DRONES ON", c.desc); }
-  prSave(); beep(880);
-}
 function hangarActLabel() {
   const h = SHIPS[hangSel];
   return !h ? "" : !shipOwned(h.id) ? "BUY " + h.cost : prShop.s2 === h.id ? "ACTIVE" : "EQUIP";
@@ -480,8 +467,6 @@ function hangarTap(q) {
     return false;
   }
   for (let i = 0; i < SHIPS.length; i++) if (prIn(q, HG_CARD(i))) { hangarSelect(i); return true; }
-  const orbIds = Object.keys(ORB.classes);
-  for (let i = 0; i < orbIds.length; i++) if (prIn(q, HG_ORB(i))) { hangarOrb(orbIds[i]); return true; }
   if (hangSel >= 0 && prIn(q, HG_ACT)) hangarPick(hangSel);
   else if (prIn(q, HG_BACK)) { hangarOpen = false; beep(660); }
   else if (prIn(q, HG_GO)) { hangarOpen = false; startGame(); }
@@ -491,7 +476,7 @@ function hangarTap(q) {
 function hangarStatLine(h) {
   const st = computeStats({ ship: h, upgrades: prShop.r, rank: 0 });
   return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
-    " RNG " + Math.round(st.shotSpeed * st.shotLife) + " ABL " + st.charges + (st.shield > 0 ? " SHLD" : "") + (st.orbiters > 0 ? " DRN " + st.orbiters : "");
+    " RNG " + Math.round(st.shotSpeed * st.shotLife) + " ABL " + st.charges + (st.shield > 0 ? " SHLD" : "") + ((h.orbiters || []).length ? " DRN " + h.orbiters.length : "");
 }
 function drawHangar(p) {
   ctx.fillStyle = "rgba(3,7,18,0.97)"; ctx.fillRect(2, 8, W - 4, 246);
@@ -509,14 +494,19 @@ function drawHangar(p) {
     text((h.lines[0] || "NOVA FLEET").slice(0, 13), b.x + 56, b.y + 28, "#aab8ca");
     text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
   });
-  text("DRONES", 8, 210, "#aab8ca");
-  const onOrb = prOrbClasses();
-  Object.entries(ORB.classes).forEach(([id, c], i) => {
-    const b = HG_ORB(i), on = onOrb.includes(id);
-    prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1422", on ? "#52e6ff" : "#29445a");
-    ctx.drawImage(sprite(c.sprite || "orbiter", p, false), b.x + 4, b.y + 6);
-    text(c.name, b.x + 12, b.y + 7, on ? "#ffffff" : "#6b7280");
-  });
+  // the selected (or active) frame's gun and orbiters: they come with the frame
+  const hi = SHIPS[hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === cur))];
+  if (hi) {
+    const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).filter(c => ORB.classes[c]);
+    text("GUN " + w.name, 8, 207, "#aab8ca");
+    text("DRONES", 118, 207, "#aab8ca");
+    if (!orbs.length) text("NONE", 148, 207, "#6b7280");
+    orbs.forEach((id, i) => {
+      const c = ORB.classes[id], x = 148 + i * 44;
+      ctx.drawImage(sprite(c.sprite || "orbiter", p, false), x, 207);
+      text(c.name, x + 7, 207, "#ffffff");
+    });
+  }
   if (hangSel >= 0) {
     const lab = hangarActLabel(), live = lab !== "ACTIVE", afford = !/^BUY/.test(lab) || prBankN >= +lab.slice(4);
     prBox(HG_ACT.x, HG_ACT.y, HG_ACT.w, HG_ACT.h, live && afford ? "#102a36" : "#111116", live && afford ? "#52e6ff" : "#444455");

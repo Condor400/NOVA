@@ -6,14 +6,14 @@
 // Game-specific instructions and display settings for the standalone menu
 const MENU = {
   hud: () => pal().hud,
-  // saved: score, lives, wave, every meteor where it is, rank, abilities, orbiters and the run's boons;
+  // saved: score, lives, wave, every meteor where it is, abilities, orbiters and the run's boons;
   // the ship comes back in the middle, blinking safe
   save: () => {
     const lost = state === "dying";
     const lv = lost ? lives - 1 : lives;
     if (lv <= 0) return null;
-    const s = { score, lives: lv, wave, nextLife, rank: lost ? Math.max(0, rank - 1) : rank, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      s1: s1Charges, s1Kills, orb: orbiters.map(o => o.cls), last: lastUsed, iron: ironUsed, gems: gemsGot, pr: prSaveRun() };
+    const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
+      s1: s1Charges, s1Kills, orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, pr: prSaveRun() };
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.wave = wave + 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
@@ -24,12 +24,12 @@ const MENU = {
     startGame();
     prLoadRun(s.pr);
     score = s.score; lives = s.lives; wave = s.wave; nextLife = s.nextLife;
-    rank = clamp(s.rank | 0, 0, RANK_MAX); cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
+    cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
     statsDirty();
     s1Charges = clamp(s.s1 == null ? CFG.charge.start : s.s1 | 0, 0, s1Max()); s1Kills = clamp(s.s1Kills | 0, 0, s1Need() - 1);
     lastUsed = !!s.last; ironUsed = !!s.iron; gemsGot = Math.max(0, s.gems | 0);
-    orbiters = [];                                   // old saves keep a count, new ones each orbiter's class
-    if (Array.isArray(s.orb)) s.orb.slice(0, MAX_ORBITERS).forEach(c => addOrbiter(c)); else for (let k = clamp(s.orb | 0, 0, MAX_ORBITERS); k > 0; k--) addOrbiter();
+    orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
+    if (Array.isArray(s.orb) && s.orb.every(Array.isArray)) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     spawnWave();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, XL), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : 1, flash: 0 }));
@@ -47,25 +47,23 @@ const MENU = {
       "CHARMS are modules: buy each once, then equip up to six. One socket unlocks at Pilot Rank 4; additional sockets unlock at ranks 10, 12, 14, 16 and 18.",
       "#PILOT RANK",
       "Every piece you break fills your Pilot Rank, which never goes down. It unlocks charm sockets (up to six), warp starts, and advanced abilities.",
-      "WARP START begins a game at wave 6, 11 or 16 with bonus points, rank 1 and an orbiter. Each needs its rank and a best wave that high.",
+      "WARP START begins a game at wave 6, 11 or 16 with bonus points. Each needs its rank and a best wave that high.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames.",
     ] },
     { title: "HOW TO PLAY", text: [
       "#GOAL",
-      "Each sector sends raiders at you: reduce the number shown under RANK to clear it. Meteors drift across a sky that wraps around at every edge. Breaking them earns gems: every gem gives points and Nova Shards. Small pieces fly off the edge for good.",
+      "Each sector sends raiders at you: reduce the RAIDERS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Breaking them earns gems: every gem gives points and Nova Shards. Small pieces fly off the edge for good.",
       "Big meteors split into two medium ones, medium into two small ones, and small ones crumble away.",
       "#CONTROLS",
-      "NOVA fills the whole screen. The see-through pad and FIRE button float over the bottom of it.",
-      "Put a finger down on the pad and drag a little: your ship turns to point the way you dragged.",
-      "Drag farther to fire the engine. Lift your finger to coast.",
-      "Hold the FIRE button beside the pad to keep firing. Double tap anywhere on the field (off the touchpad) to warp right to that spot (every 4 seconds).",
-      "The small slot above FIRE holds your equipped ability (NOVA PULSE by default). Tap it to activate it.",
-      "Keyboard: left and right turn, up thrusts, Space fires, 1 uses the ability, down or Shift warps, P pauses, Esc opens this menu, M mutes.",
+      "NOVA fills the whole screen. The see-through stick and buttons float over the bottom of it.",
+      "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
+      "Beside the stick, THR shows your throttle and SPD your speed, with the speed bonus under it.",
+      "Hold FIRE to keep firing. The two buttons above it are the abilities you picked in the Armory: tap one to use it. WARP jumps you to the safest spot nearby.",
+      "The menu button is at the top left; the speaker at the top right mutes.",
       "#EARN YOUR POWER",
-      "Clear a wave without losing a ship to raise your weapon RANK (up to 3, top left under the score). Losing a ship drops one rank.",
-      "RANK 1 and up: your shots go through small meteors. RANK 3: 3 more shots at a time and much faster fire.",
-      "Every 2nd clean sector in a row also brings a SENTINEL DRONE, up to 4.",
+      "Each frame carries its own boons and up to 2 orbiters, all launched with it. Lost orbiters come back at the start of the next sector.",
+      "Two attack orbiters split the work: one shoots meteors, the other enemies. Two shield orbiters each recharge your shield a little. A lone orbiter of a class does its plain job.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
       "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds.",
@@ -97,7 +95,7 @@ const MENU = {
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
       { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU TO THE SAFEST SPOT NEARBY. IT RECHARGES ON ITS OWN AFTER EACH JUMP."] },
-      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. UP TO 4. ATTACK DRONES FIRE AT NEARBY THREATS; SHIELD DRONES NEVER FIRE BUT RECHARGE YOUR SHIELD. PICK YOUR DRONE CLASSES IN THE HANGAR."] },
+      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO 2. ATTACK DRONES FIRE: A PAIR SPLITS INTO ONE ON METEORS AND ONE ON ENEMIES. SHIELD DRONES NEVER FIRE BUT RECHARGE YOUR SHIELD; A PAIR EACH ADDS A LITTLE, MORE OFTEN."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
       pts: (a.rank || 1) > 1 ? "UNLOCK: PILOT RANK " + a.rank : "CHARGES THROUGH COMBAT", lines: [a.help || a.desc] })) },
@@ -138,7 +136,7 @@ const MENU_SAVE_DAYS = 30;       // a saved game older than this is dropped
 const MENU_SAVE_KEY = "arcade." + GAME_ID + ".save";
 // the menu's buttons: [label, what it does]; RESUME reads CLOSE on the title screen, RETURN TO TITLE only shows in a game
 const MENU_ITEMS = [["RESUME", () => menuClose()], ["ACHIEVEMENTS", () => menuGo("ach")], ["PROFILE EDITOR", () => menuGo("profile")],
-  ["SETTINGS", () => menuGo("set")], ["CONTROLS", () => menuGo("pad")], ["SOUNDS", () => menuGo("snd")], ["HOW TO PLAY", () => menuGo("howto")],
+  ["SETTINGS", () => menuGo("set")], ["CONTROLS", () => menuGo("pad")], ["HOW TO PLAY", () => menuGo("howto")],
   ["RETURN TO TITLE", () => menuReturnToTitle()]];
 for (const [k, v] of Object.entries({ ",": "000000000010100", "(": "001010010010001", ")": "100010010010100",
   "?": "111001010000010", "<": "001010100010001", ">": "100010001010100", "%": "101001010100101" })) if (!FONT[k]) FONT[k] = v;   // a few extra glyphs for menu text
@@ -557,44 +555,6 @@ function padTap(q) {
   beep(1046);
   if (b.kind === "layout") padSetLayout(b.o); else padSetSens(b.o);
 }
-// ----- SOUNDS: pick each ship's sound for every slot (saved on this device) -----
-const SND_SLOTS = Object.keys(SHIP_SOUND_DEFAULTS);
-const SND_ROW = i => ({ y: SUB.y + 44 + i * 25 });
-const SND_SHIP_PREV = { x: SUB.x + 8, y: SUB.y + 20, w: 24, h: 18 }, SND_SHIP_NEXT = { x: SUB.x + SUB.w - 32, y: SUB.y + 20, w: 24, h: 18 };
-const SND_RESET = { x: SUB.x + 8, y: SUB.y + SUB.h - 26, w: 100, h: 18 };
-const sndShip = () => SHIPS[clamp(mnu.sndShip == null ? Math.max(0, SHIPS.findIndex(h => h.id === prShop.s2)) : mnu.sndShip, 0, SHIPS.length - 1)];
-const sndBtns = i => { const y = SND_ROW(i).y; return { prev: { x: 64, y, w: 22, h: 20 }, next: { x: 160, y, w: 22, h: 20 }, play: { x: 188, y, w: 40, h: 20 } }; };
-function drawSoundPage(col) {
-  menuFrame("SOUNDS", col);
-  const h = sndShip();
-  mButton(SND_SHIP_PREV.x, SND_SHIP_PREV.y, SND_SHIP_PREV.w, SND_SHIP_PREV.h, "<", col, false);
-  mButton(SND_SHIP_NEXT.x, SND_SHIP_NEXT.y, SND_SHIP_NEXT.w, SND_SHIP_NEXT.h, ">", col, false);
-  mText(h.name, W / 2, SND_SHIP_PREV.y + 4, "#ffffff", 1, "center");
-  mText(h.id === prShop.s2 ? "YOUR SHIP" : "SHIP", W / 2, SND_SHIP_PREV.y + 11, "#888888", 1, "center");
-  SND_SLOTS.forEach((slot, i) => {
-    const b = sndBtns(i), name = shipSoundName(slot, h) || "-";
-    mText(slot.toUpperCase(), 12, b.prev.y + 7, col, 1);
-    mButton(b.prev.x, b.prev.y, b.prev.w, b.prev.h, "<", col, false);
-    mButton(b.next.x, b.next.y, b.next.w, b.next.h, ">", col, false);
-    mText(name.replace(/([a-z])([A-Z0-9])/g, "$1 $2").toUpperCase().replace(/_/g, " ").slice(0, 17), (b.prev.x + b.prev.w + b.next.x) / 2, b.prev.y + 7, "#ffffff", 1, "center");
-    mButton(b.play.x, b.play.y, b.play.w, b.play.h, "PLAY", col, true);
-  });
-  mButton(SND_RESET.x, SND_RESET.y, SND_RESET.w, SND_RESET.h, "RESET ALL", col, false);
-  mText("SAVED ON THIS DEVICE", SUB.x + SUB.w - 8, SND_RESET.y + 7, "#888888", 1, "right");
-}
-function soundTap(q) {
-  const h = sndShip(), k = SHIPS.indexOf(h);
-  if (prIn(q, SND_SHIP_PREV)) { mnu.sndShip = (k + SHIPS.length - 1) % SHIPS.length; beep(700); return; }
-  if (prIn(q, SND_SHIP_NEXT)) { mnu.sndShip = (k + 1) % SHIPS.length; beep(900); return; }
-  if (prIn(q, SND_RESET)) { resetShipSounds(); beep(660); return; }
-  const names = soundNames();
-  SND_SLOTS.forEach((slot, i) => {
-    const b = sndBtns(i), cur = names.indexOf(shipSoundName(slot, h));
-    if (prIn(q, b.play)) playSound(shipSoundName(slot, h));
-    else if (prIn(q, b.prev)) setShipSound(h.id, slot, names[(cur + names.length - 1) % names.length]);
-    else if (prIn(q, b.next)) setShipSound(h.id, slot, names[(cur + 1) % names.length]);
-  });
-}
 function menuBox() { return { x: 4, y: 12, w: 150, h: 18 + menuItemsForView().length * MENU_ITEM_H + (menuPlaying() ? 12 : 4) }; }
 function drawMain(col) {
   const b = menuBox();
@@ -825,7 +785,6 @@ function menuFrameLoop(now) {
     else if (mnu.view === "ach") drawAchPage(col);
     else if (mnu.view === "set") drawSetPage(col);
     else if (mnu.view === "pad") drawPadPage(col);
-    else if (mnu.view === "snd") drawSoundPage(col);
     else if (mnu.view === "profile") profileDraw(col);
     else if (mnu.view === "howto") drawHowTo(col);
     else if (mnu.view === "resume" && mnu.save) drawResume(col);
@@ -852,7 +811,6 @@ function menuTap(q) {
   if (v === "profile") profileTap(q);
   else if (v === "set") setTap(q);
   else if (v === "pad") padTap(q);
-  else if (v === "snd") soundTap(q);
   else if (v === "ach") achTap(q);
 }
 // the achievements page shows 8 to a page, or 7 and page arrows when a game has more

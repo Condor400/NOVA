@@ -32,7 +32,6 @@ const BOONS = CFG.boons, BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
 const CHARM = Object.fromEntries(CFG.charms.map(c => [c.id, c]));
 const WEAPONS = CFG.weapons, LOOKS = CFG.looks;
 const ABILITIES = CFG.abilities;
-const RANK_MAX = CFG.weaponRanks.length - 1;
 // check the config once: unknown ids are reported in the console and ignored
 for (const h of SHIPS) {
   for (const id of Object.keys(h.boons || {})) if (!BOON[id]) warnOnce("ship " + h.name + " has unknown boon '" + id + "'");
@@ -64,7 +63,7 @@ function addMods(acc, mods, n, where) {
     if (m.mul) a.mul *= Math.pow(m.mul, n);
   }
 }
-// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, charms: [ids], rank }
+// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, charms: [ids] }
 function computeStats(o) {
   const acc = {};
   for (const id of STAT_IDS) acc[id] = { add: 0, pct: 0, mul: 1 };
@@ -78,7 +77,6 @@ function computeStats(o) {
     if (t.atRank) for (const k in t.atRank) if (r >= +k) addMods(acc, t.atRank[k], 1, "upgrade " + t.id);
   }
   for (const id of o.charms || []) if (CHARM[id]) addMods(acc, CHARM[id].mods, 1, "charm " + id);
-  addMods(acc, CFG.weaponRanks[clamp(o.rank | 0, 0, RANK_MAX)], 1, "weapon rank");
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
@@ -96,7 +94,7 @@ function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
   return statCache = computeStats({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-    upgrades: prShop.r, charms: prRun.charms, rank });
+    upgrades: prShop.r, charms: prRun.charms });
 }
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own plus this run's cards
