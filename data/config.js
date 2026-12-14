@@ -226,8 +226,8 @@ const NOVA_CONFIG = {
   //   beam    instant piercing line (range, life, width, bossBonus)
   //   spread  a fan of bolts (count, spread, speed, life, look) dealing abilityPower
   //   warp    jump to the safest spot nearby (cooldown: its own timer, no charges)
-  // The Armory equips two abilities, one on each controller button. Abilities
-  // without a cooldown share the charges.
+  // The Armory equips two abilities, one on each controller button. Each button
+  // keeps its own charges (every kill charges both); using one never spends the other's.
   // rank: Pilot Rank that unlocks it. icon: menu icon (ICONS); its touchpad
   // art is ABILITY_ART[id] in sprites.js. sound: a name from sounds.js.
   // desc: one line for the Armory; help: the How to Play text.

@@ -210,7 +210,7 @@ function startGame() {
   fireTimer = 0; warpTimer = 0; warpRequest = false;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
   ironTimer = 0; lastLightTimer = 0; gemShieldCount = 0;
-  s1Charges = CFG.charge.start; s1Kills = 0; nova = null; seekers = []; lance = null;
+  slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; seekers = []; lance = null;
   orbiters = []; shieldCharge = 0; flitters = []; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run

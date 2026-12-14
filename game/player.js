@@ -18,7 +18,7 @@ let stars = [];
 // abilities, clean-wave streak, orbiters and Flitters
 let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
 let ironTimer = 0, lastLightTimer = 0, gemShieldCount = 0;
-let s1Charges = CFG.charge.start, s1Kills = 0, nova = null, novaId = 0, seekers = [];
+let slotCharges = [CFG.charge.start, CFG.charge.start], slotKills = [0, 0], nova = null, novaId = 0, seekers = [];
 let lance = null;
 let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;
 let breakTimes = [], gemsGot = 0;
