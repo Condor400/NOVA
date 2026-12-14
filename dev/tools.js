@@ -1,0 +1,152 @@
+"use strict";
+/* NOVA dev: tools
+   Cheats, spawning, wave control and on-screen overlays for testing.
+   The developer menu (dev/menu.js) calls these. It works by wrapping a few
+   of the game's functions (update, draw, hurt, hitBoss), so the game files
+   themselves carry no dev code. Loaded only by NOVA-dev.js. */
+
+// ----- settings, kept on this device (localStorage "nova.dev") -----
+// game speed always starts at 1X
+const DEV = { god: false, inf: false, oneHit: false, hit: false, info: false, toasts: true, speed: 1, wave: 5 };
+try { Object.assign(DEV, JSON.parse(localStorage.getItem("nova.dev") || "{}"), { speed: 1 }); } catch (e) {}
+function devSave() {
+  devToastOn = DEV.toasts;
+  if (!DEV.toasts) devToastHide();
+  try { localStorage.setItem("nova.dev", JSON.stringify(DEV)); } catch (e) {}
+}
+const DEV_SPEEDS = [0.25, 0.5, 1, 2, 4];
+const devInRun = () => state === "play" || state === "dying";
+const devAlive = () => state === "play" && ship && ship.alive;
+
+// ----- hooks into the game -----
+const devGameUpdate = update;
+update = function (dt) {
+  if (DEV.speed >= 1) { for (let i = 0; i < DEV.speed; i++) devGameUpdate(dt); }   // faster: whole steps, so nothing skips through
+  else devGameUpdate(dt * DEV.speed);
+  if (state !== "play") return;
+  if (DEV.inf) {                                   // both ability buttons full, WARP ready
+    const m = s1Max();
+    for (let i = 0; i < 2; i++) { slotCharges[i] = m; slotKills[i] = 0; }
+    warpTimer = 0;
+  }
+  if (DEV.oneHit) {
+    for (const e of raiders) if (e.hp > 1) e.hp = 1;
+    for (const r of rocks) if (r.iron && r.hp > 1) r.hp = 1;
+  }
+};
+const devGameHurt = hurt;
+hurt = function (cause) {
+  if (DEV.god) { if (ship) ship.inv = Math.max(ship.inv, 0.2); return; }   // nothing hurts you; what you touch still breaks
+  return devGameHurt(cause);
+};
+const devGameHitBoss = hitBoss;
+hitBoss = function (dmg, x, y, chargeAbility) {
+  return devGameHitBoss(DEV.oneHit && boss ? Math.max(dmg, boss.hp) : dmg, x, y, chargeAbility);
+};
+let devFps = 0, devFrames = 0, devFpsT = performance.now(), devDt = 0, devLastDraw = 0;
+const devGameDraw = draw;
+draw = function () {
+  devGameDraw();
+  const now = performance.now();
+  devDt = now - devLastDraw; devLastDraw = now;
+  devFrames++;
+  if (now - devFpsT >= 1000) { devFps = Math.round(devFrames * 1000 / (now - devFpsT)); devFrames = 0; devFpsT = now; }
+  if (DEV.hit) devDrawHitboxes();
+  devDrawInfo();
+};
+
+// ----- overlays (drawn on the play field after the game draws) -----
+function devRing(x, y, r, col) {
+  const g = fieldCtx;
+  g.strokeStyle = col; g.lineWidth = 1;
+  g.beginPath(); g.arc(Math.round(x) + 0.5, Math.round(y) + TOP + 0.5, Math.max(1, r), 0, Math.PI * 2); g.stroke();
+}
+function devDrawHitboxes() {
+  for (const r of rocks) devRing(r.x, r.y, ROCK_SIZES[r.size] / 2 - 1, "#ffaa00");
+  for (const e of raiders) devRing(e.x, e.escort ? e.y : wrapY(e.y), enemyRadius(e), raiderSafe(e) ? "#ff4040" : "#884040");
+  for (const f of flitters) if (!f.dead) devRing(f.x, f.y, 3.5, f.age > FLIT_SAFE ? "#ff40ff" : "#804080");
+  for (const c of comets) if (c.warn <= 0) devRing(c.x, c.y, 4, "#40c0ff");
+  for (const s of eshots) devRing(s.x, s.y, 1.5, "#ff4040");
+  for (const g of gems) devRing(g.x, g.y, 4, "#40ff80");
+  if (boss) { fieldCtx.strokeStyle = "#ff4040"; fieldCtx.strokeRect(Math.round(boss.x - BOSS.w / 2) + 0.5, Math.round(boss.y - BOSS.h / 2) + TOP + 0.5, BOSS.w, BOSS.h); }
+  if (ship && ship.alive) devRing(ship.x, ship.y, shipR(), ship.inv > 0 ? "#888888" : "#ffffff");
+  orbiters.forEach((o, i) => { try { const p = orbPos(i); devRing(p.x, p.y, 2, "#40c0ff"); } catch (e) {} });
+}
+function devDrawInfo() {
+  const g = fieldCtx, on = [];
+  if (DEV.god) on.push("GOD");
+  if (DEV.inf) on.push("INF");
+  if (DEV.oneHit) on.push("1HIT");
+  if (DEV.speed !== 1) on.push(DEV.speed + "X");
+  const lines = [];
+  if (on.length) lines.push("DEV " + on.join(" "));
+  if (DEV.info) {
+    lines.push("FPS " + devFps + "  " + Math.round(devDt) + "MS  " + FW + "X" + FH + " US" + US);
+    lines.push("WAVE " + wave + "  LEFT " + raidersLeft + "  " + state.toUpperCase() + (clearing ? " CLEARING" : ""));
+    lines.push("ROCKS " + rocks.length + "  RAIDERS " + raiders.length + "  FLIT " + flitters.length + "  FLOCKS " + flitQ);
+    lines.push("SHOTS " + shots.length + "  ESHOTS " + eshots.length + "  GEMS " + gems.length + "  ORB " + orbiters.length);
+    lines.push("NEXT RAIDER " + Math.max(0, enemyTimer).toFixed(1) + "  COMET " + (cometDue ? Math.max(0, cometTimer).toFixed(1) : "-") +
+      (boss ? "  HARROW " + boss.hp + "/" + boss.max : bossT > 0 ? "  HARROW IN " + bossT.toFixed(1) : ""));
+    if (ship) lines.push("SHIP " + Math.round(ship.x) + "," + Math.round(ship.y) + "  SPD " + Math.round(shipSpeed()) + "  INV " + Math.max(0, ship.inv).toFixed(1));
+    lines.push("CHARGES " + slotCharges.join("/") + "  KILLS " + slotKills.join("/") + "  WARP " + Math.max(0, warpTimer).toFixed(1));
+  }
+  if (!lines.length) return;
+  const x = 2, y0 = TOP + 12;
+  g.fillStyle = "rgba(0,0,0,0.6)";
+  g.fillRect(x - 1, y0 - 2, Math.max(...lines.map(l => textWidth(l, 1))) + 3, lines.length * 7 + 2);
+  lines.forEach((l, i) => drawText(g, l, x, y0 + i * 7, i === 0 && on.length ? "#ff6060" : "#c8f6ff", 1));
+}
+
+// ----- actions (the developer menu's buttons) -----
+// start a game (from the title or game over) or jump to wave n in this one
+function devGoWave(n) {
+  n = Math.max(1, n | 0);
+  if (!devInRun()) startGame();
+  if (state === "dying" || !ship || !ship.alive) { ship = newShip(); state = "play"; }
+  raiders = []; eshots = []; flitters = []; comets = []; mines = []; boss = null; bossT = 0;
+  clearing = false; cometDue = false; nova = null; seekers = []; lance = null;
+  wave = n; lastCometWave = n - 1; waveLost = false;
+  statsDirty(); makeStars();
+  spawnWave(false); fillOrbiters();
+  ship.inv = Math.max(ship.inv, INVULN_TIME);
+}
+// end this wave now (no points for what's removed): the next one starts after the usual pause
+function devFinishWave() {
+  if (state !== "play") return;
+  for (const e of raiders) explode(e.x, e.y, "#ffffff", 8, 30);
+  raiders = []; eshots = []; flitters = []; flitQ = 0; boss = null; bossT = 0; raidersLeft = 0;
+}
+function devSpawnRaider(kind) {
+  if (state !== "play") return;
+  const n = raiders.length;
+  spawnEnemy(kind);
+  raidersLeft += raiders.length - n;               // the wave waits for them
+}
+function devSpawnBoss() { if (state === "play" && !boss) { bossT = 0; spawnBoss(); } }
+function devSpawnComet() { if (state === "play") launchComet(); }
+function devSpawnFlock() { if (state === "play") spawnFlock(); }
+function devSpawnRock(size, iron) { if (devInRun()) edgeRock(size, !!iron); }
+function devSpawnGem() {
+  if (!devAlive()) return;
+  const a = Math.random() * Math.PI * 2;
+  gems.push({ x: wrapX(ship.x + Math.cos(a) * 30), y: wrapY(ship.y + Math.sin(a) * 30), vx: 0, vy: 0, life: gemLife() });
+}
+function devClearRocks() { if (devInRun()) { for (const r of rocks) explode(r.x, r.y, "#888888", 4, 20); rocks = []; } }
+function devClearRaiders() {
+  if (!devInRun()) return;
+  for (const e of raiders) explode(e.x, e.y, "#ffffff", 8, 30);
+  raidersLeft = Math.max(0, raidersLeft - raiders.filter(e => !e.escort).length);
+  raiders = []; eshots = []; flitters = [];
+}
+function devAddLife() { if (devInRun()) lives = Math.min(lives + 1, MAX_LIVES); }
+function devLoseShip() { if (devAlive()) { ship.inv = 0; killShip("dev"); } }
+function devFillAbilities() { if (devInRun()) { const m = s1Max(); slotCharges = [m, m]; slotKills = [0, 0]; warpTimer = 0; } }
+function devFillOrbiters() { if (devAlive()) { orbiters = []; fillOrbiters(); } }
+function devAddScore(n) { if (devInRun()) addScore(n); }
+// fly another ship in this run (its boons, weapon and orbiters)
+function devNextShip() {
+  if (!devInRun()) return;
+  const i = SHIPS.findIndex(h => h.id === hullNow().id);
+  prRun.s2 = SHIPS[(i + 1) % SHIPS.length].id;
+  statsDirty(); orbiters = []; fillOrbiters();
+}

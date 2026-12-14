@@ -1,0 +1,156 @@
+"use strict";
+/* NOVA dev: the developer menu
+   Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
+   CHEATS, SPAWN, WAVE, VIEW, STATS, LOG, and PROFILE (the profile editor,
+   dev/profile.js). Only buttons act. Loaded only by NOVA-dev.js. */
+
+if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
+const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "VIEW", "STATS", "LOG", "PROFILE"];
+let devTab = 0, devPage = 0;
+const devOnOff = v => v ? "ON" : "OFF";
+
+// every button on the current tab: { x, y, w, h, label, act, on (highlighted), off (greyed out: can't be used now) }
+function devButtons() {
+  const B = [], run = devInRun(), play = state === "play", alive = devAlive();
+  const row = (y, label, act, o = {}) => B.push(Object.assign({ x: 18, y, w: 204, h: 17, label, act }, o));
+  const half = (y, i, label, act, o = {}) => B.push(Object.assign({ x: i ? 122 : 18, y, w: 100, h: 17, label, act }, o));
+  const third = (y, i, label, act, o = {}) => B.push(Object.assign({ x: 18 + i * 69, y, w: 66, h: 17, label, act }, o));
+  const toggle = (y, label, key) => row(y, label + ": " + devOnOff(DEV[key]), () => { DEV[key] = !DEV[key]; devSave(); }, { on: DEV[key] });
+  const tab = DEV_TABS[devTab];
+  if (tab === "CHEATS") {
+    toggle(50, "GOD MODE", "god");
+    toggle(71, "INFINITE ABILITIES", "inf");
+    toggle(92, "ONE-HIT KILLS", "oneHit");
+    row(113, "GAME SPEED: " + DEV.speed + "X", () => { DEV.speed = DEV_SPEEDS[(DEV_SPEEDS.indexOf(DEV.speed) + 1) % DEV_SPEEDS.length]; }, { on: DEV.speed !== 1 });
+    half(142, 0, "+1 SHIP", devAddLife, { off: !run });
+    half(142, 1, "LOSE A SHIP", devLoseShip, { off: !alive });
+    half(163, 0, "FILL ABILITIES", devFillAbilities, { off: !run });
+    half(163, 1, "REFILL ORBITERS", devFillOrbiters, { off: !alive });
+    half(184, 0, "+1000 SCORE", () => devAddScore(1000), { off: !run });
+    half(184, 1, "+10000 SCORE", () => devAddScore(10000), { off: !run });
+    row(205, "SHIP: " + hullNow().name + "  (TAP FOR NEXT)", devNextShip, { off: !run });
+  } else if (tab === "SPAWN") {
+    const kinds = Object.keys(ENEMIES);
+    kinds.forEach((k, i) => third(58 + Math.floor(i / 3) * 20, i % 3, ENEMIES[k].name || k, () => devSpawnRaider(k), { off: !play }));
+    let y = 58 + Math.ceil(kinds.length / 3) * 20;
+    third(y, 0, "HARROW", devSpawnBoss, { off: !play || !!boss });
+    third(y, 1, "COMET", devSpawnComet, { off: !play });
+    third(y, 2, "FLITTERS", devSpawnFlock, { off: !play });
+    y += 32;
+    third(y, 0, "XL METEOR", () => devSpawnRock(XL), { off: !run });
+    third(y, 1, "BIG", () => devSpawnRock(0), { off: !run });
+    third(y, 2, "MEDIUM", () => devSpawnRock(1), { off: !run });
+    y += 20;
+    third(y, 0, "SMALL", () => devSpawnRock(SMALL), { off: !run });
+    third(y, 1, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
+    third(y, 2, "GEM", devSpawnGem, { off: !alive });
+    y += 32;
+    half(y, 0, "CLEAR METEORS", devClearRocks, { off: !run });
+    half(y, 1, "CLEAR RAIDERS", devClearRaiders, { off: !run });
+  } else if (tab === "WAVE") {
+    B.push({ x: 18, y: 66, w: 30, h: 17, label: "-10", act: () => { DEV.wave = Math.max(1, DEV.wave - 10); devSave(); } });
+    B.push({ x: 52, y: 66, w: 30, h: 17, label: "-1", act: () => { DEV.wave = Math.max(1, DEV.wave - 1); devSave(); } });
+    B.push({ x: 158, y: 66, w: 30, h: 17, label: "+1", act: () => { DEV.wave++; devSave(); } });
+    B.push({ x: 192, y: 66, w: 30, h: 17, label: "+10", act: () => { DEV.wave += 10; devSave(); } });
+    row(92, run ? "JUMP TO WAVE " + DEV.wave : "START A GAME AT WAVE " + DEV.wave, () => { devGoWave(DEV.wave); menuClose(); }, { on: true });
+    row(113, "NEXT HARROW WAVE (" + (Math.ceil((run ? wave + 1 : DEV.wave) / BOSS.every) * BOSS.every) + ")", () => {
+      DEV.wave = Math.ceil((run ? wave + 1 : DEV.wave) / BOSS.every) * BOSS.every; devSave(); devGoWave(DEV.wave); menuClose();
+    });
+    row(146, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
+    row(167, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
+  } else if (tab === "VIEW") {
+    toggle(50, "HITBOXES", "hit");
+    toggle(71, "INFO OVERLAY", "info");
+    toggle(92, "ERROR POPUPS", "toasts");
+  } else if (tab === "STATS") {
+    const pages = Math.ceil(STAT_IDS.length / DEV_STATS_PER);
+    if (pages > 1) {
+      B.push({ x: 18, y: 214, w: 40, h: 16, label: "<", act: () => { devPage = (devPage + pages - 1) % pages; } });
+      B.push({ x: 182, y: 214, w: 40, h: 16, label: ">", act: () => { devPage = (devPage + 1) % pages; } });
+    }
+  } else if (tab === "LOG") {
+    B.push({ x: 18, y: 214, w: 60, h: 16, label: "CLEAR", act: () => { DEV_LOG.length = 0; devToastHide(); devPage = 0; } });
+    const pages = Math.max(1, Math.ceil(devLogLines().length / DEV_LOG_PER));
+    if (pages > 1) {
+      B.push({ x: 132, y: 214, w: 40, h: 16, label: "<", act: () => { devPage = Math.max(0, devPage - 1); } });
+      B.push({ x: 182, y: 214, w: 40, h: 16, label: ">", act: () => { devPage = Math.min(pages - 1, devPage + 1); } });
+    }
+  }
+  return B;
+}
+
+// ----- the STATS and LOG tabs' text -----
+const DEV_STATS_PER = 34, DEV_LOG_PER = 18, DEV_LOG_CHARS = 51;
+const devNum = v => typeof v !== "number" ? String(v) : Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 10 ? 2 : 1);
+function devLogLines() {                          // newest first, wrapped to the page
+  const out = [];
+  for (const l of DEV_LOG.slice().reverse()) {
+    const head = (l.kind === "error" ? "ERR " : "WARN ") + l.t.toFixed(0) + "S" + (l.n > 1 ? " X" + l.n : "") + ": ";
+    let s = head + l.msg.toUpperCase();
+    const col = l.kind === "error" ? "#ff6060" : "#ffcc40";
+    while (s.length) { out.push({ s: s.slice(0, DEV_LOG_CHARS), col }); s = s.slice(DEV_LOG_CHARS); }
+  }
+  return out;
+}
+function devDrawTab(col) {
+  const tab = DEV_TABS[devTab];
+  if (tab === "SPAWN") {
+    mText(state === "play" ? "RAIDERS (THE WAVE WAITS FOR THEM)" : "START A GAME TO SPAWN", W / 2, 47, state === "play" ? col : "#888888", 1, "center");
+  } else if (tab === "WAVE") {
+    mText("PICK A WAVE", W / 2, 50, col, 1, "center");
+    mText(String(DEV.wave), W / 2, 69, "#ffffff", 2, "center");
+    mText((DEV.wave % BOSS.every === 0 ? "HARROW WAVE" : "") , W / 2, 84, "#ff9060", 1, "center");
+    if (devInRun()) mText("NOW: WAVE " + wave + "   RAIDERS LEFT " + raidersLeft, W / 2, 136, "#888888", 1, "center");
+    if (devInRun()) mText("A JUMP KEEPS YOUR SCORE AND SHIPS.", W / 2, 192, "#888888", 1, "center");
+    mText("DEV RUNS STILL SAVE SHARDS, XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
+  } else if (tab === "VIEW") {
+    mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 120, "#888888", 1);
+    mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 130, "#888888", 1);
+    mText("BLUE COMETS AND ORBITERS, GREEN GEMS.", 18, 140, "#888888", 1);
+    mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 150, "#888888", 1);
+    mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 166, "#888888", 1);
+    mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 182, "#888888", 1);
+  } else if (tab === "STATS") {
+    const st = S(), ids = STAT_IDS.slice(devPage * DEV_STATS_PER, (devPage + 1) * DEV_STATS_PER);
+    mText(hullNow().name + (devInRun() ? " (THIS RUN)" : " (HANGAR PICK)"), W / 2, 47, col, 1, "center");
+    ids.forEach((id, i) => {
+      const x = i < DEV_STATS_PER / 2 ? 14 : 122, y = 58 + (i % (DEV_STATS_PER / 2)) * 9;
+      const lab = (STAT_DEFS[id].label || id).toUpperCase().slice(0, 15);
+      mText(lab, x, y, "#aaaaaa", 1);
+      mText(devNum(st[id]), x + 104, y, "#ffffff", 1, "right");
+    });
+    const pages = Math.ceil(STAT_IDS.length / DEV_STATS_PER);
+    if (pages > 1) mText((devPage + 1) + "/" + pages, W / 2, 219, "#888888", 1, "center");
+  } else if (tab === "LOG") {
+    const lines = devLogLines();
+    if (!lines.length) mText("NO ERRORS OR WARNINGS", W / 2, 60, "#888888", 1, "center");
+    lines.slice(devPage * DEV_LOG_PER, (devPage + 1) * DEV_LOG_PER).forEach((l, i) => mText(l.s, 13, 48 + i * 9, l.col, 1));
+  }
+}
+
+function devMenuDraw(col) {
+  menuFrame("DEVELOPER", col);
+  DEV_TABS.forEach((t, i) => {                     // 7 tabs across the top
+    const x = 9 + i * 32, on = devTab === i;
+    mBox(x, 28, 30, 13, on ? "#ffffff" : col, on ? col : "#000000");
+    mText(t, x + 15, 32, on ? "#ffffff" : col, 1, "center");
+  });
+  devDrawTab(col);
+  for (const b of devButtons()) {
+    if (b.off) { mBox(b.x, b.y, b.w, b.h, "#444444", "#000000"); mText(b.label, b.x + b.w / 2, b.y + Math.floor((b.h - 5) / 2), "#555555", 1, "center"); }
+    else mButton(b.x, b.y, b.w, b.h, b.label, col, !!b.on);
+  }
+  mText("DEV BUILD (NOVA-DEV.JS)", W / 2, SUB.y + SUB.h - 10, "#666666", 1, "center");
+}
+function devMenuTap(q) {
+  for (let i = 0; i < DEV_TABS.length; i++) if (inR(q, 9 + i * 32, 28, 30, 13)) {
+    if (DEV_TABS[i] === "PROFILE") { menuGo("profile"); return; }
+    devTab = i; devPage = 0; beep(880); return;
+  }
+  const b = devButtons().find(b => inR(q, b.x, b.y, b.w, b.h));
+  if (!b || b.off) return;
+  b.act(); beep(1046);
+}
+
+MENU_VIEWS.dev = { draw: devMenuDraw, tap: devMenuTap };
+MENU_ITEMS.splice(MENU_ITEMS.length - 1, 0, ["DEVELOPER", () => menuGo("dev")]);   // before RETURN TO TITLE

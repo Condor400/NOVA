@@ -4,6 +4,7 @@ A pixel-art drifting-rock space shooter for iPad.
 
 - `NOVA.html` is the page. It loads the files below with plain `<script src>` tags (no modules), data first and the game last. Open it in Safari, or edit everything in Textastic.
 - `NOVA.js` is the Scriptable launcher. It opens `NOVA/NOVA.html` from iCloud Drive with `WebView.loadFile`, so the relative paths to the other files work. Keep the whole folder together, with lowercase `data`, `engine` and `shared` folders.
+- `NOVA-dev.js` is the developer launcher: the same game plus the developer menu from `dev/` (see Developer build below).
 
 ## Files
 
@@ -32,10 +33,31 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/draw.js` | Everything drawn on the game screen. |
-| `game/menu.js` | The game menu: achievements, profile editor, settings, controls, How to Play. |
+| `game/menu.js` | The game menu: achievements, settings, controls, How to Play. Other scripts add pages to `MENU_VIEWS`. |
 | `game/main.js` | The main update, boot and the frame loop. Loads last. |
 
 Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then `game/` with `main.js` last.
+
+## Developer build
+
+`NOVA-dev.js` is a second Scriptable launcher (put it next to `NOVA.js`). It opens the same game with the developer menu; `NOVA.js` and `NOVA.html` never load anything from `dev/`. Each launch writes `NOVA/NOVA-dev.html`: a copy of `NOVA.html` with `dev/log.js` added at the top of `<head>` and every other `dev/*.js` (in name order) at the end of `<body>`. Don't edit `NOVA-dev.html`; it is rebuilt every launch. To add a dev tool, drop a new `.js` file in `dev/`.
+
+| File | What it holds |
+| --- | --- |
+| `dev/log.js` | Catches every error and console warning, including errors in the game's files as they load. Errors pop up in a red box at the bottom (tap X to hide). |
+| `dev/tools.js` | Cheats, spawning, wave jumps and the on-screen overlays. Wraps `update`, `draw`, `hurt` and `hitBoss`; settings are kept in `localStorage` under `nova.dev`. |
+| `dev/menu.js` | DEVELOPER in the title menu and the pause menu, with its tabs. |
+| `dev/profile.js` | The profile editor (shards, XP, best wave, fleet, charms, Armory ranks, records, JSON backup). |
+
+DEVELOPER menu tabs:
+
+- **CHEATS:** god mode, infinite abilities (both buttons full, WARP ready), one-hit kills, game speed (0.25X to 4X), +1 ship, lose a ship, fill abilities, refill orbiters, +score, and switch ship mid-run.
+- **SPAWN:** each raider, the Harrow, a comet, a Flitter flock, each meteor size, an iron meteor, a gem; clear meteors or raiders. Spawned raiders count toward the wave.
+- **WAVE:** start a game at any wave from the title, or jump to a wave, the next Harrow wave, finish or restart the current one.
+- **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, charges) and the red error box.
+- **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
+- **LOG:** every error and warning, newest first.
+- **PROFILE:** the profile editor.
 
 ## Menus
 
