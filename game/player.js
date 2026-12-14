@@ -98,7 +98,7 @@ function updateShip(dt) {
   if (warpTimer > 0) warpTimer -= dt;
   if (s.warping > 0) {
     s.warping -= dt;
-    if (s.warping <= 0) { s.inv = Math.max(s.inv, 0.6); explode(s.x, s.y, pal().plHi, 14, 40); }
+    if (s.warping <= 0) { s.inv = Math.max(s.inv, PLR.warpInvulnSecs); explode(s.x, s.y, pal().plHi, 14, 40); }
     return;
   }
   steer(dt);

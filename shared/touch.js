@@ -35,6 +35,7 @@
 const PAD_SET_KEY = "arcade.pad";                        // { sens: 0-6 }, every game
 const PAD_SENS = [0.5, 0.65, 0.8, 1, 1.25, 1.55, 1.9];   // drag multipliers; 3 = the game's own feel
 const PAD_SENS_DEFAULT = 3;
+const TOUCH_TOP_BAND = 64;                               // css px along the top the stick area leaves to the menu / speaker buttons
 const PAD_GAIN = 0.87;                                   // game units per css px of drag at sensitivity 4
 // stick side: "movefire" = stick on the left, buttons on the right; "firemove" = the reverse
 const PAD_LAYOUTS = {
@@ -60,7 +61,7 @@ const touch = {
   cfg: null,
   stick: null,          // { id, cx, cy (finger, css px), x, y, ax, ay (game units) }
   fire: new Set(),      // pointer ids holding FIRE
-  rects: null,          // { stick, fire, slots: [] } in css px
+  rects: null,          // { stick (touch area), home (where the stick is drawn), fire, slots: [] } in css px
   overlay: null, L: null, u: 2, key: "",
   set: readJSON(PAD_SET_KEY, {}),
   side: null,
@@ -166,9 +167,14 @@ function touchLayout() {
     stick = { x: left, y: bottom - h, w: sw, h };
     pad = { x: left + sw + 12, y: bottom - h, w: w - sw - 12, h };
   }
+  // the stick's drawn home stays in its corner; the area that takes a stick thumb is the
+  // whole half of the screen it is on (borderless), below a band kept for the menu and
+  // speaker buttons. The buttons are checked first, so they always win.
+  const home = stick, topBand = sf.sT + TOUCH_TOP_BAND;
+  stick = { x: 0, y: topBand, w: Math.round(vw / 2), h: vh - topBand };
   if (padHalves()[0] === "fire") {                          // stick on the right: mirror
     const mirror = r => { r.x = vw - r.x - r.w; };
-    mirror(stick); mirror(pad);
+    mirror(stick); mirror(home); mirror(pad);
   }
   // ability buttons in a row along the top of the button side, FIRE fills the rest
   const gap = 10, slots = [];
@@ -178,7 +184,7 @@ function touchLayout() {
     for (let i = 0; i < n; i++) slots.push({ x: pad.x + i * (sw + gap), y: pad.y, w: i === n - 1 ? pad.w - i * (sw + gap) : sw, h: sh });
     fire = { x: pad.x, y: pad.y + sh + gap, w: pad.w, h: pad.h - sh - gap };
   }
-  touch.rects = { stick, fire, slots, land };
+  touch.rects = { stick, home, fire, slots, land };
   const dpr = Math.min(window.devicePixelRatio || 1, 3), c = touch.overlay;
   c.width = Math.round(vw * dpr); c.height = Math.round(vh * dpr);
   c.style.width = vw + "px"; c.style.height = vh + "px";
@@ -201,7 +207,7 @@ function touchDraw() {
   let spd = null;
   try { spd = touch.cfg.speed ? touch.cfg.speed() : null; } catch (e) {}
   const slots = R.slots.map((r, i) => touchAbility(i));
-  const key = [on, hue, R.stick.x, R.stick.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
+  const key = [on, hue, R.home.x, R.home.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
     touch.fire.size, spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
   if (key === touch.key) return;
   touch.key = key;
@@ -213,7 +219,7 @@ function touchDraw() {
   const U = r => ({ x: Math.round(r.x / u), y: Math.round(r.y / u), w: Math.round(r.w / u), h: Math.round(r.h / u) });
 
   // ---- the stick: no frame around its zone; it rests at home and follows the thumb ----
-  const sz = U(R.stick), S = touch.cfg.stick, k = touchGain() * u;   // k: game units per controller pixel
+  const sz = U(R.home), S = touch.cfg.stick, k = touchGain() * u;   // k: game units per controller pixel
   const meterX = sz.x + 10;                                // THR and SPD meters: on the left of the stick
   let zone = 0;
   if (!st) {                                               // idle: the stick waits in the middle of its zone

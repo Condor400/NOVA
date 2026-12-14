@@ -199,7 +199,14 @@ for (const s of seekers) {
     orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false), q.x, q.y); });
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
   }
-  if (nova) {
+  if (nova && nova.phase === "pull") {              // the pull: rings closing in on the ship
+    const A = nova.A, hold = novaHold(A), k = Math.min(1, nova.t / A.pullSecs);
+    for (let j = 0; j < 3; j++) {
+      const f = 1 - ((nova.t * 2.2 + j / 3) % 1), R = hold + (A.pullRadius - hold) * f;
+      pixRing(nova.x, nova.y, R, j === 0 ? "#ffffff" : PLAYER_COL, Math.round(30 + 50 * f));
+    }
+    pixRing(nova.x, nova.y, hold - 2 + Math.sin(time * 40) * k, VIOLET, 40);
+  } else if (nova) {
     const R = novaRadius();
     pixRing(nova.x, nova.y, R, "#ffffff", 90); pixRing(nova.x, nova.y, Math.max(0, R - 2), PLAYER_COL, 80);
   }
