@@ -1,35 +1,35 @@
 # NOVA
 
-A pixel-art drifting-rock space shooter in a single HTML file.
+A pixel-art drifting-rock space shooter for iPad.
 
-- `NOVA.html` is the whole game. Open it in Safari, or edit it in Textastic.
-- `NOVA.js` is the Scriptable launcher. It opens `NOVA.html` from iCloud Drive in a WebView.
+- `NOVA.html` is the page. It loads the files below with plain `<script src>` tags (no modules), data first and the game last. Open it in Safari, or edit everything in Textastic.
+- `NOVA.js` is the Scriptable launcher. It opens `NOVA/NOVA.html` from iCloud Drive with `WebView.loadFile`, so the relative paths to the other files work. Keep the whole folder together.
 
-The game stays one file on purpose, because the Scriptable launcher loads just that file. Inside it there are two `<script>` blocks:
+## Files
 
-1. **`NOVA_CONFIG`** (the first one) holds every number and every piece of content you would want to tune or add.
-2. **The game code** (the second one) only reads the config.
-
-Most balancing and content work happens in the first block.
-
-## Map of `NOVA_CONFIG`
-
-| Section | What it holds |
+| File | What it holds |
 | --- | --- |
-| `stats` | Base ship stats. Every ship starts from these values. |
-| `boons` | Stat modifiers. Ships are built out of boons. |
-| `ships` | The Hangar. Each ship has a sprite, a cost, a weapon and its boons. |
-| `weapons`, `looks` | Main-gun types and how projectiles are drawn. |
-| `abilities` | The touchpad ability slot (Nova Pulse, Shard Storm, …). |
-| `upgrades`, `upgradeCosts` | Armory tracks, bought with Nova Shards. |
-| `charms` | Armory modules. These are stat modifiers too. |
-| `weaponRanks` | What weapon RANK 0–3 adds. You earn ranks by clearing waves cleanly. |
-| `enemies`, `needleOdds`, `raiders`, `boss`, `comets`, `flitters`, `orbiters` | Hostiles and allies. |
-| `meteors` | The meteor field. |
-| `player`, `controls`, `speedBonus`, `charge`, `economy`, `rarity` | Lives, warp, touch feel, points, Nova Shards, Pilot Rank and warp starts. |
-| `sounds`, `beat` | Every sound effect, written as notes. |
-| `colors`, `palettes`, `shipColors`, `sprites`, `icons` | All visuals. |
-| `achievements`, `achievementGoals` | Achievement names and the counts they need. |
+| `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
+| `data/config.js` | `NOVA_CONFIG`: **`pixelScale`** (size on screen), base stats, boons, ships, weapons, abilities, Armory, economy, achievements. |
+| `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
+| `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`: every sprite (16-bit style), menu icon and ability slot. |
+| `data/sounds.js` | `SOUNDS` (the sound FX library), `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
+| `data/enemies.js` | `ENEMY_DATA`: raiders, the Harrow, comets, Flitters, orbiters. |
+| `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
+| `NOVA.html` (inline script) | The game code. It only reads the data files. |
+
+Script order in `NOVA.html`:
+
+```html
+<link rel="stylesheet" href="shared/arcade.css">
+<script src="data/config.js"></script>
+<script src="data/palette.js"></script>
+<script src="data/sprites.js"></script>
+<script src="data/sounds.js"></script>
+<script src="data/enemies.js"></script>
+<script src="data/levels.js"></script>
+<script> ...game code... </script>
+```
 
 ## How ship stats work
 
@@ -53,7 +53,9 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Tune a ship.** Change the levels in its `boons`, for example `{ engine: 2, rapid: 1 }`. You can also give it a quirk or a drawback with `mods`, for example `mods: { shotLife: { pct: -0.3 } }`.
 
-**Add a ship.** Copy an entry in `ships` and give it a new `id`, `name`, `cost`, `boons` and 9×9 `rows`. In the rows, `A` is the body, `C` is the accent, `W` is white and `B` is violet. The ship appears in the Hangar automatically. The Hangar has room for 6 cards.
+**Add a ship.** Copy an entry in `ships` and give it a new `id`, `name`, `cost`, `boons`, `sprite` and `sounds`. Draw its sprite in `data/sprites.js` as an 11×11 `ship_<name>` entry, nose up; the letters are listed at the top of that file (colors in `PALETTE.shipColors`). The ship appears in the Hangar automatically. The Hangar has room for 6 cards.
+
+**Change a ship's sounds.** Each ship has `sounds: { fire, thrust, boost, hit, death, ability }`, each a name from `SOUNDS` in `data/sounds.js`. Slots you leave out use `SHIP_SOUND_DEFAULTS`. On the fly, from the console: `setShipSound("hull_dart", "fire", "railgun")` (kept on this device), `resetShipSounds()`, `playSound("railgun")`, `soundNames()`.
 
 **Add a boon.** Add an entry to `boons` with `mods` pointing at any stats, then use its id in a ship's `boons`. Set `economy.levelUpBoonCards: true` to offer boons as level-up cards again. Cards stack on top of the ship's own boons.
 
@@ -61,19 +63,19 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Add a weapon type.** Add an entry to `weapons` (`count`, `spread`, `speedMul`, `lifeMul`, `gapMul`, `look`, `sound`) and set `weapon: "<id>"` on a ship. There is a commented-out `scatter` example. For a new projectile look, add an entry to `looks` that uses the style `bolt`, `dot` or `plasma`. A new style needs a draw function in `SHOT_STYLES` in the game code.
 
-**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`) with its own numbers, name, `rank` and 7×7 `slot` art. It shows up in the Armory and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
+**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`) with its own numbers, name, `rank` and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`). It shows up in the Armory and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
 
-**Add an enemy.** Add an entry to `enemies` with `ai` (`cruise`, `weave` or `lancer`), `fire`, `points`, `fromWave` and `weight`. Then add its `<sprite>0` and `<sprite>1` frames to `sprites` and its colors to `colors.enemy`. A new movement pattern needs a function in `RAIDER_AI` in the game code.
+**Add an enemy.** Add an entry to `enemies` with `ai` (`cruise`, `weave` or `lancer`), `fire`, `points`, `fromWave` and `weight`. Then add its `<sprite>0` and `<sprite>1` frames to `SPRITES` and its four colors (main, dark, hi, deep) to `PALETTE.colors.enemy`. A new movement pattern needs a function in `RAIDER_AI` in the game code.
 
-**Change or add a sound.** Each entry in `sounds` is a list of notes that play together:
+**Change or add a sound.** Each entry in `SOUNDS` (`data/sounds.js`) is a list of notes that play together:
 
 - `{ tone: Hz, dur, wave, vol, slide, at }` is a single note.
 - `{ noise: dur, vol, filter, at }` is a burst of noise.
 - `{ arp: [Hz, …], dur, wave, vol, step, slide }` is a quick run of notes.
 
-Any sound name works as `sfx.<name>()` in the game code.
+Any library name or `SOUND_EVENTS` name works as `sfx.<name>()` in the game code. To change what a game event plays (the boss entrance, gem pickup, …), change its name in `SOUND_EVENTS`.
 
-**Change visuals.** Pixel sprites live in `sprites` and menu icons in `icons`. Colors live in `colors` and `palettes`. A sprite's color can be `"#rrggbb"`, `"player"`, `"violet"`, `"pal.<key>"` or `"enemy.<id>"` / `"enemy.<id>.dark"`.
+**Change visuals.** Sprites and icons live in `data/sprites.js`, colors in `data/palette.js`. A sprite's color can be `"#rrggbb"`, `"player"`, `"violet"`, `"pal.<key>"` or `"enemy.<id>"` with `.hi`, `.dark` or `.deep`. Change `NOVA_CONFIG.pixelScale` to make everything bigger or smaller on screen.
 
 If a config entry names a boon, stat, weapon, sound, sprite or color that doesn't exist, the game logs a `NOVA config:` warning in the console and skips it, so you can spot typos.
 

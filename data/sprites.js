@@ -1,0 +1,278 @@
+"use strict";
+/* =====================================================================
+   NOVA — SPRITES AND ICONS (16-bit style)
+   ---------------------------------------------------------------------
+   A sprite is pixel rows plus the color of each letter ("." is empty).
+   Colors use the tokens in palette.js ("player", "pal.gem",
+   "enemy.manta.dark", "#rrggbb" ...). Light falls from the top left:
+   lit edges use the hi/light tones, the lower right uses dark/deep.
+
+   Ship sprites (ship_*) are square, nose up, and take their colors from
+   PALETTE.shipColors, so their rows only use those letters:
+     W white  A hull light  M hull mid  D hull shadow  K deepest/seams
+     C cyan   c cyan shade  G canopy    B violet  b violet shade  E engine
+   The game turns them to 32 headings, so keep them square and centered.
+
+   Enemy sprites have two animation frames, <name>0 and <name>1, and use
+     H enemy hi  A enemy main  B enemy dark  D enemy deep  W white  K black
+   ===================================================================== */
+const ENEMY_KEYS = id => ({ H: "enemy." + id + ".hi", A: "enemy." + id, B: "enemy." + id + ".dark", D: "enemy." + id + ".deep", W: "#ffffff", K: "#000000" });
+
+const SPRITES = {
+
+  // ---------------- the Nova Fleet (11x11, nose up) ----------------
+  ship_arrow: { rows: [            // NOVA PRIME
+    ".....W.....",
+    "....WCM....",
+    "....AGD....",
+    "...WAGMD...",
+    "...ACCcD...",
+    "..WAMCcMD..",
+    ".WAAMCcMMD.",
+    "WAAMMKMMDDK",
+    "CcAK.E.KDcC",
+    "...........",
+    "..........." ] },
+  ship_dart: { rows: [             // COMET
+    ".....W.....",
+    "....WCM....",
+    "....AGD....",
+    "....AGD....",
+    "...WACMD...",
+    "..WAMCcMD..",
+    ".WAMMCcMMD.",
+    "WAMK.E.KMDK",
+    "AK.......KD",
+    "C.........c",
+    "..........." ] },
+  ship_glider: { rows: [           // WRAITH
+    "...........",
+    ".....W.....",
+    "....WCM....",
+    "...WAGMD...",
+    "..WAAGMMD..",
+    ".WAAMCcMMD.",
+    "WABbAMAbBDK",
+    "..AMMKMMD..",
+    "...AK.KD...",
+    "..AK...KD..",
+    "..........." ] },
+  ship_wisp: { rows: [             // PULSE
+    "...........",
+    "...W...M...",
+    "...WC.cD...",
+    "....WCM....",
+    "...WAGMD...",
+    "..WAAGMMD..",
+    "..AAMCcMD..",
+    "...AKEKD...",
+    "...........",
+    "...........",
+    "..........." ] },
+  ship_bulwark: { rows: [          // AEGIS
+    "...........",
+    "...WWWWM...",
+    "..WAACcMD..",
+    ".WACCGccMD.",
+    "WACCCGcccDK",
+    "AAAMMMMMMDK",
+    "AAMBAMAbMDK",
+    "AMK.MEM.KDK",
+    "AK..K.K..DK",
+    "...........",
+    "..........." ] },
+  ship_hauler: { rows: [           // STARFORGE
+    ".....W.....",
+    "....WCM....",
+    "...WAGMD...",
+    "..WAAGMMD..",
+    ".WAMMMMMMD.",
+    "WABAMCcMbDK",
+    "AAMMMKMMMDK",
+    "AAMKDDDKMDK",
+    ".AMK.E.KDK.",
+    "..AK...KD..",
+    "..........." ] },
+
+  // ---------------- HUD and pickups ----------------
+  mini: { rows: [                  // a spare ship in the HUD
+    "..W..",
+    ".AWM.",
+    ".ACM.",
+    "AMKMD" ],
+    colors: { A: "pal.pl", W: "#ffffff", C: "pal.plHi", M: "#a9c0d6", D: "#62798f", K: "#2c3a52" } },
+  gem: { rows: [
+    "...W...",
+    "..WHA..",
+    ".WHAAM.",
+    "WHAAAMB",
+    ".AAAMB.",
+    "..AMB..",
+    "...B..." ],
+    colors: { W: "#ffffff", H: "#d8fffb", A: "pal.gem", M: "#3aa6b6", B: "#1e4c5e" } },
+  orbiter: { rows: [
+    "..C..",
+    ".CWc.",
+    "CWWWc",
+    ".cWc.",
+    "..c.." ],
+    colors: { C: "player", c: "#2a8fb8", W: "#ffffff" } },
+
+  // ---------------- raiders ----------------
+  manta0: { rows: [
+    "......HHAA......",
+    "....HAABBBAB....",
+    ".HHAAAWKKWAABBD.",
+    "HAA.AABBBBBB.BBD",
+    "A....AB..BD....D",
+    ".......DD......." ], colors: ENEMY_KEYS("manta") },
+  manta1: { rows: [
+    "H.....HHAA.....D",
+    "HA..HAABBBAB..BD",
+    ".HHAAAWKKWAABBD.",
+    "....AABBBBBB....",
+    ".....AB..BD.....",
+    "......D..D......" ], colors: ENEMY_KEYS("manta") },
+  needle0: { rows: [
+    "...HA...",
+    "..HWWB..",
+    "HAAWKBBD",
+    "..AWWB..",
+    "...BD..." ], colors: ENEMY_KEYS("needle") },
+  needle1: { rows: [
+    "...HA...",
+    "H.HWWB.D",
+    ".AAWKBB.",
+    "A.AWWB.D",
+    "...BD..." ], colors: ENEMY_KEYS("needle") },
+  skimmer0: { rows: [
+    "...HHAA...",
+    ".HAKWWKBB.",
+    "HAAAAAABBD",
+    ".D.D..D.D." ], colors: ENEMY_KEYS("skimmer") },
+  skimmer1: { rows: [
+    "...HHAA...",
+    ".HAWWKKBB.",
+    "HAAAAAABBD",
+    "D.D.DD.D.D" ], colors: ENEMY_KEYS("skimmer") },
+  lancer0: { rows: [               // points right; the game flips it
+    "H......",
+    "HAA....",
+    "AWWAAB.",
+    "AWWABBD",
+    "BBD....",
+    "D......" ], colors: ENEMY_KEYS("lancer") },
+  lancer1: { rows: [
+    "H......",
+    "HAAW...",
+    "AWWAAB.",
+    "AWWABBD",
+    "BBDW...",
+    "D......" ], colors: ENEMY_KEYS("lancer") },
+  layer0: { rows: [                // WARDEN
+    "..HHHAAA..",
+    ".HABBBBBD.",
+    "HAKAAAAKBD",
+    "HAAAAABBBD",
+    "AABBBBBDDD",
+    ".B.D..D.D.",
+    ".....W...." ], colors: ENEMY_KEYS("layer") },
+  layer1: { rows: [
+    "..HHHAAA..",
+    ".HABBBBBD.",
+    "HAAKAAKABD",
+    "HAAAAABBBD",
+    "AABBBBBDDD",
+    "B.D....D.D",
+    "....W....." ], colors: ENEMY_KEYS("layer") },
+  flit0: { rows: [                 // Flitter
+    "HA.AB",
+    "AWKWB",
+    ".AKB.",
+    "..D.." ], colors: ENEMY_KEYS("flitter") },
+  flit1: { rows: [
+    ".....",
+    "HAKAB",
+    "AWKWB",
+    "A...D" ], colors: ENEMY_KEYS("flitter") },
+
+  // ---------------- the Harrow (boss, 28x12) ----------------
+  harrow0: { rows: [
+    "..........HHHHAAAA..........",
+    "......HHAABBBBBBBBAAAB......",
+    "...HHAAKKAAWWWWWWAAKKAABB...",
+    ".HHAAAAAAAAAAAAAAAAAAAAABBD.",
+    "HACCAAAACCAAAAAAAAAACCAAAACCD",
+    "AAABBBBBBBBBBBBBBBBBBBBBBBBD",
+    ".BB..BB..BB..BBBB..BB..BB..D.",
+    "..C...C...C...CC...C...C..C..",
+    "...........ABBBBD...........",
+    "............BDDD............",
+    ".............CC.............",
+    ".............C.............." ],
+    colors: Object.assign(ENEMY_KEYS("boss"), { C: "#ffffff" }) },
+  harrow1: { rows: [
+    "..........HHHHAAAA..........",
+    "......HHAABBBBBBBBAAAB......",
+    "...HHAAKKAAWWWWWWAAKKAABB...",
+    ".HHAAAAAAAAAAAAAAAAAAAAABBD.",
+    "HAAACCAAAACCAAAAAACCAAAACCAD",
+    "AAABBBBBBBBBBBBBBBBBBBBBBBBD",
+    "B..BB..BB..BBBB..BB..BB..BD.",
+    ".C...C...C...CC...C...C...C.",
+    "...........ABBBBD...........",
+    "............BDDD............",
+    "............CCCC............",
+    ".............CC............." ],
+    colors: Object.assign(ENEMY_KEYS("boss"), { C: "#ffffff" }) },
+};
+
+// 7x7 menu icons ("#" = the item's color, "w" = white), used by boons,
+// upgrades, charms and abilities. The game shades the "#" pixels itself
+// (lit top-left edges, shadowed bottom-right edges).
+const ICONS = {
+  heart: [".##.##.", "#######", "#######", ".#####.", "..###..", "...#...", "......."],
+  bolt: ["...#...", "..###..", "...#...", "...#...", "...#...", "...#...", "..#.#.."],
+  speed: ["...#...", "..###..", ".#####.", "...#...", ".#.#.#.", "...#...", ".#...#."],
+  gap: ["#.#.#.#", "#.#.#.#", "#.#.#.#", "#.#.#.#", "#.#.#.#", ".......", "#######"],
+  shield: [".#####.", "#.....#", "#..w..#", "#.www.#", "#..w..#", ".#...#.", "..###.."],
+  rock: ["..###..", ".#####.", "##w####", "#######", "#######", ".##.##.", "......."],
+  star: ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", "#.....#"],
+  clock: [".#####.", "#..w..#", "#..w..#", "#..ww.#", "#.....#", "#.....#", ".#####."],
+  eye: ["..###..", ".#...#.", "#..w..#", "#.www.#", "#..w..#", ".#...#.", "..###.."],
+  comet: ["......#", "....##.", "..###..", ".####..", "#####..", "####...", ".##...."],
+  turret: ["...#...", "...#...", "..###..", ".#####.", "#######", "#.....#", "#######"],
+  leaf: [".....##", "...####", "..####.", ".####..", ".###...", "#.#....", "#......"],
+  wing: ["#.....#", "##...##", "###.###", "#######", ".#####.", "..###..", "...#..."],
+  ring: ["..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###.."],
+  spark: ["...#...", "...#...", "..#w#..", "###w###", "..#w#..", "...#...", "...#..."],
+  coin: [".#####.", "##www##", "#w###w#", "#w###w#", "#w###w#", "##www##", ".#####."],
+  split: ["#..#..#", ".#.#.#.", "..###..", "...#...", "...#...", "...#...", "...#..."],
+  twin: [".#...#.", ".#...#.", ".w...w.", "...#...", "..###..", ".##w##.", "##...##"],
+  pierce: ["...#...", "..###..", "#######", "...#...", "#######", "...#...", "...#..."],
+  plus: ["...#...", "...#...", "...#...", "#######", "...#...", "...#...", "...#..."],
+  lock: ["..###..", ".#...#.", ".#...#.", "#######", "###w###", "###w###", "#######"],
+  moon: ["..###..", ".##w...", "##w....", "##w....", "##w....", ".##w...", "..###.."],
+  web: ["#..#..#", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "#..#..#"],
+  bug: ["#.....#", ".#####.", "##w#w##", "#######", "#######", ".#####.", "#.#.#.#"],
+  fire: ["...#...", "..##...", "..###..", ".##w##.", ".#www#.", "##www##", ".#####."],
+  ship: ["...#...", "...#...", "..###..", "..#w#..", ".#####.", "###.###", "#.....#"],
+  pad: [".......", ".......", ".......", ".......", "#######", "#wwwww#", "#######"],
+  ore: ["..###..", ".#w###.", "##w####", "#######", "####.##", ".#####.", "..###.."],
+  nova: ["#..#..#", ".#...#.", "...w...", "#.www.#", "...w...", ".#...#.", "#..#..#"],
+  orbit: ["..#....", ".#.....", "#..w..#", "#.www.#", "#..w..#", ".....#.", "....#.."],
+  gem: ["...w...", "..w##..", ".w####.", "w######", ".#####.", "..###..", "...#..."],
+  warp: ["#.....#", ".#.w.#.", "...w...", "#wwwww#", "...w...", ".#.w.#.", "#.....#"],
+  raider: [".......", "..###..", ".#####.", "##w#w##", "#######", "#.#.#.#", "......."],
+  anchor: ["...#...", "..#w#..", "...#...", "#######", "...#...", "#..#..#", ".#####."],
+  beam: ["...w...", "...w...", "...w...", "#######", "...w...", "...w...", "...w..."],
+  burst: ["#..#..#", ".#.#.#.", "..###..", "...w...", "..###..", ".#.#.#.", "#..#..#"],
+};
+
+// 7x7 touchpad slot art for each ability, by ability id (W white, C accent)
+const ABILITY_ART = {
+  nova:   ["C..W..C", ".C...C.", "...W...", "W.WWW.W", "...W...", ".C...C.", "C..W..C"],
+  storm:  ["W..C..W", ".W.C.W.", "..WCW..", "CCCWCCC", "..WCW..", ".W.C.W.", "W..C..W"],
+  lance:  ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."],
+  volley: ["W..W..W", ".W.W.W.", "..WWW..", "...W...", "..WWW..", ".W.W.W.", "W..W..W"],
+};
