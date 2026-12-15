@@ -254,7 +254,7 @@ const ORBITER_POWERS = {
     shieldCharge += c.charge || 1;
     const p = orbPos(orbiters.indexOf(o));
     explode(p.x, p.y, "#ffd23f", 6, 20);
-    if (shieldCharge >= 1) { shieldCharge = 0; guardUp = true; popup(ship.x, ship.y - 12, "SHIELD RECHARGED"); sfx.orbiter(); }
+    if (shieldCharge >= 1) { shieldCharge = 0; guardUp = true; guardSrc = "orbiter"; popup(ship.x, ship.y - 12, "SHIELD RECHARGED"); sfx.orbiter(); }
     else popup(ship.x, ship.y - 12, "SHIELD " + Math.round(shieldCharge * 100) + "%");
     return true;
   },
@@ -330,8 +330,8 @@ function updateOrbiters(dt) {
     sfx.orbShot();
   });
 }
-function loseOrbiter(i, p) {
+function loseOrbiter(i, p, cause) {
   orbiters.splice(i, 1);
   explode(p.x, p.y, pal().plHi, 10, 40); explode(p.x, p.y, "#ffffff", 4, 20);
-  sfx.orbLost(); statPower("orbiter block");
+  sfx.orbLost(); statPower("orbiter block"); statOrbLost(cause);
 }

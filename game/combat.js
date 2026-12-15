@@ -17,13 +17,13 @@ function hitRock(x, y, pad) {
 // A hit on the ship: Last Light periodically cancels one hit.
 function hurt(cause) {
   if (guardUp) {                                     // Bulwark: its shield takes the first hit each wave
-    guardUp = false; ship.inv = 1; statPower("bulwark shield");
+    guardUp = false; ship.inv = 1; statPower("bulwark shield"); statShieldBroken(guardSrc);
     explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
     return;
   }
   const ll = S().lastLight;
   if (ll > 0 && lastLightTimer <= 0) {
-    lastUsed = true; lastLightTimer = ll; ship.inv = 1.5; statPower("last light");
+    lastUsed = true; lastLightTimer = ll; ship.inv = 1.5; statPower("last light"); statLastLight();
     explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky(); medal("secondwind");
     bannerText = "LAST LIGHT!"; bannerText2 = ""; bannerTimer = 1.2;
     return;
@@ -51,6 +51,7 @@ function collide() {
   const st = S(), pierce = st.pierce > 0, shot0 = shots;
   for (const s of shots) {
     if (s.life <= 0) continue;
+    statBy = s.o ? "orb" : "";                         // run stats: kills by orbiter shots
     const i = hitRock(s.x, s.y, 1);
     const chg = !(s.ab || s.nc);                       // ability bolts (and weapons with chargesAbility: false) don't charge the slot
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
@@ -76,6 +77,7 @@ function collide() {
     if (m) { killMine(m, true); s.life = 0; continue; }
     for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, chg); s.life = 0; break; }
   }
+  statBy = "";
   let landed = 0;                                    // run stats: main-gun shots that hit something
   for (const s of shot0) if (s.life <= 0 && s.g) landed++;   // (a kill can swap the shots list mid-loop)
   if (landed) statShotHit(landed);
@@ -112,11 +114,11 @@ function collide() {
   for (let k = orbiters.length - 1; k >= 0; k--) {
     const p = orbPos(k);
     const i = hitRock(p.x, p.y, 2);
-    if (i >= 0) { scoreBreak(i, 0, 0, "orb"); loseOrbiter(k, p); continue; }
+    if (i >= 0) { statBy = "orb"; scoreBreak(i, 0, 0, "orb"); statBy = ""; loseOrbiter(k, p, "meteor"); continue; }
     const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < 3);
-    if (s) { s.life = 0; loseOrbiter(k, p); continue; }
+    if (s) { s.life = 0; loseOrbiter(k, p, "shot"); continue; }
     const f = flitters.find(f => flitHit(f, p.x, p.y, 3));
-    if (f) { killFlitter(f, true); loseOrbiter(k, p); }
+    if (f) { statBy = "orb"; killFlitter(f, true); statBy = ""; loseOrbiter(k, p, "flitter"); }
   }
   eshots = eshots.filter(s => s.life > 0);
 

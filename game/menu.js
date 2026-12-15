@@ -268,7 +268,7 @@ function menuResume() {
     playStart = Date.now() - (r.secs || 0) * 1000;
     earnedThisGame = Array.isArray(r.earned) ? r.earned : [];
     achStat = r.stat && typeof r.stat === "object" ? r.stat : {};
-    runSt = r.run && typeof r.run === "object" && (r.run.v === 1 || r.run.v === 2) ? statNorm(r.run) : null;
+    runSt = r.run && typeof r.run === "object" && (r.run.v >= 1 && r.run.v <= STAT_V) ? statNorm(r.run) : null;
     if (runSt) { statAdd("resume"); if (wave > runSt.r) statWave(wave); }   // an older save that jumped a wave: keep the wave log in step
     if (score > hi) hi = score;
     paused = false;

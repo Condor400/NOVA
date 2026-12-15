@@ -5,7 +5,7 @@
    everything, or CSV with one row per run). The game records the stats itself
    (game/core.js, run stats); this file only reads them. Loaded only by NOVA-dev.js. */
 
-const DEV_RUNS_PER = 9;
+const DEV_RUNS_PER = 8;
 function devRunsLoad() {
   try { const a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]"); return Array.isArray(a) ? a.filter(r => r && typeof r === "object") : []; } catch (e) { return []; }
 }
@@ -36,12 +36,13 @@ function devRunsDraw(col) {
     "  KILLS " + L.kills, 14, 55, dim, 1);
   mText("ACCURACY " + devPct(L.sh, L.sf) + "  GEMS " + (L.pu.gem | 0) + "/" + L.gd + "  LIVES LOST " + deaths, 14, 64, dim, 1);
   mText(("DEATHS: " + (devTop(L.dc, 3).map(([k, v]) => k.toUpperCase() + " " + v).join("  ") || "NONE")).slice(0, 53), 14, 73, dim, 1);
+  mText(("ORB KILLS " + (L.orbKills | 0) + "  ORB LOST " + (L.orbLost | 0) + "  SHIELDS " + (L.shields | 0) + "  LAST LIGHT " + (L.lastLight | 0)).slice(0, 53), 14, 82, dim, 1);
   // the run list, newest first
-  mText("DATE", 14, 86, col, 1); mText("SHIP", 62, 86, col, 1); mText("WAVE", 124, 86, col, 1, "right");
-  mText("SCORE", 164, 86, col, 1, "right"); mText("TIME", 196, 86, col, 1, "right"); mText("END", 226, 86, col, 1, "right");
-  if (!runs.length) mText("NO RUNS YET", W / 2, 100, "#888888", 1, "center");
+  mText("DATE", 14, 95, col, 1); mText("SHIP", 62, 95, col, 1); mText("WAVE", 124, 95, col, 1, "right");
+  mText("SCORE", 164, 95, col, 1, "right"); mText("TIME", 196, 95, col, 1, "right"); mText("END", 226, 95, col, 1, "right");
+  if (!runs.length) mText("NO RUNS YET", W / 2, 109, "#888888", 1, "center");
   runs.slice(devPage * DEV_RUNS_PER, (devPage + 1) * DEV_RUNS_PER).forEach((r, i) => {
-    const y = 96 + i * 9, d = new Date(r.t || 0), m = r.m || {};
+    const y = 105 + i * 9, d = new Date(r.t || 0), m = r.m || {};
     const dev = r.dv && Object.keys(r.dv).length, c = dev ? "#ff9060" : r.end === "quit" ? "#888888" : "#ffffff";
     mText((d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), 14, y, c, 1);
     mText(m.ship ? devShipName(m.ship).slice(0, 10) : "(OLD)", 62, y, c, 1);
@@ -65,7 +66,19 @@ function devRunsCopyJSON() {
 const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2", "charms", "mastery", "rank", "warp", "startWave", "wave", "wavesCleared",
   "score", "secs", "kills", "livesLost", "topDeath", "elites", "bossFights", "bossKills", "bossSecs", "ab1Uses", "ab1Fizz", "ab1Waste", "ab2Uses", "ab2Fizz", "ab2Waste",
   "shots", "shotHits", "accuracy", "gemsDropped", "gemsGot", "gemsExpired", "depotVisits", "depotBuys", "depotGems", "fuelBurn", "fuelDrySecs", "fuelDry", "shards", "xp", "extraShips", "medals",
+  "orbKills", "orbKillsMeteor", "orbKillsEnemy", "orbLost", "orbLostMeteor", "orbLostShot", "orbLostFlitter",
+  "shieldsBroken", "shieldShip", "shieldPlate", "shieldOrbiter", "lastLight", "bossOrbKills", "bossOrbLost", "bossShields", "bossLastLight",
   "scoreMeteor", "scoreRaider", "scoreElite", "scoreBoss", "scoreComet", "scoreFlitter", "scoreGem", "scoreMedal", "areas", "heat"];
+// orbiter kills / losses, shields broken and Last Lights (records before v 3 only have the
+// power-up counts: orbiter kills and the breakdowns are left blank for them)
+function devDefence(r) {
+  const pu = r.pu || {}, bs = r.bs || [], ev = r.ev, okt = r.okt || {}, olt = r.olt || {}, sbs = r.sbs || {};
+  if (!ev) return ["", "", "", pu["orbiter block"] | 0, "", "", "", pu["bulwark shield"] | 0, "", "", "", pu["last light"] | 0, "", "", "", ""];
+  const met = Object.keys(okt).filter(k => / meteor$/.test(k)).reduce((s, k) => s + okt[k], 0);
+  const boss = i => bs.reduce((s, b) => s + (b[i] | 0), 0);
+  return [ev[0] | 0, met, (ev[0] | 0) - met, ev[1] | 0, olt.meteor | 0, olt.shot | 0, olt.flitter | 0,
+    ev[2] | 0, sbs.ship | 0, sbs.plate | 0, sbs.orbiter | 0, ev[3] | 0, boss(6), boss(7), boss(8), boss(9)];
+}
 function devRunCSVRow(r) {
   const m = r.m || {}, ab = r.ab || [[], []], ss = r.ss || {}, bs = r.bs || [], dp = r.dp || [], waves = r.waves || [];
   const q = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -78,6 +91,7 @@ function devRunCSVRow(r) {
     r.sf | 0, r.sh | 0, r.sf ? (r.sh / r.sf).toFixed(3) : "", r.gd | 0, (r.pu || {}).gem | 0, r.gx | 0, r.dvis | 0, dp.length, dp.reduce((s, d) => s + d[1], 0),
     r.fu ? r.fu[0] : "", r.fu ? r.fu[1] : "", r.fu ? r.fu[2] : "",
     r.c | 0, r.xp | 0, r.xl | 0, medals,
+    ...devDefence(r),
     ss.meteor | 0, ss.raider | 0, ss.elite | 0, ss.boss | 0, ss.comet | 0, ss.flitter | 0, ss.gem | 0, ss.medal | 0,
     waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" ")];
   return row.map(q).join(",");
