@@ -47,7 +47,7 @@ window.addEventListener("pointerdown", e => {
 }, { passive: false });
 
 // no scrolling, zooming or long-press menus
-document.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", e => { if (!(e.target && e.target.closest && e.target.closest(".nova-io"))) e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => {

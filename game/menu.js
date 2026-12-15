@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: menu
-   The standalone game menu: How to Play, settings, controls. The developer
-   menu and the profile editor live in dev/ and only load with NOVA-dev.js. */
+   The standalone game menu: How to Play, settings, controls. PROFILE is in
+   game/profile.js; the developer menu lives in dev/ and only loads with NOVA-dev.js. */
 
 // ---------- standalone game menu ----------
 // Game-specific instructions and display settings for the standalone menu
@@ -70,6 +70,8 @@ const MENU = {
       "The XP you earn in a ship also levels that ship's MASTERY (shown as M1 to M10 in the Hangar). Each level adds a small perk to that ship only.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames.",
+      "#YOUR SAVE",
+      "Pick PROFILE in the menu (top left) to see your service record. From the title screen it can also BACK UP your save as text you paste somewhere safe, RESTORE a backup, or ERASE all progress for a fresh start. Your settings are never touched.",
     ] },
     { title: "HOW TO PLAY", text: [
       "#GOAL",
@@ -699,6 +701,7 @@ function achTap(q) {
 }
 window.addEventListener("pointerdown", e => {
   try { unlockAudio(); } catch (err) {}
+  if (e.target && e.target.closest && e.target.closest(".nova-io")) return;   // the PROFILE backup panel's own text box and buttons
   const q = menuXY(e);
   if (!mnu.open) {
     if (q.y >= -14 && q.y < 22 && q.x >= -14 && q.x < 32) {            // the menu button, top left

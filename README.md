@@ -40,6 +40,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |
 | `game/menu.js` | The game menu: achievements, settings, controls, How to Play. Other scripts add pages to `MENU_VIEWS`. |
+| `game/profile.js` | PROFILE in the game menu: pilot ID card, service record, and BACK UP / RESTORE / ERASE for the save. Progress = every `arcade.<id>.*` key except the pad layout and one-time refund flags, so new saves are covered automatically. |
 | `game/main.js` | The main update, boot and the frame loop. Loads last. |
 
 Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then `game/` with `main.js` last.
@@ -53,7 +54,6 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 | `dev/log.js` | Catches every error and console warning, including errors in the game's files as they load. Errors pop up in a red box at the bottom (tap X to hide). |
 | `dev/tools.js` | Cheats, spawning, wave jumps and the on-screen overlays. Wraps `update`, `draw`, `hurt` and `hitBoss`; settings are kept in `localStorage` under `nova.dev`. |
 | `dev/menu.js` | DEVELOPER in the title menu and the pause menu, with its tabs. |
-| `dev/profile.js` | The profile editor (shards, XP, best wave, fleet, charms, Armory ranks, records, JSON backup). |
 
 DEVELOPER menu tabs:
 
@@ -63,7 +63,7 @@ DEVELOPER menu tabs:
 - **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, charges) and the red error box.
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
 - **LOG:** every error and warning, newest first.
-- **PROFILE:** the profile editor.
+- **UNLOCK:** add shards, XP, best wave or high score; unlock every ship, charm and achievement; max the Armory; clear the run history. (Backup, restore and erase are on the game's own PROFILE page.)
 
 ## Menus
 
