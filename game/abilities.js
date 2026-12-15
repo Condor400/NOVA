@@ -10,7 +10,7 @@ function chargeSlot1(n) {
   for (let i = 0; i < 2; i++) {
     const A = slotAbility(i);
     if (!A || A.cooldown) continue;                // a cooldown ability (WARP) recharges on its own timer
-    if (state === "title" || slotCharges[i] >= s1Max()) { slotKills[i] = 0; continue; }
+    if (state === "title" || slotCharges[i] >= s1Max()) { slotKills[i] = 0; if (state !== "title") statAbility(i, 2, n); continue; }
     slotKills[i] += n;
     while (slotKills[i] >= s1Need() && slotCharges[i] < s1Max()) {
       slotKills[i] -= s1Need(); slotCharges[i]++; sfx.charged();
@@ -223,10 +223,10 @@ function useSlot(i) {
   if (!A || !abilityReady(i)) return;
   const use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
-  if (use(A) === false) return;                    // it could not fire (no target): nothing is spent
+  if (use(A) === false) { statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
   if (!A.cooldown) slotCharges[i]--;
   shipSfx("ability", A.sound);
-  statPower(A.stat || A.id);
+  statPower(A.stat || A.id); statAbility(i, 0);
 }
 
 // ---------- orbiters (allies) ----------

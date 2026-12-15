@@ -1,13 +1,16 @@
 "use strict";
 /* NOVA dev: the developer menu
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
-   CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, LOG and UNLOCK (shards, XP, fleet,
+   CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
+   export for analysis: dev/runs.js), LOG and UNLOCK (shards, XP, fleet,
    charms, Armory, achievements). Backup, restore and erase are on the game's own
    PROFILE page (game/profile.js). Only buttons act. Loaded only by NOVA-dev.js. */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
-const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "LOG", "UNLOCK"];
-const DEV_TAB_SHORT = { CHEATS: "CHEAT", MEDALS: "MEDAL", UNLOCK: "UNLCK" };   // 8 tabs: short labels fit
+const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "RUNS", "LOG", "UNLOCK"];
+const DEV_TAB_SHORT = { CHEATS: "CHEAT", MEDALS: "MEDAL", UNLOCK: "UNLCK" };   // 9 tabs: short labels fit
+const DEV_TAB_X = i => 8 + i * 25, DEV_TAB_W = 24;
+const DEV_CHEAT_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS"];   // a run that used these is marked as a dev run
 let devTab = 0, devPage = 0;
 const devOnOff = v => v ? "ON" : "OFF";
 
@@ -86,7 +89,7 @@ function devButtons() {
     row(142, "UNLOCK ALL CHARMS", () => { prShop.own = [...new Set([...prShop.own, ...PROG.charms.map(c => c.id)])]; prSave(); });
     row(163, "MAX ALL ARMORY UPGRADES", () => { PROG.tracks.forEach(t => prShop.r[t.id] = t.max); prSave(); statsDirty(); });
     row(184, "UNLOCK ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
-    row(205, "CLEAR RUN HISTORY", () => { try { localStorage.setItem(RUNS_KEY, "[]"); } catch (e) {} });
+    row(205, "CLEAR RUN STATS (HISTORY + TOTALS)", devRunsClear);
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");
     toggle(71, "INFO OVERLAY", "info");
@@ -97,6 +100,8 @@ function devButtons() {
       B.push({ x: 18, y: 214, w: 40, h: 16, label: "<", act: () => { devPage = (devPage + pages - 1) % pages; } });
       B.push({ x: 182, y: 214, w: 40, h: 16, label: ">", act: () => { devPage = (devPage + 1) % pages; } });
     }
+  } else if (tab === "RUNS") {
+    devRunsButtons(B, half);
   } else if (tab === "LOG") {
     B.push({ x: 18, y: 214, w: 60, h: 16, label: "CLEAR", act: () => { DEV_LOG.length = 0; devToastHide(); devPage = 0; } });
     const pages = Math.max(1, Math.ceil(devLogLines().length / DEV_LOG_PER));
@@ -150,6 +155,8 @@ function devDrawTab(col) {
     });
     const pages = Math.ceil(STAT_IDS.length / DEV_STATS_PER);
     if (pages > 1) mText((devPage + 1) + "/" + pages, W / 2, 219, "#888888", 1, "center");
+  } else if (tab === "RUNS") {
+    devRunsDraw(col);
   } else if (tab === "LOG") {
     const lines = devLogLines();
     if (!lines.length) mText("NO ERRORS OR WARNINGS", W / 2, 60, "#888888", 1, "center");
@@ -159,10 +166,10 @@ function devDrawTab(col) {
 
 function devMenuDraw(col) {
   menuFrame("DEVELOPER", col);
-  DEV_TABS.forEach((t, i) => {                     // 8 tabs across the top
-    const x = 8 + i * 28, on = devTab === i;
-    mBox(x, 28, 27, 13, on ? "#ffffff" : col, on ? col : "#000000");
-    mText(DEV_TAB_SHORT[t] || t, x + 14, 32, on ? "#ffffff" : col, 1, "center");
+  DEV_TABS.forEach((t, i) => {                     // 9 tabs across the top
+    const x = DEV_TAB_X(i), on = devTab === i;
+    mBox(x, 28, DEV_TAB_W, 13, on ? "#ffffff" : col, on ? col : "#000000");
+    mText(DEV_TAB_SHORT[t] || t, x + DEV_TAB_W / 2, 32, on ? "#ffffff" : col, 1, "center");
   });
   devDrawTab(col);
   for (const b of devButtons()) {
@@ -172,12 +179,13 @@ function devMenuDraw(col) {
   mText("DEV BUILD (NOVA-DEV.JS)", W / 2, SUB.y + SUB.h - 10, "#666666", 1, "center");
 }
 function devMenuTap(q) {
-  for (let i = 0; i < DEV_TABS.length; i++) if (inR(q, 8 + i * 28, 28, 27, 13)) {
+  for (let i = 0; i < DEV_TABS.length; i++) if (inR(q, DEV_TAB_X(i), 28, DEV_TAB_W, 13)) {
     devTab = i; devPage = 0; beep(880); return;
   }
   const b = devButtons().find(b => inR(q, b.x, b.y, b.w, b.h));
   if (!b || b.off) return;
   b.act(); beep(1046);
+  if (devInRun() && DEV_CHEAT_TABS.includes(DEV_TABS[devTab])) statFlag(DEV_TABS[devTab].toLowerCase());
 }
 
 MENU_VIEWS.dev = { draw: devMenuDraw, tap: devMenuTap };

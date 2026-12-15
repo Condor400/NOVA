@@ -168,6 +168,14 @@ function prStatLoadout(warp) {
     ...PROG.tracks.filter(t => tr(t.id) > 0).map(t => t.name + " " + tr(t.id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
 }
+// the run's loadout as ids, for the run stats (game/core.js): read after the ship has launched
+function prStatMeta(warp) {
+  const st = S(), stats = {};
+  for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
+  let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
+  return { ship: prRun.s2, ab: [prRun.s1, prRun.s3], ch: prRun.charms.slice(), ar: Object.assign({}, prShop.r),
+    rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats };
+}
 // between waves: true while boon cards are open (the game waits)
 function prCardsBlock() {
   if (prChoice) return true;

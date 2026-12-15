@@ -119,6 +119,7 @@ function takePath(g) {
   // the ship comes in from the opposite edge of the new sector
   const ex = dx < 0 ? FW - E : dx > 0 ? E : clamp(sx, E, FW - E), ey = dy < 0 ? PH - E : clamp(sy, E, PH - E);
   setArea(g.area.id, g.heat.map(h => h.id)); codexSee("area." + g.area.id);
+  statPath(g, paths && paths.gates, g.side);
   statPick("path", g.area.name + (g.heat.length ? " +" + g.heat.map(h => h.name).join("+") : ""));
   paths = null;
   shots = []; eshots = []; raiders = []; comets = []; flitters = []; particles = []; popups = []; blastRings = [];

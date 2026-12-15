@@ -103,7 +103,7 @@ function shatterRock(i) {
 function scoreBreak(i, vx, vy, how) {
   const r = rocks[i], sz = r.size, mul = speedMul();
   const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
-  const got = addScore(pts); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock();
+  const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock();
   const abilitySource = how === "ability";
   if (!abilitySource && how !== "nocharge") chargeSlot1(CFG.charge.meteor);   // an ability never charges itself
   breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
@@ -287,7 +287,8 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
       }
     }
     if (st.raiderGem > 0 || Math.random() < ENEMY_DATA.raiderGemChance * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
-    popup(e.x, e.y - 6, addScore(pts)); statKill(R.stat || e.kind);
+    popup(e.x, e.y - 6, addScore(pts, e.elite ? "elite" : "raider")); statKill(R.stat || e.kind);
+    if (e.elite) statElite(e.elite);
     if (R.achievement) unlock(R.achievement);
     if (R.feat) prFeat(R.feat);
     prXP(R.xp || 1);
@@ -301,7 +302,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
 const raiderCol = kind => (ENEMY_COL[kind] || ENEMY_COL.manta)[0];
 function killMine(m, byPlayer) {
   m.t = MINE_LIFE; explode(m.x, m.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { popup(m.x, m.y - 6, addScore(MINE_POINTS)); }
+  if (byPlayer) { popup(m.x, m.y - 6, addScore(MINE_POINTS, "mine")); }
 }
 
 // ---------- the Harrow (boss ship, every 5th wave) ----------
@@ -362,7 +363,7 @@ function spawnBoss(force) {
   const hp = D.hp + D.hpStep * (turns - 1);
   boss = { kind, x: FW / 2, y: -40, hp, max: hp, t: 0, atk: 2, step: 0, flash: 0, nv: 0, entered: false };
   (BOSS_AI[kind] || BOSS_AI.harrow).spawn(boss);
-  codexSee("boss." + kind);
+  codexSee("boss." + kind); statBossStart(kind, hp);
   bannerText = D.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
 }
 // Mantas that fly in beside the Harrow (2 on one side, 1 on the other), then break off and cruise
@@ -411,7 +412,7 @@ function killBoss(chargeAbility = true) {
   const b = boss, D = bossDef(), n = Math.max(1, Math.floor(wave / BOSS.every)), pts = D.points * n;
   for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
   for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
-  popup(b.x, b.y - 8, addScore(pts)); statKill(b.kind);
+  popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
   prFeat(D.feat); prXP(D.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
   medalKill("boss", b); medal("harrow"); if (!waveLost) medal("flawless"); pilotEvent("harrow");
   bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
@@ -486,7 +487,7 @@ function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer) {
     for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife() });
   }
   if (byPlayer) {
-    popup(x, y - 6, addScore(COMET.points)); statKill("comet");
+    popup(x, y - 6, addScore(COMET.points, "comet")); statKill("comet");
     medalKill("comet", { x, y }); medal(c.ore ? "ore" : "comet"); pilotEvent("comet");
     if (chargeAbility) chargeSlot1(CFG.charge.comet);
   }
@@ -544,6 +545,6 @@ function killFlitter(f, byPlayer, chargeAbility = true) {
   if (f.dead) return;
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
+  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts, "flitter"); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
 }
 const flitHit = (f, x, y, r) => !f.dead && f.age > FLIT_SAFE && wdist(x, y, f.x, f.y) < r;

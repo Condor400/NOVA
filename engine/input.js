@@ -51,5 +51,6 @@ document.addEventListener("touchmove", e => { if (!(e.target && e.target.closest
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && (state === "play" || state === "dying")) paused = true;
+  if (document.hidden && (state === "play" || state === "dying")) { paused = true; menuWriteSave(); }
 });
+window.addEventListener("pagehide", () => { if (state === "play" || state === "dying") menuWriteSave(); });

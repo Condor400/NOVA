@@ -24,6 +24,10 @@ update = function (dt) {
   if (DEV.speed >= 1) { for (let i = 0; i < DEV.speed; i++) devGameUpdate(dt); }   // faster: whole steps, so nothing skips through
   else devGameUpdate(dt * DEV.speed);
   if (state !== "play") return;
+  if (DEV.god) statFlag("god");                    // the run history marks runs played with cheats on
+  if (DEV.inf) statFlag("inf");
+  if (DEV.oneHit) statFlag("onehit");
+  if (DEV.speed !== 1) statFlag("speed");
   if (DEV.inf) {                                   // both ability buttons full, WARP ready
     const m = s1Max();
     for (let i = 0; i < 2; i++) { slotCharges[i] = m; slotKills[i] = 0; }
@@ -105,7 +109,7 @@ function devGoWave(n) {
   if (state === "dying" || !ship || !ship.alive) { ship = newShip(); state = "play"; }
   raiders = []; eshots = []; flitters = []; comets = []; mines = []; boss = null; bossT = 0;
   clearing = false; cometDue = false; nova = null; seekers = []; lance = null; paths = null; slide = null;
-  wave = n; lastCometWave = n - 1; waveLost = false;
+  wave = n; lastCometWave = n - 1; waveLost = false; statWave(n);   // run stats move on with a jump forward
   statsDirty(); makeStars();
   spawnWave(false); fillOrbiters();
   ship.inv = Math.max(ship.inv, INVULN_TIME);

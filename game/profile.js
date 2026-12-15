@@ -175,17 +175,18 @@ function profileTap(q) {
 
 // ---------- backup / restore panel (real text box, so the iPad can copy and paste) ----------
 let profBox = null;
-function profIO(kind) {
+// kind "backup" or "restore"; opt (a copy box for other text, like the dev menu's run export): { title, note, text }
+function profIO(kind, opt) {
   if (profBox) profBox.remove();
   const col = menuHud(), box = document.createElement("div");
   box.className = "nova-io";
   box.style.cssText = "position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;" +
     "background:rgba(0,0,0,0.8);-webkit-touch-callout:default;font:bold 13px Menlo,monospace;color:#fff";
-  const backup = kind === "backup";
+  const backup = kind === "backup" || !!opt;
   box.innerHTML =
     '<div style="width:min(92vw,560px);background:#060a14;border:2px solid ' + col + ';padding:14px;box-sizing:border-box">' +
-    '<div style="color:' + col + ';margin-bottom:8px">' + (backup ? "BACK UP YOUR SAVE" : "RESTORE A SAVE") + "</div>" +
-    '<div style="color:#aab;margin-bottom:8px;font-weight:normal">' + (backup
+    '<div style="color:' + col + ';margin-bottom:8px">' + (opt ? opt.title : backup ? "BACK UP YOUR SAVE" : "RESTORE A SAVE") + "</div>" +
+    '<div style="color:#aab;margin-bottom:8px;font-weight:normal">' + (opt ? opt.note : backup
       ? "Tap COPY, then paste it somewhere safe, like a note. To load it later, use PROFILE, RESTORE."
       : "Paste a NOVA backup below (or tap PASTE), then tap RESTORE. This replaces all progress on this device.") + "</div>" +
     '<textarea spellcheck="false" autocomplete="off" autocapitalize="off" style="width:100%;height:32vh;box-sizing:border-box;' +
@@ -200,7 +201,7 @@ function profIO(kind) {
   profBox = box;
   const ta = box.querySelector("textarea"), msg = box.querySelector(".msg");
   const say = (s, c) => { msg.textContent = s; msg.style.color = c || "#ffcc40"; };
-  if (backup) ta.value = profileExportText();
+  if (backup) ta.value = opt ? opt.text : profileExportText();
   const close = () => { box.remove(); if (profBox === box) profBox = null; };
   box.addEventListener("click", e => {
     const act = e.target && e.target.dataset && e.target.dataset.act;

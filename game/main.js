@@ -108,6 +108,7 @@ function nextSector(fresh) {
   spriteCache.size > 3000 && spriteCache.clear(); spawnWave(!!fresh);
   medalSectorStart();
   if (!SEC().noOrbiters) fillOrbiters();           // lost orbiters return for the new sector (unless NO RESUPPLY)
+  menuWriteSave();                                 // RESUME picks up from here if the app is closed (game/menu.js)
 }
 
 // ---------- screen and controller ----------

@@ -54,6 +54,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 | `dev/log.js` | Catches every error and console warning, including errors in the game's files as they load. Errors pop up in a red box at the bottom (tap X to hide). |
 | `dev/tools.js` | Cheats, spawning, wave jumps and the on-screen overlays. Wraps `update`, `draw`, `hurt` and `hitBoss`; settings are kept in `localStorage` under `nova.dev`. |
 | `dev/menu.js` | DEVELOPER in the title menu and the pause menu, with its tabs. |
+| `dev/runs.js` | The RUNS tab: run history, lifetime totals and the stats export. |
 
 DEVELOPER menu tabs:
 
@@ -62,8 +63,9 @@ DEVELOPER menu tabs:
 - **WAVE:** start a game at any wave from the title, or jump to a wave, the next Harrow wave, finish or restart the current one.
 - **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, charges) and the red error box.
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
+- **RUNS:** lifetime totals and every recorded run (orange = cheats were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
-- **UNLOCK:** add shards, XP, best wave or high score; unlock every ship, charm and achievement; max the Armory; clear the run history. (Backup, restore and erase are on the game's own PROFILE page.)
+- **UNLOCK:** add shards, XP, best wave or high score; unlock every ship, charm and achievement; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
 
 ## Menus
 
@@ -153,3 +155,33 @@ Any library name or `SOUND_EVENTS` name works as `sfx.<name>()` in the game code
 If a config entry names a boon, stat, weapon, sound, sprite or color that doesn't exist, the game logs a `NOVA config:` warning in the console and skips it, so you can spot typos.
 
 Keep the ids of ships, upgrades, charms and abilities stable once they are released, because saves refer to them.
+
+## Run stats (for balancing)
+
+Every run is recorded on the device when it ends, whether the ship is lost (`end: "dead"`) or the player leaves with RETURN TO TITLE (`end: "quit"`). The last 400 runs are kept in `arcade.meteor-mayhem.runs` (fewer if the device runs short of room), and every run also adds to lifetime totals in `arcade.meteor-mayhem.life`, which are never trimmed. Both are part of the PROFILE backup, and the dev menu's RUNS tab copies them as JSON or CSV.
+
+A game in progress is saved at the start of every wave, when the game is paused and when the app goes to the background (`arcade.meteor-mayhem.save`). On the next launch, RESUME carries on with the same run record; NEW GAME records the saved run as a quit. Game over and RETURN TO TITLE drop the save.
+
+A run record holds:
+
+| Field | What it is |
+| --- | --- |
+| `t`, `te`, `secs` | Start and end time, seconds flown. |
+| `end` | `dead` or `quit`. |
+| `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab). Empty in a normal run. |
+| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch`, Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and shards before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data (it changes whenever config, enemies, levels, areas or pilot data change). |
+| `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
+| `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
+| `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |
+| `dc`, `hits` | Lives lost by cause, and each one as [cause, wave, second]. |
+| `waves` | One row per wave: [wave, seconds, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat]. |
+| `bs` | Boss fights: [boss, wave, seconds, lives lost, killed 1/0, hp]. |
+| `ab` | Per ability button: [uses, fizzles (no target), kill charge wasted while full]. |
+| `pu` | Power-ups and saves: abilities, gems, orbiter blocks, Bulwark shield, Last Light, Kinetic Plating. |
+| `sf`, `sh` | Main-gun shots fired and shots that hit. |
+| `gd`, `gx` | Gems dropped and gems that faded uncollected (collected = `pu.gem`). |
+| `pt` | Sector picks: [wave, area, heat, gate side, the gates offered]. |
+| `dp` | Depot buys: [item, gem cost, wave]. |
+| `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
+| `c`, `xp`, `xl`, `rk1` | Shards earned, XP earned, extra ships from score, pilot rank at the end. |
+

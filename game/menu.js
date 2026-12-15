@@ -206,6 +206,7 @@ function menuOpen(view) {
   if (!mnu.open) {
     mnu.pausedIt = false;
     if (menuPlaying() && !paused) { paused = true; mnu.pausedIt = true; }
+    if (menuPlaying()) menuWriteSave();
     touchReset();
   }
   mnu.open = true; mnu.view = view || "main"; mnu.sel = 0; mnu.page = 0; mnu.t = 0;
@@ -231,6 +232,23 @@ function menuReadSave() {
   return null;
 }
 function menuDropSave() { try { localStorage.removeItem(MENU_SAVE_KEY); } catch (e) {} }
+// write the game in progress (at each wave start, on pause and when the app is hidden), so
+// closing the app mid-run offers RESUME next launch. Game over and RETURN TO TITLE drop it.
+function menuWriteSave() {
+  if (!menuPlaying() || !ship) return;
+  let data = null;
+  try { data = MENU.save(); } catch (e) { return; }
+  if (!data) { menuDropSave(); return; }               // the last ship is going down: nothing to come back to
+  const r = { v: 1, at: Date.now(), data, line: MENU.saveLine(data), secs: Math.round((Date.now() - playStart) / 1000),
+    earned: earnedThisGame.slice(), stat: achStat, run: runSt };
+  try { localStorage.setItem(MENU_SAVE_KEY, JSON.stringify(r)); } catch (e) {}
+}
+// NEW GAME instead of RESUME: the saved run goes into the run history as a quit
+function menuAbandonSave(r) {
+  if (!r || !r.run || typeof r.run !== "object" || (r.run.v !== 1 && r.run.v !== 2)) return;
+  runSt = statNorm(r.run);
+  statsEnd(r.data && r.data.score | 0, "quit");
+}
 function menuResume() {
   const r = mnu.save;
   mnu.save = null; menuDropSave();
@@ -240,7 +258,7 @@ function menuResume() {
     playStart = Date.now() - (r.secs || 0) * 1000;
     earnedThisGame = Array.isArray(r.earned) ? r.earned : [];
     achStat = r.stat && typeof r.stat === "object" ? r.stat : {};
-    runSt = r.run && typeof r.run === "object" && r.run.v === 1 ? r.run : null;
+    runSt = r.run && typeof r.run === "object" && (r.run.v === 1 || r.run.v === 2) ? statNorm(r.run) : null;
     if (score > hi) hi = score;
     paused = false;
   }
@@ -612,8 +630,10 @@ function drawMain(col) {
 function mainPick(i) { const it = menuItemsForView()[i]; if (it) it[1](); }
 function menuReturnToTitle() {
   // Bank earned salvage before leaving; do not record an abandoned run as a completed run.
+  menuDropSave();
   if (state === "play" || state === "dying") {
-    try { prWaveReached(wave); prBank(); } catch (e) {}
+    try { prWaveReached(wave); prBank(); statCoins(prRun.banked); } catch (e) {}
+    statsEnd(score, "quit");                         // kept in the run history marked as a quit (for balancing)
   }
   prChoice = null; prShopOpen = false; paused = false;
   state = "title"; ship = null; runSt = null; runSummary = null;
@@ -635,7 +655,7 @@ function drawResume(col) {
 function resumeTap(q) {
   const x = 20, y = 70, w = 200;
   if (inR(q, x + 12, y + 56, w - 24, 24)) { beep(1046); menuResume(); return; }
-  if (inR(q, x + 12, y + 82, w - 24, 22)) { mnu.save = null; menuDropSave(); menuClose(); }
+  if (inR(q, x + 12, y + 82, w - 24, 22)) { const r = mnu.save; mnu.save = null; menuDropSave(); menuAbandonSave(r); menuClose(); }
 }
 
 // ----- frame: follow the game canvas, draw the button or the open menu -----
