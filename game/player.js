@@ -8,7 +8,7 @@ let score = 0, lives = START_LIVES, wave = 1, nextLife = EXTRA_LIFE_EVERY;
 let scores = loadScores(), hi = scores[0] || 0, isBest = false;
 let ship = null, rocks = [], shots = [], eshots = [], raiders = [], mines = [], comets = [], boss = null, gems = [];
 let particles = [], popups = [];
-let fireTimer = 0, warpTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false;
+let fireTimer = 0, warpTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false, guardSrc = "ship";   // guardSrc: where the shield came from (ship/plate/orbiter), for run stats
 let raidersLeft = 0, rockTimer = 0;
 let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
 let dieTimer = 0, goTimer = 0, respawnWait = 0;

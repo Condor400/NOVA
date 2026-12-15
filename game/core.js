@@ -144,15 +144,22 @@ let playStart = Date.now();                 // local run timing only
 // (pt), depot buys with their gem cost (dp), Supply Depot stops (dvis), fuel as
 // [tank burned in secs of full throttle, secs flown dry, times run dry] (fu), XP, how the run ended (end: dead/quit),
 // dev cheats used (dv) and a fingerprint of the balance data (m.ver). Wave rows (waves)
-// are [wave, secs, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat].
+// are [wave, secs, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat,
+// orbiter kills, orbiters lost, shields broken, Last Lights].
+// v 3 adds the defence counters ev = [orbiter kills, orbiters lost, shields broken, Last Lights]
+// (orbiter kills: by their shots or by ramming something as they block it), with orbiter
+// kills by type (okt), orbiters lost by what hit them (olt: meteor/shot/flitter) and shields
+// broken by where the shield came from (sbs: ship/plate/orbiter). Boss rows carry the same four.
 // Every run also adds to lifetime totals in arcade.<game-id>.life (statLife), which
 // outlive the run list. Both ride along in the PROFILE backup (every arcade.<id>.* key).
 const RUNS_KEY = "arcade." + GAME_ID + ".runs";
 const LIFE_KEY = "arcade." + GAME_ID + ".life";
 const RUNS_KEEP = 400;              // runs kept on this device (fewer if the device runs out of room)
-const STAT_V = 2;
+const STAT_V = 3;
+const STAT_EV = 4;                  // ev counters: orbiter kills, orbiters lost, shields broken, Last Lights
 const MULTI_SECS = 0.5;             // kills this close together count as one multi-kill
 let runSt = null, runSummary = null, runEndT = 0;
+let statBy = "";                   // who is making the kills right now ("orb": an orbiter), set by collide()
 // a short fingerprint of the balance data, so runs can be grouped by game version ("b2-xxxx")
 let statVerCache = "";
 function statVer() {
@@ -167,7 +174,8 @@ function statVer() {
 // fill in anything an older (or resumed) record is missing
 function statNorm(r) {
   const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, x: {}, xs: {}, lo: [],
-    m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, dvis: 0, fu: [0, 0, 0] };
+    m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, dvis: 0, fu: [0, 0, 0],
+    ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {} };
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
   return r;
@@ -186,7 +194,13 @@ function statKill(type, n = 1) {
   runSt.sc += n; if (runSt.sc > runSt.sk) runSt.sk = runSt.sc;              // streak: kills without getting hit
   runSt.mc = runSt.d - runSt.mt <= MULTI_SECS ? runSt.mc + n : n;          // multi-kill: kills close together
   runSt.mt = runSt.d; if (runSt.mc > runSt.mk) runSt.mk = runSt.mc;
+  if (statBy === "orb") { runSt.ev[0] += n; runSt.okt[type] = (runSt.okt[type] || 0) + n; }
 }
+// defence events (see ev above)
+function statOrbLost(cause) { if (runSt) { runSt.ev[1]++; cause = String(cause || "?").toLowerCase(); runSt.olt[cause] = (runSt.olt[cause] || 0) + 1; } }
+function statShieldBroken(src) { if (runSt) { runSt.ev[2]++; src = String(src || "ship").toLowerCase(); runSt.sbs[src] = (runSt.sbs[src] || 0) + 1; } }
+function statLastLight() { if (runSt) runSt.ev[3]++; }
+const statEvSince = (r, from) => r.ev.map((v, i) => v - ((from || [])[i] | 0));
 function statHit(cause) {
   if (!runSt) return;
   cause = String(cause || "unknown").toLowerCase();
@@ -200,12 +214,12 @@ function statArea() {                // [area, heat] of the sector being flown
 }
 function statWaveRow(r, cleared) {
   const a = r.wa || ["", ""];
-  return [r.r, Math.round(r.d - r.ws), r.wk, r.wh, cleared ? 1 : 0, score | 0, lives | 0, a[0], a[1]];
+  return [r.r, Math.round(r.d - r.ws), r.wk, r.wh, cleared ? 1 : 0, score | 0, lives | 0, a[0], a[1], ...statEvSince(r, r.we)];
 }
 function statWave(n) {                // wave n starts: the one before it was cleared
   if (!runSt || !(n > runSt.r)) return;
   if (runSt.wt.length < 400) runSt.wt.push(statWaveRow(runSt, true));
-  runSt.w += n - runSt.r; runSt.r = n; runSt.ws = runSt.d; runSt.wk = 0; runSt.wh = 0; runSt.wa = statArea();
+  runSt.w += n - runSt.r; runSt.r = n; runSt.ws = runSt.d; runSt.wk = 0; runSt.wh = 0; runSt.wa = statArea(); runSt.we = runSt.ev.slice();
 }
 function statPick(kind, name) { if (runSt && runSt.p.length < 200) runSt.p.push([String(kind), String(name).toUpperCase(), runSt.r]); }
 function statPower(name) { if (runSt) { name = String(name).toLowerCase(); runSt.pu[name] = (runSt.pu[name] || 0) + 1; } }
@@ -223,12 +237,13 @@ function statElite(affix) { if (runSt) runSt.el[affix] = (runSt.el[affix] || 0) 
 function statBossStart(kind, hp) {
   if (!runSt) return;
   if (runSt.bo) statBossEnd(false);
-  runSt.bo = { k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0 };
+  runSt.bo = { k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0, e: runSt.ev.slice() };
 }
-function statBossEnd(killed, r = runSt) {   // a boss fight row: [kind, wave, secs, lives lost, killed 1/0, hp]
+// a boss fight row: [kind, wave, secs, lives lost, killed 1/0, hp, orbiter kills, orbiters lost, shields broken, Last Lights]
+function statBossEnd(killed, r = runSt) {
   if (!r || !r.bo) return;
   const b = r.bo; r.bo = null;
-  if (r.bs.length < 120) r.bs.push([b.k, b.w, Math.round(r.d - b.t), b.h, killed ? 1 : 0, b.hp]);
+  if (r.bs.length < 120) r.bs.push([b.k, b.w, Math.round(r.d - b.t), b.h, killed ? 1 : 0, b.hp, ...statEvSince(r, b.e || r.ev)]);
 }
 function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target), 2 charge wasted (kill weight while the button was full)
   if (!runSt || !runSt.ab[i]) return;
@@ -268,7 +283,8 @@ function statsEnd(finalScore, end) {
   const rec = { v: STAT_V, t: r.t, te: runEndT, end: end || "dead", s: finalScore | 0, secs: Math.round(r.d), r0: r.r0, r: r.r, w: r.w, k: r.k, kt: r.kt, mk: r.mk, sk: r.sk,
     dc: r.dc, hits: r.hits, waves: r.wt, p: r.p, pu: r.pu, c: r.c, lo: r.lo, x: r.x || {}, xs: r.xs || {},
     m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xp, rk1: rk,
-    dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0] };
+    dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
+    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
     if (!Array.isArray(a)) a = [];
@@ -286,7 +302,8 @@ function statLifeLoad() {
   try { L = JSON.parse(localStorage.getItem(LIFE_KEY) || "null"); } catch (e) {}
   if (!L || typeof L !== "object" || Array.isArray(L)) L = {};
   const d = { v: 1, since: 0, runs: 0, quits: 0, devRuns: 0, secs: 0, score: 0, waves: 0, kills: 0, kt: {}, el: {}, dc: {}, pu: {}, ss: {},
-    reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, xp: 0, xl: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0 };
+    reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, xp: 0, xl: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0,
+    orbKills: 0, orbLost: 0, shields: 0, lastLight: 0, orbKt: {}, orbLostBy: {}, shieldBy: {} };
   for (const k in d) if (L[k] == null) L[k] = d[k];
   return L;
 }
@@ -300,10 +317,15 @@ function statLife(rec) {
   L.sf += rec.sf; L.sh += rec.sh; L.gd += rec.gd; L.gx += rec.gx;
   L.depotVisits += rec.dvis | 0;
   if (rec.fu) { L.fuelBurn = Math.round((L.fuelBurn + rec.fu[0]) * 10) / 10; L.fuelDrySecs = Math.round((L.fuelDrySecs + rec.fu[1]) * 10) / 10; L.fuelDry += rec.fu[2] | 0; }
+  const ev = rec.ev || [0, 0, 0, 0];
+  L.orbKills += ev[0] | 0; L.orbLost += ev[1] | 0; L.shields += ev[2] | 0; L.lastLight += ev[3] | 0;
+  addAll(L.orbKt, rec.okt); addAll(L.orbLostBy, rec.olt); addAll(L.shieldBy, rec.sbs);
   addAll(L.kt, rec.kt); addAll(L.el, rec.el); addAll(L.dc, rec.dc); addAll(L.pu, rec.pu); addAll(L.ss, rec.ss);
   for (const k in rec.x || {}) if (k.indexOf("medal ") === 0) add(L.medals, k.slice(6), rec.x[k]);
   add(L.ver, rec.m.ver || "?", 1);
   const ship = rec.m.ship || "?", S0 = L.ships[ship] || (L.ships[ship] = { runs: 0, secs: 0, best: 0, bestS: 0, waveSum: 0, scoreSum: 0, deaths: 0, kills: 0 });
+  for (const k of ["orbKills", "orbLost", "shields", "lastLight"]) if (S0[k] == null) S0[k] = 0;
+  S0.orbKills += ev[0] | 0; S0.orbLost += ev[1] | 0; S0.shields += ev[2] | 0; S0.lastLight += ev[3] | 0;
   S0.runs++; S0.secs += rec.secs; S0.waveSum += rec.r; S0.scoreSum += rec.s; S0.kills += rec.k;
   S0.best = Math.max(S0.best, rec.r); S0.bestS = Math.max(S0.bestS, rec.s);
   for (const k in rec.dc) S0.deaths += rec.dc[k];
@@ -312,9 +334,11 @@ function statLife(rec) {
     const A = L.abil[id] || (L.abil[id] = { runs: 0, uses: 0, fizz: 0, waste: 0 }), a = rec.ab[i] || [0, 0, 0];
     A.runs++; A.uses += a[0]; A.fizz += a[1]; A.waste += a[2];
   });
-  for (const [k, , secs, h, killed] of rec.bs) {
+  for (const [k, , secs, h, killed, , ok, ol, sb, ll] of rec.bs) {
     const B = L.boss[k] || (L.boss[k] = { fights: 0, killed: 0, secs: 0, livesLost: 0 });
+    for (const f of ["orbKills", "orbLost", "shields", "lastLight"]) if (B[f] == null) B[f] = 0;
     B.fights++; B.killed += killed; B.secs += secs; B.livesLost += h;
+    B.orbKills += ok | 0; B.orbLost += ol | 0; B.shields += sb | 0; B.lastLight += ll | 0;
   }
   for (const w of rec.waves) { add(L.area, w[7] || "?", 1); if (w[8]) for (const h of String(w[8]).split("+")) add(L.heat, h, 1); }
   for (const [id, cost] of rec.dp) { const D = L.depot[id] || (L.depot[id] = { n: 0, gems: 0 }); D.n++; D.gems += cost; }
