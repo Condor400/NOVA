@@ -27,7 +27,7 @@ BOSS_AI.maw = {
       else { b.x += dx / d * step; b.y += dy / d * step; }
     }
     if (!live) return;
-    const aim = Math.atan2(wdy(ship.y - b.y), wdx(ship.x - b.x)), spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed;
+    const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, aim = bossAim(b, spd, b.inhale > 0 ? 0 : D.lead);
     if (b.inhale > 0) {                                    // inhaling: drag the ship in, then spit
       b.inhale -= dt;
       const dx = wdx(b.x - ship.x), dy = wdy(b.y - ship.y), d = Math.hypot(dx, dy) || 1, f = D.pull[rage ? 1 : 0];
@@ -44,7 +44,8 @@ BOSS_AI.maw = {
     if (b.atk > 0) return;
     b.atk = D.shotGap[rage ? 1 : 0];
     if (++b.step % D.inhaleEvery === 0) { b.inhale = D.inhaleSecs; sfx.comet(); return; }
-    for (let k = 0; k < D.fan; k++) bossShot(b, aim + (k - (D.fan - 1) / 2) * D.fanSpread, spd);
+    const fan = rage && D.fanRage ? D.fanRage : D.fan;
+    for (let k = 0; k < fan; k++) bossShot(b, aim + (k - (fan - 1) / 2) * D.fanSpread, spd);
     sfx.eshot();
   },
   draw(b, p, img) {
@@ -76,6 +77,14 @@ BOSS_AI.spindle = {
     if (b.mode === "streak" || b.mode === "dash") {        // flying straight across: afterimage sparks
       const v = b.mode === "streak" ? D.streakSpeed : D.dashSpeed * (rage ? 1.15 : 1);
       b.x += b.dir * v * dt;
+      if (b.mode === "dash" && live && D.dropPx && b.x > 4 && b.x < FW - 4) {   // the dash sheds shots up and down from its line
+        b.drop = (b.drop || 0) + v * dt;
+        if (b.drop >= D.dropPx) {
+          b.drop -= D.dropPx;
+          const ds = RAID.shotSpeed * D.dropSpeed * SEC().shotSpeed;
+          bossShot(b, -Math.PI / 2, ds); bossShot(b, Math.PI / 2, ds);
+        }
+      }
       if (Math.random() < dt * 60) particles.push({ x: b.x - b.dir * 12, y: b.y + rnd(-2, 2), vx: -b.dir * 40, vy: 0, life: 0.25, color: ENEMY_COL.spindle[0] });
       if (off(b.x) && (b.dir > 0 ? b.x > 0 : b.x < FW)) {  // gone off the far side: come back in at the top
         b.mode = "return"; b.dir = -b.dir; b.y = D.home; b.x = b.dir > 0 ? -24 : FW + 24;
@@ -95,19 +104,19 @@ BOSS_AI.spindle = {
     }
     if (b.mode === "warn") {                               // the line blinks: get off it
       b.warn -= dt;
-      if (b.warn <= 0) { b.mode = "dash"; b.y = b.lineY; b.x = b.dir > 0 ? -24 : FW + 24; sfx.dash(); }
+      if (b.warn <= 0) { b.mode = "dash"; b.y = b.lineY; b.x = b.dir > 0 ? -24 : FW + 24; b.drop = 0; sfx.dash(); }
       return;
     }
     // hover: drift side to side at the top, fire aimed pairs
     b.ph += dt * (rage ? 0.8 : 0.6);
     b.x = FW / 2 + Math.sin(b.ph) * (FW / 2 - 40); b.y = D.home;
     if (!live) return;
-    const aim = () => Math.atan2(wdy(ship.y - b.y), wdx(ship.x - b.x)), spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed;
+    const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, aim = () => bossAim(b, spd, D.lead);
     if (b.pairT > 0) { b.pairT -= dt; if (b.pairT <= 0) { bossShot(b, aim(), spd); sfx.eshot(); } }
     b.atk -= dt;
     if (b.atk > 0) return;
     b.atk = D.shotGap[rage ? 1 : 0];
-    if (++b.step % D.dashEvery === 0) { b.mode = "exit"; b.dir = b.x < FW / 2 ? -1 : 1; return; }
+    if (++b.step % (rage && D.dashEveryRage ? D.dashEveryRage : D.dashEvery) === 0) { b.mode = "exit"; b.dir = b.x < FW / 2 ? -1 : 1; return; }
     bossShot(b, aim(), spd); sfx.eshot(); b.pairT = D.pair;
   },
   draw(b, p, img) {

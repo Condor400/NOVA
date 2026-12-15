@@ -252,7 +252,10 @@ function updateEnemy(dt) {
     const ai = RAIDER_AI[R.ai] || RAIDER_AI.cruise;
     if (ai(e, R, dt, toShip, live) && R.fire && R.fire.gap) {
       e.shoot -= dt;
-      if (e.shoot <= 0 && live && raiderOn(e)) raiderFire(e, R, toShip);
+      if (e.shoot <= 0 && live && raiderOn(e)) {
+        if (R.fire.range && wdist(e.x, e.y, ship.x, ship.y) > R.fire.range) e.shoot = 0.1;   // out of range: hold fire, look again soon
+        else raiderFire(e, R, toShip);
+      }
     }
     if (e.elite) eliteFly(e, dt);
     if (e.flash > 0) e.flash -= dt;
@@ -286,7 +289,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
         raidersLeft++;                               // the wave waits for them too
       }
     }
-    if (st.raiderGem > 0 || Math.random() < ENEMY_DATA.raiderGemChance * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
+    if (Math.random() < (ENEMY_DATA.raiderGemChance + st.raiderGem) * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
     popup(e.x, e.y - 6, addScore(pts, e.elite ? "elite" : "raider")); statKill(R.stat || e.kind);
     if (e.elite) statElite(e.elite);
     if (R.achievement) unlock(R.achievement);
@@ -343,11 +346,12 @@ const BOSS_AI = {
       if (b.atk > 0) return;
       b.atk = BOSS.shotGap[rage ? 1 : 0];
       // one aimed shot at a time (no bursts, fans, rings or mines); every 5th move calls a Flitter instead
+      if (rage && !b.wing && BOSS.rageWing) { b.wing = true; spawnEscort(b, BOSS.rageWing); }   // half broken: it calls more Mantas
       if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) {
         const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
         for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false, boss: true });
       }
-      else raiderShot({ x: b.x, y: b.y + 4, kind: "boss" }, Math.atan2(wdy(ship.y - b.y - 4), wdx(ship.x - b.x)), RAID.shotSpeed * BOSS.shotSpeed);
+      else { const spd = RAID.shotSpeed * BOSS.shotSpeed * SEC().shotSpeed; bossShot(b, bossAim(b, spd, BOSS.lead), spd); sfx.eshot(); }
     },
   },
 };
@@ -356,6 +360,13 @@ const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - 30), y: BOSS.ho
 // a boss shot: aimed, never held back by the raiders' shot limit
 function bossShot(b, a, spd) {
   eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * 1.4, k: "boss" });
+}
+// the angle from a boss to your ship, leading it: lead 1 aims where you will be when the shot
+// arrives if you keep flying the same way, 0 aims at where you are now
+function bossAim(b, spd, lead = 0) {
+  let dx = wdx(ship.x - b.x), dy = wdy(ship.y - b.y - 3);
+  if (lead > 0) { const t = Math.hypot(dx, dy) / Math.max(1, spd) * lead; dx += ship.vx * t; dy += ship.vy * t; }
+  return Math.atan2(dy, dx);
 }
 function spawnBoss(force) {
   const kind = BOSS_TYPES[force] ? force : bossKind(wave), D = BOSS_TYPES[kind], n = Math.floor(wave / BOSS.every);
@@ -367,9 +378,19 @@ function spawnBoss(force) {
   bannerText = D.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
 }
 // Mantas that fly in beside the Harrow (2 on one side, 1 on the other), then break off and cruise
-function spawnEscort(b) {
+// wing (at half hp): only this many, from where it is, and they break off at once
+function spawnEscort(b, wing) {
   const E = BOSS.escort;
   if (!E || !ENEMIES[E.kind]) return;
+  if (wing) {
+    for (let k = 0; k < wing; k++) {
+      const sgn = k % 2 ? 1 : -1;
+      raiders.push({ kind: E.kind, x: b.x + sgn * 8, y: wrapY(b.y + 6), vx: sgn * ENEMIES[E.kind].speed, vy: 0, turn: rnd(0.8, 1.8), shoot: rnd(0.8, 1.4),
+        age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null, hp: ENEMIES[E.kind].hp || 1, flash: 0 });
+    }
+    explode(b.x, b.y + 6, ENEMY_COL.manta[0], 10, 30);
+    return;
+  }
   const dir = [b.dx, b.dy], along = [-b.dy, b.dx], flip = Math.random() < 0.5 ? 1 : -1;   // the way it flies in, and across it
   const place = (k, sgn) => {                                       // a shallow V: outer ones trail a little
     const off = sgn * (E.gap + k * E.step), back = (k + 1) * 4;

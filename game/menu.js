@@ -16,7 +16,10 @@ const MENU = {
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
       area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
-    if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.wave = wave + 1; s.lost = false; s.iron = false; }
+    // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
+    // this same wave (between), not straight into the next one, which skipped a wave number in the run
+    // stats and lost the gate pick (b3 fix)
+    if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.between = 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
     return s;
@@ -48,6 +51,11 @@ const MENU = {
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, XL), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : 1, flash: 0 }));
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));
+    if (s.between) {                                 // saved after the wave was won: wait at its gates again
+      raidersLeft = 0; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0;
+      depotPlate = !!s.plate;                        // a BARRIER PLATE is for the next sector, not this one
+      clearing = true; clearTimer = 0.6; bannerTimer = 0;
+    }
   },
   saveLine: s => "WAVE " + s.wave + "   SCORE " + String(s.score).padStart(6, "0"),
   howTo: [
@@ -261,6 +269,7 @@ function menuResume() {
     earnedThisGame = Array.isArray(r.earned) ? r.earned : [];
     achStat = r.stat && typeof r.stat === "object" ? r.stat : {};
     runSt = r.run && typeof r.run === "object" && (r.run.v === 1 || r.run.v === 2) ? statNorm(r.run) : null;
+    if (runSt) { statAdd("resume"); if (wave > runSt.r) statWave(wave); }   // an older save that jumped a wave: keep the wave log in step
     if (score > hi) hi = score;
     paused = false;
   }

@@ -47,7 +47,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 2,
+  balance: 3,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -97,7 +97,7 @@ const NOVA_CONFIG = {
     // scoring and specials
     chainChance:  { base: 0,    min: 0, max: 1 },               // chance a broken big meteor's piece also crumbles
     raiderPoints: { base: 1,    min: 0 },                       // raider points multiplier
-    raiderGem:    { base: 0,    min: 0 },                       // > 0: raiders drop a gem
+    raiderGem:    { base: 0,    min: 0, max: 1 },               // extra chance a raider drops a gem (b3: was "any > 0 = always", 494 of 756 gems)
     needleBonus:  { base: 0,    min: 0 },                       // extra points for a Needle
     shatterShards:{ base: 0,    min: 0, round: "round" },       // seeking sparks from each small meteor you break
     raiderDelay:  { base: 1,    min: 0.2 },                     // multiplier on the time between raider arrivals
@@ -144,8 +144,8 @@ const NOVA_CONFIG = {
       mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } } },
     { id: "chain",   name: "FRACTURE CHAIN",  lines: ["BIG METEORS MAY", "BREAK TWICE"], max: 8, rar: 1, rank: 6, icon: "pierce",
       mods: { chainChance: { add: 0.075 } } },
-    { id: "bounty",  name: "RAIDER CONTRACT", lines: ["RAIDERS +25%", "AND DROP A GEM"], max: 6, rar: 1, rank: 6, icon: "coin",
-      mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 1 } } },
+    { id: "bounty",  name: "RAIDER CONTRACT", lines: ["RAIDERS +25%", "+5% GEM DROP"], max: 6, rar: 1, rank: 6, icon: "coin",
+      mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 0.05 } } },
   ],
 
   // ===================================================================
