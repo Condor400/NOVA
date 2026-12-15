@@ -26,12 +26,15 @@ const PALETTE = {
     flame: ["player", "#ffffff", "violet"],            // engine flame, hot to cool
   },
 
-  // sector palettes, cycled by wave. Meteors shade between rockHi, rock,
+  // sector palettes: each area in data/areas.js uses one (by index, or by name). Meteors shade between rockHi, rock,
   // rockLo and crater (the in-between tones are mixed from these).
   palettes: [
     { rock:"#38536b", rockHi:"#8cb9d4", rockLo:"#172b42", crater:"#0b1727", pl:"#e8faff", plHi:"#55eaff", star:"#648cff", gem:"#6ffff0", hud:"#62eaff", flit:"#b58aff", manta:"#9a8cff" },
     { rock:"#493f72", rockHi:"#a99bdf", rockLo:"#211b3d", crater:"#100d25", pl:"#f0eaff", plHi:"#a58cff", gem:"#70f5ff", hud:"#b69aff", flit:"#ff79d8", manta:"#c28aff" },
     { rock:"#315d68", rockHi:"#83d2d0", rockLo:"#15333e", crater:"#091e29", pl:"#eaffff", plHi:"#6fffe0", gem:"#9dfff2", hud:"#72f4e8", flit:"#72cfff", manta:"#68dfff" },
+    // area palettes (data/areas.js picks them by name)
+    { name: "ore", rock:"#6b5233", rockHi:"#e0b878", rockLo:"#3a2816", crater:"#1e1209", pl:"#fff6e8", plHi:"#ffcf5a", star:"#c89a5a", gem:"#6ffff0", hud:"#ffcf5a", flit:"#ff9a6a", manta:"#ffb05a" },
+    { name: "rift", rock:"#3d2a5a", rockHi:"#b48ce8", rockLo:"#1c1030", crater:"#0c0618", pl:"#f6eaff", plHi:"#c86cff", star:"#8a5ad8", gem:"#ff9dfa", hud:"#d28cff", flit:"#ff79d8", manta:"#e08aff" },
   ],
 
   // the letters in every ship sprite (SPRITES, ship_*), light to dark

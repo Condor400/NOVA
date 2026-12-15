@@ -18,6 +18,7 @@ function update(dt) {
   time += dt;
   prUpdate(dt);
   if (prChoice) return;                              // boon cards are open: the game waits
+  if (slide) { updateSlide(dt); return; }            // the sector change (game/paths.js): everything waits
   updateParticles(dt);
   if (bannerTimer > 0) bannerTimer -= dt;
   updateRocks(dt);
@@ -73,18 +74,15 @@ function update(dt) {
     const got = prBank();
     if (got > 0) curText = "+" + got + " " + PROG.cur;
   }
-  if (clearing) {
+  if (clearing && !paths) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
-      clearing = false; wave++; prWaveReached(wave); statWave(wave);
-      achStat.thrust = 0; waveLost = false; ironUsed = false;
-      if (wave >= 10) unlock("wave10");
-      if (wave >= 20) unlock("wave20");
-      spriteCache.size > 3000 && spriteCache.clear(); spawnWave(false);
-      fillOrbiters();                              // lost orbiters return for the new sector
+      if (wave >= AREAS.firstChoiceWave) openPaths();  // three gates: fly into one (game/paths.js)
+      else nextSector(false);
     }
   }
+  if (paths) updatePaths(dt);
 
   // two-note pulse that speeds up as the wave's raiders run out
   if (raidersLeft > 0 || boss) {
@@ -96,6 +94,16 @@ function update(dt) {
       tone(B.notes[beatFlip ? 0 : 1], B.dur, B.wave, B.vol);
     }
   }
+}
+
+// the next wave starts. fresh: a new field (a new area), else the meteors left over stay
+function nextSector(fresh) {
+  clearing = false; wave++; prWaveReached(wave); statWave(wave);
+  achStat.thrust = 0; waveLost = false; ironUsed = false;
+  if (wave >= 10) unlock("wave10");
+  if (wave >= 20) unlock("wave20");
+  spriteCache.size > 3000 && spriteCache.clear(); spawnWave(!!fresh);
+  if (!SEC().noOrbiters) fillOrbiters();           // lost orbiters return for the new sector (unless NO RESUPPLY)
 }
 
 // ---------- screen and controller ----------

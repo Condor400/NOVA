@@ -104,7 +104,7 @@ function devGoWave(n) {
   if (!devInRun()) startGame();
   if (state === "dying" || !ship || !ship.alive) { ship = newShip(); state = "play"; }
   raiders = []; eshots = []; flitters = []; comets = []; mines = []; boss = null; bossT = 0;
-  clearing = false; cometDue = false; nova = null; seekers = []; lance = null;
+  clearing = false; cometDue = false; nova = null; seekers = []; lance = null; paths = null; slide = null;
   wave = n; lastCometWave = n - 1; waveLost = false;
   statsDirty(); makeStars();
   spawnWave(false); fillOrbiters();

@@ -30,6 +30,20 @@ function hurt(cause) {
   }
   killShip(cause);
 }
+// the ship picks up a gem (also: leftover gems swept up when you take a path)
+function collectGem(g) {
+  const st = S();
+  g.life = 0; popup(g.x, g.y - 6, addScore(gemPoints())); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
+  prFeat(ECO.shardsPerGem);
+  if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
+  // gems are salvage: points and shards, and while the ship is missing an orbiter it
+  // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise)
+  if (missingOrbiters().length) {
+    if (++gemOrbCount >= st.gemOrbiter) { gemOrbCount = 0; restoreOrbiter(); }
+    else popup(ship.x, ship.y - 12, "ORBITER " + gemOrbCount + "/" + st.gemOrbiter);
+  }
+  explode(g.x, g.y, pal().gem, 8, 30);
+}
 function collide() {
   // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
   // (checked in small steps so fast shots never skip)
@@ -78,19 +92,7 @@ function collide() {
   if (!ship || !ship.alive || ship.warping > 0) return;
   // gems
   for (const g of gems) {
-    if (wdist(ship.x, ship.y, g.x, g.y) < st.gemPickup) {
-      const pts = gemPoints();
-      g.life = 0; addScore(pts); statPower("gem"); popup(g.x, g.y - 6, pts); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
-      prFeat(ECO.shardsPerGem);
-      if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
-      // gems are salvage: points and shards, and while the ship is missing an orbiter it
-      // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise)
-      if (missingOrbiters().length) {
-        if (++gemOrbCount >= st.gemOrbiter) { gemOrbCount = 0; restoreOrbiter(); }
-        else popup(ship.x, ship.y - 12, "ORBITER " + gemOrbCount + "/" + st.gemOrbiter);
-      }
-      explode(g.x, g.y, pal().gem, 8, 30);
-    }
+    if (wdist(ship.x, ship.y, g.x, g.y) < st.gemPickup) collectGem(g);
   }
   gems = gems.filter(g => g.life > 0);
 
@@ -106,7 +108,7 @@ function collide() {
   }
   eshots = eshots.filter(s => s.life > 0);
 
-  if (ship.inv > 0) return;
+  if (ship.inv > 0 || paths) return;                // nothing hits you while the gates are open
   // ship vs meteors, raider, Flitters, raider shots
   const i = hitRock(ship.x, ship.y, shipR() - 1);
   if (i >= 0) {
@@ -170,7 +172,9 @@ function updateParticles(dt) {
   gems = gems.filter(g => g.life > 0);
 }
 
+// points scored: the sector's multiplier (area and heat, game/paths.js) applies. Returns what was added.
 function addScore(n) {
+  if (state !== "title") n = Math.round(n * SEC().score);
   score += n;
   if (score > hi) hi = score;
   checkBadges(score);
@@ -180,6 +184,7 @@ function addScore(n) {
     sfx.life();
     bannerText = "EXTRA SHIP"; bannerText2 = ""; bannerTimer = 1.2;
   }
+  return n;
 }
 
 // ---------- life & death ----------
@@ -207,6 +212,7 @@ function startGame() {
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; seekers = []; lance = null;
+  paths = null; slide = null; setArea(AREAS.start, []);
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run

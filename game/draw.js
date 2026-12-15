@@ -50,6 +50,23 @@ function drawComet(c, p) {
     ctx.fillStyle = COMET_BLUE[(Math.random() * 3) | 0]; ctx.fillRect(Math.round(c.x + Math.cos(a) * r), Math.round(c.y + Math.sin(a) * r) + TOP, 1, 1);
   }
 }
+// the background stars and the meteors of one sector, shifted by (ox, oy) and clipped to the field
+function drawLayer(starList, rockList, p, ox, oy) {
+  const moved = ox || oy;
+  if (moved) {
+    if (ox >= FW || ox <= -FW || oy >= PH || oy <= -PH) return;
+    ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip(); ctx.translate(ox, oy);
+  }
+  const starCol = p.star || STAR_COLOR;
+  for (const s of starList) {
+    const on = Math.sin(time * 2 + s.tw) > -0.6;
+    if (!on) continue;
+    ctx.fillStyle = s.b ? "#ffffff" : starCol;
+    ctx.fillRect(s.x, s.y + TOP, 1, 1);
+  }
+  for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.iron && r.flash <= 0 ? ironPal(p) : p), r.x, r.y);
+  if (moved) ctx.restore();
+}
 function panel(x, y, w, h) { ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x, y, w, h); }
 
 
@@ -75,6 +92,11 @@ function drawHUD(p) {
   if (inGame) {
     const by = TOP + 3;
     if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 3, by - 1, "#888888");
+    if (!paths && !slide) {                          // the sector you are in and its score multiplier
+      const t = (area.short || area.name) + " " + mulText(sector.score);
+      text(t, FW / 2, by - 1, area.col, 1, "center");
+      for (let k = 0; k < areaHeat.length; k++) drawFlame(Math.round(FW / 2 + t.length * 2) + 2 + k * 5, by - 1, HEAT_COL);
+    }
   }
 }
 
@@ -82,13 +104,9 @@ function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
 
-  for (const s of stars) {
-    const on = Math.sin(time * 2 + s.tw) > -0.6;
-    if (!on) continue;
-    ctx.fillStyle = s.b ? "#ffffff" : STAR_COLOR;
-    ctx.fillRect(s.x, s.y + TOP, 1, 1);
-  }
-  for (const r of rocks) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.iron && r.flash <= 0 ? ironPal(p) : p), r.x, r.y);
+  if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
+  else drawLayer(stars, rocks, p, 0, 0);
+  if (paths) drawGates();
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
     drawWrapped(sprite("gem", p, false), g.x, g.y);
@@ -296,6 +314,11 @@ function drawBox(p) {
       prBox(GO_TITLE.x, GO_TITLE.y, GO_TITLE.w, GO_TITLE.h, "#0b1725", "#527087");
       text("TITLE", GO_TITLE.x + GO_TITLE.w / 2, GO_TITLE.y + 6, "#d9e8ff", 1, "center");
     }
+  } else if (paths && state === "play") {
+    text("CHOOSE YOUR PATH", W / 2, 44, "#ffffff", 2, "center");
+    text("FLY INTO A GATE", W / 2, 60, p.hud, 1, "center");
+    if (isBossWave(wave + 1)) text("THE HARROW WAITS IN EVERY SECTOR", W / 2, 70, ENEMY_COL.boss[0], 1, "center");
+    if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
   } else if (clearing && (state === "play" || state === "dying")) {
     text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");
