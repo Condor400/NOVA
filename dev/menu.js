@@ -1,12 +1,13 @@
 "use strict";
 /* NOVA dev: the developer menu
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
-   CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, LOG, and PROFILE (the profile editor,
-   dev/profile.js). Only buttons act. Loaded only by NOVA-dev.js. */
+   CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, LOG and UNLOCK (shards, XP, fleet,
+   charms, Armory, achievements). Backup, restore and erase are on the game's own
+   PROFILE page (game/profile.js). Only buttons act. Loaded only by NOVA-dev.js. */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
-const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "LOG", "PROFILE"];
-const DEV_TAB_SHORT = { CHEATS: "CHEAT", MEDALS: "MEDAL", PROFILE: "PROF" };   // 8 tabs: short labels fit
+const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "LOG", "UNLOCK"];
+const DEV_TAB_SHORT = { CHEATS: "CHEAT", MEDALS: "MEDAL", UNLOCK: "UNLCK" };   // 8 tabs: short labels fit
 let devTab = 0, devPage = 0;
 const devOnOff = v => v ? "ON" : "OFF";
 
@@ -74,6 +75,18 @@ function devButtons() {
     third(y, 0, "+500 XP", () => { prXP(500); prSave(); pilotSave(); }, { off: !run });
     third(y, 1, "MASTERY +1", devMasteryUp);
     third(y, 2, "FINISH CHAL", () => chalDone(0));
+  } else if (tab === "UNLOCK") {                   // progress shortcuts (the old profile editor's cheats)
+    half(50, 0, "+1000 SHARDS", () => { prBankN += 1000; prSave(); });
+    half(50, 1, "+10000 SHARDS", () => { prBankN += 10000; prSave(); });
+    half(71, 0, "+1000 XP", () => { prRankXP += 1000; prSave(); });
+    half(71, 1, "+10000 XP", () => { prRankXP += 10000; prSave(); });
+    half(92, 0, "BEST WAVE +10", () => { prBest += 10; prSave(); });
+    half(92, 1, "HIGH SCORE +10K", () => { hi += 10000; scores = [hi].concat(scores).sort((a, b) => b - a).slice(0, 5); try { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {} });
+    row(121, "UNLOCK ALL SHIPS", () => { prShop.own = [...new Set([...prShop.own, ...SHIP_IDS])]; prSave(); });
+    row(142, "UNLOCK ALL CHARMS", () => { prShop.own = [...new Set([...prShop.own, ...PROG.charms.map(c => c.id)])]; prSave(); });
+    row(163, "MAX ALL ARMORY UPGRADES", () => { PROG.tracks.forEach(t => prShop.r[t.id] = t.max); prSave(); statsDirty(); });
+    row(184, "UNLOCK ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
+    row(205, "CLEAR RUN HISTORY", () => { try { localStorage.setItem(RUNS_KEY, "[]"); } catch (e) {} });
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");
     toggle(71, "INFO OVERLAY", "info");
@@ -160,7 +173,6 @@ function devMenuDraw(col) {
 }
 function devMenuTap(q) {
   for (let i = 0; i < DEV_TABS.length; i++) if (inR(q, 8 + i * 28, 28, 27, 13)) {
-    if (DEV_TABS[i] === "PROFILE") { menuGo("profile"); return; }
     devTab = i; devPage = 0; beep(880); return;
   }
   const b = devButtons().find(b => inR(q, b.x, b.y, b.w, b.h));

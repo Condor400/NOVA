@@ -47,7 +47,9 @@ await downloadAll(dir);
 // Build NOVA-dev.html: dev/log.js at the top of <head> (so it catches errors in
 // the game's files as they load), every other dev/*.js at the end of <body>
 // in name order (after the game has started; they hook into it).
-const devFiles = fm.listContents(fm.joinPath(dir, "dev")).filter(n => n.endsWith(".js")).sort();
+// RETIRED: dev files that were taken out; skipped if an old copy is still in the folder.
+const RETIRED = ["profile.js"];      // the old profile editor (now PROFILE in the game menu, game/profile.js)
+const devFiles = fm.listContents(fm.joinPath(dir, "dev")).filter(n => n.endsWith(".js") && !RETIRED.includes(n)).sort();
 const tag = n => '<script src="dev/' + n + '"></script>';
 let html = fm.readString(path);
 if (devFiles.includes("log.js")) html = html.replace(/<head>/i, "<head>\n" + tag("log.js"));
