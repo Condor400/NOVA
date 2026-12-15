@@ -24,7 +24,7 @@ function hurt(cause) {
   const ll = S().lastLight;
   if (ll > 0 && lastLightTimer <= 0) {
     lastUsed = true; lastLightTimer = ll; ship.inv = 1.5; statPower("last light");
-    explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky();
+    explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky(); medal("secondwind");
     bannerText = "LAST LIGHT!"; bannerText2 = ""; bannerTimer = 1.2;
     return;
   }
@@ -34,7 +34,7 @@ function hurt(cause) {
 function collectGem(g) {
   const st = S();
   g.life = 0; popup(g.x, g.y - 6, addScore(gemPoints())); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
-  prFeat(ECO.shardsPerGem);
+  prFeat(ECO.shardsPerGem); medalGem();
   if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
   // gems are salvage: points and shards, and while the ship is missing an orbiter it
   // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise)
@@ -59,7 +59,12 @@ function collide() {
       continue;
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1);
-    if (e) { s.life = 0; e.hp -= s.dmg || 1; if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); } else killEnemy(e, true, chg); continue; }
+    if (e) {
+      s.life = 0; e.hp -= s.dmg || 1;
+      if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); continue; }
+      if (s.l0 && !s.o && !s.ab && s.life + 0 <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot");   // the shot flew most of its range
+      killEnemy(e, true, chg); continue;
+    }
     if (bossRect(s.x, s.y, 1) && hitBoss(s.dmg || 1, s.x, s.y, chg)) { s.life = 0; continue; }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }
@@ -191,7 +196,7 @@ function addScore(n) {
 function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
-  waveLost = true; cleanRun = 0;
+  waveLost = true; cleanRun = 0; medalShipLost();
   lance = null; nova = null; seekers = [];
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
@@ -209,7 +214,7 @@ function startGame() {
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false;
-  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false;
+  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; seekers = []; lance = null;
   paths = null; slide = null; setArea(AREAS.start, []);
@@ -228,6 +233,7 @@ function startGame() {
   if (prRun.pending > 0) prOpenCards();
 }
 function gameOver() {
+  medalGameOver();
   prGameOver(wave);
   state = "gameover"; goTimer = 1.5;
   isBest = score > 0 && score >= (scores[0] || 0);

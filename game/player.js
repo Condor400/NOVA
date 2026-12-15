@@ -116,7 +116,7 @@ function fire() {
   for (let i = 0; i < n; i++) {
     const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0);
     shots.push({ x: wrapX(s.x + Math.sin(a) * 6), y: wrapY(s.y - Math.cos(a) * 6),
-      vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, look: w.look || "bolt", dmg: st.damage, nc: w.chargesAbility === false });
+      vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, l0: life, look: w.look || "bolt", dmg: st.damage, nc: w.chargesAbility === false });
   }
   shipSfx("fire", w.sound);
 }

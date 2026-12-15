@@ -102,7 +102,7 @@ function shatterRock(i) {
 function scoreBreak(i, vx, vy, how) {
   const r = rocks[i], sz = r.size, mul = speedMul();
   const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
-  const got = addScore(pts); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1);
+  const got = addScore(pts); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock();
   const abilitySource = how === "ability";
   if (!abilitySource && how !== "nocharge") chargeSlot1(CFG.charge.meteor);   // an ability never charges itself
   breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
@@ -255,6 +255,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     if (R.achievement) unlock(R.achievement);
     if (R.feat) prFeat(R.feat);
     prXP(R.xp || 1);
+    medalKill("raider", e); pilotEvent("raider");
     if (chargeAbility) chargeSlot1(CFG.charge.raider);
   }
   raiders = raiders.filter(x => x !== e);
@@ -351,6 +352,7 @@ function killBoss(chargeAbility = true) {
   for (let k = 0; k < BOSS.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
   popup(b.x, b.y - 8, addScore(pts)); statKill("harrow");
   prFeat(BOSS.feat); prXP(BOSS.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
+  medalKill("boss", b); medal("harrow"); if (!waveLost) medal("flawless"); pilotEvent("harrow");
   bannerText = "HARROW DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
   boss = null; eshots = eshots.filter(s => s.k !== "boss");
@@ -424,6 +426,7 @@ function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer) {
   }
   if (byPlayer) {
     popup(x, y - 6, addScore(COMET.points)); statKill("comet");
+    medalKill("comet", { x, y }); medal(c.ore ? "ore" : "comet"); pilotEvent("comet");
     if (chargeAbility) chargeSlot1(CFG.charge.comet);
   }
 }
@@ -480,6 +483,6 @@ function killFlitter(f, byPlayer, chargeAbility = true) {
   if (f.dead) return;
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
+  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
 }
 const flitHit = (f, x, y, r) => !f.dead && f.age > FLIT_SAFE && wdist(x, y, f.x, f.y) < r;

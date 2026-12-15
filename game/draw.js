@@ -267,9 +267,10 @@ for (const s of seekers) {
   }
 
   drawHUD(p);
+  drawMedalToasts();                               // medals, new ranks, challenges (game/pilot.js)
 
   // the shop, the Hangar and the boon cards dim the whole field under them
-  const shade = prChoice ? "rgba(0,0,0,0.72)" : state === "title" && (prShopOpen || hangarOpen) ? "rgba(4,4,10,0.94)" : null;
+  const shade = prChoice ? "rgba(0,0,0,0.72)" : state === "title" && (prShopOpen || hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
   if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
   // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
   // into the middle of the field (engine/screen.js)
@@ -282,7 +283,8 @@ for (const s of seekers) {
 const GO_AGAIN = { x: 40, y: 140, w: 160, h: 22 }, GO_SHOP = { x: 40, y: 168, w: 78, h: 18 }, GO_TITLE = { x: 122, y: 168, w: 78, h: 18 };
 const GAME_RESUME = { x: 70, y: 134, w: 100, h: 20 };
 function drawBox(p) {
-  if (state === "title" && hangarOpen) drawHangar(p);
+  if (state === "title" && pilotOpen) drawPilot();
+  else if (state === "title" && hangarOpen) drawHangar(p);
   else if (state === "title" && !prShopOpen) {
     panel(10, 16, 220, 224);
     text("NOVA", W / 2, 29, "#62eaff", 6, "center");
@@ -294,10 +296,12 @@ function drawBox(p) {
     text("NOVA ARMORY", PR_T_SHOP.x + PR_T_SHOP.w / 2, PR_T_SHOP.y + 5, "#d9e8ff", 1, "center");
     prBox(PR_T_HANG.x, PR_T_HANG.y, PR_T_HANG.w, PR_T_HANG.h, "#0b1725", "#52e6ff");
     text("FLEET: " + hullNow().name, PR_T_HANG.x + PR_T_HANG.w / 2, PR_T_HANG.y + 5, "#62eaff", 1, "center");
-    text("TOP FLIGHT SCORES", W / 2, 168, "#62eaff", 1, "center");
+    prBox(PT_TITLE.x, PT_TITLE.y, PT_TITLE.w, PT_TITLE.h, "#0b1725", "#a58cff");
+    text("PILOT: " + rankTitle() + " " + prRank(), W / 2, PT_TITLE.y + 4, "#c8b8ff", 1, "center");
+    text("TOP FLIGHT SCORES", W / 2, 177, "#62eaff", 1, "center");
     for (let i = 0; i < 3; i++) {
       const v = scores[i] != null ? String(scores[i]).padStart(6, "0") : "------";
-      text((i + 1) + ". " + v, W / 2, 179 + i * 9, "#d9e8ff", 1, "center");
+      text((i + 1) + ". " + v, W / 2, 187 + i * 9, "#d9e8ff", 1, "center");
     }
     text("DRAG TO STEER / HOLD FIRE / TAP AN ABILITY", W / 2, 222, "#8297ad", 1, "center");
   } else if (state === "gameover") {
@@ -306,6 +310,7 @@ function drawBox(p) {
     text("SCORE " + score, W / 2, 92, "#ffffff", 2, "center");
     text("REACHED WAVE " + wave, W / 2, 106, "#cccccc", 1, "center");
     if (isBest && Math.floor(time * 3) % 2 === 0) text("NEW HIGH SCORE!", W / 2, 115, p.hud, 1, "center");
+    if (medalRun && medalRun.n) text("MEDALS " + medalRun.n + (medalGold() ? "  GOLD " + medalGold() : ""), W / 2, 133, "#ffd23a", 1, "center");
     if (goTimer <= 0) {                              // each action has its own button
       prBox(GO_AGAIN.x, GO_AGAIN.y, GO_AGAIN.w, GO_AGAIN.h, "#102a36", "#52e6ff");
       text("PLAY AGAIN", W / 2, GO_AGAIN.y + 6, "#62eaff", 2, "center");
@@ -327,7 +332,7 @@ function drawBox(p) {
     text(bannerText, W / 2, 112, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 128, p.hud, 1, "center");
   }
-  if (!hangarOpen) prDraw(state === "title" || goTimer <= 0);         // shop, title buttons, boon cards, LV
+  if (!hangarOpen && !pilotOpen) prDraw(state === "title" || goTimer <= 0);         // shop, title buttons, boon cards, LV
   if (paused && !mnu.open) {                      // paused without the menu (the app went to the background)
     panel(50, 96, 140, 66);
     text("PAUSED", W / 2, 106, p.hud, 3, "center");

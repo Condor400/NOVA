@@ -63,6 +63,7 @@ function update(dt) {
 
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !clearing) {
     clearing = true; clearTimer = 2; sfx.wave(); bannerText2 = ""; curText = "";
+    medalSectorClear();                              // sector medals and challenges (game/pilot.js)
     if (!achStat.thrust) { unlock("still"); prFeat(FEAT.still); }
     if (!waveLost) {                                 // a clean wave
       prFeat(FEAT.clean);
@@ -103,6 +104,7 @@ function nextSector(fresh) {
   if (wave >= 10) unlock("wave10");
   if (wave >= 20) unlock("wave20");
   spriteCache.size > 3000 && spriteCache.clear(); spawnWave(!!fresh);
+  medalSectorStart();
   if (!SEC().noOrbiters) fillOrbiters();           // lost orbiters return for the new sector (unless NO RESUPPLY)
 }
 
@@ -127,7 +129,7 @@ function frame(now) {
   if (dt > 0.05) dt = 0.05;
   frameNo++;
   if (!paused) { update(dt); statTick(dt); }
-  if (!paused) updateAchToasts(dt);
+  if (!paused) { updateAchToasts(dt); updateMedalToasts(dt); }
   touchDraw();                                  // the controller follows the stick, FIRE and the ability buttons
   draw();
   drawAchToast();

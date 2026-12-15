@@ -150,3 +150,10 @@ function devNextShip() {
   prRun.s2 = SHIPS[(i + 1) % SHIPS.length].id;
   statsDirty(); orbiters = []; fillOrbiters();
 }
+
+// the ship you fly gains a mastery level (pilot record, game/pilot.js)
+function devMasteryUp() {
+  const id = hullNow().id, lv = masteryLv(id);
+  if (lv >= masteryMax()) return;
+  pilot.mast[id] = MAST.need[lv]; statsDirty(); pilotSave();
+}

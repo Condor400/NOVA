@@ -1,0 +1,288 @@
+"use strict";
+/* NOVA: pilot
+   Medals mid-run, named Pilot Ranks with rewards, standing challenges,
+   ship mastery, and the PILOT page on the title screen. Tunables are in
+   data/pilot.js. Saved in arcade.<id>.pilot. */
+
+const MEDAL = Object.fromEntries(PILOT.medals.map(m => [m.id, m]));
+const CHAL = Object.fromEntries(PILOT.challenges.map(c => [c.id, c]));
+const PILOT_KEY = "arcade." + GAME_ID + ".pilot";
+const MAST = PILOT.mastery;
+
+// ---------- saved pilot record ----------
+// medals: lifetime count per medal; chal: the three challenges; mast: XP per ship; seen: the last rank rewarded
+let pilot = { medals: {}, chal: [], mast: {}, seen: 0 };
+function pilotLoad() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(PILOT_KEY) || "null"); } catch (e) {}
+  if (d && typeof d === "object") {
+    if (d.medals && typeof d.medals === "object") for (const k in d.medals) if (MEDAL[k]) pilot.medals[k] = Math.max(0, d.medals[k] | 0);
+    if (d.mast && typeof d.mast === "object") for (const k in d.mast) if (SHIP_IDS.includes(k)) pilot.mast[k] = Math.max(0, +d.mast[k] || 0);
+    if (Array.isArray(d.chal)) pilot.chal = d.chal.filter(c => c && CHAL[c.id]).map(c => ({ id: c.id, tier: clamp(c.tier | 0, 0, 2), prog: Math.max(0, +c.prog || 0) })).slice(0, 3);
+    pilot.seen = Math.max(0, d.seen | 0);
+  }
+  if (!pilot.seen) pilot.seen = prRank();          // ranks reached before this update pay nothing
+  while (pilot.chal.length < 3) pilot.chal.push(chalNew());
+}
+function pilotSave() { try { localStorage.setItem(PILOT_KEY, JSON.stringify(pilot)); } catch (e) {} }
+
+// ---------- pilot rank ----------
+const rankTitle = (r = prRank()) => { let t = PILOT.rankNames[0][1]; for (const [from, name] of PILOT.rankNames) if (r >= from) t = name; return t; };
+const rankReward = r => PILOT.rankReward.base + PILOT.rankReward.perRank * r;
+// a new rank pays shards, once per rank
+function pilotRankCheck() {
+  const r = prRank();
+  if (r <= pilot.seen) return;
+  while (pilot.seen < r) {
+    pilot.seen++;
+    const n = rankReward(pilot.seen);
+    prBankN += n;
+    pilotToast({ kind: "rank", text: "RANK " + pilot.seen + " " + rankTitle(pilot.seen), sub: "+" + n + " SHARDS", col: VIOLET });
+  }
+  beep(988, 0.08); beep(1318, 0.14);
+  prSave(); pilotSave();
+}
+
+// ---------- ship mastery ----------
+const masteryXP = id => pilot.mast[id] || 0;
+function masteryLv(id) { const xp = masteryXP(id); let lv = 1; while (lv < MAST.need.length && xp >= MAST.need[lv]) lv++; return lv; }
+const masteryMax = () => MAST.need.length;
+const masteryPerk = lv => MAST.perks.find(p => p.lv === lv);
+// stat mods from the ship's mastery level (read by computeStats)
+function masteryMods(acc, lv) { for (const p of MAST.perks) if (p.lv <= lv) addMods(acc, p.mods, 1, "mastery " + p.lv); }
+
+// all XP (kills, medals) lands here too: it fills the ship you fly and checks for a new rank
+function pilotXP(n) {
+  const id = prRun.s2 || hullNow().id, before = masteryLv(id);
+  pilot.mast[id] = masteryXP(id) + n;
+  const lv = masteryLv(id);
+  if (lv > before) {
+    const pk = masteryPerk(lv);
+    pilotToast({ kind: "mastery", text: hullNow().name + " MASTERY " + lv, sub: pk ? pk.text : "", col: PLAYER_COL });
+    statsDirty(); beep(1180, 0.1);
+  }
+  pilotRankCheck();
+}
+
+// ---------- challenges ----------
+function chalNew() {
+  const have = pilot.chal.map(c => c.id), pool = PILOT.challenges.filter(c => !have.includes(c.id));
+  const t = pool[Math.floor(Math.random() * pool.length)] || PILOT.challenges[0];
+  const [lo, hi2] = PILOT.challengeTierByRank.find(([r]) => prRank() >= r)[1];
+  return { id: t.id, tier: lo + Math.floor(Math.random() * (hi2 - lo + 1)), prog: 0 };
+}
+const chalGoal = c => CHAL[c.id].n[c.tier];
+const chalText = c => CHAL[c.id].text.replace("{n}", chalGoal(c));
+// something happened that challenges may count. best challenges keep the highest value seen.
+function pilotEvent(ev, n = 1) {
+  if (state === "title") return;
+  pilot.chal.forEach((c, i) => {
+    const t = CHAL[c.id];
+    if (t.ev !== ev) return;
+    c.prog = t.best ? Math.max(c.prog, n) : c.prog + n;
+    if (c.prog >= chalGoal(c)) chalDone(i);
+  });
+}
+function chalDone(i) {
+  const c = pilot.chal[i], T = PILOT.challengeTiers[c.tier];
+  pilot.chal.splice(i, 1);
+  pilot.chal.splice(i, 0, chalNew());
+  prBankN += T.shards; prRankXP += T.xp;
+  pilotToast({ kind: "chal", text: "CHALLENGE DONE", sub: "+" + T.xp + " XP +" + T.shards + " SHARDS", col: "#62eaff" });
+  beep(1046, 0.08); beep(1568, 0.16);
+  pilotRankCheck(); prSave(); pilotSave();
+}
+
+// ---------- medals ----------
+let medalRun = null, medalToasts = [];
+function medalRunStart() {
+  medalRun = { got: {}, n: 0, streak: 0, multi: 0, multiT: -99, rockT: [], flitT: [], gems: 0, lost: false };
+  medalToasts = [];
+}
+medalRunStart();
+function medal(id) {
+  const m = MEDAL[id];
+  if (!m || state === "title" || !medalRun) return;
+  const T = PILOT.tiers[m.tier];
+  medalRun.got[id] = (medalRun.got[id] | 0) + 1; medalRun.n++;
+  pilot.medals[id] = (pilot.medals[id] | 0) + 1;
+  const pts = addScore(T.points);
+  prXP(T.xp);
+  statAdd("medal " + m.name);
+  pilotToast({ kind: "medal", m, text: m.name, sub: "+" + pts, col: T.col });
+  beep(880 + m.tier * 220, 0.06);
+  pilotEvent("medal");
+  if (m.tier >= 2) pilotEvent("gold");
+}
+function pilotToast(t) {
+  t.t = 0; medalToasts.push(t);
+  while (medalToasts.length > PILOT.toastMax) medalToasts.shift();
+}
+function updateMedalToasts(dt) {
+  for (const t of medalToasts) t.t += dt;
+  medalToasts = medalToasts.filter(t => t.t < PILOT.toastSecs + (t.kind === "medal" ? 0 : 1));
+}
+
+// --- what earns them (called from the game code) ---
+// a kill by the player: raider, comet or the Harrow (multi-kills and sprees); e: where it was
+function medalKill(kind, e) {
+  if (!medalRun || state === "title") return;
+  const R = medalRun;
+  R.multi = time - R.multiT <= PILOT.multiSecs ? R.multi + 1 : 1; R.multiT = time;
+  if (R.multi === 2) medal("double"); else if (R.multi === 3) medal("triple"); else if (R.multi >= 4) medal("overkill");
+  R.streak++;
+  if (R.streak === 5) medal("streak5"); else if (R.streak === 10) medal("streak10"); else if (R.streak === 20 || (R.streak > 20 && R.streak % 10 === 0)) medal("streak20");
+  if (kind === "raider" && ship && ship.alive) {
+    if (wdist(ship.x, ship.y, e.x, e.y) < PILOT.pointBlank) medal("pointblank");
+    if (speedMul() >= 4) medal("afterburner");
+  }
+}
+function medalShipLost() { if (medalRun) { medalRun.streak = 0; medalRun.lost = true; } }
+function medalRock() {
+  if (!medalRun || state === "title") return;
+  const [n, secs] = PILOT.avalanche, a = medalRun.rockT;
+  a.push(time); while (a.length && a[0] < time - secs) a.shift();
+  if (a.length >= n) { medal("avalanche"); a.length = 0; }
+  pilotEvent("rock");
+}
+function medalFlitter() {
+  if (!medalRun || state === "title") return;
+  const [n, secs] = PILOT.flock, a = medalRun.flitT;
+  a.push(time); while (a.length && a[0] < time - secs) a.shift();
+  if (a.length >= n) { medal("flock"); a.length = 0; }
+  pilotEvent("flitter");
+}
+function medalGem() {
+  if (!medalRun || state === "title") return;
+  if (++medalRun.gems === PILOT.prospector) medal("prospector");
+  pilotEvent("gem");
+}
+// the wave is cleared (before the gates open)
+function medalSectorClear() {
+  if (!medalRun) return;
+  const heat = areaHeat.length;
+  if (!waveLost) { medal("clean"); pilotEvent("clean"); }
+  if (heat >= 2) medal("heatrun");
+  if (heat >= 3 && !waveLost) medal("trial");
+  if (heat > 0) pilotEvent("heatClear");
+  pilotEvent("area." + area.id);
+}
+function medalSectorStart() { if (medalRun) medalRun.gems = 0; pilotEvent("wave", wave); pilotSave(); }
+function medalGameOver() { pilotEvent("score", score); pilotSave(); }
+const medalGold = () => medalRun ? PILOT.medals.filter(m => m.tier >= 2).reduce((s, m) => s + (medalRun.got[m.id] | 0), 0) : 0;
+
+// ---------- drawing: medals on the field, top left ----------
+const MEDAL_ART = [".RR.RR.", "..R.R..", ".#####.", "##w####", "#w#####", "#######", ".#####."];
+function drawMedalIcon(x, y, col, sc = 1, dim = false) {
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+    const ch = MEDAL_ART[r][c];
+    if (ch === ".") continue;
+    ctx.fillStyle = dim ? "#33333d" : ch === "R" ? "#c8456a" : ch === "w" ? "#ffffff" : (r >= 5 ? mixHex(col, "#000000", 0.3) : col);
+    ctx.fillRect(x + c * sc, y + r * sc, sc, sc);
+  }
+}
+function drawRankStar(x, y, col) {
+  ctx.fillStyle = col;
+  ctx.fillRect(x + 3, y, 1, 7); ctx.fillRect(x, y + 3, 7, 1); ctx.fillRect(x + 2, y + 2, 3, 3);
+}
+function drawMedalToasts() {
+  if (!medalToasts.length || (state !== "play" && state !== "dying")) return;
+  medalToasts.forEach((t, i) => {
+    const life = PILOT.toastSecs + (t.kind === "medal" ? 0 : 1);
+    const slide = Math.min(1, t.t * 8, (life - t.t) * 6), x = Math.round(3 - (1 - slide) * 90), y = TOP + 13 + i * 10;
+    if (t.kind === "medal") drawMedalIcon(x, y, t.col); else drawRankStar(x, y, t.col);
+    text(t.text, x + 10, y + 1, t.col);
+    text(t.sub, x + 12 + t.text.length * 4, y + 1, "#ffffff");
+  });
+}
+
+// ---------- the PILOT page (title screen) ----------
+let pilotOpen = false, pilotTab = 0, pilotSel = -1;
+const PT_TITLE = { x: 54, y: 157, w: 132, h: 13 };
+const PT_TAB = i => ({ x: 6 + i * 116, y: 29, w: 112, h: 14 });
+const PT_BACK = { x: 6, y: 230, w: 64, h: 18 }, PT_GO = { x: 170, y: 230, w: 64, h: 18 };
+const PT_CELL = i => ({ x: 6 + (i % 3) * 77, y: 48 + Math.floor(i / 3) * 20, w: 74, h: 18 });
+function pilotTap(q) {
+  if (!pilotOpen) {
+    if (!prShopOpen && !hangarOpen && prIn(q, PT_TITLE)) { pilotOpen = true; pilotTab = 0; pilotSel = -1; beep(880); return true; }
+    return false;
+  }
+  for (let i = 0; i < 2; i++) if (prIn(q, PT_TAB(i))) { pilotTab = i; pilotSel = -1; beep(660); return true; }
+  if (pilotTab === 1) for (let i = 0; i < PILOT.medals.length; i++) if (prIn(q, PT_CELL(i))) { pilotSel = i; beep(660); return true; }
+  if (prIn(q, PT_BACK)) { pilotOpen = false; beep(660); }
+  else if (prIn(q, PT_GO)) { pilotOpen = false; startGame(); }
+  return true;
+}
+function pilotBar(x, y, w, f, col) {
+  ctx.fillStyle = "#26263a"; ctx.fillRect(x, y, w, 3);
+  ctx.fillStyle = col; ctx.fillRect(x, y, Math.round(w * clamp(f, 0, 1)), 3);
+}
+function drawPilot() {
+  ctx.fillStyle = "rgba(3,7,18,0.97)"; ctx.fillRect(2, 8, W - 4, 246);
+  prBox(5, 8, 230, 18, "#081522", "#2b7892");
+  text("NOVA FLEET // PILOT RECORD", 12, 14, "#62eaff");
+  prCurIcon(176, 12); text(String(prBankN), 230, 13, PROG.curCol, 1, "right");
+  ["PILOT", "MEDALS"].forEach((l, i) => {
+    const b = PT_TAB(i), on = pilotTab === i;
+    prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1725", on ? "#62eaff" : "#334455");
+    text(l, b.x + b.w / 2, b.y + 4, on ? "#62eaff" : "#8ea9c4", 1, "center");
+  });
+  if (pilotTab === 0) drawPilotRecord(); else drawPilotMedals();
+  prBox(PT_BACK.x, PT_BACK.y, PT_BACK.w, PT_BACK.h, "#12121a", "#666688");
+  text("BACK", PT_BACK.x + PT_BACK.w / 2, PT_BACK.y + 7, "#ffffff", 1, "center");
+  prBox(PT_GO.x, PT_GO.y, PT_GO.w, PT_GO.h, "#0b1725", "#62eaff");
+  text("LAUNCH", PT_GO.x + PT_GO.w / 2, PT_GO.y + 7, "#62eaff", 1, "center");
+}
+function drawPilotRecord() {
+  const ri = prRankInfo(), r = ri.rank;
+  drawRankStar(8, 50, VIOLET);
+  text(rankTitle(r), 18, 49, VIOLET, 2);
+  text("RANK " + r, 232, 52, "#ffffff", 1, "right");
+  pilotBar(8, 66, 224, ri.into / ri.need, VIOLET);
+  text(Math.floor(ri.into) + " / " + ri.need + " XP", 8, 72, "#9a98b8");
+  text("NEXT RANK +" + rankReward(r + 1) + " SHARDS", 232, 72, "#9a98b8", 1, "right");
+  const nu = prNextUnlock();
+  text(nu ? "UNLOCKS AT " + nu.rank + ": " + nu.text : "EVERY UNLOCK EARNED", 8, 81, "#6b7a90");
+  text("CHALLENGES", 8, 93, "#c8c0d8");
+  pilot.chal.forEach((c, i) => {
+    const y = 101 + i * 23, T = PILOT.challengeTiers[c.tier], g = chalGoal(c);
+    prBox(6, y, 228, 21, "#12121a", "#333344");
+    text(chalText(c), 10, y + 3, "#ffffff");
+    text(T.name, 230, y + 3, "#ffd23a", 1, "right");
+    pilotBar(10, y + 11, 120, c.prog / g, "#62eaff");
+    text(Math.min(Math.floor(c.prog), g) + "/" + g, 134, y + 10, "#9a98b8");
+    text("+" + T.xp + " XP +" + T.shards, 230, y + 12, PROG.curCol, 1, "right");
+  });
+  const h = hullNow(), lv = masteryLv(h.id), xp = masteryXP(h.id), max = lv >= masteryMax();
+  text("SHIP MASTERY", 8, 174, "#c8c0d8");
+  text(h.name + "  LV " + lv + (max ? "  MASTERED" : ""), 232, 174, PLAYER_COL, 1, "right");
+  const lo = MAST.need[lv - 1], hi2 = max ? lo : MAST.need[lv];
+  pilotBar(8, 183, 224, max ? 1 : (xp - lo) / (hi2 - lo), PLAYER_COL);
+  text(max ? Math.floor(xp) + " XP" : Math.floor(xp - lo) + " / " + (hi2 - lo) + " XP", 8, 189, "#9a98b8");
+  const pk = masteryPerk(lv + 1);
+  if (pk) text("LV " + pk.lv + ": " + pk.text, 232, 189, "#9a98b8", 1, "right");
+  const have = MAST.perks.filter(p => p.lv <= lv).map(p => p.text);
+  text(have.length ? have.slice(-3).join("  ") : "LEVEL UP TO EARN PERKS", 8, 200, have.length ? "#62eaff" : "#6b7a90");
+  if (have.length > 3) text("+" + (have.length - 3) + " MORE", 232, 210, "#6b7a90", 1, "right");
+  text("EVERY SHIP LEVELS ON ITS OWN", 8, 210, "#6b7a90");
+}
+function drawPilotMedals() {
+  let total = 0;
+  PILOT.medals.forEach((m, i) => {
+    const b = PT_CELL(i), n = pilot.medals[m.id] | 0, T = PILOT.tiers[m.tier], sel = pilotSel === i;
+    total += n;
+    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : n ? mixHex(T.col, "#000000", 0.5) : "#26263a");
+    drawMedalIcon(b.x + 3, b.y + 5, T.col, 1, !n);
+    text(m.name, b.x + 12, b.y + 3, n ? "#ffffff" : "#666677");
+    text(n ? "X" + n : T.name, b.x + 12, b.y + 10, n ? T.col : "#444455");
+  });
+  const m = PILOT.medals[pilotSel];
+  if (m) {
+    const T = PILOT.tiers[m.tier];
+    text(m.name + "  " + T.name + "  +" + T.points + " PTS +" + T.xp + " XP", 8, 194, T.col);
+    text(m.desc, 8, 204, "#cccccc");
+  } else text("TAP A MEDAL TO SEE HOW TO EARN IT", 8, 194, "#9a98b8");
+  text("MEDALS EARNED " + total, 8, 216, "#62eaff");
+}
+
+pilotLoad();
