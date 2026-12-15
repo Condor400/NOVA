@@ -33,7 +33,7 @@ function hurt(cause) {
 // the ship picks up a gem (also: leftover gems swept up when you take a path)
 function collectGem(g) {
   const st = S();
-  g.life = 0; popup(g.x, g.y - 6, addScore(gemPoints())); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
+  g.life = 0; g.got = 1; popup(g.x, g.y - 6, addScore(gemPoints(), "gem")); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
   prFeat(ECO.shardsPerGem); medalGem(); gemGot();
   if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
   // gems are salvage: points and shards, and while the ship is missing an orbiter it
@@ -47,7 +47,7 @@ function collectGem(g) {
 function collide() {
   // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
   // (checked in small steps so fast shots never skip)
-  const st = S(), pierce = st.pierce > 0;
+  const st = S(), pierce = st.pierce > 0, shot0 = shots;
   for (const s of shots) {
     if (s.life <= 0) continue;
     const i = hitRock(s.x, s.y, 1);
@@ -72,6 +72,9 @@ function collide() {
     if (m) { killMine(m, true); s.life = 0; continue; }
     for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, chg); s.life = 0; break; }
   }
+  let landed = 0;                                    // run stats: main-gun shots that hit something
+  for (const s of shot0) if (s.life <= 0 && s.g) landed++;   // (a kill can swap the shots list mid-loop)
+  if (landed) statShotHit(landed);
   shots = shots.filter(s => s.life > 0);
 
   // raider shots break meteors too (no points)
@@ -165,7 +168,9 @@ function updateParticles(dt) {
   for (const p of popups) { p.y -= 10 * dt; p.life -= dt; }
   popups = popups.filter(p => p.life > 0);
   const st = S(), pull = st.gemPull > 0 && ship && ship.alive && state === "play";
+  let gNew = 0, gGone = 0;
   for (const g of gems) {
+    if (!g.seen) { g.seen = 1; gNew++; }           // run stats: gems dropped
     if (pull) {                                    // Gravity Well: gems drift toward your ship
       const dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
       g.vx += dx / d * st.gemPull * dt; g.vy += dy / d * st.gemPull * dt;
@@ -173,19 +178,22 @@ function updateParticles(dt) {
       if (v > cap) { g.vx *= cap / v; g.vy *= cap / v; }
     }
     g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt); g.life -= dt;
+    if (g.life <= 0 && !g.got) gGone++;            // run stats: gems that faded uncollected
   }
+  if (gNew || gGone) statGems(gNew, gGone);
   gems = gems.filter(g => g.life > 0);
 }
 
 // points scored: the sector's multiplier (area and heat, game/paths.js) applies. Returns what was added.
-function addScore(n) {
-  if (state !== "title") n = Math.round(n * SEC().score);
+// src names where the points came from, for the run stats (meteor, raider, elite, boss, comet, flitter, gem, medal...)
+function addScore(n, src) {
+  if (state !== "title") { n = Math.round(n * SEC().score); statScore(src || "other", n); }
   score += n;
   if (score > hi) hi = score;
   checkBadges(score);
   if (EXTRA_LIFE_EVERY > 0 && score >= nextLife) {
     nextLife += EXTRA_LIFE_EVERY;
-    lives = Math.min(lives + 1, MAX_LIVES);
+    lives = Math.min(lives + 1, MAX_LIVES); statLifeUp();
     sfx.life();
     bannerText = "EXTRA SHIP"; bannerText2 = ""; bannerTimer = 1.2;
   }
@@ -229,7 +237,7 @@ function startGame() {
     wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); statsDirty();
   }
   lastCometWave = wave - 1;                          // the first comet can come from the next wave on
-  makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp));
+  makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));
   if (prRun.pending > 0) prOpenCards();
 }
 function gameOver() {
@@ -238,6 +246,6 @@ function gameOver() {
   state = "gameover"; goTimer = 1.5;
   isBest = score > 0 && score >= (scores[0] || 0);
   saveScore(score);
-  statsEnd(score);                         // save this run locally; no online profile or leaderboard
+  statsEnd(score, "dead");                 // save this run locally; no online profile or leaderboard
   sfx.over();
 }

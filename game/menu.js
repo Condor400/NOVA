@@ -240,7 +240,7 @@ function menuResume() {
     playStart = Date.now() - (r.secs || 0) * 1000;
     earnedThisGame = Array.isArray(r.earned) ? r.earned : [];
     achStat = r.stat && typeof r.stat === "object" ? r.stat : {};
-    runSt = r.run && typeof r.run === "object" && r.run.v === 1 ? r.run : null;
+    runSt = r.run && typeof r.run === "object" && (r.run.v === 1 || r.run.v === 2) ? statNorm(r.run) : null;
     if (score > hi) hi = score;
     paused = false;
   }
@@ -613,7 +613,8 @@ function mainPick(i) { const it = menuItemsForView()[i]; if (it) it[1](); }
 function menuReturnToTitle() {
   // Bank earned salvage before leaving; do not record an abandoned run as a completed run.
   if (state === "play" || state === "dying") {
-    try { prWaveReached(wave); prBank(); } catch (e) {}
+    try { prWaveReached(wave); prBank(); statCoins(prRun.banked); } catch (e) {}
+    statsEnd(score, "quit");                         // kept in the run history marked as a quit (for balancing)
   }
   prChoice = null; prShopOpen = false; paused = false;
   state = "title"; ship = null; runSt = null; runSummary = null;

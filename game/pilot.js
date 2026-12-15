@@ -120,7 +120,7 @@ function medal(id) {
   const T = PILOT.tiers[m.tier];
   medalRun.got[id] = (medalRun.got[id] | 0) + 1; medalRun.n++;
   pilot.medals[id] = (pilot.medals[id] | 0) + 1;
-  const pts = addScore(T.points);
+  const pts = addScore(T.points, "medal");
   prXP(T.xp);
   statAdd("medal " + m.name);
   pilotToast({ kind: "medal", m, text: m.name, sub: "+" + pts, col: T.col });

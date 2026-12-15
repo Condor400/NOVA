@@ -67,7 +67,7 @@ function depotBuy(it) {
   if (it.give === "charge") slotCharges = [s1Max(), s1Max()];
   if (it.give === "orbiters") fillOrbiters();
   if (it.give === "shield") depotPlate = true;
-  statsDirty(); statPick("depot", it.name);
+  statsDirty(); statPick("depot", it.name); statDepot(it.id, c);
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }   // once per stop
   pilotEvent("spend", c);
   depotSay(it.name + " FITTED"); beep(988, 0.08); beep(1318, 0.12);

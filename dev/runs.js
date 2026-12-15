@@ -1,0 +1,89 @@
+"use strict";
+/* NOVA dev: run stats
+   The developer menu's RUNS tab: lifetime totals, the run history, and
+   COPY buttons that put the stats on the clipboard for analysis (JSON with
+   everything, or CSV with one row per run). The game records the stats itself
+   (game/core.js, run stats); this file only reads them. Loaded only by NOVA-dev.js. */
+
+const DEV_RUNS_PER = 9;
+function devRunsLoad() {
+  try { const a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]"); return Array.isArray(a) ? a.filter(r => r && typeof r === "object") : []; } catch (e) { return []; }
+}
+function devRunsClear() {
+  try { localStorage.setItem(RUNS_KEY, "[]"); localStorage.removeItem(LIFE_KEY); } catch (e) {}
+  devPage = 0;
+}
+const devShipName = id => ((SHIPS.find(h => h.id === id) || {}).name || id || "?").toUpperCase();
+const devAbName = id => ((ABILITIES.find(a => a.id === id) || {}).name || id || "").toUpperCase();
+const devHM = secs => { secs = secs | 0; const h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60; return h ? h + "H " + m + "M" : m + "M " + (secs % 60) + "S"; };
+const devPct = (a, b) => b > 0 ? Math.round(a * 100 / b) + "%" : "-";
+const devTop = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
+const devSum = o => Object.values(o || {}).reduce((s, v) => s + (+v || 0), 0);
+
+// ----- the tab -----
+function devRunsButtons(B, half) {
+  half(186, 0, "COPY ALL (JSON)", devRunsCopyJSON);
+  half(186, 1, "COPY RUNS (CSV)", devRunsCopyCSV);
+  const pages = Math.max(1, Math.ceil(devRunsLoad().length / DEV_RUNS_PER));
+  B.push({ x: 18, y: 214, w: 40, h: 16, label: "<", act: () => { devPage = Math.max(0, devPage - 1); }, off: devPage <= 0 });
+  B.push({ x: 182, y: 214, w: 40, h: 16, label: ">", act: () => { devPage = Math.min(pages - 1, devPage + 1); }, off: devPage >= pages - 1 });
+}
+function devRunsDraw(col) {
+  const L = statLifeLoad(), runs = devRunsLoad(), dim = "#aaaaaa";
+  const deaths = devSum(L.dc);
+  mText("LIFETIME  " + L.runs + " RUNS (" + L.quits + " QUIT, " + L.devRuns + " DEV)  " + devHM(L.secs), 14, 46, col, 1);
+  mText("AVG WAVE " + (L.runs ? (L.reach / L.runs).toFixed(1) : "-") + "  AVG SCORE " + (L.runs ? Math.round(L.score / L.runs) : "-") +
+    "  KILLS " + L.kills, 14, 55, dim, 1);
+  mText("ACCURACY " + devPct(L.sh, L.sf) + "  GEMS " + (L.pu.gem | 0) + "/" + L.gd + "  LIVES LOST " + deaths, 14, 64, dim, 1);
+  mText(("DEATHS: " + (devTop(L.dc, 3).map(([k, v]) => k.toUpperCase() + " " + v).join("  ") || "NONE")).slice(0, 53), 14, 73, dim, 1);
+  // the run list, newest first
+  mText("DATE", 14, 86, col, 1); mText("SHIP", 62, 86, col, 1); mText("WAVE", 124, 86, col, 1, "right");
+  mText("SCORE", 164, 86, col, 1, "right"); mText("TIME", 196, 86, col, 1, "right"); mText("END", 226, 86, col, 1, "right");
+  if (!runs.length) mText("NO RUNS YET", W / 2, 100, "#888888", 1, "center");
+  runs.slice(devPage * DEV_RUNS_PER, (devPage + 1) * DEV_RUNS_PER).forEach((r, i) => {
+    const y = 96 + i * 9, d = new Date(r.t || 0), m = r.m || {};
+    const dev = r.dv && Object.keys(r.dv).length, c = dev ? "#ff9060" : r.end === "quit" ? "#888888" : "#ffffff";
+    mText((d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), 14, y, c, 1);
+    mText(m.ship ? devShipName(m.ship).slice(0, 10) : "(OLD)", 62, y, c, 1);
+    mText(String(r.r || 0), 124, y, c, 1, "right");
+    mText(String(r.s || 0), 164, y, c, 1, "right");
+    mText(devHM(r.secs).replace(" ", ""), 196, y, c, 1, "right");
+    mText(dev ? "DEV" : r.end === "quit" ? "QUIT" : "DIED", 226, y, c, 1, "right");
+  });
+  const pages = Math.max(1, Math.ceil(runs.length / DEV_RUNS_PER));
+  mText((devPage + 1) + "/" + pages + "   ORANGE: CHEATS USED", W / 2, 219, "#888888", 1, "center");
+  mText("THE FULL SAVE (PROFILE, BACK UP) HAS THESE TOO.", W / 2, 207, "#666666", 1, "center");
+}
+
+// ----- export -----
+function devRunsCopyJSON() {
+  const text = JSON.stringify({ app: "NOVA", kind: "run-stats", exportedAt: new Date().toISOString(), ver: statVer(),
+    life: statLifeLoad(), runs: devRunsLoad() });
+  profIO("backup", { title: "RUN STATS (JSON)", text,
+    note: "Every run in full plus lifetime totals. Tap COPY and paste it into a note or a file for analysis. Field names are explained in game/core.js (run stats)." });
+}
+const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2", "charms", "mastery", "rank", "warp", "startWave", "wave", "wavesCleared",
+  "score", "secs", "kills", "livesLost", "topDeath", "elites", "bossFights", "bossKills", "bossSecs", "ab1Uses", "ab1Fizz", "ab1Waste", "ab2Uses", "ab2Fizz", "ab2Waste",
+  "shots", "shotHits", "accuracy", "gemsDropped", "gemsGot", "gemsExpired", "depotBuys", "depotGems", "shards", "xp", "extraShips", "medals",
+  "scoreMeteor", "scoreRaider", "scoreElite", "scoreBoss", "scoreComet", "scoreFlitter", "scoreGem", "scoreMedal", "areas", "heat"];
+function devRunCSVRow(r) {
+  const m = r.m || {}, ab = r.ab || [[], []], ss = r.ss || {}, bs = r.bs || [], dp = r.dp || [], waves = r.waves || [];
+  const q = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const top = devTop(r.dc, 1)[0];
+  const medals = Object.keys(r.x || {}).filter(k => k.indexOf("medal ") === 0).reduce((s, k) => s + r.x[k], 0);
+  const row = [new Date(r.t || 0).toISOString(), r.end || "dead", Object.keys(r.dv || {}).join("+"), m.ver || "", m.ship || "", m.ab ? m.ab[0] : "", m.ab ? m.ab[1] : "",
+    (m.ch || []).join("+"), m.mast || "", m.rk || "", m.warp || "", r.r0, r.r, r.w, r.s, r.secs, r.k, devSum(r.dc), top ? top[0] : "", devSum(r.el),
+    bs.length, bs.filter(b => b[4]).length, bs.reduce((s, b) => s + b[2], 0),
+    (ab[0] || [])[0] | 0, (ab[0] || [])[1] | 0, (ab[0] || [])[2] | 0, (ab[1] || [])[0] | 0, (ab[1] || [])[1] | 0, (ab[1] || [])[2] | 0,
+    r.sf | 0, r.sh | 0, r.sf ? (r.sh / r.sf).toFixed(3) : "", r.gd | 0, (r.pu || {}).gem | 0, r.gx | 0, dp.length, dp.reduce((s, d) => s + d[1], 0),
+    r.c | 0, r.xp | 0, r.xl | 0, medals,
+    ss.meteor | 0, ss.raider | 0, ss.elite | 0, ss.boss | 0, ss.comet | 0, ss.flitter | 0, ss.gem | 0, ss.medal | 0,
+    waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" ")];
+  return row.map(q).join(",");
+}
+function devRunsCopyCSV() {
+  const runs = devRunsLoad();
+  const text = [DEV_CSV_COLS.join(",")].concat(runs.map(devRunCSVRow)).join("\n");
+  profIO("backup", { title: "RUN STATS (CSV)", text,
+    note: "One row per run, newest first. Tap COPY and paste it into Numbers or a spreadsheet. COPY ALL (JSON) has every wave, hit and boss fight." });
+}
