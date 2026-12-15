@@ -160,6 +160,8 @@ Keep the ids of ships, upgrades, charms and abilities stable once they are relea
 
 Every run is recorded on the device when it ends, whether the ship is lost (`end: "dead"`) or the player leaves with RETURN TO TITLE (`end: "quit"`). The last 400 runs are kept in `arcade.meteor-mayhem.runs` (fewer if the device runs short of room), and every run also adds to lifetime totals in `arcade.meteor-mayhem.life`, which are never trimmed. Both are part of the PROFILE backup, and the dev menu's RUNS tab copies them as JSON or CSV.
 
+A game in progress is saved at the start of every wave, when the game is paused and when the app goes to the background (`arcade.meteor-mayhem.save`). On the next launch, RESUME carries on with the same run record; NEW GAME records the saved run as a quit. Game over and RETURN TO TITLE drop the save.
+
 A run record holds:
 
 | Field | What it is |

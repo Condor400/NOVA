@@ -246,6 +246,7 @@ function gameOver() {
   state = "gameover"; goTimer = 1.5;
   isBest = score > 0 && score >= (scores[0] || 0);
   saveScore(score);
-  statsEnd(score, "dead");                 // save this run locally; no online profile or leaderboard
+  statsEnd(score, "dead");
+  menuDropSave();                          // nothing left to resume                 // save this run locally; no online profile or leaderboard
   sfx.over();
 }
