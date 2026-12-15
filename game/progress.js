@@ -138,6 +138,7 @@ const prWarpOpen = w => prRank() >= w.rank && prBest >= w.best;
 function prXP(n) {
   if (state === "title" || n <= 0) return;
   prRun.xp += n; prRankXP += n; prRun.lvXP += n;
+  pilotXP(n);                                         // ship mastery and named ranks (game/pilot.js)
   while (prRun.lvXP >= prLvNeed(prRun.level)) {
     prRun.lvXP -= prLvNeed(prRun.level); prRun.level++; prRun.pending++; prRun.lvFlash = 2;
     beep(1320, 0.08);
@@ -486,7 +487,7 @@ function hangarTap(q) {
 }
 // a ship's key stats (with your Armory upgrades), for the Hangar
 function hangarStatLine(h) {
-  const st = computeStats({ ship: h, upgrades: prShop.r, rank: 0 });
+  const st = computeStats({ ship: h, upgrades: prShop.r, rank: 0, mastery: masteryLv(h.id) });
   return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
     " RNG " + Math.round(st.shotSpeed * st.shotLife) + " ABL " + st.charges + (st.shield > 0 ? " SHLD" : "") + ((h.orbiters || []).length ? " DRN " + h.orbiters.length : "");
 }
@@ -504,6 +505,7 @@ function drawHangar(p) {
     ctx.drawImage(shipSprite(p, sel || on ? time * 1.2 : 0, h.id), b.x + 11, b.y + 10, 32, 32);
     text(h.name, b.x + 56, b.y + 7, "#ffffff");
     text(h.cls + " FRAME", b.x + 56, b.y + 17, HG_CLS_COL[h.cls] || "#9a98b8");
+    if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + 17, masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
     text((h.lines[0] || "NOVA FLEET").slice(0, 13), b.x + 56, b.y + 28, "#aab8ca");
     text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
   });

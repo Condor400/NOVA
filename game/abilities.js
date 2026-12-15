@@ -98,7 +98,7 @@ function updateNova(dt) {
     }
     nova.n++;
   }
-  if (nova.n >= NOVA_ACH) unlock("nova");
+  if (nova.n >= NOVA_ACH) { unlock("nova"); if (!nova.medal) { nova.medal = true; medal("supernova"); } }
   for (const f of flitters) { if (f.dead || !touches(f, f.x, f.y, 2)) continue; nova.hit.add(f); killFlitter(f, true, false); }
   for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; nova.hit.add(e); killEnemy(e, true, false); }
   for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; nova.hit.add(c); killComet(c, true, false); }

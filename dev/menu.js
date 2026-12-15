@@ -1,11 +1,12 @@
 "use strict";
 /* NOVA dev: the developer menu
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
-   CHEATS, SPAWN, WAVE, VIEW, STATS, LOG, and PROFILE (the profile editor,
+   CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, LOG, and PROFILE (the profile editor,
    dev/profile.js). Only buttons act. Loaded only by NOVA-dev.js. */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
-const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "VIEW", "STATS", "LOG", "PROFILE"];
+const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "LOG", "PROFILE"];
+const DEV_TAB_SHORT = { CHEATS: "CHEAT", MEDALS: "MEDAL", PROFILE: "PROF" };   // 8 tabs: short labels fit
 let devTab = 0, devPage = 0;
 const devOnOff = v => v ? "ON" : "OFF";
 
@@ -62,6 +63,13 @@ function devButtons() {
       const i = AREAS.types.indexOf(area); setArea(AREAS.types[(i + 1) % AREAS.types.length].id, []);
       if (run) devGoWave(wave);
     }, { off: !run });
+  } else if (tab === "MEDALS") {                   // award any medal now (in a run), and pilot shortcuts
+    PILOT.medals.forEach((m, i) => B.push({ x: 18 + (i % 3) * 69, y: 46 + Math.floor(i / 3) * 18, w: 66, h: 16,
+      label: m.name.length > 13 ? m.name.slice(0, 13) : m.name, act: () => medal(m.id), off: !run }));
+    const y = 46 + Math.ceil(PILOT.medals.length / 3) * 18 + 4;
+    third(y, 0, "+500 XP", () => { prXP(500); prSave(); pilotSave(); }, { off: !run });
+    third(y, 1, "MASTERY +1", devMasteryUp);
+    third(y, 2, "FINISH CHAL", () => chalDone(0));
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");
     toggle(71, "INFO OVERLAY", "info");
@@ -134,10 +142,10 @@ function devDrawTab(col) {
 
 function devMenuDraw(col) {
   menuFrame("DEVELOPER", col);
-  DEV_TABS.forEach((t, i) => {                     // 7 tabs across the top
-    const x = 9 + i * 32, on = devTab === i;
-    mBox(x, 28, 30, 13, on ? "#ffffff" : col, on ? col : "#000000");
-    mText(t, x + 15, 32, on ? "#ffffff" : col, 1, "center");
+  DEV_TABS.forEach((t, i) => {                     // 8 tabs across the top
+    const x = 8 + i * 28, on = devTab === i;
+    mBox(x, 28, 27, 13, on ? "#ffffff" : col, on ? col : "#000000");
+    mText(DEV_TAB_SHORT[t] || t, x + 14, 32, on ? "#ffffff" : col, 1, "center");
   });
   devDrawTab(col);
   for (const b of devButtons()) {
@@ -147,7 +155,7 @@ function devMenuDraw(col) {
   mText("DEV BUILD (NOVA-DEV.JS)", W / 2, SUB.y + SUB.h - 10, "#666666", 1, "center");
 }
 function devMenuTap(q) {
-  for (let i = 0; i < DEV_TABS.length; i++) if (inR(q, 9 + i * 32, 28, 30, 13)) {
+  for (let i = 0; i < DEV_TABS.length; i++) if (inR(q, 8 + i * 28, 28, 27, 13)) {
     if (DEV_TABS[i] === "PROFILE") { menuGo("profile"); return; }
     devTab = i; devPage = 0; beep(880); return;
   }
