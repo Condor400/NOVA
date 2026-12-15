@@ -345,7 +345,7 @@ const BOSS_AI = {
       // one aimed shot at a time (no bursts, fans, rings or mines); every 5th move calls a Flitter instead
       if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) {
         const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
-        for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false });
+        for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false, boss: true });
       }
       else raiderShot({ x: b.x, y: b.y + 4, kind: "boss" }, Math.atan2(wdy(ship.y - b.y - 4), wdx(ship.x - b.x)), RAID.shotSpeed * BOSS.shotSpeed);
     },
@@ -417,7 +417,8 @@ function killBoss(chargeAbility = true) {
   medalKill("boss", b); medal("harrow"); if (!waveLost) medal("flawless"); pilotEvent("harrow");
   bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
-  boss = null; eshots = eshots.filter(s => s.k !== "boss");
+  boss = null;
+  clearHostiles(true);                             // its Flitters and shots go with it
 }
 
 // ---------- comets (fast meteors that streak across once, from wave 2) ----------
@@ -546,5 +547,19 @@ function killFlitter(f, byPlayer, chargeAbility = true) {
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
   if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts, "flitter"); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
+}
+// The boss is down or the wave is over (weapons are off): what is still flying fades out with a
+// soft pop. No points, gems, charge or kill in the run stats. bossOnly: just what a boss sent out.
+function clearHostiles(bossOnly) {
+  let n = 0;
+  for (const f of flitters) if (!f.dead && (!bossOnly || f.boss)) {
+    f.dead = true; n++;
+    explode(f.x, f.y, ENEMY_COL.flitter[2], 5, 18); explode(f.x, f.y, ENEMY_COL.flitter[0], 3, 10);
+  }
+  flitters = flitters.filter(f => !f.dead);
+  for (const s of eshots) if (s.life > 0 && (!bossOnly || s.k === "boss")) { s.life = 0; explode(s.x, s.y, "#ffffff", 2, 12); }
+  eshots = eshots.filter(s => s.life > 0);
+  if (!bossOnly) { for (const m of mines) if (m.t < MINE_LIFE) { m.t = MINE_LIFE; explode(m.x, m.y, ENEMY_COL.flitter[0], 3, 12); } mines = []; }
+  if (n) sfx.flit();
 }
 const flitHit = (f, x, y, r) => !f.dead && f.age > FLIT_SAFE && wdist(x, y, f.x, f.y) < r;
