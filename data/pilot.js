@@ -44,8 +44,11 @@ const PILOT = {
     { id: "clean", name: "CLEAN SECTOR", tier: 0, desc: "CLEAR A SECTOR WITHOUT LOSING A SHIP" },
     { id: "heatrun", name: "HEAT RUNNER", tier: 1, desc: "CLEAR A SECTOR WITH 2 OR MORE HEAT" },
     { id: "trial", name: "TRIAL BY FIRE", tier: 2, desc: "CLEAR A 3-HEAT SECTOR WITHOUT LOSING A SHIP" },
-    { id: "harrow", name: "HARROW SLAYER", tier: 2, desc: "DOWN THE HARROW" },
-    { id: "flawless", name: "UNTOUCHED", tier: 3, desc: "DOWN THE HARROW WITHOUT LOSING A SHIP IN ITS SECTOR" },
+    { id: "harrow", name: "GIANT SLAYER", tier: 2, desc: "DOWN A BOSS: THE HARROW, THE MAW OR THE SPINDLE" },
+    { id: "flawless", name: "UNTOUCHED", tier: 3, desc: "DOWN A BOSS WITHOUT LOSING A SHIP IN ITS SECTOR" },
+    { id: "elite", name: "ELITE HUNTER", tier: 0, desc: "DOWN AN ELITE RAIDER" },
+    { id: "depot", name: "RESUPPLIED", tier: 0, desc: "BUY SOMETHING AT A SUPPLY DEPOT" },
+    { id: "hoard", name: "GEM HOARD", tier: 1, desc: "HOLD 15 GEMS AT ONCE" },
   ],
   multiSecs: 1.5,                     // kills (raiders, comets, the Harrow) this close together chain
   longShot: 0.6,                      // LONG SHOT: the shot had flown this much of its range
@@ -53,6 +56,7 @@ const PILOT = {
   avalanche: [10, 1.5],               // [pieces, seconds]
   flock: [4, 2],                      // [Flitters, seconds]
   prospector: 5,                      // gems in one sector
+  hoard: 15,                          // gems held at once (spend them at Supply Depots)
 
   // ===================================================================
   // PILOT RANK NAMES: [from rank, name]. Every new rank pays shards.
@@ -74,7 +78,9 @@ const PILOT = {
     { id: "golds", text: "EARN {n} GOLD MEDALS", ev: "gold", n: [1, 3, 6] },
     { id: "heat", text: "CLEAR {n} SECTORS WITH HEAT", ev: "heatClear", n: [3, 8, 15] },
     { id: "wave", text: "REACH WAVE {n} IN ONE RUN", ev: "wave", n: [8, 12, 16], best: true },
-    { id: "harrow", text: "DOWN THE HARROW {n} TIMES", ev: "harrow", n: [1, 3, 6] },
+    { id: "harrow", text: "DOWN {n} BOSSES", ev: "harrow", n: [1, 3, 6] },
+    { id: "elites", text: "DOWN {n} ELITE RAIDERS", ev: "elite", n: [3, 10, 25] },
+    { id: "spend", text: "SPEND {n} GEMS AT DEPOTS", ev: "spend", n: [8, 25, 60] },
     { id: "gems", text: "COLLECT {n} GEMS", ev: "gem", n: [15, 40, 80] },
     { id: "ore", text: "CLEAR {n} ORE BELTS", ev: "area.ore", n: [2, 5, 10] },
     { id: "lane", text: "CLEAR {n} RAIDER LANES", ev: "area.raid", n: [2, 5, 10] },

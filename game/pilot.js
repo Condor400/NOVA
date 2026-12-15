@@ -11,7 +11,7 @@ const MAST = PILOT.mastery;
 
 // ---------- saved pilot record ----------
 // medals: lifetime count per medal; chal: the three challenges; mast: XP per ship; seen: the last rank rewarded
-let pilot = { medals: {}, chal: [], mast: {}, seen: 0 };
+let pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {} };
 function pilotLoad() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(PILOT_KEY) || "null"); } catch (e) {}
@@ -20,11 +20,24 @@ function pilotLoad() {
     if (d.mast && typeof d.mast === "object") for (const k in d.mast) if (SHIP_IDS.includes(k)) pilot.mast[k] = Math.max(0, +d.mast[k] || 0);
     if (Array.isArray(d.chal)) pilot.chal = d.chal.filter(c => c && CHAL[c.id]).map(c => ({ id: c.id, tier: clamp(c.tier | 0, 0, 2), prog: Math.max(0, +c.prog || 0) })).slice(0, 3);
     pilot.seen = Math.max(0, d.seen | 0);
+    if (d.codex && typeof d.codex === "object") for (const k in d.codex) if (CODEX.some(c => c.key === k)) pilot.codex[k] = 1;
   }
   if (!pilot.seen) pilot.seen = prRank();          // ranks reached before this update pay nothing
   while (pilot.chal.length < 3) pilot.chal.push(chalNew());
 }
 function pilotSave() { try { localStorage.setItem(PILOT_KEY, JSON.stringify(pilot)); } catch (e) {} }
+
+// ---------- the Codex: lore for every boss, elite and area you have met ----------
+const CODEX = [
+  ...ENEMY_DATA.bossOrder.map(k => ({ key: "boss." + k, kind: "BOSS", name: BOSS_TYPES[k].name, col: (ENEMY_COL[k] || ENEMY_COL.boss)[0], lore: BOSS_TYPES[k].lore })),
+  ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE RAIDER", name: a.name + " ELITE", col: a.col, lore: a.lore })),
+  ...AREAS.types.map(a => ({ key: "area." + a.id, kind: "AREA", name: a.name, col: a.col, lore: a.lore })),
+];
+function codexSee(key) {
+  if (pilot.codex[key] || !CODEX.some(c => c.key === key)) return;
+  pilot.codex[key] = 1;
+  if (state !== "title" && key !== "area." + AREAS.start) pilotToast({ kind: "codex", text: "CODEX", sub: CODEX.find(c => c.key === key).name, col: "#9a98b8" });
+}
 
 // ---------- pilot rank ----------
 const rankTitle = (r = prRank()) => { let t = PILOT.rankNames[0][1]; for (const [from, name] of PILOT.rankNames) if (r >= from) t = name; return t; };
@@ -96,6 +109,7 @@ function chalDone(i) {
 // ---------- medals ----------
 let medalRun = null, medalToasts = [];
 function medalRunStart() {
+  codexSee("area." + AREAS.start);
   medalRun = { got: {}, n: 0, streak: 0, multi: 0, multiT: -99, rockT: [], flitT: [], gems: 0, lost: false };
   medalToasts = [];
 }
@@ -199,16 +213,18 @@ function drawMedalToasts() {
 // ---------- the PILOT page (title screen) ----------
 let pilotOpen = false, pilotTab = 0, pilotSel = -1;
 const PT_TITLE = { x: 54, y: 157, w: 132, h: 13 };
-const PT_TAB = i => ({ x: 6 + i * 116, y: 29, w: 112, h: 14 });
+const PT_TAB = i => ({ x: 6 + i * 77, y: 29, w: 74, h: 14 });
 const PT_BACK = { x: 6, y: 230, w: 64, h: 18 }, PT_GO = { x: 170, y: 230, w: 64, h: 18 };
-const PT_CELL = i => ({ x: 6 + (i % 3) * 77, y: 48 + Math.floor(i / 3) * 20, w: 74, h: 18 });
+const PT_CELL = i => ({ x: 6 + (i % 3) * 77, y: 47 + Math.floor(i / 3) * 18, w: 74, h: 16 });
+const PT_LORE = i => ({ x: 6 + (i % 2) * 116, y: 47 + Math.floor(i / 2) * 15, w: 112, h: 13 });
 function pilotTap(q) {
   if (!pilotOpen) {
     if (!prShopOpen && !hangarOpen && prIn(q, PT_TITLE)) { pilotOpen = true; pilotTab = 0; pilotSel = -1; beep(880); return true; }
     return false;
   }
-  for (let i = 0; i < 2; i++) if (prIn(q, PT_TAB(i))) { pilotTab = i; pilotSel = -1; beep(660); return true; }
+  for (let i = 0; i < 3; i++) if (prIn(q, PT_TAB(i))) { pilotTab = i; pilotSel = -1; beep(660); return true; }
   if (pilotTab === 1) for (let i = 0; i < PILOT.medals.length; i++) if (prIn(q, PT_CELL(i))) { pilotSel = i; beep(660); return true; }
+  if (pilotTab === 2) for (let i = 0; i < CODEX.length; i++) if (prIn(q, PT_LORE(i))) { pilotSel = i; beep(660); return true; }
   if (prIn(q, PT_BACK)) { pilotOpen = false; beep(660); }
   else if (prIn(q, PT_GO)) { pilotOpen = false; startGame(); }
   return true;
@@ -222,12 +238,12 @@ function drawPilot() {
   prBox(5, 8, 230, 18, "#081522", "#2b7892");
   text("NOVA FLEET // PILOT RECORD", 12, 14, "#62eaff");
   prCurIcon(176, 12); text(String(prBankN), 230, 13, PROG.curCol, 1, "right");
-  ["PILOT", "MEDALS"].forEach((l, i) => {
+  ["PILOT", "MEDALS", "CODEX"].forEach((l, i) => {
     const b = PT_TAB(i), on = pilotTab === i;
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1725", on ? "#62eaff" : "#334455");
     text(l, b.x + b.w / 2, b.y + 4, on ? "#62eaff" : "#8ea9c4", 1, "center");
   });
-  if (pilotTab === 0) drawPilotRecord(); else drawPilotMedals();
+  if (pilotTab === 0) drawPilotRecord(); else if (pilotTab === 1) drawPilotMedals(); else drawPilotCodex();
   prBox(PT_BACK.x, PT_BACK.y, PT_BACK.w, PT_BACK.h, "#12121a", "#666688");
   text("BACK", PT_BACK.x + PT_BACK.w / 2, PT_BACK.y + 7, "#ffffff", 1, "center");
   prBox(PT_GO.x, PT_GO.y, PT_GO.w, PT_GO.h, "#0b1725", "#62eaff");
@@ -272,17 +288,31 @@ function drawPilotMedals() {
     const b = PT_CELL(i), n = pilot.medals[m.id] | 0, T = PILOT.tiers[m.tier], sel = pilotSel === i;
     total += n;
     prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : n ? mixHex(T.col, "#000000", 0.5) : "#26263a");
-    drawMedalIcon(b.x + 3, b.y + 5, T.col, 1, !n);
-    text(m.name, b.x + 12, b.y + 3, n ? "#ffffff" : "#666677");
-    text(n ? "X" + n : T.name, b.x + 12, b.y + 10, n ? T.col : "#444455");
+    drawMedalIcon(b.x + 3, b.y + 4, T.col, 1, !n);
+    text(m.name, b.x + 12, b.y + 2, n ? "#ffffff" : "#666677");
+    text(n ? "X" + n : T.name, b.x + 12, b.y + 9, n ? T.col : "#444455");
   });
   const m = PILOT.medals[pilotSel];
   if (m) {
     const T = PILOT.tiers[m.tier];
-    text(m.name + "  " + T.name + "  +" + T.points + " PTS +" + T.xp + " XP", 8, 194, T.col);
-    text(m.desc, 8, 204, "#cccccc");
-  } else text("TAP A MEDAL TO SEE HOW TO EARN IT", 8, 194, "#9a98b8");
-  text("MEDALS EARNED " + total, 8, 216, "#62eaff");
+    text(m.name + "  " + T.name + "  +" + T.points + " PTS +" + T.xp + " XP", 8, 196, T.col);
+    text(m.desc, 8, 205, "#cccccc");
+  } else text("TAP A MEDAL TO SEE HOW TO EARN IT", 8, 196, "#9a98b8");
+  text("MEDALS EARNED " + total, 8, 217, "#62eaff");
+}
+
+function drawPilotCodex() {
+  CODEX.forEach((c, i) => {
+    const b = PT_LORE(i), seen = !!pilot.codex[c.key], sel = pilotSel === i;
+    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : seen ? mixHex(c.col, "#000000", 0.5) : "#26263a");
+    text(seen ? c.name : "???", b.x + 5, b.y + 4, seen ? c.col : "#444455");
+  });
+  const c = CODEX[pilotSel], y0 = 47 + Math.ceil(CODEX.length / 2) * 15 + 3;
+  if (!c) { text("TAP AN ENTRY. NEW ONES UNLOCK AS YOU MEET THEM.", 8, y0 + 2, "#9a98b8"); return; }
+  if (!pilot.codex[c.key]) { text("NOT YET ENCOUNTERED", 8, y0 + 2, "#666677"); return; }
+  text(c.name, 8, y0 + 2, c.col); text(c.kind, 232, y0 + 2, "#6b7a90", 1, "right");
+  let y = y0 + 11;
+  for (const l of wrapText([c.lore || ""], 56)) { if (y > 222) break; text(l, 8, y, "#cccccc"); y += 7; }
 }
 
 pilotLoad();

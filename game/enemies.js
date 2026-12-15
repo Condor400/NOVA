@@ -57,6 +57,7 @@ function spawnWave(fresh) {
   for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
   raidersLeft = waveRaiders(wave); rockTimer = MET.refill;
   enemyTimer = Math.min(enemyDelay(), 1.5); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield;
+  if (depotPlate && state !== "title") { guardUp = true; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
@@ -193,6 +194,29 @@ function spawnEnemy(kind) {
   for (let k = 0; k < n; k++)
     raiders.push({ kind, x: (left ? -10 - k * 16 : FW + 10 + k * 16), y: wrapY(y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 16), vx: (left ? 1 : -1) * spd, vy: 0,
       turn: rnd(0.8, 1.8), shoot: rnd(0.6, 1.2) + k * 0.4, age: -k * 16 / spd, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: R.hp || 1, flash: 0 });
+  if (n === 1 && Math.random() < eliteChance()) makeElite(raiders[raiders.length - 1]);
+}
+// ---------- elite raiders (ENEMY_DATA.elites): an affix, more points, gems ----------
+const ELITE = ENEMY_DATA.elites, AFFIX = Object.fromEntries(ELITE.affixes.map(a => [a.id, a]));
+const eliteChance = () => state === "title" || wave < ELITE.fromWave ? 0 :
+  Math.min(ELITE.max, ELITE.chance + ELITE.perWave * (wave - ELITE.fromWave)) * SEC().elites;
+function makeElite(e, id) {
+  const A = AFFIX[id] || ELITE.affixes[Math.floor(Math.random() * ELITE.affixes.length)];
+  e.elite = A.id; e.hp += A.hp || 0; e.max = e.hp;
+  codexSee("elite." + A.id);
+}
+// an elite's affix while it flies: SWIFT moves and fires faster
+function eliteFly(e, dt) {
+  const A = AFFIX[e.elite];
+  if (A.speed && e.dash <= 0) { const k = A.speed - 1; e.x += e.vx * dt * k; e.y = wrapY(e.y + e.vy * dt * k); }
+  if (A.fire) e.shoot -= dt * (1 / A.fire - 1);
+}
+// how visible a CLOAKED elite is (1 = fully)
+function eliteAlpha(e) {
+  const A = AFFIX[e.elite];
+  if (!A || !A.cloak) return 1;
+  const d = ship && ship.alive ? wdist(ship.x, ship.y, e.x, wrapY(e.y)) : 999;
+  return d < A.cloak ? 1 : e.aim > 0 || e.flash > 0 ? 0.7 : 0.12 + 0.08 * Math.sin(time * 9 + e.x);
 }
 const enemyRadius = e => raiderDef(e.kind).r;
 const raiderOn = e => e.x > -8 && e.x < FW + 8;
@@ -230,6 +254,7 @@ function updateEnemy(dt) {
       e.shoot -= dt;
       if (e.shoot <= 0 && live && raiderOn(e)) raiderFire(e, R, toShip);
     }
+    if (e.elite) eliteFly(e, dt);
     if (e.flash > 0) e.flash -= dt;
     e.snd -= dt;
     if (e.snd <= 0 && raiderOn(e) && R.hum) {        // engine hum
@@ -249,7 +274,18 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
   sfx.enemy();
   if (byPlayer) {
     let pts = R.points + (e.kind === "needle" ? st.needleBonus : 0);
-    pts = Math.round(pts * st.raiderPoints);
+    pts = Math.round(pts * st.raiderPoints * (e.elite ? ELITE.pointsMul : 1));
+    if (e.elite) {                                   // an elite: gems, double XP, a medal; a SPLITTING one breaks into Mantas
+      for (let k = 0; k < ELITE.gems; k++) gems.push({ x: wrapX(e.x + rnd(-5, 5)), y: wrapY(e.y + rnd(-5, 5)), vx: rnd(-15, 15), vy: rnd(-15, 15), life: gemLife() });
+      prXP((R.xp || 1) * (ELITE.xpMul - 1)); medal("elite"); pilotEvent("elite");
+      const A = AFFIX[e.elite];
+      if (A.split && state === "play") for (let k = 0; k < A.split; k++) {
+        const m = raiderDef("manta"), a = k ? 1 : -1;
+        raiders.push({ kind: "manta", x: e.x, y: wrapY(e.y + a * 6), vx: (e.vx >= 0 ? 1 : -1) * m.speed, vy: a * m.speed * 0.7, turn: rnd(0.5, 1),
+          shoot: rnd(1, 1.6), age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null, hp: 1, flash: 0 });
+        raidersLeft++;                               // the wave waits for them too
+      }
+    }
     if (st.raiderGem > 0 || Math.random() < ENEMY_DATA.raiderGemChance * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
     popup(e.x, e.y - 6, addScore(pts)); statKill(R.stat || e.kind);
     if (R.achievement) unlock(R.achievement);
@@ -273,18 +309,61 @@ function killMine(m, byPlayer) {
 // escort, then drifts side to side near the top. It fires one aimed shot at a time and
 // sometimes calls a Flitter; a little quicker once it's half broken.
 const isBossWave = w => w % BOSS.every === 0;
+// the bosses take turns: the Harrow, the Maw, the Spindle, then the Harrow again (ENEMY_DATA.bossOrder)
+const BOSS_TYPES = { harrow: BOSS, maw: ENEMY_DATA.maw, spindle: ENEMY_DATA.spindle };
+const bossKind = w => { const o = ENEMY_DATA.bossOrder.filter(k => BOSS_TYPES[k]); return o[(Math.max(1, Math.floor(w / BOSS.every)) - 1) % o.length] || "harrow"; };
+const bossDef = (b = boss) => BOSS_TYPES[b ? b.kind : "harrow"] || BOSS;
+const bossNext = () => bossDef({ kind: bossKind(wave + 1) });
+// REGISTRY: what each boss does. spawn(b) sets it up, update(b, dt, rage) moves and attacks,
+// draw(b, p, img) is optional (default: its sprite). b.entered: it can be hit once true.
+const BOSS_AI = {
+  // flies in fast from a random edge with its Manta escort, patrols near the top,
+  // one aimed shot at a time, and now and then calls a Flitter
+  harrow: {
+    spawn(b) {
+      const side = (Math.random() * 4) | 0, ph = rnd(-1.2, 1.2), at = bossPatrol(ph), out = BOSS.w / 2 + 4;
+      b.x = side === 2 ? -out : side === 3 ? FW + out : rnd(FW * 0.15, FW * 0.85);
+      b.y = side === 0 ? -out : side === 1 ? PH + out : rnd(PH * 0.1, PH * 0.6);
+      const d = Math.hypot(at.x - b.x, at.y - b.y) || 1;
+      Object.assign(b, { atk: 2.2, ph0: ph, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(BOSS.enterSpeed, d / BOSS.enterSecs) });
+      spawnEscort(b);
+    },
+    update(b, dt, rage) {
+      if (!b.entered) {                              // fly in fast to its spot on the patrol
+        const at = bossPatrol(b.ph0), dx = at.x - b.x, dy = at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
+        if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; }
+        else { b.x += dx / d * step; b.y += dy / d * step; }
+      } else {                                       // patrol along its edge (smoothly from where it arrived)
+        b.ph += dt * (rage ? 0.7 : 0.5);
+        const at = bossPatrol(b.ph); b.x = at.x; b.y = at.y;
+      }
+      if (!b.entered || !(ship && ship.alive && state === "play")) return;
+      b.atk -= dt;
+      if (b.atk > 0) return;
+      b.atk = BOSS.shotGap[rage ? 1 : 0];
+      // one aimed shot at a time (no bursts, fans, rings or mines); every 5th move calls a Flitter instead
+      if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) {
+        const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
+        for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false });
+      }
+      else raiderShot({ x: b.x, y: b.y + 4, kind: "boss" }, Math.atan2(wdy(ship.y - b.y - 4), wdx(ship.x - b.x)), RAID.shotSpeed * BOSS.shotSpeed);
+    },
+  },
+};
 // where the Harrow patrols at phase ph (near the top, clear of the touch controls)
 const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - 30), y: BOSS.home + Math.sin(ph * 2.6) * 10 });
-function spawnBoss() {
-  const n = wave / BOSS.every, hp = BOSS.hp + BOSS.hpStep * (n - 1);
-  const side = (Math.random() * 4) | 0, ph = rnd(-1.2, 1.2), at = bossPatrol(ph), out = BOSS.w / 2 + 4;
-  const x = side === 2 ? -out : side === 3 ? FW + out : rnd(FW * 0.15, FW * 0.85);
-  const y = side === 0 ? -out : side === 1 ? PH + out : rnd(PH * 0.1, PH * 0.6);
-  const d = Math.hypot(at.x - x, at.y - y) || 1;
-  boss = { x, y, hp, max: hp, t: 0, atk: 2.2, step: 0, flash: 0, nv: 0, ph0: ph, entered: false,
-    dx: (at.x - x) / d, dy: (at.y - y) / d, spd: Math.max(BOSS.enterSpeed, d / BOSS.enterSecs) };
-  spawnEscort(boss);
-  bannerText = BOSS.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
+// a boss shot: aimed, never held back by the raiders' shot limit
+function bossShot(b, a, spd) {
+  eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * 1.4, k: "boss" });
+}
+function spawnBoss(force) {
+  const kind = BOSS_TYPES[force] ? force : bossKind(wave), D = BOSS_TYPES[kind], n = Math.floor(wave / BOSS.every);
+  const turns = Math.ceil(n / ENEMY_DATA.bossOrder.length);     // how many times this one has come
+  const hp = D.hp + D.hpStep * (turns - 1);
+  boss = { kind, x: FW / 2, y: -40, hp, max: hp, t: 0, atk: 2, step: 0, flash: 0, nv: 0, entered: false };
+  (BOSS_AI[kind] || BOSS_AI.harrow).spawn(boss);
+  codexSee("boss." + kind);
+  bannerText = D.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
 }
 // Mantas that fly in beside the Harrow (2 on one side, 1 on the other), then break off and cruise
 function spawnEscort(b) {
@@ -306,40 +385,22 @@ function spawnEscort(b) {
 function escortFly(e) {
   if (boss && !boss.entered) { e.x = boss.x + e.ox; e.y = boss.y + e.oy; return true; }
   e.escort = false; e.age = RAID.safeSecs;
-  const R = raiderDef(e.kind), b = boss || { dx: 0, dy: 1 };
+  const R = raiderDef(e.kind), b = boss && boss.dx != null ? boss : { dx: 0, dy: 1 };
   // flew in up or down: break away outward to the sides; flew in sideways: keep going across the screen
   e.vx = (Math.abs(b.dx) > 0.6 ? Math.sign(b.dx) : Math.sign(e.ox) || 1) * R.speed; e.vy = 0;
   e.y = wrapY(e.y);
   return false;
 }
-const bossRect = (x, y, pad = 0) => boss && Math.abs(wdx(x - boss.x)) < BOSS.w / 2 + pad && Math.abs(wdy(y - boss.y)) < BOSS.h / 2 + pad;
+const bossRect = (x, y, pad = 0) => { if (!boss || boss.ghost) return false; const D = bossDef(); return Math.abs(wdx(x - boss.x)) < D.w / 2 + pad && Math.abs(wdy(y - boss.y)) < D.h / 2 + pad; };
 function updateBoss(dt) {
   if (bossT > 0 && state === "play" && !clearing) { bossT -= dt; if (bossT <= 0) spawnBoss(); }
   if (!boss) return;
   const b = boss;
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
-  const rage = b.hp < b.max / 2;
-  if (!b.entered) {                                // fly in fast to its spot on the patrol
-    const at = bossPatrol(b.ph0), dx = at.x - b.x, dy = at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
-    if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; }
-    else { b.x += dx / d * step; b.y += dy / d * step; }
-  } else {                                         // patrol along its edge (smoothly from where it arrived)
-    b.ph += dt * (rage ? 0.7 : 0.5);
-    const at = bossPatrol(b.ph); b.x = at.x; b.y = at.y;
-  }
-  if (!b.entered || !(ship && ship.alive && state === "play")) return;
-  b.atk -= dt;
-  if (b.atk > 0) return;
-  b.atk = BOSS.shotGap[rage ? 1 : 0];
-  // one aimed shot at a time (no bursts, fans, rings or mines); every 4th move calls 2 Flitters instead
-  if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) {
-    const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
-    for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false });
-  }
-  else raiderShot({ x: b.x, y: b.y + 4, kind: "boss" }, Math.atan2(wdy(ship.y - b.y - 4), wdx(ship.x - b.x)), RAID.shotSpeed * BOSS.shotSpeed);
+  (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
-  if (!boss || !boss.entered) return false;
+  if (!boss || !boss.entered || boss.ghost) return false;
   boss.hp -= dmg; boss.flash = 0.08;
   explode(x, y, "#ffffff", 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
@@ -347,13 +408,13 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
   return true;
 }
 function killBoss(chargeAbility = true) {
-  const b = boss, p = pal(), n = wave / BOSS.every, pts = BOSS.points * n;
-  for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : ENEMY_COL.boss[0], 26, 70);
-  for (let k = 0; k < BOSS.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
-  popup(b.x, b.y - 8, addScore(pts)); statKill("harrow");
-  prFeat(BOSS.feat); prXP(BOSS.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
+  const b = boss, D = bossDef(), n = Math.max(1, Math.floor(wave / BOSS.every)), pts = D.points * n;
+  for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
+  for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
+  popup(b.x, b.y - 8, addScore(pts)); statKill(b.kind);
+  prFeat(D.feat); prXP(D.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
   medalKill("boss", b); medal("harrow"); if (!waveLost) medal("flawless"); pilotEvent("harrow");
-  bannerText = "HARROW DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
+  bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
   boss = null; eshots = eshots.filter(s => s.k !== "boss");
 }

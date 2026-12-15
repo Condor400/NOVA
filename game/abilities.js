@@ -103,7 +103,7 @@ function updateNova(dt) {
   for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; nova.hit.add(e); killEnemy(e, true, false); }
   for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; nova.hit.add(c); killComet(c, true, false); }
   for (const m of mines) { if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue; nova.hit.add(m); killMine(m, true); }
-  if (boss && boss.nv !== nova.id && touches(boss, boss.x, boss.y, BOSS.h)) {
+  if (boss && boss.nv !== nova.id && touches(boss, boss.x, boss.y, bossDef().h)) {
     nova.hit.add(boss); boss.nv = nova.id;
     hitBoss(A.bossDamage, boss.x, boss.y, false);
   }
@@ -165,7 +165,7 @@ function lanceTarget(A) {
   const near = (o, x, y, size = 0) => { const d = wdist(ship.x, ship.y, x, y) - size; if (d < bd) { bd = d; best = o; } };
   for (const e of raiders) if (raiderSafe(e)) near(e, e.x, e.y, enemyRadius(e));
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y, 2);
-  if (boss) near(boss, boss.x, boss.y, BOSS.h);
+  if (boss && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h);
   if (best) return best;
   for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2);
   for (const c of comets) if (cometOn(c)) near(c, c.x, c.y, 4);
@@ -191,7 +191,7 @@ function useLance(A) {
     e.hp -= power;
     if (e.hp <= 0) killEnemy(e, true, false); else { e.flash = 0.14; sfx.beamHit(); }
   }
-  if (boss && inBeam(boss.x, boss.y, BOSS.h)) hitBoss(power + A.bossBonus, boss.x, boss.y, false);
+  if (boss && inBeam(boss.x, boss.y, bossDef().h)) hitBoss(power + A.bossBonus, boss.x, boss.y, false);
   for (const c of comets.slice()) if (cometOn(c) && inBeam(c.x, c.y, 5)) killComet(c, true, false);
   for (const m of mines.slice()) if (m.t < MINE_LIFE && inBeam(m.x, m.y, 3)) killMine(m, true);
   for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && inBeam(f.x, f.y, 3)) killFlitter(f, true, false);

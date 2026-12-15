@@ -34,10 +34,12 @@ function devButtons() {
     const kinds = Object.keys(ENEMIES);
     kinds.forEach((k, i) => third(58 + Math.floor(i / 3) * 20, i % 3, ENEMIES[k].name || k, () => devSpawnRaider(k), { off: !play }));
     let y = 58 + Math.ceil(kinds.length / 3) * 20;
-    third(y, 0, "HARROW", devSpawnBoss, { off: !play || !!boss });
-    third(y, 1, "COMET", devSpawnComet, { off: !play });
-    third(y, 2, "FLITTERS", devSpawnFlock, { off: !play });
-    y += 32;
+    ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
+    y += 20;
+    third(y, 0, "COMET", devSpawnComet, { off: !play });
+    third(y, 1, "FLITTERS", devSpawnFlock, { off: !play });
+    third(y, 2, "ELITE", devSpawnElite, { off: !play });
+    y += 26;
     third(y, 0, "XL METEOR", () => devSpawnRock(XL), { off: !run });
     third(y, 1, "BIG", () => devSpawnRock(0), { off: !run });
     third(y, 2, "MEDIUM", () => devSpawnRock(1), { off: !run });
@@ -59,6 +61,8 @@ function devButtons() {
     });
     row(146, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
     row(167, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
+    half(209, 0, "SUPPLY DEPOT", () => { devDepot(); menuClose(); }, { off: !play });
+    half(209, 1, "+10 GEMS", () => { gemPurse += 10; }, { off: !run });
     row(188, "AREA: " + area.name + " (NEXT)", () => {             // try each area (no heat); restarts the wave in it
       const i = AREAS.types.indexOf(area); setArea(AREAS.types[(i + 1) % AREAS.types.length].id, []);
       if (run) devGoWave(wave);

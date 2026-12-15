@@ -38,7 +38,36 @@ const ENEMY_DATA = {
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
   // raiders (not Flitters) leave a gem this rarely; the Raider Contract boon makes it every time
   raiderGemChance: 0.06,
+  // ===================================================================
+  // ELITE RAIDERS: now and then a raider comes with an affix. Odds:
+  // chance + perWave x (wave - fromWave), up to max, times the area's and
+  // heat's "elites". Elites pay points x pointsMul and XP x xpMul and always
+  // drop gems. Group raiders (Mantas, Skimmers in formation) are never elite.
+  //   hp: extra hits   speed: x flying speed   fire: x time between shots
+  //   split: Mantas it breaks into   cloak: see-through unless this close (px)
+  // ===================================================================
+  elites: {
+    fromWave: 4, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 2,
+    affixes: [
+      { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
+        lore: "A RAIDER WRAPPED IN A STOLEN FLEET BARRIER. THE RING SOAKS TWO HITS BEFORE THE HULL FEELS ANYTHING. CONCENTRATE FIRE." },
+      { id: "swift", name: "SWIFT", col: "#b7ff62", speed: 1.6, fire: 0.75,
+        lore: "OVERCLOCKED ENGINES AND A HAIR-TRIGGER GUN. SWIFT RAIDERS BURN OUT WITHIN A YEAR, AND THEY KNOW IT. THEY FLY LIKE IT." },
+      { id: "split", name: "SPLITTING", col: "#ff63c8", split: 2,
+        lore: "A CARRIER HULL PACKED WITH TWO MANTAS. BREAK THE SHELL AND THE PASSENGERS SCATTER, STILL ANGRY." },
+      { id: "cloak", name: "CLOAKED", col: "#a58cff", cloak: 46,
+        lore: "PHASE PLATING BENDS STARLIGHT AROUND THE HULL. YOU WILL SEE THE SHIMMER, THEN THE SHOT. IT SHOWS ITSELF UP CLOSE." },
+    ],
+  },
+  // ===================================================================
+  // BOSSES: one comes every boss.every waves (5, 10, 15 ...), taking turns
+  // in bossOrder. hp grows by hpStep each time that boss returns, points
+  // by the boss count. Each one's behavior: BOSS_AI in game/enemies.js
+  // (the Harrow) and game/bosses.js (the others).
+  // ===================================================================
+  bossOrder: ["harrow", "maw", "spindle"],
   boss: {
+    id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET TENDER ONCE, BUILT TO HAUL ORE BETWEEN THE BELTS. THE RAIDERS GUTTED IT, BOLTED ON GUNS AND A FLIGHT DECK, AND NOW IT LEADS THEIR RAIDS. IT NEVER COMES ALONE: ITS MANTA ESCORT FLIES IN BESIDE IT. ONE AIMED SHOT AT A TIME. PATIENT. RELENTLESS.",
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
     shotGap: [1.5, 1.1],                               // seconds between shots (calm, below half hp)
     w: 28, h: 12, points: 5000, gems: 3, feat: 500, xp: 30, enterDelay: 2.5, home: 40,
@@ -49,6 +78,24 @@ const ENEMY_DATA = {
     shotSpeed: 0.9,
     // Mantas that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
     escort: { kind: "manta", pair: 2, single: 1, gap: 22, step: 13 },
+  },
+  // the Maw: warps in, drifts, fires fans of three, and now and then
+  // inhales, dragging your ship toward it, then spits a wider fan
+  maw: {
+    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 18, hpStep: 6, w: 24, h: 14,
+    points: 6000, gems: 4, feat: 600, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
+    shotGap: [1.7, 1.25], fan: 3, fanSpread: 0.22, shotSpeed: 0.85,
+    inhaleEvery: 4, inhaleSecs: 2.2, pull: [55, 80], spit: 5, spitSpread: 0.5,
+    lore: "NOBODY BUILT THE MAW. FLEET SURVEYORS FOUND IT FEEDING AT THE EDGE OF A VOID RIFT, SWALLOWING ORE, WRECKS AND LIGHT. THE RAIDERS FOLLOW IT FOR THE SCRAPS. WHEN IT INHALES, BURN HARD AWAY FROM IT, THEN STRIKE WHILE IT CHOKES.",
+  },
+  // the Spindle: streaks across the sky to enter, then hangs near the top;
+  // it marks a line through your ship and dashes along it, firing pairs between dashes
+  spindle: {
+    id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 26, h: 8,
+    points: 7000, gems: 4, feat: 700, xp: 45, home: 34, streakSpeed: 420,
+    shotGap: [1.4, 1.0], pair: 0.28, shotSpeed: 1,
+    dashEvery: 3, warnSecs: 0.9, dashSpeed: 330, lowest: 0.62,
+    lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR SENT AFTER IT. ITS PILOT NEVER DOCKS. WHEN THE SPINDLE DRAWS A LINE ACROSS THE SKY, GET OFF THAT LINE.",
   },
   // the fast meteor: one streaks across now and then, roughly every 2-4 waves
   comets: {

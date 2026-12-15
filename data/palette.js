@@ -22,6 +22,8 @@ const PALETTE = {
       layer:   ["#d5e5f5", "#71869c", "#ffffff", "#36425a"],
       flitter: ["#d28cff", "#7445b0", "#f2d8ff", "#382064"],
       boss:    ["#ff557c", "#a52649", "#ffb4c6", "#561026"],
+      maw:     ["#ff7a3a", "#a8401a", "#ffc8a0", "#561a08"],
+      spindle: ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],
     },
     flame: ["player", "#ffffff", "violet"],            // engine flame, hot to cool
   },

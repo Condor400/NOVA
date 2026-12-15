@@ -18,7 +18,8 @@ function update(dt) {
   time += dt;
   prUpdate(dt);
   if (prChoice) return;                              // boon cards are open: the game waits
-  if (slide) { updateSlide(dt); return; }            // the sector change (game/paths.js): everything waits
+  if (slide) { updateSlide(dt); return; }
+  if (depotOpen) return;                             // the Supply Depot's trade screen is open (game/depot.js)            // the sector change (game/paths.js): everything waits
   updateParticles(dt);
   if (bannerTimer > 0) bannerTimer -= dt;
   updateRocks(dt);
@@ -75,7 +76,7 @@ function update(dt) {
     const got = prBank();
     if (got > 0) curText = "+" + got + " " + PROG.cur;
   }
-  if (clearing && !paths) {
+  if (clearing && !paths && !depot) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
@@ -84,6 +85,7 @@ function update(dt) {
     }
   }
   if (paths) updatePaths(dt);
+  if (depot) updateDepot(dt);
 
   // two-note pulse that speeds up as the wave's raiders run out
   if (raidersLeft > 0 || boss) {

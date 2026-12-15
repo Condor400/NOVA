@@ -71,7 +71,8 @@ function computeStats(o) {
   for (const [id, lv] of Object.entries(ship.boons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, Math.min(lv, BOON[id].max || lv), "boon " + id);
   for (const [id, lv] of Object.entries(o.runBoons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, lv, "boon " + id);
   addMods(acc, ship.mods, 1, "ship " + ship.name);
-  if (o.mastery > 1) masteryMods(acc, o.mastery);                 // ship mastery perks (game/pilot.js)
+  if (o.mastery > 1) masteryMods(acc, o.mastery);
+  if (o.buffs) depotMods(acc, o.buffs);                           // Supply Depot items bought this run (game/depot.js)                 // ship mastery perks (game/pilot.js)
   for (const t of CFG.upgrades) {
     const r = (o.upgrades && o.upgrades[t.id]) | 0;
     addMods(acc, t.mods, r, "upgrade " + t.id);
@@ -95,7 +96,7 @@ function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
   return statCache = computeStats({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-    upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id) });
+    upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs: state === "title" ? null : runBuffs });
 }
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own plus this run's cards

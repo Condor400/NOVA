@@ -34,7 +34,7 @@ function hurt(cause) {
 function collectGem(g) {
   const st = S();
   g.life = 0; popup(g.x, g.y - 6, addScore(gemPoints())); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
-  prFeat(ECO.shardsPerGem); medalGem();
+  prFeat(ECO.shardsPerGem); medalGem(); gemGot();
   if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
   // gems are salvage: points and shards, and while the ship is missing an orbiter it
   // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise)
@@ -127,14 +127,14 @@ function collide() {
   const sr = shipR();
   const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
   if (e) { killEnemy(e, true); return hurt(e.kind); }
-  if (bossRect(ship.x, ship.y, sr - 2)) return hurt("harrow");
+  if (bossRect(ship.x, ship.y, sr - 2)) return hurt(boss.kind);
   const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < 4 + sr - 1);
   if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
   for (const f of flitters) if (flitHit(f, ship.x, ship.y, sr + 1)) { killFlitter(f, true); return hurt("flitter"); }
   for (const s of eshots) {
-    if (wdist(ship.x, ship.y, s.x, s.y) < sr) { s.life = 0; return hurt(s.k === "boss" ? "harrow shot" : "raider shot"); }
+    if (wdist(ship.x, ship.y, s.x, s.y) < sr) { s.life = 0; return hurt(s.k === "boss" ? (boss ? boss.kind : "boss") + " shot" : "raider shot"); }
   }
 }
 const maxShotSpeed = () => { const st = S(), w = gunWeapon();
@@ -214,7 +214,7 @@ function startGame() {
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false;
-  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart();
+  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; seekers = []; lance = null;
   paths = null; slide = null; setArea(AREAS.start, []);
