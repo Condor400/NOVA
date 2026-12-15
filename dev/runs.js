@@ -64,7 +64,7 @@ function devRunsCopyJSON() {
 }
 const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2", "charms", "mastery", "rank", "warp", "startWave", "wave", "wavesCleared",
   "score", "secs", "kills", "livesLost", "topDeath", "elites", "bossFights", "bossKills", "bossSecs", "ab1Uses", "ab1Fizz", "ab1Waste", "ab2Uses", "ab2Fizz", "ab2Waste",
-  "shots", "shotHits", "accuracy", "gemsDropped", "gemsGot", "gemsExpired", "depotBuys", "depotGems", "shards", "xp", "extraShips", "medals",
+  "shots", "shotHits", "accuracy", "gemsDropped", "gemsGot", "gemsExpired", "depotVisits", "depotBuys", "depotGems", "fuelBurn", "fuelDrySecs", "fuelDry", "shards", "xp", "extraShips", "medals",
   "scoreMeteor", "scoreRaider", "scoreElite", "scoreBoss", "scoreComet", "scoreFlitter", "scoreGem", "scoreMedal", "areas", "heat"];
 function devRunCSVRow(r) {
   const m = r.m || {}, ab = r.ab || [[], []], ss = r.ss || {}, bs = r.bs || [], dp = r.dp || [], waves = r.waves || [];
@@ -75,7 +75,8 @@ function devRunCSVRow(r) {
     (m.ch || []).join("+"), m.mast || "", m.rk || "", m.warp || "", r.r0, r.r, r.w, r.s, r.secs, r.k, devSum(r.dc), top ? top[0] : "", devSum(r.el),
     bs.length, bs.filter(b => b[4]).length, bs.reduce((s, b) => s + b[2], 0),
     (ab[0] || [])[0] | 0, (ab[0] || [])[1] | 0, (ab[0] || [])[2] | 0, (ab[1] || [])[0] | 0, (ab[1] || [])[1] | 0, (ab[1] || [])[2] | 0,
-    r.sf | 0, r.sh | 0, r.sf ? (r.sh / r.sf).toFixed(3) : "", r.gd | 0, (r.pu || {}).gem | 0, r.gx | 0, dp.length, dp.reduce((s, d) => s + d[1], 0),
+    r.sf | 0, r.sh | 0, r.sf ? (r.sh / r.sf).toFixed(3) : "", r.gd | 0, (r.pu || {}).gem | 0, r.gx | 0, r.dvis | 0, dp.length, dp.reduce((s, d) => s + d[1], 0),
+    r.fu ? r.fu[0] : "", r.fu ? r.fu[1] : "", r.fu ? r.fu[2] : "",
     r.c | 0, r.xp | 0, r.xl | 0, medals,
     ss.meteor | 0, ss.raider | 0, ss.elite | 0, ss.boss | 0, ss.comet | 0, ss.flitter | 0, ss.gem | 0, ss.medal | 0,
     waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" ")];

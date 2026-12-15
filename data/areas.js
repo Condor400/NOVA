@@ -7,6 +7,9 @@
    to an AREA (what the sector is like) and may carry HEAT modifiers
    (extra danger). Both raise the sector's score multiplier, and shards
    come from score, so hotter paths pay more.
+   A fourth gate on the BOTTOM edge leads to the Supply Depot every
+   round: a side trip, not a sector. Shop, leave, and the same three
+   gates are waiting.
    Game code: game/paths.js.
    ===================================================================== */
 const AREAS = {
@@ -19,6 +22,9 @@ const AREAS = {
     reach: 7,                        // fly this close to the edge inside the span to pick it
     openSecs: 0.6,                   // gates grow in; nothing can be picked until they are open
     labelGap: 6,                     // px between the gate and its label
+    // the Supply Depot gate on the bottom edge, by the thumbs: it opens `delay` s after the
+    // others and only a ship diving down at minSpeed px/s or more goes in (a drift won't)
+    bottom: { span: 48, reach: 10, delay: 0.8, minSpeed: 45, minGems: 1 },
   },
   slideSecs: 0.55,                   // the sector change: old area slides out, new one slides in
   safeSecs: 1.2,                     // can't be hit for this long when the new sector starts
@@ -39,7 +45,7 @@ const AREAS = {
   //   gems:    x gem drop chance              comets: comets this sector (0 = the usual odds)
   //   weight:  how often it shows on a gate   fromWave: earliest wave it can show
   //   elites:  x elite raider odds (data/enemies.js elites)
-  //   depot:   a Supply Depot, not a wave (see depot below)   lore: its Codex entry
+  //   depot:   the Supply Depot, not a wave (bottom gate; see depot below)   lore: its Codex entry
   // ===================================================================
   types: [
     { id: "field", name: "OPEN FIELD", short: "OPEN FIELD", col: "#62eaff", palette: 0, weight: 4,
@@ -57,15 +63,18 @@ const AREAS = {
     { id: "rift", name: "VOID RIFT", short: "VOID RIFT", col: "#c86cff", palette: "rift", weight: 1, fromWave: 5,
       desc: "FEW ROCKS, FLITTER SWARMS", score: 1.25, rocks: 0.6, flitters: 2,
       lore: "A TEAR WHERE THE STARS BEND WRONG. FLITTERS POUR OUT OF IT IN SWARMS. FLEET SURVEYS SAY SOMETHING LARGE FEEDS AT ITS EDGE." },
-    { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", palette: 0, weight: 2, fromWave: 3, depot: true,
+    // the depot is never one of the three sector gates: it has the bottom gate (gate.bottom)
+    { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", palette: 0, depot: true,
       desc: "SPEND GEMS ON UPGRADES", score: 1,
       lore: "AN AUTOMATED FLEET CACHE, STILL DRIFTING WHERE IT WAS LEFT. IT TRADES PARTS FOR GEMS, NO QUESTIONS ASKED. NO RAIDERS COME NEAR IT." },
   ],
 
   // ===================================================================
-  // SUPPLY DEPOT: a calm stop between sectors (no wave). Fly into the
-  // station to trade gems for help that lasts this run. Gems you collect
-  // are counted (GEMS on the HUD) and spent here.
+  // SUPPLY DEPOT: a calm stop between sectors (no wave), through the
+  // bottom gate after every cleared wave. Fly into the station to trade
+  // gems for help that lasts this run. Gems you collect are counted (GEMS
+  // on the HUD) and spent here. It is open every round now (Dec 2026), so
+  // gems stay the limit: OVERCHARGE went from 3 to 4 gems.
   //   cost: gems; each buy of the same item costs costStep more (0.5 = +50%)
   //   max: buys per run   give: life, charge, orbiters, shield (one-off)
   //   mods: stat mods for the rest of the run (like boons), per buy
@@ -74,11 +83,12 @@ const AREAS = {
     costStep: 0.5, stationR: 11,
     items: [
       { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 8, max: 2, give: "life" },
-      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS", cost: 3, max: 9, give: "charge" },
+      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS", cost: 4, max: 9, give: "charge" },
       { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
       { id: "cycler", name: "RAPID CYCLER", desc: "-6% FIRE GAP FOR THIS RUN", cost: 5, max: 3, mods: { fireGap: { pct: -0.06 } } },
       { id: "tune", name: "THRUSTER TUNE", desc: "+6% THRUST AND TOP SPEED, THIS RUN", cost: 4, max: 3, mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
+      { id: "fuelcell", name: "FUEL CELL", desc: "+15% FUEL TANK AND REFILL, THIS RUN", cost: 4, max: 3, mods: { fuel: { pct: 0.15 }, fuelRegen: { pct: 0.15 } } },
       { id: "magnet", name: "SALVAGE MAGNET", desc: "GEMS DRIFT TO YOU, THIS RUN", cost: 4, max: 2, mods: { gemPull: { add: 60 }, gemPickup: { add: 2 } } },
     ],
   },
@@ -88,7 +98,8 @@ const AREAS = {
   //   bonus: added to the score multiplier (0.25 = +25%)
   //   needs: only offered when your ship has it ("shield", "orbiters")
   //   rockSpeed / shotSpeed / raiders / raiderDelay / rocks: multipliers
-  //   noShield: the Bulwark shield starts down   noOrbiters: lost orbiters don't come back this sector
+  //   noShield: the Bulwark shield starts down   noOrbiters: lost orbiters don't come back this sector (not even from gems)
+  //   noCharge: ability buttons don't charge this sector (kills, boon cards: nothing refills them)
   //   flitters: + Flitter flocks                 fromWave: earliest wave it can roll
   //   elites: x elite raider odds
   // ===================================================================
@@ -100,7 +111,7 @@ const AREAS = {
     { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3 },
     { id: "flock", name: "FLITTER FLOCK", bonus: 0.25, flitters: 1, fromWave: 4 },
     { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield" },
-    { id: "drones", name: "NO RESUPPLY", bonus: 0.2, noOrbiters: true, needs: "orbiters" },
+    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply" },   // needs orbiters or a charge ability
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4 },
   ],
 };

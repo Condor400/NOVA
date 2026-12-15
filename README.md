@@ -36,7 +36,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
 | `game/bosses.js` | The Maw and the Spindle (`BOSS_AI` entries); the Harrow is in `game/enemies.js`. |
-| `game/depot.js` | Supply Depots: the gem purse, the station, the trade screen and run-long buffs. |
+| `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |
 | `game/menu.js` | The game menu: achievements, settings, controls, How to Play. Other scripts add pages to `MENU_VIEWS`. |
@@ -182,6 +182,8 @@ A run record holds:
 | `gd`, `gx` | Gems dropped and gems that faded uncollected (collected = `pu.gem`). |
 | `pt` | Sector picks: [wave, area, heat, gate side, the gates offered]. |
 | `dp` | Depot buys: [item, gem cost, wave]. |
+| `dvis` | Supply Depot stops (trips through the bottom gate). |
+| `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Shards earned, XP earned, extra ships from score, pilot rank at the end. |
 

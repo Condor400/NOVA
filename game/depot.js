@@ -1,9 +1,10 @@
 "use strict";
 /* NOVA: Supply Depots and the gem purse
-   Gems you collect in a run are counted (GEMS on the HUD). A SUPPLY DEPOT
-   gate leads to a calm stop with a station: fly into it to spend gems on
-   help that lasts this run (AREAS.depot in data/areas.js). LEAVE opens the
-   gates again. */
+   Gems you collect in a run are counted (GEMS on the HUD). After every
+   cleared wave a SUPPLY DEPOT gate opens on the bottom edge: dive into it
+   for a calm stop with a station, and fly into the station to spend gems on
+   help that lasts this run (AREAS.depot in data/areas.js). LEAVE takes you
+   back up to the same three sector gates (game/paths.js). */
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
 let gemPurse = 0;              // gems held this run
@@ -23,9 +24,10 @@ function gemGot() {
 }
 
 // ---------- the depot stop ----------
-function openDepotSector() {
+// back: where to return to (the sector and its three gates); none = open new gates here
+function openDepotSector(back) {
   rocks = []; raiders = []; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; raidersLeft = 0;
-  depot = { x: FW / 2, y: Math.round(PH * 0.4), t: 0, cool: AREAS.slideSecs + 0.6 };
+  depot = { x: FW / 2, y: Math.round(PH * 0.4), t: 0, cool: AREAS.slideSecs + 0.6, back: back || null };
   clearing = true; clearTimer = 0; curText = "";
   clearHostiles(false);
   bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
@@ -40,11 +42,13 @@ function updateDepot(dt) {
     beep(660, 0.08); beep(990, 0.1);
   }
 }
-// undock and leave: the station warps out and the gates open
+// undock and leave: back up to the three gates you came from
 function depotLeave() {
   depotOpen = false; beep(660);
-  explode(depot.x, depot.y, "#6ffff0", 24, 50); explode(depot.x, depot.y, "#ffffff", 10, 30);
+  const back = depot.back;
   depot = null;
+  if (back) { returnFromDepot(back); return; }
+  explode(ship.x, ship.y, "#6ffff0", 24, 50); explode(ship.x, ship.y, "#ffffff", 10, 30);
   ship.y = wrapY(ship.y + 30); ship.inv = Math.max(ship.inv, 0.6);   // drift clear of where the station was
   openPaths();
 }
@@ -69,6 +73,7 @@ function depotBuy(it) {
   if (it.give === "orbiters") fillOrbiters();
   if (it.give === "shield") depotPlate = true;
   statsDirty(); statPick("depot", it.name); statDepot(it.id, c);
+  if (it.mods && it.mods.fuel && ship) { ship.fuel = S().fuel; ship.dry = false; }   // a FUEL CELL fills the tank too
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }   // once per stop
   pilotEvent("spend", c);
   depotSay(it.name + " FITTED"); beep(988, 0.08); beep(1318, 0.12);
@@ -76,7 +81,7 @@ function depotBuy(it) {
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
 
 // ---------- the trade screen (240 x 256) ----------
-const DP_ROW = i => ({ x: 6, y: 34 + i * 23, w: 228, h: 21 });
+const DP_ROW = i => ({ x: 6, y: 33 + i * 22, w: 228, h: 20 });
 const DP_BUY = { x: 128, y: 230, w: 106, h: 18 }, DP_LEAVE = { x: 6, y: 230, w: 106, h: 18 };
 function depotTap(q) {
   if (prIn(q, DP_LEAVE)) { depotLeave(); return; }

@@ -28,6 +28,8 @@
      speed()     optional { frac 0-1, marks: [0-1], mul, hot, px }: the speedometer
                  next to the throttle (mul is the bonus, shown as "X1.5";
                  px the speed in px/s, shown under it)
+     fuel()      optional { frac 0-1, low, dry }: a FUEL meter to the left of
+                 the throttle (low: orange, dry: blinks red)
    and then reads touchStick() ({ dx, dy } in game units, or null) and
    touchFireHeld() every frame, and calls touchDraw() every frame.
    touchRole(e) says whether a pointer event landed on a control.
@@ -207,8 +209,11 @@ function touchDraw() {
   let spd = null;
   try { spd = touch.cfg.speed ? touch.cfg.speed() : null; } catch (e) {}
   const slots = R.slots.map((r, i) => touchAbility(i));
+  let fuel = null;
+  try { fuel = touch.cfg.fuel ? touch.cfg.fuel() : null; } catch (e) {}
+  const blink = Math.floor(performance.now() / 180) % 2;
   const key = [on, hue, R.home.x, R.home.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
-    touch.fire.size, spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
+    touch.fire.size, fuel ? Math.round(fuel.frac * 40) + (fuel.dry ? "d" + blink : fuel.low ? "l" : "") : "-", spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
   if (key === touch.key) return;
   touch.key = key;
   const O = c.getContext("2d");
@@ -262,7 +267,14 @@ function touchDraw() {
       for (const f of marks || []) g.fillRect(x + 1, my + mh - 2 - Math.round((mh - 4) * Math.min(1, f)), mw - 2, 1);
       g.globalAlpha = 1;
     };
-    const tx = meterX, sx = meterX + 22;
+    // with a fuel meter: FUEL, THR, SPD packed a little closer
+    const fx = meterX, tx = fuel ? meterX + 18 : meterX, sx = fuel ? meterX + 36 : meterX + 22;
+    if (fuel) {
+      const fc = fuel.dry ? (blink ? "#ff4040" : "#802020") : fuel.low ? "#ff8a3a" : hue;
+      meter(fx, fuel.frac, fc);
+      drawText(g, "FUEL", fx + mw / 2, my - 9, fuel.dry ? fc : "#888888", 1, "center");
+      drawText(g, fuel.dry ? "DRY" : Math.round(fuel.frac * 100) + "%", fx + mw / 2, my + mh + 4, fuel.dry || fuel.low ? fc : "#888888", 1, "center");
+    }
     meter(tx, thr, hue);
     drawText(g, "THR", tx + mw / 2, my - 9, "#888888", 1, "center");
     drawText(g, Math.round(thr * 100) + "%", tx + mw / 2, my + mh + 4, thr > 0 ? hue : "#888888", 1, "center");

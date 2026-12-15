@@ -15,7 +15,7 @@ const MENU = {
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
-      area: area.id, heat: areaHeat.map(h => h.id), purse: gemPurse, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
+      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.wave = wave + 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
@@ -80,11 +80,13 @@ const MENU = {
       "#CONTROLS",
       "NOVA fills the whole screen. The see-through stick and buttons float over the bottom of it.",
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
-      "Beside the stick, THR shows your throttle and SPD your speed, with the speed bonus under it.",
+      "Beside the stick, FUEL shows your tank, THR your throttle and SPD your speed, with the speed bonus under it.",
+      "Full throttle burns fuel. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
       "Hold FIRE to keep firing. The two buttons above it are the abilities you picked in the Armory: tap one to use it. WARP jumps you to the safest spot nearby.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#SECTOR PATHS",
       "When a sector is cleared, three gates open: LEFT, TOP and RIGHT. Fly into one to pick where you go next. Nothing can hit you while the gates are open.",
+      "A fourth gate opens on the BOTTOM edge a moment later: the SUPPLY DEPOT. Dive down into it to shop, then LEAVE DEPOT brings you back to the same three gates. It only opens while you hold a gem, and only a real dive takes you in, not a slow drift.",
       "Each gate names its area (OPEN FIELD, ORE BELT, RAIDER LANE, COMET STORM, VOID RIFT) and its score multiplier. Orange HEAT modifiers make the sector harder and raise the multiplier, and more points means more Nova Shards. One gate is always free of heat.",
       "#EARN YOUR POWER",
       "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with gems.",
@@ -125,7 +127,7 @@ const MENU = {
       "#ELITE RAIDERS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", a raider sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Mantas, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP and always drop gems. Raider Lanes and ELITE GUARD heat bring more of them.",
       "#SUPPLY DEPOTS",
-      "Every gem you collect is counted (GEMS at the top left). A SUPPLY DEPOT gate leads to a calm stop with a station: fly into it to spend gems on repairs, charges, orbiters, a shield, or upgrades that last the rest of the run. LEAVE DEPOT opens the gates again.",
+      "Every gem you collect is counted (GEMS at the top left). After every sector the SUPPLY DEPOT gate opens on the bottom edge: dive into it for a calm stop with a station, and fly into the station to spend gems on repairs, charges, orbiters, a shield, fuel, or upgrades that last the rest of the run. LEAVE DEPOT takes you back to the three sector gates.",
       "#CODEX",
       "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",
     ] },
