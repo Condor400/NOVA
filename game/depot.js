@@ -27,6 +27,7 @@ function openDepotSector() {
   rocks = []; raiders = []; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; raidersLeft = 0;
   depot = { x: FW / 2, y: Math.round(PH * 0.4), t: 0, cool: AREAS.slideSecs + 0.6 };
   clearing = true; clearTimer = 0; curText = "";
+  clearHostiles(false);
   bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
 }
 function updateDepot(dt) {

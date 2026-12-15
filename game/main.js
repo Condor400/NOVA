@@ -64,6 +64,7 @@ function update(dt) {
 
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !clearing) {
     clearing = true; clearTimer = 2; sfx.wave(); bannerText2 = ""; curText = "";
+    clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
     medalSectorClear();                              // sector medals and challenges (game/pilot.js)
     if (!achStat.thrust) { unlock("still"); prFeat(FEAT.still); }
     if (!waveLost) {                                 // a clean wave
