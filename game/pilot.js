@@ -120,7 +120,7 @@ function medal(id) {
   const T = PILOT.tiers[m.tier];
   medalRun.got[id] = (medalRun.got[id] | 0) + 1; medalRun.n++;
   pilot.medals[id] = (pilot.medals[id] | 0) + 1;
-  const pts = addScore(T.points, "medal");
+  const pts = addScore(m.points != null ? m.points : T.points, "medal");
   prXP(T.xp);
   statAdd("medal " + m.name);
   pilotToast({ kind: "medal", m, text: m.name, sub: "+" + pts, col: T.col });
@@ -295,7 +295,7 @@ function drawPilotMedals() {
   const m = PILOT.medals[pilotSel];
   if (m) {
     const T = PILOT.tiers[m.tier];
-    text(m.name + "  " + T.name + "  +" + T.points + " PTS +" + T.xp + " XP", 8, 196, T.col);
+    text(m.name + "  " + T.name + "  +" + (m.points != null ? m.points : T.points) + " PTS +" + T.xp + " XP", 8, 196, T.col);
     text(m.desc, 8, 205, "#cccccc");
   } else text("TAP A MEDAL TO SEE HOW TO EARN IT", 8, 196, "#9a98b8");
   text("MEDALS EARNED " + total, 8, 217, "#62eaff");

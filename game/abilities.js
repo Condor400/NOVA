@@ -126,10 +126,11 @@ function stormPickTarget(x, y, exclude = null) {
   return best;
 }
 function useStorm(A) {
+  const cap = A.bossHits > 0 ? { n: 0, max: A.bossHits } : null;   // shared by the storm's shards: boss hits left
   for (let k = 0; k < A.count; k++) {
     const a = k / A.count * Math.PI * 2;
     seekers.push({ x: ship.x, y: ship.y, vx: Math.cos(a) * A.speed, vy: Math.sin(a) * A.speed,
-      tgt: stormPickTarget(ship.x, ship.y), life: A.life, wait: k * A.stagger, A });
+      tgt: stormPickTarget(ship.x, ship.y), life: A.life, wait: k * A.stagger, A, cap });
   }
 }
 function updateSeekers(dt) {
@@ -151,7 +152,10 @@ function updateSeekers(dt) {
       const i = hitRock(s.x, s.y, 1);
       if (i >= 0) { if (!chipRock(i)) scoreBreak(i, s.vx, s.vy, "ability"); s.life = 0; continue; }
       for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); s.life = 0; break; }
-      if (s.life > 0 && bossRect(s.x, s.y, 1) && hitBoss(s.A.bossDamage, s.x, s.y, false)) s.life = 0;
+      if (s.life > 0 && bossRect(s.x, s.y, 1) && boss.entered) {
+        if (s.cap && s.cap.n >= s.cap.max) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); }   // spent shards fizzle on the hull
+        else if (hitBoss(s.A.bossDamage, s.x, s.y, false)) { s.life = 0; if (s.cap) s.cap.n++; }
+      }
     }
   }
   seekers = seekers.filter(s => s.life > 0);
@@ -203,11 +207,12 @@ function useLance(A) {
 // spread: a fan of high-energy bolts that deal abilityPower and never charge the slot
 function useVolley(A) {
   const power = weaponPower(), n = Math.max(1, A.count);
+  const cap = A.bossHits > 0 ? { n: 0, max: A.bossHits } : null;   // shared by the volley's bolts: boss hits left
   for (let i = 0; i < n; i++) {
     const a = ship.a + (n > 1 ? (i / (n - 1) - 0.5) * A.spread : 0);
     shots.push({ x: wrapX(ship.x + Math.sin(a) * 6), y: wrapY(ship.y - Math.cos(a) * 6),
       vx: ship.vx + Math.sin(a) * A.speed, vy: ship.vy - Math.cos(a) * A.speed,
-      life: A.life, look: A.look || "plasma", dmg: power, ab: 1 });
+      life: A.life, look: A.look || "plasma", dmg: power, ab: 1, cap });
   }
 }
 

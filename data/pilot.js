@@ -13,15 +13,17 @@ const PILOT = {
   // MEDAL TIERS: how hard a medal is sets what it pays
   // ===================================================================
   tiers: [
-    { name: "BRONZE", col: "#d08a4a", points: 250, xp: 5 },
-    { name: "SILVER", col: "#c8d4e4", points: 750, xp: 15 },
-    { name: "GOLD", col: "#ffd23a", points: 2000, xp: 40 },
-    { name: "PLATINUM", col: "#8ff0ff", points: 5000, xp: 100 },
+    // points cut Dec 15 2026 (were 250/750/2000/5000): medals were 39% of all score
+    { name: "BRONZE", col: "#d08a4a", points: 150, xp: 5 },
+    { name: "SILVER", col: "#c8d4e4", points: 400, xp: 15 },
+    { name: "GOLD", col: "#ffd23a", points: 1200, xp: 40 },
+    { name: "PLATINUM", col: "#8ff0ff", points: 3000, xp: 100 },
   ],
   toastSecs: 2.2, toastMax: 4,        // medals on screen at once (top left, under the second row)
 
   // ===================================================================
-  // MEDALS. tier: 0 bronze ... 3 platinum. Tunables for each are beside it;
+  // MEDALS. tier: 0 bronze ... 3 platinum (points: optional, pays this instead of the tier's points).
+  // Tunables for each are beside it;
   // game/pilot.js awards them (search for the id).
   // ===================================================================
   medals: [
@@ -31,7 +33,7 @@ const PILOT = {
     { id: "streak5", name: "HOT STREAK", tier: 0, desc: "5 KILLS WITHOUT LOSING A SHIP" },
     { id: "streak10", name: "RAMPAGE", tier: 1, desc: "10 KILLS WITHOUT LOSING A SHIP" },
     { id: "streak20", name: "UNSTOPPABLE", tier: 2, desc: "20 KILLS WITHOUT LOSING A SHIP" },
-    { id: "longshot", name: "LONG SHOT", tier: 0, desc: "DOWN A RAIDER AT THE END OF YOUR RANGE" },
+    { id: "longshot", name: "LONG SHOT", tier: 0, points: 50, desc: "DOWN A RAIDER AT THE END OF YOUR RANGE" },
     { id: "pointblank", name: "POINT BLANK", tier: 0, desc: "DOWN A RAIDER RIGHT BESIDE YOU" },
     { id: "afterburner", name: "AFTERBURNER", tier: 1, desc: "DOWN A RAIDER AT X4 SPEED" },
     { id: "avalanche", name: "AVALANCHE", tier: 1, desc: "BREAK 10 METEOR PIECES IN 1.5 SECONDS" },
@@ -51,7 +53,7 @@ const PILOT = {
     { id: "hoard", name: "GEM HOARD", tier: 1, desc: "HOLD 15 GEMS AT ONCE" },
   ],
   multiSecs: 1.5,                     // kills (raiders, comets, the Harrow) this close together chain
-  longShot: 0.6,                      // LONG SHOT: the shot had flown this much of its range
+  longShot: 0.8,                      // LONG SHOT: the shot had flown this much of its range (was 0.6: it fired 325 times in one run)
   pointBlank: 22,                     // POINT BLANK: px from your ship
   avalanche: [10, 1.5],               // [pieces, seconds]
   flock: [4, 2],                      // [Flitters, seconds]

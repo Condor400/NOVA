@@ -74,6 +74,7 @@ const ENEMY_DATA = {
     // it flies in from a random point on a random edge (no safe spot to camp) to its patrol near
     // the top: at least enterSpeed px/s, and fast enough to arrive within enterSecs
     enterSpeed: 110, enterSecs: 1.5,
+    contactGrace: 0.5,                                 // it can't ram you while flying in, nor for this long after it arrives
     flittersEvery: 5, flitters: 1,                     // every 5th attack calls 1 Flitter instead
     shotSpeed: 0.9,
     // Mantas that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
@@ -82,7 +83,7 @@ const ENEMY_DATA = {
   // the Maw: warps in, drifts, fires fans of three, and now and then
   // inhales, dragging your ship toward it, then spits a wider fan
   maw: {
-    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 18, hpStep: 6, w: 24, h: 14,
+    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 22, hpStep: 7, w: 24, h: 14,   // hp was 18/6 (died in 10s, Dec 15 playtest)
     points: 6000, gems: 4, feat: 600, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
     shotGap: [1.7, 1.25], fan: 3, fanSpread: 0.22, shotSpeed: 0.85,
     inhaleEvery: 4, inhaleSecs: 2.2, pull: [55, 80], spit: 5, spitSpread: 0.5,
