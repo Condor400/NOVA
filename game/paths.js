@@ -21,10 +21,10 @@ function areaPalette(a) {
 // fold an area and its heat into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
-    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
+    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
   for (const h of heat) {
     m.bonus += h.bonus || 0;
-    for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed"]) if (h[k]) m[k] *= h[k];
+    for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
     if (h.flitters) m.flitters += h.flitters;
     if (h.noShield) m.noShield = true;
     if (h.noOrbiters) m.noOrbiters = true;
@@ -59,7 +59,8 @@ function heatOk(h, next) {
 }
 function rollGates() {
   const next = wave + 1;
-  const pool = AREAS.types.filter(a => (a.fromWave || 1) <= next);
+  // a Supply Depot never follows a depot, and only once you hold gems
+  const pool = AREAS.types.filter(a => (a.fromWave || 1) <= next && !(a.depot && (area.depot || gemPurse < 1)));
   const areas = [];
   for (let i = 0; i < 3; i++) {
     const left = pool.filter(a => !areas.includes(a));
@@ -70,7 +71,7 @@ function rollGates() {
   const sides = GATE_SIDES.slice().sort(() => Math.random() - 0.5);
   return areas.map((a, i) => {
     const hp = AREAS.heat.filter(h => heatOk(h, next)), heat = [];
-    for (let k = 0; k < counts[i] && hp.length; k++) heat.push(hp.splice(Math.floor(Math.random() * hp.length), 1)[0]);
+    for (let k = 0; k < (a.depot ? 0 : counts[i]) && hp.length; k++) heat.push(hp.splice(Math.floor(Math.random() * hp.length), 1)[0]);
     return { side: sides[i], area: a, heat, mods: sectorOf(a, heat) };
   });
 }
@@ -117,12 +118,13 @@ function takePath(g) {
   const sx = ship.x, sy = ship.y;
   // the ship comes in from the opposite edge of the new sector
   const ex = dx < 0 ? FW - E : dx > 0 ? E : clamp(sx, E, FW - E), ey = dy < 0 ? PH - E : clamp(sy, E, PH - E);
-  setArea(g.area.id, g.heat.map(h => h.id));
+  setArea(g.area.id, g.heat.map(h => h.id)); codexSee("area." + g.area.id);
   statPick("path", g.area.name + (g.heat.length ? " +" + g.heat.map(h => h.name).join("+") : ""));
   paths = null;
   shots = []; eshots = []; raiders = []; comets = []; flitters = []; particles = []; popups = []; blastRings = [];
   ship.x = ex; ship.y = ey;                                  // so the new field keeps clear of where the ship arrives
-  makeStars(); nextSector(true);
+  makeStars();
+  if (g.area.depot) openDepotSector(); else nextSector(true);   // a depot is a stop, not a wave (game/depot.js)
   ship.x = sx; ship.y = sy; ship.vx = ship.vy = 0; ship.a = Math.atan2(dx, -dy); ship.thrust = 1;
   slide = { t: 0, dx, dy, old, sx, sy, ex, ey };
   bannerTimer = 0;
@@ -137,6 +139,7 @@ function updateSlide(dt) {
   const s = slide; slide = null;
   ship.x = s.ex; ship.y = s.ey; ship.vx = s.dx * 30; ship.vy = s.dy * 30; ship.thrust = 0;
   ship.inv = Math.max(ship.inv, AREAS.safeSecs);
+  if (area.depot) { bannerText = area.name; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2; return; }
   bannerText = "WAVE " + wave + "  " + area.name;
   bannerText2 = (areaHeat.length ? areaHeat.map(h => h.name).join(" + ") + "   " : "") + "SCORE " + mulText(sector.score);
   bannerTimer = 2.2;
@@ -178,7 +181,7 @@ function drawGates() {
     const lx = g.side === "left" ? 26 : g.side === "right" ? FW - 26 : FW / 2;
     let ly = g.side === "top" ? 26 : Math.round(r.y + r.h / 2) - 14;
     text(g.area.short || g.area.name, lx, ly + TOP, col, 1, al);
-    const mt = "SCORE " + mulText(g.mods.score), pw = g.heat.length * 5, tw = mt.length * 4;
+    const mt = g.area.depot ? "YOU HOLD " + gemPurse + " GEMS" : "SCORE " + mulText(g.mods.score), pw = g.heat.length * 5, tw = mt.length * 4;
     const x0 = al === "left" ? lx : al === "right" ? lx - tw - pw - (pw ? 2 : 0) : Math.round(lx - (tw + pw + (pw ? 2 : 0)) / 2);
     text(mt, x0, ly + 8 + TOP, "#ffffff");
     for (let k = 0; k < g.heat.length; k++) drawFlame(x0 + tw + 2 + k * 5, ly + 8 + TOP, HEAT_COL);

@@ -38,19 +38,50 @@ const AREAS = {
   //   raiders: x raiders to down              raiderDelay: x time between raiders
   //   gems:    x gem drop chance              comets: comets this sector (0 = the usual odds)
   //   weight:  how often it shows on a gate   fromWave: earliest wave it can show
+  //   elites:  x elite raider odds (data/enemies.js elites)
+  //   depot:   a Supply Depot, not a wave (see depot below)   lore: its Codex entry
   // ===================================================================
   types: [
     { id: "field", name: "OPEN FIELD", short: "OPEN FIELD", col: "#62eaff", palette: 0, weight: 4,
-      desc: "A NORMAL SECTOR", score: 1 },
+      desc: "A NORMAL SECTOR", score: 1,
+      lore: "OPEN SPACE ON THE FLEET'S OLD PATROL ROUTES. DRIFTING ROCK, SCATTERED RAIDERS. THE CLOSEST THING TO QUIET THE FRONTIER HAS." },
     { id: "ore", name: "ORE BELT", short: "ORE BELT", col: "#ffcf5a", palette: "ore", weight: 3, fromWave: 2,
-      desc: "DENSE ROCK, MORE GEMS", score: 1.1, rocks: 1.4, xl: 1, gems: 2.5 },
+      desc: "DENSE ROCK, MORE GEMS", score: 1.1, rocks: 1.4, xl: 1, gems: 2.5,
+      lore: "A BELT OF IRON-RICH ROCK THE FLEET ONCE MINED FOR HULL PLATE. CROWDED AND SLOW, BUT THE SMALL PIECES ARE THICK WITH GEMS." },
     { id: "raid", name: "RAIDER LANE", short: "RAIDER LANE", col: "#ff63c8", palette: 1, weight: 3, fromWave: 2,
-      desc: "MORE RAIDERS, SOONER", score: 1.3, rocks: 0.75, raiders: 1.4, raiderDelay: 0.75 },
+      desc: "MORE RAIDERS, SOONER", score: 1.3, rocks: 0.75, raiders: 1.4, raiderDelay: 0.75, elites: 2,
+      lore: "THE RAIDERS' OWN SUPPLY ROUTE. FEWER ROCKS TO HIDE BEHIND, MORE SHIPS TO FIGHT, AND THEIR ELITES PATROL HERE." },
     { id: "comet", name: "COMET STORM", short: "COMET STORM", col: "#7fe0ff", palette: 2, weight: 2, fromWave: 3,
-      desc: "COMETS STREAK THROUGH", score: 1.2, comets: 3 },
+      desc: "COMETS STREAK THROUGH", score: 1.2, comets: 3,
+      lore: "A SECTOR CROSSED BY A SHATTERED COMET'S TRAIL. FRAGMENTS STREAK THROUGH WITHOUT WARNING. SHOOT THEM FOR GEMS, OR STAY OUT OF THEIR WAY." },
     { id: "rift", name: "VOID RIFT", short: "VOID RIFT", col: "#c86cff", palette: "rift", weight: 1, fromWave: 5,
-      desc: "FEW ROCKS, FLITTER SWARMS", score: 1.25, rocks: 0.6, flitters: 2 },
+      desc: "FEW ROCKS, FLITTER SWARMS", score: 1.25, rocks: 0.6, flitters: 2,
+      lore: "A TEAR WHERE THE STARS BEND WRONG. FLITTERS POUR OUT OF IT IN SWARMS. FLEET SURVEYS SAY SOMETHING LARGE FEEDS AT ITS EDGE." },
+    { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", palette: 0, weight: 2, fromWave: 3, depot: true,
+      desc: "SPEND GEMS ON UPGRADES", score: 1,
+      lore: "AN AUTOMATED FLEET CACHE, STILL DRIFTING WHERE IT WAS LEFT. IT TRADES PARTS FOR GEMS, NO QUESTIONS ASKED. NO RAIDERS COME NEAR IT." },
   ],
+
+  // ===================================================================
+  // SUPPLY DEPOT: a calm stop between sectors (no wave). Fly into the
+  // station to trade gems for help that lasts this run. Gems you collect
+  // are counted (GEMS on the HUD) and spent here.
+  //   cost: gems; each buy of the same item costs costStep more (0.5 = +50%)
+  //   max: buys per run   give: life, charge, orbiters, shield (one-off)
+  //   mods: stat mods for the rest of the run (like boons), per buy
+  // ===================================================================
+  depot: {
+    costStep: 0.5, stationR: 11,
+    items: [
+      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 8, max: 2, give: "life" },
+      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS", cost: 3, max: 9, give: "charge" },
+      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters" },
+      { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
+      { id: "cycler", name: "RAPID CYCLER", desc: "-6% FIRE GAP FOR THIS RUN", cost: 5, max: 3, mods: { fireGap: { pct: -0.06 } } },
+      { id: "tune", name: "THRUSTER TUNE", desc: "+6% THRUST AND TOP SPEED, THIS RUN", cost: 4, max: 3, mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
+      { id: "magnet", name: "SALVAGE MAGNET", desc: "GEMS DRIFT TO YOU, THIS RUN", cost: 4, max: 2, mods: { gemPull: { add: 60 }, gemPickup: { add: 2 } } },
+    ],
+  },
 
   // ===================================================================
   // HEAT MODIFIERS: extra danger for extra score.
@@ -59,6 +90,7 @@ const AREAS = {
   //   rockSpeed / shotSpeed / raiders / raiderDelay / rocks: multipliers
   //   noShield: the Bulwark shield starts down   noOrbiters: lost orbiters don't come back this sector
   //   flitters: + Flitter flocks                 fromWave: earliest wave it can roll
+  //   elites: x elite raider odds
   // ===================================================================
   heat: [
     { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3 },
@@ -69,5 +101,6 @@ const AREAS = {
     { id: "flock", name: "FLITTER FLOCK", bonus: 0.25, flitters: 1, fromWave: 4 },
     { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield" },
     { id: "drones", name: "NO RESUPPLY", bonus: 0.2, noOrbiters: true, needs: "orbiters" },
+    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4 },
   ],
 };

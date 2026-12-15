@@ -68,7 +68,7 @@ function devDrawHitboxes() {
   for (const c of comets) if (c.warn <= 0) devRing(c.x, c.y, 4, "#40c0ff");
   for (const s of eshots) devRing(s.x, s.y, 1.5, "#ff4040");
   for (const g of gems) devRing(g.x, g.y, 4, "#40ff80");
-  if (boss) { fieldCtx.strokeStyle = "#ff4040"; fieldCtx.strokeRect(Math.round(boss.x - BOSS.w / 2) + 0.5, Math.round(boss.y - BOSS.h / 2) + TOP + 0.5, BOSS.w, BOSS.h); }
+  if (boss) { const D = bossDef(); fieldCtx.strokeStyle = "#ff4040"; fieldCtx.strokeRect(Math.round(boss.x - D.w / 2) + 0.5, Math.round(boss.y - D.h / 2) + TOP + 0.5, D.w, D.h); }
   if (ship && ship.alive) devRing(ship.x, ship.y, shipR(), ship.inv > 0 ? "#888888" : "#ffffff");
   orbiters.forEach((o, i) => { try { const p = orbPos(i); devRing(p.x, p.y, 2, "#40c0ff"); } catch (e) {} });
 }
@@ -122,7 +122,22 @@ function devSpawnRaider(kind) {
   spawnEnemy(kind);
   raidersLeft += raiders.length - n;               // the wave waits for them
 }
-function devSpawnBoss() { if (state === "play" && !boss) { bossT = 0; spawnBoss(); } }
+function devSpawnBoss(kind) { if (state === "play" && !boss) { bossT = 0; spawnBoss(kind); } }
+// one elite raider with a random affix (the wave waits for it)
+function devSpawnElite() {
+  if (state !== "play") return;
+  const n = raiders.length;
+  spawnEnemy("manta");
+  const e = raiders[raiders.length - 1];
+  if (e && !e.elite) makeElite(e);
+  raidersLeft += raiders.length - n;
+}
+// stop at a Supply Depot right now (the wave in progress is dropped)
+function devDepot() {
+  if (state !== "play") return;
+  paths = null; slide = null; comets = []; flitters = []; eshots = []; shots = [];
+  openDepotSector(); depot.cool = 0.6;
+}
 function devSpawnComet() { if (state === "play") launchComet(); }
 function devSpawnFlock() { if (state === "play") spawnFlock(); }
 function devSpawnRock(size, iron) { if (devInRun()) edgeRock(size, !!iron); }

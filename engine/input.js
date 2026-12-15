@@ -20,7 +20,7 @@ function novaTouchInit() {
     buttons: 2,
     ability: i => slotInfo(i),
     use: i => useSlot(i),
-    active: () => (state === "play" || state === "dying") && !paused && !prChoice,
+    active: () => (state === "play" || state === "dying") && !paused && !prChoice && !depotOpen,
     colors: () => { const p = pal(); return { a: p.hud, c: p.plHi }; },
     stick: { dead: STICK_DEAD, thrust: STICK_THRUST, full: STICK_FULL, max: STICK_MAX, scale: SENS },
     throttle: () => ship && ship.alive ? ship.thrust : 0,
@@ -35,6 +35,7 @@ window.addEventListener("pointerdown", e => {
   if (lp.y >= -12 && lp.y < 22 && lp.x > FW - 32) { toggleMute(); return; }   // speaker, top right
   const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
   if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
+  if (depotOpen) { depotTap(bq); return; }                   // the Supply Depot's trade screen
   if (state === "title" && !hangarOpen && !prShopOpen && !pilotOpen && prIn(bq, NOVA_T_LAUNCH)) { startGame(); return; }
   if (state === "title" && pilotTap(bq)) return;
   if (state === "title" && hangarTap(bq)) return;

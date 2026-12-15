@@ -15,7 +15,7 @@ const MENU = {
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
-      area: area.id, heat: areaHeat.map(h => h.id) };     // the sector's area and heat (game/paths.js)
+      area: area.id, heat: areaHeat.map(h => h.id), purse: gemPurse, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.wave = wave + 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
@@ -40,7 +40,10 @@ const MENU = {
     const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
-    setArea(s.area || AREAS.start, Array.isArray(s.heat) ? s.heat : []);
+    setArea(s.area && AREA[s.area] && !AREA[s.area].depot ? s.area : AREAS.start, Array.isArray(s.heat) ? s.heat : []);
+    gemPurse = Math.max(0, s.purse | 0); depotPlate = !!s.plate;
+    runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
+    statsDirty();
     spawnWave();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, XL), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : 1, flash: 0 }));
@@ -111,6 +114,18 @@ const MENU = {
     { title: "THE HARROW", cards: [
       { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal()), sprite("harrow1", pal())], lines: ["A BOSS SHIP EVERY " + BOSS.every + "TH WAVE. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + ABILITIES[0].bossDamage + "). IT FLIES IN FAST FROM ANY EDGE WITH A MANTA ESCORT, FIRES ONE AIMED SHOT AT A TIME AND SOMETIMES CALLS A FLITTER. THE WAVE ENDS ONCE IT IS DOWN."] },
       { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal()), lines: ["A RARE FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, RAIDERS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO SMALL PIECES. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE MORE GEMS."] },
+    ] },
+    { title: "MORE BOSSES", cards: [
+      { name: ENEMY_DATA.maw.name, boss: true, pts: ENEMY_DATA.maw.points + " X BOSS NUMBER", fps: 4, art: () => [sprite("maw0", pal()), sprite("maw1", pal())], lines: ["THE BOSSES TAKE TURNS: THE HARROW, THE MAW, THE SPINDLE. THE MAW WARPS IN, DRIFTS AND FIRES FANS OF THREE. WHEN RINGS CLOSE IN ON IT, IT IS INHALING: YOUR SHIP IS DRAGGED TOWARD IT, THEN IT SPITS A WIDE FAN."] },
+      { name: ENEMY_DATA.spindle.name, boss: true, pts: ENEMY_DATA.spindle.points + " X BOSS NUMBER", fps: 6, art: () => [sprite("spindle0", pal()), sprite("spindle1", pal())], lines: ["STREAKS ACROSS THE SKY, THEN HANGS NEAR THE TOP FIRING AIMED PAIRS. NOW AND THEN IT SLIPS OFF THE SIDE AND A BLINKING LINE MARKS WHERE IT WILL DASH THROUGH: GET OFF THE LINE."] },
+    ] },
+    { title: "ELITES AND DEPOTS", text: [
+      "#ELITE RAIDERS",
+      "From wave " + ENEMY_DATA.elites.fromWave + ", a raider sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Mantas, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP and always drop gems. Raider Lanes and ELITE GUARD heat bring more of them.",
+      "#SUPPLY DEPOTS",
+      "Every gem you collect is counted (GEMS at the top left). A SUPPLY DEPOT gate leads to a calm stop with a station: fly into it to spend gems on repairs, charges, orbiters, a shield, or upgrades that last the rest of the run. LEAVE DEPOT opens the gates again.",
+      "#CODEX",
+      "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",
     ] },
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },

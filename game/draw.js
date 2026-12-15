@@ -92,6 +92,7 @@ function drawHUD(p) {
   if (inGame) {
     const by = TOP + 3;
     if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 3, by - 1, "#888888");
+    if (gemPurse > 0) text("GEMS " + gemPurse, raidersLeft > 0 ? 7 + ("RAIDERS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
       text(t, FW / 2, by - 1, area.col, 1, "center");
@@ -107,6 +108,7 @@ function draw() {
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else drawLayer(stars, rocks, p, 0, 0);
   if (paths) drawGates();
+  if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
     drawWrapped(sprite("gem", p, false), g.x, g.y);
@@ -123,8 +125,14 @@ function draw() {
     if (e.age < RAID.safeSecs && Math.floor(time * 16) % 2) continue;
     const R = raiderDef(e.kind);
     const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false);
-    if (e.flash > 0) ctx.globalAlpha = 0.4;            // a Warden flickers when a shot dents it
-    ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round((e.escort ? e.y : wrapY(e.y)) - img.height / 2) + TOP);
+    const ey = e.escort ? e.y : wrapY(e.y), A = e.elite ? AFFIX[e.elite] : null, ea = A ? eliteAlpha(e) : 1;
+    if (A) {                                       // an elite: a ring in its affix's color (SHIELDED: solid while the shield holds)
+      ctx.globalAlpha = ea;
+      if (A.hp && e.hp > raiderDef(e.kind).hp) pixRing(e.x, ey, enemyRadius(e) + 3, Math.floor(time * 6) % 2 ? "#ffffff" : A.col, 24);
+      else if (Math.floor(time * 8 + e.x) % 3) pixRing(e.x, ey, enemyRadius(e) + 2, A.col, 14);
+    }
+    ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea;    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through
+    ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(ey - img.height / 2) + TOP);
     ctx.globalAlpha = 1;
   }
   for (const c of comets) {
@@ -137,10 +145,12 @@ function draw() {
     }
     drawComet(c, p);
   }
-  if (boss) {
-    const img = sprite("harrow" + anim, p, false);
-    if (!(boss.flash > 0 && Math.floor(time * 30) % 2)) ctx.drawImage(img, Math.round(boss.x - img.width / 2), Math.round(boss.y - img.height / 2) + TOP);
-    else { ctx.globalAlpha = 0.5; ctx.drawImage(img, Math.round(boss.x - img.width / 2), Math.round(boss.y - img.height / 2) + TOP); ctx.globalAlpha = 1; }
+  if (boss) {                                       // its own extras first (BOSS_AI[kind].draw returns true to skip the sprite)
+    const img = sprite(bossDef().sprite + anim, p, false), ai = BOSS_AI[boss.kind];
+    if (!(ai && ai.draw && ai.draw(boss, p, img))) {
+      if (boss.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
+      ctx.drawImage(img, Math.round(boss.x - img.width / 2), Math.round(boss.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
+    }
   }
   for (const f of flitters) {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
@@ -257,8 +267,9 @@ for (const s of seekers) {
   if (boss && state !== "title") {               // the Harrow's hull bar, under the second row
     const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;
     ctx.fillStyle = "#333333"; ctx.fillRect(bx, by, bw, 3);
-    ctx.fillStyle = boss.hp < boss.max / 2 ? "#ffffff" : ENEMY_COL.boss[0]; ctx.fillRect(bx, by, Math.round(bw * clamp(boss.hp / boss.max, 0, 1)), 3);
-    text("HARROW", bx - 26, by - 1, ENEMY_COL.boss[0]);   // hull bar label
+    const bc = (ENEMY_COL[boss.kind] || ENEMY_COL.boss)[0], lab = bossDef().short;
+    ctx.fillStyle = boss.hp < boss.max / 2 ? "#ffffff" : bc; ctx.fillRect(bx, by, Math.round(bw * clamp(boss.hp / boss.max, 0, 1)), 3);
+    text(lab, bx - 2 - lab.length * 4, by - 1, bc);   // hull bar label
   }
   // warp cooldown bar under the HUD
   if (state === "play" && ship && warpTimer > 0) {
@@ -270,7 +281,7 @@ for (const s of seekers) {
   drawMedalToasts();                               // medals, new ranks, challenges (game/pilot.js)
 
   // the shop, the Hangar and the boon cards dim the whole field under them
-  const shade = prChoice ? "rgba(0,0,0,0.72)" : state === "title" && (prShopOpen || hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
+  const shade = prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && (prShopOpen || hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
   if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
   // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
   // into the middle of the field (engine/screen.js)
@@ -322,8 +333,10 @@ function drawBox(p) {
   } else if (paths && state === "play") {
     text("CHOOSE YOUR PATH", W / 2, 44, "#ffffff", 2, "center");
     text("FLY INTO A GATE", W / 2, 60, p.hud, 1, "center");
-    if (isBossWave(wave + 1)) text("THE HARROW WAITS IN EVERY SECTOR", W / 2, 70, ENEMY_COL.boss[0], 1, "center");
+    if (isBossWave(wave + 1)) text(bossNext().name + " WAITS IN EVERY SECTOR", W / 2, 70, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
+  } else if (depot && state === "play") {
+    if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
   } else if (clearing && (state === "play" || state === "dying")) {
     text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");
@@ -332,6 +345,7 @@ function drawBox(p) {
     text(bannerText, W / 2, 112, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 128, p.hud, 1, "center");
   }
+  if (depotOpen) drawDepotScreen();
   if (!hangarOpen && !pilotOpen) prDraw(state === "title" || goTimer <= 0);         // shop, title buttons, boon cards, LV
   if (paused && !mnu.open) {                      // paused without the menu (the app went to the background)
     panel(50, 96, 140, 66);
