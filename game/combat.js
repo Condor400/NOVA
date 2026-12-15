@@ -66,7 +66,10 @@ function collide() {
       if (s.l0 && !s.o && !s.ab && s.life + 0 <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot");   // the shot flew most of its range
       killEnemy(e, true, chg); continue;
     }
-    if (bossRect(s.x, s.y, 1) && hitBoss(s.dmg || 1, s.x, s.y, chg)) { s.life = 0; continue; }
+    if (bossRect(s.x, s.y, 1)) {
+      if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // a volley's spent bolts fizzle on the hull
+      if (hitBoss(s.dmg || 1, s.x, s.y, chg)) { if (s.cap) s.cap.n++; s.life = 0; continue; }
+    }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
@@ -131,7 +134,7 @@ function collide() {
   const sr = shipR();
   const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
   if (e) { killEnemy(e, true); return hurt(e.kind); }
-  if (bossRect(ship.x, ship.y, sr - 2)) return hurt(boss.kind);
+  if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr - 2)) return hurt(boss.kind);   // no ramming damage on its way in
   const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < 4 + sr - 1);
   if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);

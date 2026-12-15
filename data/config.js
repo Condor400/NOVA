@@ -44,7 +44,10 @@ const NOVA_CONFIG = {
   // screen has 2 device pixels per point, so these give every game pixel
   // the same whole number of device pixels and keep edges sharp.
   // ===================================================================
-  pixelScale: 1.5,
+  pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
+
+  // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
+  balance: 2,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -56,8 +59,8 @@ const NOVA_CONFIG = {
     // flight
     thrust:       { base: 112,  min: 20,  label: "THRUST" },     // px/s² at full thrust (raised with the fuel tank, Dec 2026: was 100)
     topSpeed:     { base: 116,  min: 30,  label: "SPEED" },      // px/s (was 105)
-    fuel:         { base: 2.4,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below)
-    fuelRegen:    { base: 0.8,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle)
+    fuel:         { base: 4.2,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below; was 2.4, Dec 15 playtest: dry half the run)
+    fuelRegen:    { base: 1.4,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle; was 0.8)
     turnRate:     { base: 4.3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
     drag:         { base: 0.6,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift
     coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
@@ -86,7 +89,7 @@ const NOVA_CONFIG = {
     // salvage
     gemChance:    { base: 0.05, min: 0, max: 1 },               // chance a small meteor leaves a gem (bigger ones never do)
     gemPoints:    { base: 150,  min: 0, round: "round" },
-    gemLife:      { base: 8,    min: 1 },                       // seconds before a gem fades
+    gemLife:      { base: 12,   min: 1 },                       // seconds before a gem fades (was 8: 70 of 185 faded in the Dec 15 playtest)
     gemPickup:    { base: 7,    min: 2 },                       // pickup radius, px
     gemPull:      { base: 0,    min: 0 },                       // > 0: gems accelerate toward you (px/s²)
     gemPullCap:   { base: 90,   min: 0 },                       // top speed of pulled gems
@@ -262,7 +265,8 @@ const NOVA_CONFIG = {
     { id: "storm", type: "seekers", name: "SHARD STORM", label: "STORM", icon: "split", rank: 8, sound: "shardStorm", stat: "shard storm",
       desc: "8 SEEKING ENERGY SHARDS HUNT NEARBY TARGETS",
       help: "A STAGGERED BARRAGE OF SEEKING ENERGY SHARDS DISTRIBUTES TARGETS ACROSS THE FIELD.",
-      count: 8, speed: 230, life: 2.2, stagger: 0.05, homing: 7, bossDamage: 2 },
+      count: 8, speed: 230, life: 2.2, stagger: 0.05, homing: 7, bossDamage: 2,
+      bossHits: 3 },                                  // at most this many shards of one storm hurt a boss (8 x 2 could take 16 hp)
     { id: "lance", type: "beam", name: "PHOTON LANCE", label: "LANCE", icon: "beam", rank: 12, sound: "photonLance", stat: "photon lance",
       desc: "A PIERCING BEAM AIMS AT THE NEAREST FOE",
       help: "A PIERCING BEAM LOCKS ONTO THE NEAREST ENEMY IN RANGE (OR THE NEAREST METEOR IF THERE IS NO ENEMY) AND STRIKES EVERY TARGET IN ITS PATH. WITH NOTHING IN RANGE IT DOES NOT FIRE.",
@@ -270,8 +274,9 @@ const NOVA_CONFIG = {
       aimRadius: 150, range: 188, life: 0.24, width: 1.5, bossBonus: 1 },
     { id: "volley", type: "spread", name: "PLASMA VOLLEY", label: "VOLLEY", icon: "burst", rank: 16, sound: "plasmaVolley", stat: "plasma volley",
       desc: "UNLEASH A 7-BOLT FORWARD SPREAD",
-      help: "SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE.",
-      count: 7, spread: 0.72, speed: 285, life: 1.0, look: "plasma" },
+      help: "SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE. A BOSS HULL STOPS ALL BUT 3 OF THEM.",
+      count: 7, spread: 0.72, speed: 285, life: 1.0, look: "plasma",
+      bossHits: 3 },                                  // at most this many bolts of one volley hurt a boss (the rest fizzle on its hull)
   ],
 
   // ===================================================================

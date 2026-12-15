@@ -153,7 +153,7 @@ const RUNS_KEEP = 400;              // runs kept on this device (fewer if the de
 const STAT_V = 2;
 const MULTI_SECS = 0.5;             // kills this close together count as one multi-kill
 let runSt = null, runSummary = null, runEndT = 0;
-// a short fingerprint of the balance data, so runs can be grouped by game version
+// a short fingerprint of the balance data, so runs can be grouped by game version ("b2-xxxx")
 let statVerCache = "";
 function statVer() {
   if (statVerCache) return statVerCache;
@@ -162,7 +162,7 @@ function statVer() {
     const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT]);
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   } catch (e) {}
-  return statVerCache = (h >>> 0).toString(36);
+  return statVerCache = "b" + (CFG.balance || 1) + "-" + (h >>> 0).toString(36);   // CFG.balance: the balance pass
 }
 // fill in anything an older (or resumed) record is missing
 function statNorm(r) {

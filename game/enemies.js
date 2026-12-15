@@ -332,7 +332,7 @@ const BOSS_AI = {
     update(b, dt, rage) {
       if (!b.entered) {                              // fly in fast to its spot on the patrol
         const at = bossPatrol(b.ph0), dx = at.x - b.x, dy = at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
-        if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; }
+        if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; b.grace = BOSS.contactGrace || 0; }
         else { b.x += dx / d * step; b.y += dy / d * step; }
       } else {                                       // patrol along its edge (smoothly from where it arrived)
         b.ph += dt * (rage ? 0.7 : 0.5);
@@ -387,8 +387,11 @@ function escortFly(e) {
   if (boss && !boss.entered) { e.x = boss.x + e.ox; e.y = boss.y + e.oy; return true; }
   e.escort = false; e.age = RAID.safeSecs;
   const R = raiderDef(e.kind), b = boss && boss.dx != null ? boss : { dx: 0, dy: 1 };
-  // flew in up or down: break away outward to the sides; flew in sideways: keep going across the screen
-  e.vx = (Math.abs(b.dx) > 0.6 ? Math.sign(b.dx) : Math.sign(e.ox) || 1) * R.speed; e.vy = 0;
+  // always head away from the edge it came in from, into the field (Connor, Dec 15 2026): flew in
+  // sideways: keep going across; from the top or bottom: cross toward the far side of the screen
+  // (whichever side is farther from where it broke off), so it doesn't slip straight off the edge
+  const sx = Math.abs(b.dx) > 0.6 ? Math.sign(b.dx) : (e.x < FW / 2 ? 1 : -1);
+  e.vx = sx * R.speed; e.vy = 0;
   e.y = wrapY(e.y);
   return false;
 }
@@ -398,6 +401,7 @@ function updateBoss(dt) {
   if (!boss) return;
   const b = boss;
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
+  if (b.grace > 0) b.grace -= dt;
   (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
