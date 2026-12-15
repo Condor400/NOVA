@@ -16,6 +16,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/sounds.js` | `SOUNDS` (the sound FX library), `HULL_SOUNDS`, `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
 | `data/enemies.js` | `ENEMY_DATA`: raiders, the Harrow, comets, Flitters, orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
+| `data/areas.js` | `AREAS`: sector paths, the areas behind each gate and the heat modifiers. |
 | `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
 | `shared/pixels.js` | Pixel drawing: the 3x5 font, color mixing, dithering, pixel lines and frames. |
 | `shared/audio.js` | Web Audio blips: `tone`, `noise`, `playNotes`, mute. |
@@ -32,6 +33,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/enemies.js` | Meteors, raiders, the Harrow, comets, Flitters. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
+| `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |
 | `game/menu.js` | The game menu: achievements, settings, controls, How to Play. Other scripts add pages to `MENU_VIEWS`. |
 | `game/main.js` | The main update, boot and the frame loop. Loads last. |

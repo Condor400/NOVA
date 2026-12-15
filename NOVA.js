@@ -5,7 +5,7 @@
 // NOVA launcher. Expected layout in iCloud Drive:
 //   Scriptable/NOVA.js                 this script
 //   Scriptable/NOVA/NOVA.html          the game page
-//   Scriptable/NOVA/data/*.js          config, palette, sprites, sounds, enemies, levels
+//   Scriptable/NOVA/data/*.js          config, palette, sprites, sounds, enemies, levels, areas
 //   Scriptable/NOVA/engine/*.js        NOVA's screen, rendering, sound and input
 //   Scriptable/NOVA/shared/*           styles and code shared by every arcade game
 //   Scriptable/NOVA/game/*.js          the gameplay and menus

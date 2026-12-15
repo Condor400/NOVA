@@ -23,7 +23,7 @@ let lance = null;
 let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;
 let breakTimes = [], gemsGot = 0;
 
-const pal = () => PALETTES[(wave - 1) % PALETTES.length];
+const pal = () => areaPal();                   // the sector's area picks the colors (game/paths.js)
 // derived values (the stats themselves come from S(), see "SHIP STATS")
 const fireGap = () => S().fireGap;
 const shotMax = () => S().shots;
@@ -41,7 +41,7 @@ const speedMul = () => { const v = shipSpeed() / S().topSpeed, b = CFG.speedBonu
 const warpGap = () => (ABILITIES.find(a => a.type === "warp") || { cooldown: 15 }).cooldown;   // the WARP ability's cooldown
 const runScore = () => Math.max(0, score - prRun.bonus);   // raiders sharpen with this run's points, not the warp bonus
 const gunWeapon = () => WEAPONS[hullNow().weapon] || WEAPONS.blaster;
-const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0 && !paused && !clearing && !prChoice;
+const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0 && !paused && !clearing && !prChoice && !paths && !slide;
 
 function makeStars() {
   stars = [];
@@ -105,7 +105,7 @@ function updateShip(dt) {
   if (warpRequest && warpTimer <= 0) doWarp(warpRequest);
   warpRequest = false;
   fireTimer -= dt;
-  if (touchFireHeld() && fireTimer <= 0) fire();
+  if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
 function fire() {

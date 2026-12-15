@@ -14,7 +14,8 @@ const MENU = {
     const lv = lost ? lives - 1 : lives;
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun() };
+      s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
+      area: area.id, heat: areaHeat.map(h => h.id) };     // the sector's area and heat (game/paths.js)
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.wave = wave + 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
@@ -39,6 +40,7 @@ const MENU = {
     const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
+    setArea(s.area || AREAS.start, Array.isArray(s.heat) ? s.heat : []);
     spawnWave();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, XL), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : 1, flash: 0 }));
@@ -70,6 +72,9 @@ const MENU = {
       "Beside the stick, THR shows your throttle and SPD your speed, with the speed bonus under it.",
       "Hold FIRE to keep firing. The two buttons above it are the abilities you picked in the Armory: tap one to use it. WARP jumps you to the safest spot nearby.",
       "The menu button is at the top left; the speaker at the top right mutes.",
+      "#SECTOR PATHS",
+      "When a sector is cleared, three gates open: LEFT, TOP and RIGHT. Fly into one to pick where you go next. Nothing can hit you while the gates are open.",
+      "Each gate names its area (OPEN FIELD, ORE BELT, RAIDER LANE, COMET STORM, VOID RIFT) and its score multiplier. Orange HEAT modifiers make the sector harder and raise the multiplier, and more points means more Nova Shards. One gate is always free of heat.",
       "#EARN YOUR POWER",
       "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with gems.",
       "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",

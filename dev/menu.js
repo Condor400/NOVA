@@ -58,6 +58,10 @@ function devButtons() {
     });
     row(146, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
     row(167, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
+    row(188, "AREA: " + area.name + " (NEXT)", () => {             // try each area (no heat); restarts the wave in it
+      const i = AREAS.types.indexOf(area); setArea(AREAS.types[(i + 1) % AREAS.types.length].id, []);
+      if (run) devGoWave(wave);
+    }, { off: !run });
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");
     toggle(71, "INFO OVERLAY", "info");

@@ -6,13 +6,13 @@
 function makeRock(size, x, y, dirHint, iron) {
   const [lo, hi2] = ROCK_SPEED[size];
   const a = dirHint != null ? dirHint + rnd(-0.9, 0.9) : Math.random() * Math.PI * 2;
-  const v = rnd(lo, hi2);
+  const v = rnd(lo, hi2) * SEC().rockSpeed;          // SWIFT ROCKS heat (data/areas.js)
   return { size, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, seed: (Math.random() * 6) | 0,
     spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: nova ? nova.id : 0,
     iron: !!iron, hp: iron ? IRON_HP[size] : 1, flash: 0 };
 }
 const bigRocks = w => Math.min(MET.start + Math.floor((w - 1) / MET.growEvery), MET.max);
-const xlRocks = w => w < MET.xlFromWave ? 0 : Math.min(1 + Math.floor((w - MET.xlFromWave) / MET.xlEvery), MET.xlMax);
+const xlRocks = w => (w < MET.xlFromWave ? 0 : Math.min(1 + Math.floor((w - MET.xlFromWave) / MET.xlEvery), MET.xlMax)) + SEC().xl;
 // a bigger screen (iPad) has a much bigger field at the same pixel size: more of everything, same crowding
 const FIELD_REF = 272 * 516;                   // a big phone's field (logical px): phones play at 1
 const fieldK = () => clamp(FW * PH / FIELD_REF, 1, 4);
@@ -46,9 +46,9 @@ function edgeRock(size, iron) {
   } while (ship && wdist(x, y, ship.x, ship.y) < 70 && tries++ < 30);
   rocks.push(makeRock(size, wrapX(x), wrapY(y), null, iron));
 }
-const rockTarget = () => Math.round(bigRocks(wave) * crowdK());
+const rockTarget = () => Math.round(bigRocks(wave) * crowdK() * SEC().rocks);   // the area and heat scale the field
 const bigsOnField = () => rocks.filter(r => r.size === 0 || r.size === XL).length;
-const waveRaiders = w => isBossWave(w) ? 0 : Math.min(Math.round((RAID.perWave + RAID.perWaveStep * (w - 1)) * crowdK()), RAID.perWaveMax);
+const waveRaiders = w => isBossWave(w) ? 0 : Math.min(Math.round((RAID.perWave + RAID.perWaveStep * (w - 1)) * crowdK() * SEC().raiders), Math.round(RAID.perWaveMax * SEC().raiders));
 // a new wave: the meteors left over stay, and the field is topped up with big ones
 function spawnWave(fresh) {
   if (fresh !== false) rocks = [];               // a new game (or the title screen) starts with a fresh field
@@ -56,9 +56,9 @@ function spawnWave(fresh) {
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
   for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
   raidersLeft = waveRaiders(wave); rockTimer = MET.refill;
-  enemyTimer = Math.min(enemyDelay(), 1.5); planComet(); guardUp = S().shield > 0 && state !== "title";
+  enemyTimer = Math.min(enemyDelay(), 1.5); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield;
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
-  flitQ = state === "title" ? 0 : flitFlocks(wave); flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
+  flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
@@ -81,7 +81,7 @@ function breakRock(i, hitVX, hitVY) {
   if (r.size !== SMALL) {
     const dir = Math.atan2(r.vy + (hitVY || 0) * 0.08, r.vx + (hitVX || 0) * 0.08);
     for (let k = 0; k < 2; k++) { const c = makeRock(rockKid(r.size), r.x, r.y, dir + (k ? 0.8 : -0.8), r.iron); rocks.push(c); kids.push(c); }
-  } else if (Math.random() < gemChance()) {
+  } else if (Math.random() < gemChance() * SEC().gems) {
     gems.push({ x: r.x, y: r.y, vx: r.vx * 0.3, vy: r.vy * 0.3, life: gemLife() });
   }
   return kids;
@@ -102,7 +102,7 @@ function shatterRock(i) {
 function scoreBreak(i, vx, vy, how) {
   const r = rocks[i], sz = r.size, mul = speedMul();
   const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
-  addScore(pts); if (mul > 1 || r.iron) popup(r.x, r.y - 6, pts); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1);
+  const got = addScore(pts); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1);
   const abilitySource = how === "ability";
   if (!abilitySource && how !== "nocharge") chargeSlot1(CFG.charge.meteor);   // an ability never charges itself
   breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
@@ -169,7 +169,7 @@ const RAIDER_AI = {
 };
 const raiderDef = kind => ENEMIES[kind] || ENEMIES.manta;
 const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
-function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay; }
+function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay * SEC().raiderDelay; }
 const enemyShotsMax = () => Math.min(RAID.shotsAtOnce + Math.floor((wave - 1) / RAID.shotsGrowEvery), RAID.shotsAtOnceMax);
 const fireSlow = () => wave >= RAID.lateFireWave ? RAID.lateFireSlow : 1;
 function raiderKind() {
@@ -199,6 +199,7 @@ const raiderOn = e => e.x > -8 && e.x < FW + 8;
 const raiderSafe = e => !e.escort && raiderOn(e) && e.age > RAID.safeSecs;          // fairness: nothing hits or is hit on the way in
 function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none while the sky already holds enough
   if (eshots.length >= enemyShotsMax()) return;
+  spd *= SEC().shotSpeed;                          // HOT SHOTS heat
   sfx.eshot();
   eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife, k: e.kind });
 }
@@ -249,8 +250,8 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
   if (byPlayer) {
     let pts = R.points + (e.kind === "needle" ? st.needleBonus : 0);
     pts = Math.round(pts * st.raiderPoints);
-    if (st.raiderGem > 0 || Math.random() < ENEMY_DATA.raiderGemChance) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
-    addScore(pts); popup(e.x, e.y - 6, pts); statKill(R.stat || e.kind);
+    if (st.raiderGem > 0 || Math.random() < ENEMY_DATA.raiderGemChance * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
+    popup(e.x, e.y - 6, addScore(pts)); statKill(R.stat || e.kind);
     if (R.achievement) unlock(R.achievement);
     if (R.feat) prFeat(R.feat);
     prXP(R.xp || 1);
@@ -263,7 +264,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
 const raiderCol = kind => (ENEMY_COL[kind] || ENEMY_COL.manta)[0];
 function killMine(m, byPlayer) {
   m.t = MINE_LIFE; explode(m.x, m.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { addScore(MINE_POINTS); popup(m.x, m.y - 6, MINE_POINTS); }
+  if (byPlayer) { popup(m.x, m.y - 6, addScore(MINE_POINTS)); }
 }
 
 // ---------- the Harrow (boss ship, every 5th wave) ----------
@@ -348,7 +349,7 @@ function killBoss(chargeAbility = true) {
   const b = boss, p = pal(), n = wave / BOSS.every, pts = BOSS.points * n;
   for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : ENEMY_COL.boss[0], 26, 70);
   for (let k = 0; k < BOSS.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
-  addScore(pts); popup(b.x, b.y - 8, pts); statKill("harrow");
+  popup(b.x, b.y - 8, addScore(pts)); statKill("harrow");
   prFeat(BOSS.feat); prXP(BOSS.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
   bannerText = "HARROW DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
@@ -360,10 +361,13 @@ function killBoss(chargeAbility = true) {
 // 2-4 waves and seldom two waves running. It smashes through medium and small meteors, raiders,
 // Flitters and your ship without stopping; a big or XL meteor stops it and both burst (the big one
 // straight into small pieces). About 30% are ore-rich: a glowing blue trail, sparks, more gems.
-let cometDue = false, lastCometWave = 0, blastRings = [];
+let cometDue = false, cometLeft = 0, lastCometWave = 0, blastRings = [];
 const COMET_BLUE = ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"];
 function planComet() {                             // at each new wave: does one come this wave?
-  cometTimer = rnd(COMET.delay[0], COMET.delay[1]);
+  cometTimer = rnd(COMET.delay[0], COMET.delay[1]); cometLeft = 0;
+  if (state !== "title" && SEC().comets > 0) {      // a Comet Storm: several, sooner (data/areas.js)
+    cometDue = true; cometLeft = SEC().comets - 1; cometTimer = rnd(AREAS.stormGap[0], AREAS.stormGap[1]); return;
+  }
   if (cometDue || state === "title" || wave < COMET.fromWave) return;
   const ch = COMET.chance;
   cometDue = Math.random() < ch[clamp(wave - lastCometWave - 1, 0, ch.length - 1)];
@@ -380,7 +384,10 @@ function launchComet() {
 function updateComets(dt) {
   if (state === "play" && !clearing && cometDue) {
     cometTimer -= dt;
-    if (cometTimer <= 0) { cometDue = false; lastCometWave = wave; launchComet(); }
+    if (cometTimer <= 0) {
+      cometDue = false; lastCometWave = wave; launchComet();
+      if (cometLeft > 0) { cometLeft--; cometDue = true; cometTimer = rnd(AREAS.stormGap[0], AREAS.stormGap[1]); }
+    }
   }
   for (const c of comets) {
     if (c.warn > 0) { c.warn -= dt; continue; }
@@ -416,7 +423,7 @@ function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer) {
     for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife() });
   }
   if (byPlayer) {
-    addScore(COMET.points); popup(x, y - 6, COMET.points); statKill("comet");
+    popup(x, y - 6, addScore(COMET.points)); statKill("comet");
     if (chargeAbility) chargeSlot1(CFG.charge.comet);
   }
 }
@@ -440,7 +447,7 @@ function cometSmash(c) {
 // ---------- Flitters (tiny one-hit moths of light, in flocks) ----------
 const FLIT_SAFE = FLIT.safeSecs;    // seconds after entering before a Flitter can hit or be hit (fairness rule)
 function spawnFlock() {
-  const n = Math.min(FLIT.flockMax, FLIT.flock + Math.floor((wave - FLIT.fromWave) / FLIT.flockGrowEvery));
+  const n = Math.min(FLIT.flockMax, FLIT.flock + Math.max(0, Math.floor((wave - FLIT.fromWave) / FLIT.flockGrowEvery)));
   let ex = 0, ey = 0;
   for (let t = 0; t < 12; t++) {                   // a spot on an edge, well away from the ship
     const side = (Math.random() * 4) | 0;
@@ -473,6 +480,6 @@ function killFlitter(f, byPlayer, chargeAbility = true) {
   if (f.dead) return;
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); addScore(pts); if (pts > FLIT.points) popup(f.x, f.y - 5, pts); statKill("flitter"); prXP(1); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
+  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
 }
 const flitHit = (f, x, y, r) => !f.dead && f.age > FLIT_SAFE && wdist(x, y, f.x, f.y) < r;
