@@ -13,6 +13,9 @@ const ENEMY_DATA = {
   // up and down), lancer (blinks, then dashes at you).
   // fire.aim: "player" (at you, +/- spread) or "random". spread can
   // tighten per wave / per point scored (needle) down to spreadMin.
+  // fire.range: only fires while you are this close (px); speed: x shot speed.
+  // Needles (b3): range 100, shots x1.4: they hold fire until close, then
+  // shoot fast, so they no longer snipe from across the screen.
   // weight: how often it is picked once fromWave is reached.
   // sprite: <sprite>0 and <sprite>1 frames in sprites. hum: engine notes.
   // ===================================================================
@@ -22,7 +25,7 @@ const ENEMY_DATA = {
                fire: { gap: [1.2, 1.8], aim: "random" } },
     needle:  { name: "NEEDLE",  ai: "cruise", r: 4, speed: 64, points: 1000, xp: 6, feat: 3, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", hum: [1320, 990], humGap: 0.12, humRate: 8, achievement: "needle",
-               fire: { gap: [0.7, 1.1], aim: "player", spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05 } },
+               fire: { gap: [0.7, 1.1], aim: "player", range: 100, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05 } },
     skimmer: { name: "SKIMMER", ai: "weave",  r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true, weave: 34,
                sprite: "skimmer", hum: [784, 622], humGap: 0.2, humRate: 5,
                fire: { gap: [1.1, 1.5], aim: "player", spread: 0.12, speed: 0.9 } },
@@ -36,7 +39,7 @@ const ENEMY_DATA = {
   },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
-  // raiders (not Flitters) leave a gem this rarely; the Raider Contract boon makes it every time
+  // raiders (not Flitters) leave a gem this rarely; the Raider Contract boon adds to it (+5% a level)
   raiderGemChance: 0.06,
   // ===================================================================
   // ELITE RAIDERS: now and then a raider comes with an affix. Odds:
@@ -47,7 +50,7 @@ const ENEMY_DATA = {
   //   split: Mantas it breaks into   cloak: see-through unless this close (px)
   // ===================================================================
   elites: {
-    fromWave: 4, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 2,
+    fromWave: 4, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 1,   // gems was 2 (b3: too many gems)
     affixes: [
       { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
         lore: "A RAIDER WRAPPED IN A STOLEN FLEET BARRIER. THE RING SOAKS TWO HITS BEFORE THE HULL FEELS ANYTHING. CONCENTRATE FIRE." },
@@ -69,14 +72,17 @@ const ENEMY_DATA = {
   boss: {
     id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET TENDER ONCE, BUILT TO HAUL ORE BETWEEN THE BELTS. THE RAIDERS GUTTED IT, BOLTED ON GUNS AND A FLIGHT DECK, AND NOW IT LEADS THEIR RAIDS. IT NEVER COMES ALONE: ITS MANTA ESCORT FLIES IN BESIDE IT. ONE AIMED SHOT AT A TIME. PATIENT. RELENTLESS.",
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
-    shotGap: [1.5, 1.1],                               // seconds between shots (calm, below half hp)
+    shotGap: [1.15, 0.8],                              // seconds between shots (calm, below half hp); was 1.5 / 1.1
     w: 28, h: 12, points: 5000, gems: 3, feat: 500, xp: 30, enterDelay: 2.5, home: 40,
     // it flies in from a random point on a random edge (no safe spot to camp) to its patrol near
     // the top: at least enterSpeed px/s, and fast enough to arrive within enterSecs
     enterSpeed: 110, enterSecs: 1.5,
     contactGrace: 0.5,                                 // it can't ram you while flying in, nor for this long after it arrives
-    flittersEvery: 5, flitters: 1,                     // every 5th attack calls 1 Flitter instead
-    shotSpeed: 0.9,
+    flittersEvery: 4, flitters: 1,                     // every 4th attack calls 1 Flitter instead (was 5th)
+    shotSpeed: 1.15, lead: 0.5,                        // was 0.9; lead: aims this much ahead of where you are flying
+    rageWing: 2,                                       // at half hp it calls this many more Mantas
+    // b3 (Dec 15 playtest: 4 boss fights, no hits, first Harrow down in 13s): bosses got meaner, not
+    // tougher. Faster aimed shots that lead you, never held back by the raiders' shot limit; hp unchanged
     // Mantas that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
     escort: { kind: "manta", pair: 2, single: 1, gap: 22, step: 13 },
   },
@@ -85,8 +91,9 @@ const ENEMY_DATA = {
   maw: {
     id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 22, hpStep: 7, w: 24, h: 14,   // hp was 18/6 (died in 10s, Dec 15 playtest)
     points: 6000, gems: 4, feat: 600, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
-    shotGap: [1.7, 1.25], fan: 3, fanSpread: 0.22, shotSpeed: 0.85,
-    inhaleEvery: 4, inhaleSecs: 2.2, pull: [55, 80], spit: 5, spitSpread: 0.5,
+    // b3: faster fans (5 wide below half hp), inhales more often and pulls harder, wider spit
+    shotGap: [1.35, 1.0], fan: 3, fanRage: 5, fanSpread: 0.22, shotSpeed: 1.0, lead: 0.35,   // was 1.7/1.25, speed 0.85
+    inhaleEvery: 3, inhaleSecs: 2.2, pull: [70, 100], spit: 7, spitSpread: 0.6,              // was 4, [55, 80], 5, 0.5
     lore: "NOBODY BUILT THE MAW. FLEET SURVEYORS FOUND IT FEEDING AT THE EDGE OF A VOID RIFT, SWALLOWING ORE, WRECKS AND LIGHT. THE RAIDERS FOLLOW IT FOR THE SCRAPS. WHEN IT INHALES, BURN HARD AWAY FROM IT, THEN STRIKE WHILE IT CHOKES.",
   },
   // the Spindle: streaks across the sky to enter, then hangs near the top;
@@ -94,8 +101,11 @@ const ENEMY_DATA = {
   spindle: {
     id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 26, h: 8,
     points: 7000, gems: 4, feat: 700, xp: 45, home: 34, streakSpeed: 420,
-    shotGap: [1.4, 1.0], pair: 0.28, shotSpeed: 1,
-    dashEvery: 3, warnSecs: 0.9, dashSpeed: 330, lowest: 0.62,
+    // b3: quicker pairs that lead you, less warning, dashes every 2nd attack below half hp, and a
+    // dash sheds shots up and down from its line (one pair every dropPx px)
+    shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,                  // was 1.4/1.0, 0.28, speed 1
+    dashEvery: 3, dashEveryRage: 2, warnSecs: 0.75, dashSpeed: 330, lowest: 0.62,   // warn was 0.9
+    dropPx: 44, dropSpeed: 0.65,
     lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR SENT AFTER IT. ITS PILOT NEVER DOCKS. WHEN THE SPINDLE DRAWS A LINE ACROSS THE SKY, GET OFF THAT LINE.",
   },
   // the fast meteor: one streaks across now and then, roughly every 2-4 waves
