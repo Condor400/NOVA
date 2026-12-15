@@ -166,10 +166,14 @@ function drawWrapped(img, x, y) {
   for (const dx of xs) for (const dy of ys) ctx.drawImage(img, dx, dy);
 }
 // a ring of pixels in play space (wraps)
-function pixRing(cx, cy, r, color, n) {
+// size = dot size in px (centered), rot = angle offset in radians (pass time to spin),
+// jitter = max random radial offset in px for a ragged, sparky ring
+function pixRing(cx, cy, r, color, n, size = 1, rot = 0, jitter = 0) {
   ctx.fillStyle = color;
+  const half = (size - 1) / 2;
   for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2;
-    ctx.fillRect(Math.round(wrapX(cx + Math.cos(a) * r)), Math.round(wrapY(cy + Math.sin(a) * r)) + TOP, 1, 1);
+    const a = rot + i / n * Math.PI * 2;
+    const rr = jitter ? r + (Math.random() * 2 - 1) * jitter : r;
+    ctx.fillRect(Math.round(wrapX(cx + Math.cos(a) * rr) - half), Math.round(wrapY(cy + Math.sin(a) * rr) - half) + TOP, size, size);
   }
 }

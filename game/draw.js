@@ -231,12 +231,13 @@ for (const s of seekers) {
     const A = nova.A, hold = novaHold(A), k = Math.min(1, nova.t / A.pullSecs);
     for (let j = 0; j < 3; j++) {
       const f = 1 - ((nova.t * 2.2 + j / 3) % 1), R = hold + (A.pullRadius - hold) * f;
-      pixRing(nova.x, nova.y, R, j === 0 ? "#ffffff" : PLAYER_COL, Math.round(30 + 50 * f));
+      pixRing(nova.x, nova.y, R, j === 0 ? "#ffffff" : PLAYER_COL, Math.round(30 + 50 * f), 1, time * (j % 2 ? -1.5 : 1.5) + j);
     }
     pixRing(nova.x, nova.y, hold - 2 + Math.sin(time * 40) * k, VIOLET, 40);
   } else if (nova) {
     const R = novaRadius();
-    pixRing(nova.x, nova.y, R, "#ffffff", 90); pixRing(nova.x, nova.y, Math.max(0, R - 2), PLAYER_COL, 80);
+    pixRing(nova.x, nova.y, R, "#ffffff", 90, 2);                                // 2px blast front
+    pixRing(nova.x, nova.y, Math.max(0, R - 3), PLAYER_COL, 60, 1, time * 2, 1.5); // ragged sparks behind it
   }
   if (lance) {
     const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), fade = Math.min(1, lance.t / 0.08);
