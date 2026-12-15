@@ -439,12 +439,17 @@ function prDraw(ready) {
 })();
 
 // ---------- the Nova Fleet: frames to acquire and equip ----------
-let hangarOpen = false, hangSel = -1;
+let hangarOpen = false, hangSel = -1, hangLore = false;   // hangLore: the selected frame's LORE page is up
 const HG_CLS_COL = { CORE: "#55eaff", FLEET: "#a58cff" };
 const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(i / 2) * 58, w: 112, h: 54 });
 const HG_BACK = { x: 6, y: 226, w: 64, h: 18 }, HG_GO = { x: 170, y: 226, w: 64, h: 18 }, HG_ACT = { x: 74, y: 226, w: 92, h: 18 };
+const HG_LORE = { x: 186, y: 204, w: 48, h: 11 };          // LORE / FLEET toggle, right of the GUN line
+const HG_PANEL = { x: 6, y: 29, w: 228, h: 172 };          // the LORE page covers the frame cards
+const HG_PREV = { x: 186, y: 33, w: 20, h: 18 }, HG_NEXT = { x: 210, y: 33, w: 20, h: 18 };
 const PR_T_HANG = { x: 127, y: 139, w: 99, h: 15 };
-function openHangar() { psSoon(0); hangarOpen = true; hangSel = -1; prMsgT = 0; beep(880); }
+function openHangar() { psSoon(0); hangarOpen = true; hangSel = -1; hangLore = false; prMsgT = 0; beep(880); }
+// the frame the bottom rows (and the LORE page) are about: the selected one, else the active one
+const hangarShown = () => hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === prShop.s2));
 function hangarSelect(i) { hangSel = i; prMsgT = 0; beep(660); }
 function hangarActLabel() {
   const h = SHIPS[hangSel];
@@ -466,9 +471,16 @@ function hangarTap(q) {
     if (state === "title" && !prShopOpen && prIn(q, PR_T_HANG)) { openHangar(); return true; }
     return false;
   }
-  for (let i = 0; i < SHIPS.length; i++) if (prIn(q, HG_CARD(i))) { hangarSelect(i); return true; }
+  if (prIn(q, HG_LORE)) {                                    // open the shown frame's story, or go back to the cards
+    if (!hangLore) hangSel = hangarShown();
+    hangLore = !hangLore; prMsgT = 0; beep(hangLore ? 880 : 660); return true;
+  }
+  if (hangLore) {                                            // < > page through the fleet's stories
+    if (prIn(q, HG_PREV)) { hangarSelect((hangSel + SHIPS.length - 1) % SHIPS.length); return true; }
+    if (prIn(q, HG_NEXT)) { hangarSelect((hangSel + 1) % SHIPS.length); return true; }
+  } else for (let i = 0; i < SHIPS.length; i++) if (prIn(q, HG_CARD(i))) { hangarSelect(i); return true; }
   if (hangSel >= 0 && prIn(q, HG_ACT)) hangarPick(hangSel);
-  else if (prIn(q, HG_BACK)) { hangarOpen = false; beep(660); }
+  else if (prIn(q, HG_BACK)) { if (hangLore) hangLore = false; else hangarOpen = false; beep(660); }
   else if (prIn(q, HG_GO)) { hangarOpen = false; startGame(); }
   return true;
 }
@@ -484,7 +496,8 @@ function drawHangar(p) {
   text("NOVA FLEET // HANGAR", 12, 14, "#62eaff");
   prCurIcon(176, 12); text(String(prBankN), 230, 13, PROG.curCol, 1, "right");
   const cur = prShop.s2;
-  SHIPS.forEach((h, i) => {
+  if (hangLore) drawHangarLore(p, SHIPS[hangarShown()]);
+  else SHIPS.forEach((h, i) => {
     const b = HG_CARD(i), own = shipOwned(h.id), on = cur === h.id, sel = hangSel === i;
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1422", sel ? "#ffffff" : on ? "#52e6ff" : "#29445a");
     ctx.fillStyle = "#050b13"; ctx.fillRect(b.x + 3, b.y + 3, 48, 48);
@@ -495,7 +508,7 @@ function drawHangar(p) {
     text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
   });
   // the selected (or active) frame's gun and orbiters: they come with the frame
-  const hi = SHIPS[hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === cur))];
+  const hi = SHIPS[hangarShown()];
   if (hi) {
     const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
     text("GUN " + w.name, 8, 207, "#aab8ca");
@@ -512,11 +525,36 @@ function drawHangar(p) {
     prBox(HG_ACT.x, HG_ACT.y, HG_ACT.w, HG_ACT.h, live && afford ? "#102a36" : "#111116", live && afford ? "#52e6ff" : "#444455");
     text(lab, HG_ACT.x + HG_ACT.w / 2, HG_ACT.y + 7, live && afford ? "#62eaff" : "#777777", 1, "center");
   }
-  const hs = SHIPS[hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === cur))];
+  const hs = SHIPS[hangarShown()];
+  prBox(HG_LORE.x, HG_LORE.y, HG_LORE.w, HG_LORE.h, hangLore ? "#102a36" : "#0b1422", hangLore ? "#52e6ff" : "#527087");
+  text(hangLore ? "FLEET" : "LORE", HG_LORE.x + HG_LORE.w / 2, HG_LORE.y + 3, hangLore ? "#62eaff" : "#ffffff", 1, "center");
   if (prMsgT > 0) text(prMsg, W / 2, 247, "#62eaff", 1, "center");
   else if (hs) text(hangarStatLine(hs), W / 2, 247, "#8ea9c4", 1, "center");
   prBox(HG_BACK.x, HG_BACK.y, HG_BACK.w, HG_BACK.h, "#0b1422", "#527087");
   text("BACK", HG_BACK.x + HG_BACK.w / 2, HG_BACK.y + 7, "#ffffff", 1, "center");
   prBox(HG_GO.x, HG_GO.y, HG_GO.w, HG_GO.h, "#102a36", "#52e6ff");
   text("LAUNCH", HG_GO.x + HG_GO.w / 2, HG_GO.y + 7, "#62eaff", 1, "center");
+}
+// a frame's LORE page: big turning sprite, name, class and its story (ships[].lore in data/config.js)
+function drawHangarLore(p, h) {
+  if (!h) return;
+  const b = HG_PANEL, own = shipOwned(h.id), on = prShop.s2 === h.id;
+  prBox(b.x, b.y, b.w, b.h, "#0b1422", "#52e6ff");
+  ctx.fillStyle = "#050b13"; ctx.fillRect(b.x + 4, b.y + 4, 48, 48);
+  ctx.drawImage(shipSprite(p, time * 1.2, h.id), b.x + 12, b.y + 12, 32, 32);
+  text(h.name, b.x + 58, b.y + 6, "#ffffff", 2);
+  text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
+  text(h.lines[0] || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
+  text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
+  for (const [r, s] of [[HG_PREV, "<"], [HG_NEXT, ">"]]) {
+    prBox(r.x, r.y, r.w, r.h, "#0b1422", "#527087");
+    text(s, r.x + r.w / 2, r.y + 7, "#ffffff", 1, "center");
+  }
+  ctx.fillStyle = "#29445a"; ctx.fillRect(b.x + 4, b.y + 57, b.w - 8, 1);
+  let y = b.y + 63;
+  for (const l of wrapText([h.lore || "NO RECORDS ON FILE."], 54)) {
+    if (y > b.y + b.h - 8) break;
+    text(l, b.x + 6, y, "#cccccc"); y += 7;
+  }
+  text((SHIPS.indexOf(h) + 1) + "/" + SHIPS.length, b.x + b.w - 5, b.y + b.h - 8, "#527087", 1, "right");
 }
