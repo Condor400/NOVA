@@ -37,8 +37,9 @@ function collectGem(g) {
   prFeat(ECO.shardsPerGem); medalGem(); gemGot();
   if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
   // gems are salvage: points and shards, and while the ship is missing an orbiter it
-  // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise)
-  if (missingOrbiters().length) {
+  // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise,
+  // or under NO RESUPPLY)
+  if (missingOrbiters().length && !SEC().noOrbiters) {        // NO RESUPPLY: not this sector
     if (++gemOrbCount >= st.gemOrbiter) { gemOrbCount = 0; restoreOrbiter(); }
     else popup(ship.x, ship.y - 12, "ORBITER " + gemOrbCount + "/" + st.gemOrbiter);
   }

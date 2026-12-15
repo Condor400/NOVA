@@ -50,8 +50,32 @@ function makeStars() {
 
 // ---------- ship ----------
 function newShip() {
-  return { x: FW / 2, y: PH / 2, vx: 0, vy: 0, a: 0, thrust: 0, inv: INVULN_TIME, warping: 0, alive: true };
+  return { x: FW / 2, y: PH / 2, vx: 0, vy: 0, a: 0, thrust: 0, inv: INVULN_TIME, warping: 0, alive: true,
+    fuel: S().fuel, fuelWait: 0, dry: false };                // every new ship starts with a full tank
 }
+// ---------- fuel (CFG.fuel) ----------
+// Throttle above cruise burns the tank; at or below cruise it refills (fastest when
+// coasting). Run it dry and the throttle is held at cruise until the tank is back to
+// `restart` full, so you can always steer and limp along, just not at full burn.
+const FUEL = CFG.fuel;
+function fuelThrottle(s, want, dt, st) {
+  const cap = st.fuel;
+  if (!(s.fuel >= 0)) s.fuel = cap;
+  if (s.fuel > cap) s.fuel = cap;                       // the tank shrank (it never does today, but stats can)
+  const thr = s.dry ? Math.min(want, FUEL.cruise) : want;
+  if (thr > FUEL.cruise) {                              // burning
+    const use = Math.min(s.fuel, thr * dt);
+    s.fuel -= use; s.fuelWait = FUEL.delay;
+    statFuel(use, 0, s.fuel <= 0);
+    if (s.fuel <= 0) { s.fuel = 0; s.dry = true; beep(180, 0.09); }
+  } else {                                              // cruising or coasting: refill
+    if (s.fuelWait > 0) s.fuelWait -= dt;
+    else s.fuel = Math.min(cap, s.fuel + st.fuelRegen * (thr > 0 ? FUEL.trickle : 1) * dt);
+    if (s.dry) { statFuel(0, dt, false); if (s.fuel >= cap * FUEL.restart) s.dry = false; }
+  }
+  return thr;
+}
+const fuelFrac = () => ship && ship.alive ? clamp(ship.fuel / S().fuel, 0, 1) : 1;
 function steer(dt) {
   const s = ship;
   let thrust = 0;
@@ -70,6 +94,7 @@ function steer(dt) {
     }
   }
   s.a = Math.atan2(Math.sin(s.a), Math.cos(s.a));
+  thrust = fuelThrottle(s, thrust, dt, st);    // the fuel tank may hold the throttle back
   s.thrust = thrust;
   if (thrust > 0) achStat.thrust = 1;
   if (thrust > 0) {

@@ -3,7 +3,9 @@
    After each cleared wave three gates open on the LEFT, TOP and RIGHT
    edges. Each leads to an area (data/areas.js) and may carry heat
    modifiers. Fly into one: the old sector slides out, the new one slides
-   in, and the next wave starts there. SEC() is what the game reads. */
+   in, and the next wave starts there. SEC() is what the game reads.
+   A fourth gate on the BOTTOM edge is a side trip to the Supply Depot
+   (game/depot.js): shop, leave, and you are back at the same three gates. */
 
 const AREA = Object.fromEntries(AREAS.types.map(a => [a.id, a]));
 const HEAT = Object.fromEntries(AREAS.heat.map(h => [h.id, h]));
@@ -21,13 +23,14 @@ function areaPalette(a) {
 // fold an area and its heat into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
-    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
+    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, noCharge: false, bonus: 0 };
   for (const h of heat) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
     if (h.flitters) m.flitters += h.flitters;
     if (h.noShield) m.noShield = true;
     if (h.noOrbiters) m.noOrbiters = true;
+    if (h.noCharge) m.noCharge = true;
   }
   m.score = Math.round(m.score * (1 + m.bonus) * 20) / 20;     // to the nearest 0.05
   return m;
@@ -55,12 +58,13 @@ function heatOk(h, next) {
   if ((h.fromWave || 1) > next) return false;
   if (h.needs === "shield") return S().shield > 0;
   if (h.needs === "orbiters") return shipOrbiters().length > 0;
+  if (h.needs === "resupply") return shipOrbiters().length > 0 || [0, 1].some(i => slotAbility(i) && !slotAbility(i).cooldown);
   return true;
 }
 function rollGates() {
   const next = wave + 1;
-  // a Supply Depot never follows a depot, and only once you hold gems
-  const pool = AREAS.types.filter(a => (a.fromWave || 1) <= next && !(a.depot && (area.depot || gemPurse < 1)));
+  // the Supply Depot is never a sector: it has its own gate on the bottom edge
+  const pool = AREAS.types.filter(a => (a.fromWave || 1) <= next && !a.depot);
   const areas = [];
   for (let i = 0; i < 3; i++) {
     const left = pool.filter(a => !areas.includes(a));
@@ -81,13 +85,19 @@ function rollGates() {
 function gateRect(side) {
   const G = AREAS.gate, s = G.span;
   const cy = Math.round(PH * G.sideY);
+  if (side === "bottom") { const B = G.bottom; return { x: FW / 2 - B.span / 2, y: PH - B.reach, w: B.span, h: B.reach }; }
   if (side === "left") return { x: 0, y: cy - s / 2, w: G.reach, h: s };
   if (side === "right") return { x: FW - G.reach, y: cy - s / 2, w: G.reach, h: s };
   return { x: FW / 2 - s / 2, y: 0, w: s, h: G.reach };
 }
-const GATE_DIR = { left: [-1, 0], top: [0, -1], right: [1, 0] };
+const GATE_DIR = { left: [-1, 0], top: [0, -1], right: [1, 0], bottom: [0, 1] };
+const DEPOT_AREA = AREAS.types.find(a => a.depot);
+// the bottom gate: the Supply Depot, every round (once per stop between sectors)
+function depotGate() { return DEPOT_AREA ? { side: "bottom", area: DEPOT_AREA, heat: [], depot: true } : null; }
+const depotGateOpen = P => P.t >= AREAS.gate.openSecs + AREAS.gate.bottom.delay;
+const depotGateLive = () => gemPurse >= AREAS.gate.bottom.minGems;    // no gems: the gate shows but stays shut
 function openPaths() {
-  paths = { t: 0, gates: rollGates(), crumble: AREAS.crumbleAfter, gap: AREAS.crumbleSecs / Math.max(1, rocks.length) };
+  paths = { t: 0, gates: rollGates(), crumble: AREAS.crumbleAfter, gap: AREAS.crumbleSecs / Math.max(1, rocks.length), depotGate: depotGate() };
   shots = []; eshots = [];
   beep(660, 0.1); beep(990, 0.12);
 }
@@ -107,6 +117,43 @@ function updatePaths(dt) {
     const heading = ship.vx * dx + ship.vy * dy > 0;         // flying out through it, not drifting past
     if (heading && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y && ship.y <= r.y + r.h) { takePath(g); return; }
   }
+  // the depot gate sits by the thumbs, so it takes a deliberate dive: open a little later,
+  // and only a ship flying down at minSpeed or more (not a slow drift) goes through
+  const D = P.depotGate;
+  if (D && depotGateOpen(P) && depotGateLive()) {
+    const r = gateRect("bottom");
+    if (ship.vy >= AREAS.gate.bottom.minSpeed && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y) takeDepotGate();
+  }
+}
+// the bottom gate: a side trip down to the Supply Depot. The three gates wait for you.
+function takeDepotGate() {
+  const back = { gates: paths.gates, area: area.id, heat: areaHeat.map(h => h.id) };
+  for (const gem of gems) collectGem(gem);
+  gems = [];
+  const old = { rocks, stars, pal: pal() }, sx = ship.x, sy = ship.y, E = AREAS.enterPx;
+  const ex = clamp(sx, E, FW - E), ey = E;
+  setArea(DEPOT_AREA.id, []); codexSee("area." + DEPOT_AREA.id);
+  statDepotVisit();
+  paths = null;
+  shots = []; eshots = []; raiders = []; comets = []; flitters = []; particles = []; popups = []; blastRings = [];
+  makeStars();
+  openDepotSector(back);
+  ship.vx = ship.vy = 0; ship.a = Math.PI; ship.thrust = 1;
+  slide = { t: 0, dx: 0, dy: 1, old, sx, sy, ex, ey };
+  bannerTimer = 0;
+  shipSfx("boost");
+}
+// leaving the depot: slide back up to the sector you came from, its three gates open again
+function returnFromDepot(back) {
+  const old = { rocks, stars, pal: pal() }, sx = ship.x, sy = ship.y, E = AREAS.enterPx;
+  setArea(back.area, back.heat);
+  rocks = []; particles = []; popups = [];
+  makeStars();
+  ship.vx = ship.vy = 0; ship.a = 0; ship.thrust = 1;
+  slide = { t: 0, dx: 0, dy: -1, old, sx, sy, ex: clamp(sx, E, FW - E), ey: PH - E,
+    back: { t: AREAS.gate.openSecs, gates: back.gates, crumble: 0, gap: 1, depotGate: null } };   // the gates are already open; no second depot stop
+  bannerTimer = 0;
+  shipSfx("boost");
 }
 // a gate was picked: start the slide into the new sector
 function takePath(g) {
@@ -140,6 +187,7 @@ function updateSlide(dt) {
   const s = slide; slide = null;
   ship.x = s.ex; ship.y = s.ey; ship.vx = s.dx * 30; ship.vy = s.dy * 30; ship.thrust = 0;
   ship.inv = Math.max(ship.inv, AREAS.safeSecs);
+  if (s.back) { paths = s.back; return; }                    // back from the depot: the same three gates
   if (area.depot) { bannerText = area.name; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2; return; }
   bannerText = "WAVE " + wave + "  " + area.name;
   bannerText2 = (areaHeat.length ? areaHeat.map(h => h.name).join(" + ") + "   " : "") + "SCORE " + mulText(sector.score);
@@ -188,6 +236,32 @@ function drawGates() {
     for (let k = 0; k < g.heat.length; k++) drawFlame(x0 + tw + 2 + k * 5, ly + 8 + TOP, HEAT_COL);
     lines.forEach((l, k) => text(l, lx, ly + 16 + k * 7 + TOP, g.heat.length ? HEAT_COL : "#9a98b8", 1, al));
   }
+  if (P.depotGate) drawDepotGate(P);
+}
+// the bottom gate to the Supply Depot: dim until it opens, and shut while you hold no gems
+function drawDepotGate(P) {
+  const B = AREAS.gate.bottom, g = P.depotGate, r = gateRect("bottom");
+  const open = clamp((P.t - AREAS.gate.openSecs - B.delay) / AREAS.gate.openSecs, 0, 1), live = depotGateLive();
+  const col = live ? g.area.col : "#3c5a5a", yb = TOP + PH;
+  const len = Math.round(r.w * Math.max(open, 0.15)), a0 = Math.round(FW / 2 - len / 2);
+  for (let k = 0; k < len; k++) {
+    const on = live && open >= 1 && (k + Math.floor(time * 20)) % 6 < 3;
+    ctx.fillStyle = on ? "#ffffff" : col; ctx.fillRect(a0 + k, yb - 2, 1, 2);
+  }
+  if (live && open >= 1) {
+    ctx.globalAlpha = 0.25 + 0.15 * (Math.floor(time * 6) % 2); ctx.fillStyle = col;
+    ctx.fillRect(a0, yb - 2 - B.reach, len, B.reach); ctx.globalAlpha = 1;
+    for (let c = 0; c < 3; c++) {                         // chevrons pointing down
+      const d = 10 + c * 4 - (Math.floor(time * 8) % 4), cy = yb - d;
+      ctx.fillStyle = c === 0 ? "#ffffff" : col;
+      for (let k = -2; k <= 2; k++) ctx.fillRect(Math.round(FW / 2 + k), cy - Math.abs(k), 1, 1);
+    }
+  }
+  if (open <= 0) return;
+  const ly = yb - 2 - B.reach - 30;
+  text(g.area.short || g.area.name, FW / 2, ly, col, 1, "center");
+  text(live ? "YOU HOLD " + gemPurse + " GEMS" : "COLLECT GEMS TO TRADE", FW / 2, ly + 8, live ? "#ffffff" : "#777777", 1, "center");
+  if (live) text("DIVE IN, THEN COME BACK", FW / 2, ly + 16, "#9a98b8", 1, "center");
 }
 // the sector change: the old sector slides out as the new one slides in
 function drawSlideLayers(drawLayer) {

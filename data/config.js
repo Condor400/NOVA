@@ -54,8 +54,10 @@ const NOVA_CONFIG = {
   // ===================================================================
   stats: {
     // flight
-    thrust:       { base: 100,  min: 20,  label: "THRUST" },     // px/s² at full thrust
-    topSpeed:     { base: 105,  min: 30,  label: "SPEED" },      // px/s
+    thrust:       { base: 112,  min: 20,  label: "THRUST" },     // px/s² at full thrust (raised with the fuel tank, Dec 2026: was 100)
+    topSpeed:     { base: 116,  min: 30,  label: "SPEED" },      // px/s (was 105)
+    fuel:         { base: 2.4,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below)
+    fuelRegen:    { base: 0.8,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle)
     turnRate:     { base: 4.3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
     drag:         { base: 0.6,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift
     coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
@@ -326,6 +328,13 @@ const NOVA_CONFIG = {
     stickTurnRatio: 6 / 4.3,           // the stick turns the ship this many times its turnRate stat
     stickDead: 10, stickThrust: 18, stickFull: 36, stickMax: 40, sensitivity: 0.77,
   },
+  // FUEL: throttle above `cruise` burns the tank (stats fuel and fuelRegen);
+  // at or below it the tank refills. Coasting (no throttle) refills at the full
+  // fuelRegen rate, low throttle at `trickle` x that. An empty tank caps the
+  // throttle at `cruise`, so you can always steer and limp along. After a burn
+  // the refill waits `delay` seconds. Run it dry and full burn comes back once the
+  // tank is `restart` full. Below `low` the meter turns orange.
+  fuel: { cruise: 0.5, trickle: 0.35, delay: 0.4, restart: 0.3, low: 0.25 },
   // flying fast pays more: [fraction of your top speed, points multiplier], fastest first
   speedBonus: [[0.78, 4], [0.45, 2]],
   // ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run

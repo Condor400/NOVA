@@ -5,8 +5,10 @@
 // ---------- abilities (two buttons, each with its own charges) ----------
 // Every kill charges each equipped charge ability on its own: slotCharges[i] and
 // slotKills[i] belong to button i, so using one never spends the other's charges.
+// NO RESUPPLY (heat noCharge): nothing charges the buttons this sector
+const chargeBlocked = () => state !== "title" && SEC().noCharge;
 function chargeSlot1(n) {
-  if (!slotCharged()) return;
+  if (!slotCharged() || chargeBlocked()) return;
   for (let i = 0; i < 2; i++) {
     const A = slotAbility(i);
     if (!A || A.cooldown) continue;                // a cooldown ability (WARP) recharges on its own timer
@@ -20,7 +22,7 @@ function chargeSlot1(n) {
   }
 }
 // add one charge to every charge ability (a boon that gives a charge right away)
-function giveCharge() { for (let i = 0; i < 2; i++) slotCharges[i] = Math.min(s1Max(), slotCharges[i] + 1); }
+function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++) slotCharges[i] = Math.min(s1Max(), slotCharges[i] + 1); }
 
 
 // REGISTRY: ability behaviors by CFG.abilities[].type. use(A) fires ability A
