@@ -58,6 +58,7 @@ const SOUNDS = {
   warpHeavy:           [{ noise: 0.3, vol: 0.08, filter: 800 }, { tone: 90, dur: 0.3, wave: "sawtooth", vol: 0.06, slide: 900 }, { tone: 1200, dur: 0.25, wave: "sine", vol: 0.035, slide: 200, at: 0.15 }],   // new: slow, deep
 
   // -------- abilities (an ability's own sound; a ship's "ability" overrides it) --------
+  novaPull:            [{ tone: 1760, dur: 0.75, wave: "sine", vol: 0.05, slide: 180 }, { noise: 0.7, vol: 0.05, filter: 600 }],   // new: the NOVA PULSE pull
   novaPulse:           [{ noise: 0.4, vol: 0.14, filter: 3000 }, { tone: 220, dur: 0.35, wave: "sine", vol: 0.08, slide: 1760 }, { tone: 1760, dur: 0.3, wave: "triangle", vol: 0.04, slide: 440, at: 0.1 }],
   shardStorm:          [{ arp: [1568, 1760, 1976, 2349], dur: 0.06, wave: "square", vol: 0.025, step: 0.03, slide: 0.6 }],
   plasmaVolley:        [{ tone: 180, dur: 0.12, wave: "sawtooth", vol: 0.05, slide: 720 }],

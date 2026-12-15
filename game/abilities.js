@@ -34,6 +34,7 @@ const abilityCooldown = A => A.type === "warp" ? warpTimer : 0;   // seconds lef
 function abilityReady(i) {
   const A = slotAbility(i);
   if (!A || !canAct()) return false;
+  if (A.type === "beam" && !lanceTarget(A)) return false;   // Photon Lance waits for a target in range
   return A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0 && !abilityBusy(A);
 }
 const ABILITY_TYPES = {
@@ -41,17 +42,41 @@ const ABILITY_TYPES = {
   warp: () => { warpRequest = true; },        // jumps at the next update, to the safest of a dozen spots
 };
 
-// pulse: an expanding energy shockwave that breaks rocks one size down
-// and destroys or clears everything caught in its expanding front.
+// pulse: first a pull (everything near the ship but the Harrow is dragged in and held just
+// outside the orbiter ring), then the release: an expanding shockwave that breaks meteors one
+// size down and flings the pieces away, and destroys or clears everything caught in its front.
 function useNova(A) {
   novaId++;
-  nova = { A, id: novaId, x: ship.x, y: ship.y, t: 0, n: 0, r: 0, hit: new Set() };
+  nova = { A, id: novaId, phase: "pull", x: ship.x, y: ship.y, t: 0, n: 0, r: 0, hit: new Set() };
 }
-const novaRadius = () => nova.A.radius * Math.min(1, nova.t / nova.A.secs);
+const novaRadius = () => nova.phase === "pull" ? 0 : nova.A.radius * Math.min(1, nova.t / nova.A.secs);
+const novaHold = A => ORB.radius + (A.holdGap || 0);    // pulled things stop this far out (+ their own size)
+// drag one thing toward the ship: it closes in (or backs out) to its hold distance at up to v px/s
+function novaPullOne(o, size, v, dt) {
+  const A = nova.A, dx = wdx(o.x - nova.x), dy = wdy(o.y - nova.y), d = Math.hypot(dx, dy);
+  if (d > A.pullRadius + size || d < 0.01) return false;
+  const gap = d - (novaHold(A) + size), step = Math.sign(gap) * Math.min(Math.abs(gap), v * dt);
+  o.x = wrapX(o.x - dx / d * step); o.y = wrapY(o.y - dy / d * step);
+  return true;
+}
+function updateNovaPull(dt) {
+  const A = nova.A;
+  nova.x = ship.x; nova.y = ship.y;                 // the pull follows the ship
+  const v = A.pullSpeed * Math.min(1, 0.3 + nova.t / 0.25), damp = Math.exp(-4 * dt);
+  for (const r of rocks) if (novaPullOne(r, ROCK_SIZES[r.size] / 2, v, dt)) { r.vx *= damp; r.vy *= damp; }
+  for (const e of raiders) if (raiderSafe(e)) novaPullOne(e, enemyRadius(e), v, dt);
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE && novaPullOne(f, 2, v, dt)) { f.vx *= damp; f.vy *= damp; }
+  // the Harrow, comets, mines and shots are not pulled
+  if (nova.t >= A.pullSecs) {                       // release: the blast starts from where the ship is now
+    nova.phase = "blast"; nova.t = 0; nova.r = 0;
+    playSound(A.blastSound || "novaPulse");
+  }
+}
 function updateNova(dt) {
   if (!nova) return;
   nova.t += dt;
-  const prevR = nova.r, R = novaRadius();
+  if (nova.phase === "pull") { updateNovaPull(dt); return; }
+  const A = nova.A, prevR = nova.r, R = novaRadius();
   // swept shockwave collision: catches objects crossed between frames
   const touches = (o, x, y, size = 0) => {
     if (nova.hit.has(o)) return false;
@@ -63,8 +88,14 @@ function updateNova(dt) {
     const i = rocks.indexOf(k);
     if (i < 0) continue;
     nova.hit.add(k); k.nv = nova.id;
-    const dx = wdx(k.x - nova.x), dy = wdy(k.y - nova.y), d = Math.hypot(dx, dy) || 1;
-    scoreBreak(i, dx / d * 400, dy / d * 400, "ability");
+    const dx = wdx(k.x - nova.x), dy = wdy(k.y - nova.y), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    k.vx = ux * A.push; k.vy = uy * A.push;         // the pieces head outward...
+    const n0 = rocks.length - 1;
+    scoreBreak(i, ux * 400, uy * 400, "ability");
+    for (const c of rocks.slice(Math.max(0, n0))) {  // ...and get an extra shove; this blast leaves them alone
+      if (nova.hit.has(c)) continue;
+      nova.hit.add(c); c.vx += ux * A.push; c.vy += uy * A.push;
+    }
     nova.n++;
   }
   if (nova.n >= NOVA_ACH) unlock("nova");
@@ -74,11 +105,11 @@ function updateNova(dt) {
   for (const m of mines) { if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue; nova.hit.add(m); killMine(m, true); }
   if (boss && boss.nv !== nova.id && touches(boss, boss.x, boss.y, BOSS.h)) {
     nova.hit.add(boss); boss.nv = nova.id;
-    hitBoss(nova.A.bossDamage, boss.x, boss.y, false);
+    hitBoss(A.bossDamage, boss.x, boss.y, false);
   }
   for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; nova.hit.add(s); s.life = 0; }
   nova.r = R;                                      // for the next collision sweep
-  if (nova.t >= nova.A.secs + 0.2) nova = null;
+  if (nova.t >= A.secs + 0.2) nova = null;
 }
 
 // seekers: staggered homing barrage with balanced target allocation
@@ -124,9 +155,26 @@ function updateSeekers(dt) {
   seekers = seekers.filter(s => s.life > 0);
 }
 
-// beam: a forward, piercing line. Every target can be hit once per discharge.
+// beam: a piercing line aimed at the nearest enemy within aimRadius (raiders, Flitters, the
+// Harrow); with none, the nearest meteor (comets count); with neither it does not fire.
+// Every target can be hit once per discharge.
+function lanceTarget(A) {
+  if (!ship) return null;
+  const R = A.aimRadius || A.range;
+  let best = null, bd = R;
+  const near = (o, x, y, size = 0) => { const d = wdist(ship.x, ship.y, x, y) - size; if (d < bd) { bd = d; best = o; } };
+  for (const e of raiders) if (raiderSafe(e)) near(e, e.x, e.y, enemyRadius(e));
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y, 2);
+  if (boss) near(boss, boss.x, boss.y, BOSS.h);
+  if (best) return best;
+  for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2);
+  for (const c of comets) if (cometOn(c)) near(c, c.x, c.y, 4);
+  return best;
+}
 function useLance(A) {
-  const a = ship.a, ox = ship.x, oy = ship.y;
+  const tgt = lanceTarget(A);
+  if (!tgt) return false;                          // nothing in range: no beam, no charge spent
+  const ox = ship.x, oy = ship.y, a = Math.atan2(wdx(tgt.x - ox), -wdy(tgt.y - oy));
   lance = { x: ox, y: oy, a, t: A.life, range: A.range };
   const dx = Math.sin(a), dy = -Math.cos(a), power = weaponPower();
   const inBeam = (x, y, radius = 1) => {
@@ -175,8 +223,8 @@ function useSlot(i) {
   if (!A || !abilityReady(i)) return;
   const use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
+  if (use(A) === false) return;                    // it could not fire (no target): nothing is spent
   if (!A.cooldown) slotCharges[i]--;
-  use(A);
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id);
 }
@@ -209,7 +257,7 @@ function addOrbiter(cls, slot) {
   cls = orbClass(cls);
   if (orbiters.length >= MAX_ORBITERS || !cls || orbiters.some(o => o.slot === (slot | 0))) return false;
   const o = { cls, slot: slot | 0, t: 0, cd: 0 }, c = orbStats(o);
-  o.t = orbFires(c) ? rnd(0.3, orbGap(c)) : 0; o.cd = c.cooldown || 0;
+  o.t = orbFires(c) ? rnd(0.3, orbGap(c)) : 0; o.cd = c.cooldown ? orbCooldown(c) : 0;
   orbiters.push(o); sfx.orbiter();
   return true;
 }
@@ -233,10 +281,11 @@ function restoreOrbiter() {
   popup(ship.x, ship.y - 12, "ORBITER RESTORED");
   return true;
 }
-// a class's numbers with the ship's stats on top (orbiterGap, orbiterRange and orbiterShotSpeed scale them)
+// a class's numbers with the ship's stats on top (orbiterGap, orbiterRange, orbiterShotSpeed and orbiterCooldown scale them)
 const statBase = k => CFG.stats[k].base;
 const orbGap = c => c.fireRate * S().orbiterGap / statBase("orbiterGap");
 const orbRange = c => c.range * S().orbiterRange / statBase("orbiterRange");
+const orbCooldown = c => c.cooldown * S().orbiterCooldown;   // a power orbiter's cooldown (Sentinel Link shortens it)
 const orbShotSpeed = c => c.shotSpeed * S().orbiterShotSpeed / statBase("orbiterShotSpeed");
 // where orbiter i is: all share one ring and spin together, each at its own fixed spot
 // (spread evenly over the ship's orbiter count; a lost one leaves its spot empty)
@@ -252,7 +301,7 @@ function updateOrbiters(dt) {
     const c = orbStats(o);
     if (c.power && c.cooldown > 0 && ORBITER_POWERS[c.power]) {      // a class power, every cooldown seconds
       o.cd -= dt;
-      if (o.cd <= 0) o.cd = ORBITER_POWERS[c.power](o, c) ? c.cooldown : 0.5;
+      if (o.cd <= 0) o.cd = ORBITER_POWERS[c.power](o, c) ? orbCooldown(c) : 0.5;
     }
     if (!orbFires(c)) return;
     o.t -= dt;

@@ -81,7 +81,7 @@ Classes are in `ENEMY_DATA.orbiters.classes` (`data/enemies.js`):
 - **One attack orbiter** (alone or with a shield one) fires at everything. **Two attack orbiters:** the first fires only at meteors, the second only at enemies.
 - **One shield orbiter** recharges your whole shield every 12 s. **Two shield orbiters:** each recharges half a shield every 8 s.
 
-Ship stats that change `orbiterGap`, `orbiterRange` and `orbiterShotSpeed` scale every class. To add a class, add an entry to `classes`. For a new kind of power, add a function to `ORBITER_POWERS` in `game/abilities.js`.
+Ship stats that change `orbiterGap`, `orbiterRange` and `orbiterShotSpeed` scale every firing class; `orbiterCooldown` scales power cooldowns (the shield recharge). To add a class, add an entry to `classes`. For a new kind of power, add a function to `ORBITER_POWERS` in `game/abilities.js`.
 
 ## Sounds
 

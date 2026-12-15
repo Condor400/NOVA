@@ -80,6 +80,7 @@ const NOVA_CONFIG = {
     orbiterGap:   { base: 0.85, min: 0.2 },                     // seconds between orbiter shots
     orbiterRange: { base: 115,  min: 20 },                      // px
     orbiterShotSpeed: { base: 230, min: 60 },                   // px/s
+    orbiterCooldown: { base: 1, min: 0.2 },                     // x a power orbiter's cooldown (shield recharge)
     // salvage
     gemChance:    { base: 0.05, min: 0, max: 1 },               // chance a small meteor leaves a gem (bigger ones never do)
     gemPoints:    { base: 150,  min: 0, round: "round" },
@@ -222,9 +223,10 @@ const NOVA_CONFIG = {
   // 5. ABILITIES — the touchpad ability slot
   // type picks the behavior; every other number is that behavior's
   // tuning, so a new ability can reuse a type with different numbers:
-  //   pulse   ring that grows from the ship (radius, secs, bossDamage)
+  //   pulse   pulls things in, then a ring grows from the ship (pullRadius, pullSecs, pullSpeed,
+  //           holdGap, radius, secs, push, bossDamage, blastSound)
   //   seekers homing shards (count, speed, life, stagger, homing, bossDamage)
-  //   beam    instant piercing line (range, life, width, bossBonus)
+  //   beam    instant piercing line at the nearest target (aimRadius, range, life, width, bossBonus)
   //   spread  a fan of bolts (count, spread, speed, life, look) dealing abilityPower
   //   warp    jump to the safest spot nearby (cooldown: its own timer, no charges)
   // The Armory equips two abilities, one on each controller button. Each button
@@ -235,10 +237,14 @@ const NOVA_CONFIG = {
   // Charges come from the charges/chargeNeed stats and economy.charge.
   // ===================================================================
   abilities: [
-    { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", rank: 1, sound: "novaPulse", stat: "nova ring",
-      desc: "A SHOCKWAVE BREAKS EVERY PIECE NEAR YOU",
-      help: "A RING OF ENERGY EXPANDS FROM YOUR FRAME, BREAKING METEORS AND DESTROYING RAIDERS IN ITS PATH.",
-      radius: 128, secs: 2.0, bossDamage: 5 },
+    { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", rank: 1, sound: "novaPull", stat: "nova ring",
+      desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",
+      help: "YOUR FRAME DRAGS NEARBY METEORS AND RAIDERS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS RAIDERS. THE HARROW CANNOT BE PULLED.",
+      // pull: everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
+      // pullSpeed px/s and held just outside the orbiter ring (+ holdGap px), so nothing touches you.
+      pullRadius: 110, pullSecs: 0.8, pullSpeed: 170, holdGap: 4,
+      // blast: a ring to radius px in secs; broken meteors' pieces fly outward with push px/s extra
+      radius: 120, secs: 0.6, push: 45, bossDamage: 5, blastSound: "novaPulse" },
     { id: "warp", type: "warp", name: "PHASE WARP", label: "WARP", icon: "warp", rank: 1, stat: "warp",
       desc: "JUMP TO THE SAFEST SPOT NEARBY",
       help: "YOUR FRAME PHASE-SKIPS TO THE SAFEST SPOT NEARBY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN.",
@@ -248,9 +254,10 @@ const NOVA_CONFIG = {
       help: "A STAGGERED BARRAGE OF SEEKING ENERGY SHARDS DISTRIBUTES TARGETS ACROSS THE FIELD.",
       count: 8, speed: 230, life: 2.2, stagger: 0.05, homing: 7, bossDamage: 2 },
     { id: "lance", type: "beam", name: "PHOTON LANCE", label: "LANCE", icon: "beam", rank: 12, sound: "photonLance", stat: "photon lance",
-      desc: "FIRE A LONG-RANGE PIERCING ENERGY BEAM",
-      help: "A LONG-RANGE PIERCING BEAM FIRES IN YOUR SHIP'S CURRENT DIRECTION AND STRIKES EVERY TARGET IN ITS PATH.",
-      range: 188, life: 0.24, width: 1.5, bossBonus: 1 },
+      desc: "A PIERCING BEAM AIMS AT THE NEAREST FOE",
+      help: "A PIERCING BEAM LOCKS ONTO THE NEAREST ENEMY IN RANGE (OR THE NEAREST METEOR IF THERE IS NO ENEMY) AND STRIKES EVERY TARGET IN ITS PATH. WITH NOTHING IN RANGE IT DOES NOT FIRE.",
+      // aimRadius: how far it looks for a target (enemies first, then meteors); range: the beam's length
+      aimRadius: 150, range: 188, life: 0.24, width: 1.5, bossBonus: 1 },
     { id: "volley", type: "spread", name: "PLASMA VOLLEY", label: "VOLLEY", icon: "burst", rank: 16, sound: "plasmaVolley", stat: "plasma volley",
       desc: "UNLEASH A 7-BOLT FORWARD SPREAD",
       help: "SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE.",
@@ -284,11 +291,13 @@ const NOVA_CONFIG = {
   // ===================================================================
   charms: [
     { id: "magnet",  name: "GRAVITY WELL",     cost: 300,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
-      mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 125 } } },
+      mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } } },
     { id: "hop",     name: "GEM SYNCHRONIZER", cost: 400,  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
       mods: { gemOrbiter: { add: -1 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
-    { id: "bait",    name: "SENTINEL LINK",    cost: 500,  icon: "orbit", desc: "ORBITERS FIRE 30% FASTER AND TARGET ENEMIES",
-      mods: { orbiterGap: { mul: 0.7 }, orbiterRange: { mul: 1.35 }, orbiterShotSpeed: { mul: 1.15 }, raiderDelay: { mul: 0.6 }, needleBonus: { add: 500 } } },
+    // attack and breaker orbiters: +10% range, fire 10% faster; shield orbiters: 15% shorter cooldown.
+    // All pct, so they add to the Drone Array's -4% per rank instead of multiplying.
+    { id: "bait",    name: "SENTINEL LINK",    cost: 500,  icon: "orbit", desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -15%",
+      mods: { orbiterGap: { pct: -0.10 }, orbiterRange: { pct: 0.10 }, orbiterCooldown: { pct: -0.15 } } },
     { id: "shatter", name: "FRACTURE ROUNDS",  cost: 600,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
       mods: { shatterShards: { add: 2 } } },
     { id: "iron",    name: "KINETIC PLATING",  cost: 800,  icon: "ship",  desc: "RAM SMALL OR MEDIUM METEORS; 8 SECOND COOLDOWN",
@@ -303,6 +312,7 @@ const NOVA_CONFIG = {
   player: {
     startLives: 2, maxLives: 6, extraLifeEvery: 50000,
     invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes
+    warpInvulnSecs: 0.9,                               // can't be hit for this long after a WARP jump lands (was 0.6; +0.3 Connor 2026-12-14)
   },
   controls: {
     stickTurnRatio: 6 / 4.3,           // the stick turns the ship this many times its turnRate stat
