@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 20,
+  balance: 21,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -177,7 +177,7 @@ const NOVA_CONFIG = {
   // ===================================================================
   ships: [
     { id: "hull_arrow", name: "NOVA PRIME", cost: 0, growth: 1.35, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
-      weapon: "blaster", abilities: ["nova", "warp"],
+      weapon: "nova", abilities: ["nova", "warp"],        // b21: NOVA CANNON (was the Blaster)
       boons: { engine: 2, velocity: 2, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 2, novac: 1, shield: 1 },
       sprite: "ship_arrow", orbiters: ["attack1", "breaker1"], hull: "standard",
       mods: { turnRate: { pct: 0.12 } },                  // b8: snappier flips for the stock ship (Connor: clunky changing direction)
@@ -235,6 +235,9 @@ const NOVA_CONFIG = {
     //   crumble     chance a big or mid meteor it breaks also crumbles one piece
     //   gemMul      x gem chance from small meteors it breaks
     //   alternate   px: shots leave from left and right of the nose in turn
+    //   charged     every Nth shot is a charged bolt with its own numbers (NOVA CANNON):
+    //               every, look, sound, speedMul/lifeMul (x the gun's), dmg (+ vs raiders/bosses),
+    //               pierceHits, pad (px added to its hit size), burst (impact flash color)
     blaster:     { name: "BLASTER",       tag: "BALANCED ALL-ROUNDER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1,
                    look: "bolt", sound: "laserPulse" },
     rapid:       { name: "RAPID BLASTER", tag: "FAST FIRE, SHORT REACH", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
@@ -245,6 +248,13 @@ const NOVA_CONFIG = {
                    closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser" },
     repeater:    { name: "REPEATER",      tag: "HEAVY: +1 VS BOSS/ELITE", count: 1, spread: 0, speedMul: 0.85, lifeMul: 1.1, gapMul: 1.3,
                    heavyDmg: 1, look: "slug", sound: "heavyRepeater" },
+    // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
+    // Blaster, and every 4th shot is a NOVA BOLT: bigger, faster, +1 damage on raiders and
+    // bosses, flies through one kill. About Blaster strength on a fresh ship; Prime's growth
+    // (fire gap up to -40%) brings the nova bolts faster and faster late.
+    nova:        { name: "NOVA CANNON",   tag: "4TH SHOT: NOVA BOLT", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1.12,
+                   look: "novaSpark", sound: "novaCannon",
+                   charged: { every: 4, look: "novaBolt", sound: "novaBolt", speedMul: 1.15, lifeMul: 1.15, dmg: 1, pierceHits: 1, pad: 1.5, burst: "#b48cff" } },
     mining:      { name: "MINING LASER",  tag: "CRUMBLES ROCK, MORE GEMS", count: 1, spread: 0, speedMul: 0.8, lifeMul: 1.15, gapMul: 1.15,
                    crumble: 0.35, gemMul: 1.5, look: "ore", sound: "miningLaser" },
   },
@@ -260,6 +270,8 @@ const NOVA_CONFIG = {
     rail:   { style: "streak", head: "#ffffff", trail: "#62eaff", len: 9, w: 1, glow: "#2a7cff" },
     laser:  { style: "streak", head: "#ffd0ff", trail: "#ff4fd8", len: 5, w: 2 },
     slug:   { style: "slug",   head: "#ffffff", mid: "#ff9a3a", trail: "#a04010" },
+    novaSpark: { style: "streak", head: "#e8f4ff", trail: "#8a7cff", len: 3, w: 1 },
+    novaBolt:  { style: "nova", core: "#ffffff", mid: "#7fe8ff", glow: "#a070ff", trail: "#6a4cff" },
     ore:    { style: "ore",    head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
   },
   // fixed projectiles used by charms and abilities
@@ -375,7 +387,7 @@ const NOVA_CONFIG = {
   // mastery 10 on Nova Prime (x1.35) lands on these caps; no other ship reaches them.
   // rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
   // with a Blaster = 100; dir -1 = lower is better). Start/max with growth 1.35 / 0.8 ...:
-  // Prime 110 -> 156, Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 95 -> 123, Starforge 94 -> 122.
+  // Prime 108 -> 153 (b21 NOVA CANNON: its nova bolts are not in the rating), Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 95 -> 123, Starforge 94 -> 122.
   growth: {
     stats: ["thrust", "topSpeed", "fuel", "fuelRegen", "turnRate", "fireGap", "shotLife"],
     cap: { thrust: 0.70, topSpeed: 0.70, fuel: 0.55, fuelRegen: 0.55, turnRate: 0.35, fireGap: -0.40, shotLife: 0.08 },

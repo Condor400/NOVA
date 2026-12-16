@@ -31,6 +31,19 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
     ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
   },
+  // NOVA BOLT: a pulsing violet glow round a cyan orb with a white core, sparks circling it, a fading tail
+  nova(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, pulse = Math.floor(time * 20) % 2;
+    ctx.fillStyle = colorOf(L.trail, p);
+    for (let k = 3; k <= 7; k++) { ctx.globalAlpha = 1 - (k - 3) / 5; ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1); }
+    ctx.globalAlpha = pulse ? 0.45 : 0.3; ctx.fillStyle = colorOf(L.glow, p);
+    ctx.fillRect(x - 2, y - 1, 5, 3); ctx.fillRect(x - 1, y - 2, 3, 5);
+    ctx.globalAlpha = 1; ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
+    ctx.fillStyle = colorOf(L.core, p); ctx.fillRect(x, y, 1, 1);
+    const a = time * 16 + (s.l0 || 0) * 40;               // two sparks orbit the bolt
+    ctx.fillStyle = colorOf(L.glow, p);
+    for (let k = 0; k < 2; k++) ctx.fillRect(Math.round(x + Math.cos(a + k * Math.PI) * 3), Math.round(y + Math.sin(a + k * Math.PI) * 3), 1, 1);
+  },
   // a flickering gold cutting beam: 2px head, a wobbling 2px wide tail
   ore(s, x, y, L, p) {
     const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, f = Math.floor(time * 30 + s.x) % 2;
@@ -253,6 +266,10 @@ for (const s of seekers) {
       }
     }
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
+    if (!blink && gunChargedNext(gunWeapon()) && Math.floor(time * 8) % 2) {   // NOVA CANNON: the nose glows when the next shot is a nova bolt
+      ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
+      ctx.fillRect(Math.round(ship.x + Math.sin(ship.a) * 6), Math.round(ship.y - Math.cos(ship.a) * 6) + TOP, 1, 1);
+    }
     orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false), q.x, q.y); });
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
   }
