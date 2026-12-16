@@ -143,8 +143,11 @@ let playStart = Date.now();                 // local run timing only
 // (sf, sh), gems dropped and expired (gd, gx), sector picks with the gates offered
 // (pt), depot buys with their gem cost (dp), Supply Depot stops (dvis), fuel as
 // [tank burned in secs of full throttle, secs flown dry, times run dry] (fu), XP, how the run ended (end: dead/quit),
-// dev cheats used (dv) and a fingerprint of the balance data (m.ver). Wave rows (waves)
-// are [wave, secs, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat,
+// dev cheats used (dv) and a fingerprint of the balance data (m.ver).
+// hits: one row per ship destroyed (it exploded: a respawn, or game over if it was the last one;
+// shields and Last Light saves are not in it). xl: extra ships from score that were added,
+// xw: ones earned while already at the MAX_LIVES cap (wasted; from b4 score gives none).
+// Wave rows (waves) are [wave, secs, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat,
 // orbiter kills, orbiters lost, shields broken, Last Lights].
 // v 3 adds the defence counters ev = [orbiter kills, orbiters lost, shields broken, Last Lights]
 // (orbiter kills: by their shots or by ramming something as they block it), with orbiter
@@ -174,7 +177,7 @@ function statVer() {
 // fill in anything an older (or resumed) record is missing
 function statNorm(r) {
   const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, x: {}, xs: {}, lo: [],
-    m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, dvis: 0, fu: [0, 0, 0],
+    m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {} };
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
@@ -249,7 +252,8 @@ function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target),
   if (!runSt || !runSt.ab[i]) return;
   runSt.ab[i][what] += n;
 }
-function statLifeUp() { if (runSt) runSt.xl++; }   // an extra ship from score
+// an extra ship from score: xl counts ships really added, xw ones lost to the MAX_LIVES cap
+function statLifeUp(added) { if (runSt) { if (added) runSt.xl++; else runSt.xw++; } }
 function statShot(n) { if (runSt) runSt.sf += n; }
 function statShotHit(n) { if (runSt) runSt.sh += n; }
 function statGems(drop, expired) { if (runSt) { runSt.gd += drop | 0; runSt.gx += expired | 0; } }
@@ -282,7 +286,7 @@ function statsEnd(finalScore, end) {
   try { xp = Math.round(prRun.xp); rk = prRank(); } catch (e) {}
   const rec = { v: STAT_V, t: r.t, te: runEndT, end: end || "dead", s: finalScore | 0, secs: Math.round(r.d), r0: r.r0, r: r.r, w: r.w, k: r.k, kt: r.kt, mk: r.mk, sk: r.sk,
     dc: r.dc, hits: r.hits, waves: r.wt, p: r.p, pu: r.pu, c: r.c, lo: r.lo, x: r.x || {}, xs: r.xs || {},
-    m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xp, rk1: rk,
+    m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xw: r.xw, xp, rk1: rk,
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
     ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs };
   try {
@@ -302,7 +306,7 @@ function statLifeLoad() {
   try { L = JSON.parse(localStorage.getItem(LIFE_KEY) || "null"); } catch (e) {}
   if (!L || typeof L !== "object" || Array.isArray(L)) L = {};
   const d = { v: 1, since: 0, runs: 0, quits: 0, devRuns: 0, secs: 0, score: 0, waves: 0, kills: 0, kt: {}, el: {}, dc: {}, pu: {}, ss: {},
-    reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, xp: 0, xl: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0,
+    reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, xp: 0, xl: 0, xw: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0,
     orbKills: 0, orbLost: 0, shields: 0, lastLight: 0, orbKt: {}, orbLostBy: {}, shieldBy: {} };
   for (const k in d) if (L[k] == null) L[k] = d[k];
   return L;
@@ -313,7 +317,7 @@ function statLife(rec) {
   L.runs++;
   if (rec.end === "quit") L.quits++;
   if (Object.keys(rec.dv || {}).length) L.devRuns++;     // still counted below: filter dev runs from the run list if needed
-  L.secs += rec.secs; L.score += rec.s; L.waves += rec.w; L.reach += rec.r; L.kills += rec.k; L.xp += rec.xp | 0; L.shards += rec.c; L.xl += rec.xl | 0;
+  L.secs += rec.secs; L.score += rec.s; L.waves += rec.w; L.reach += rec.r; L.kills += rec.k; L.xp += rec.xp | 0; L.shards += rec.c; L.xl += rec.xl | 0; L.xw = (L.xw | 0) + (rec.xw | 0);
   L.sf += rec.sf; L.sh += rec.sh; L.gd += rec.gd; L.gx += rec.gx;
   L.depotVisits += rec.dvis | 0;
   if (rec.fu) { L.fuelBurn = Math.round((L.fuelBurn + rec.fu[0]) * 10) / 10; L.fuelDrySecs = Math.round((L.fuelDrySecs + rec.fu[1]) * 10) / 10; L.fuelDry += rec.fu[2] | 0; }
