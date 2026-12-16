@@ -16,13 +16,17 @@ const ENEMY_DATA = {
   // fire.range: only fires while you are this close (px); speed: x shot speed.
   // Needles (b3): range 100, shots x1.4: they hold fire until close, then
   // shoot fast, so they no longer snipe from across the screen.
+  // b12 (Connor, Dec 16 2026): every gun raider works like the Needle now: it only fires within its
+  // range, and the longer the range the slower its shots. Skimmer (125 px, x1.25, a little quicker
+  // to fire, glows before firing until wave 8) is almost as tough as the Needle; Warden 160 px x0.7;
+  // Manta 170 px x0.8 (still random aim). Lancers dash, they don't shoot.
   // weight: how often it is picked once fromWave is reached.
   // sprite: <sprite>0 and <sprite>1 frames in sprites. hum: engine notes.
   // ===================================================================
   enemies: {
     manta:   { name: "MANTA",   ai: "cruise", r: 7, speed: 40, points: 250,  xp: 3, feat: 1, hp: 1, fromWave: 1, weight: 2, group: true,
                sprite: "manta", hum: [392, 311], humGap: 0.2, humRate: 5,
-               fire: { gap: [1.2, 1.8], aim: "random" } },
+               fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 } },
     needle:  { name: "NEEDLE",  ai: "cruise", r: 4, speed: 64, points: 1000, xp: 6, feat: 3, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", hum: [1320, 990], humGap: 0.12, humRate: 8, achievement: "needle",
                fire: { gap: [0.7, 1.1], aim: "player", range: 100, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
@@ -30,14 +34,15 @@ const ENEMY_DATA = {
                        early: { until: 8, tell: 0.4, speed: 1.15 } } },
     skimmer: { name: "SKIMMER", ai: "weave",  r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true, weave: 34,
                sprite: "skimmer", hum: [784, 622], humGap: 0.2, humRate: 5,
-               fire: { gap: [1.1, 1.5], aim: "player", spread: 0.12, speed: 0.9 } },
+               fire: { gap: [0.9, 1.3], aim: "player", range: 125, spread: 0.12, speed: 1.25,
+                       early: { until: 8, tell: 0.4, speed: 1.05 } } },
     lancer:  { name: "LANCER",  ai: "lancer", r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
                sprite: "lancer", hum: [1046, 880], humGap: 0.2, humRate: 5,
                aimSecs: 0.6, dashSpeed: 150, dashSecs: 0.7, stay: 11, leaveSpeed: 70,
                fire: { gap: [1.6, 2.4] } },                            // time between dashes
     layer:   { name: "WARDEN",  ai: "cruise", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
                sprite: "layer", hum: [262, 233], humGap: 0.2, humRate: 5,
-               fire: { gap: [1.8, 2.4], aim: "player", spread: 0.1, speed: 0.7 } },
+               fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 } },
   },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
