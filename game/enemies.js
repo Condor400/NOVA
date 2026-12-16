@@ -55,7 +55,7 @@ function spawnWave(fresh) {
   const n = rockTarget(), nIron = Math.round(ironRocks(wave) * crowdK());
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
   for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
-  raidersLeft = waveRaiders(wave); rockTimer = MET.refill; formWave = rollFormationWave();
+  raidersLeft = waveRaiders(wave); stackT = 0; rockTimer = MET.refill; formWave = rollFormationWave();
   enemyTimer = Math.min(enemyDelay(), 1.5); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield; guardSrc = "ship";
   if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
@@ -157,22 +157,22 @@ const RAIDER_AI = {
   },
   weave(e, R, dt) { return RAIDER_AI.cruise(e, R, dt); },
   // flies in, then hunts you: it steers straight at you (chaseSpeed px/s, turning chaseTurn rad/s) and
-  // rams you. No dash and no gun (b14, Connor). Leaves after a while.
+  // rams you. No dash and no gun (b14, Connor). It never leaves (b15).
   lancer(e, R, dt, toShip, live) {
-    if (!e.leave && raiderOn(e) && e.age > 1.2 && live) {
+    if (raiderOn(e) && e.age > 1.2 && live) {
       const cur = Math.atan2(e.vy, e.vx), d = Math.atan2(Math.sin(toShip - cur), Math.cos(toShip - cur));
       const a = cur + clamp(d, -R.chaseTurn * dt, R.chaseTurn * dt), sp = Math.hypot(e.vx, e.vy);
       const v = sp + clamp(R.chaseSpeed - sp, -R.chaseSpeed * dt, R.chaseSpeed * dt);   // eases up to its hunting speed
       e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v;
     }
-    if (e.age > R.stay && !e.leave) { e.leave = true; e.vx = Math.sign(e.vx || 1) * R.leaveSpeed; e.vy = 0; }
     e.x += e.vx * dt; e.y = wrapY(e.y + e.vy * dt);
-    if (!e.leave && e.age > 1.2) e.x = wrapX(e.x);
     return false;
   },
 };
 const raiderDef = kind => ENEMIES[kind] || ENEMIES.manta;
-const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1) + (formWave ? FORM.extraAtOnce : 0), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
+let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
+const stackExtra = () => Math.min(RAID.stackMax || 0, Math.floor(stackT / (RAID.stackEvery || 1e9)));
+const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1) + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
 function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay * SEC().raiderDelay; }
 const enemyShotsMax = () => Math.min(RAID.shotsAtOnce + Math.floor((wave - 1) / RAID.shotsGrowEvery), RAID.shotsAtOnceMax);
 const fireSlow = () => wave >= RAID.lateFireWave ? RAID.lateFireSlow : 1;
@@ -293,6 +293,7 @@ function updateEnemy(dt) {
     if (enemyTimer <= 0) { spawnEnemy(); enemyTimer = enemyDelay() * (raiders.length > 1 ? 0.7 : 1); }
   }
   const live = ship && ship.alive && state === "play";
+  if (state === "play" && !clearing) stackT += dt;
   for (const e of raiders) {
     if (e.escort && escortFly(e)) continue;      // still flying in beside the Harrow
     e.age += dt;
@@ -317,6 +318,9 @@ function updateEnemy(dt) {
       }
     }
     if (e.elite) eliteFly(e, dt);
+    // once it has flown fully onto the screen it wraps round the edges like your ship (b15)
+    if (!e.in && e.x > 0 && e.x < FW) e.in = true;
+    if (e.in) e.x = wrapX(e.x);
     if (e.flash > 0) e.flash -= dt;
     e.snd -= dt;
     if (e.snd <= 0 && raiderOn(e) && R.hum) {        // engine hum
@@ -325,7 +329,7 @@ function updateEnemy(dt) {
       tone(R.hum[hi ? 0 : 1], 0.1, "square", MUSIC.raiderHumVol);
     }
   }
-  raiders = raiders.filter(e => !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12)) || (raiderDef(e.kind).ai === "lancer" && !e.leave && e.age <= 1.2));
+  raiders = raiders.filter(e => e.in || !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12)));   // one that never got on screen is dropped
   for (const m of mines) m.t += dt;
   mines = mines.filter(m => m.t < MINE_LIFE);
 }
@@ -358,6 +362,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     if (chargeAbility) chargeSlot1(CFG.charge.raider);
   }
   raiders = raiders.filter(x => x !== e);
+  if (byPlayer) stackT = 0;
   if (e.cmd) breakFormation(e, byPlayer);
   if (state === "play" && raidersLeft > 0) raidersLeft--;
   if (enemyTimer > 1) enemyTimer = 1;

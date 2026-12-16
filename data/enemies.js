@@ -38,7 +38,6 @@ const ENEMY_DATA = {
                        early: { until: 8, tell: 0.4, speed: 1.05 } } },
     lancer:  { name: "LANCER",  ai: "lancer", r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
                sprite: "lancer", hum: [1046, 880], humGap: 0.2, humRate: 5,
-               stay: 11, leaveSpeed: 70,
                // b14 (Connor: it missed its dash, then sat still; then "remove the lancer's dash"): it hunts you
                // instead, steering straight at you at chaseSpeed px/s, turning chaseTurn rad/s, and rams
                chaseSpeed: 72, chaseTurn: 2.0 },
