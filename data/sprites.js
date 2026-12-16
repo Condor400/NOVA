@@ -115,19 +115,17 @@ const SPRITES = {
     "...B..." ],
     colors: { W: "#ffffff", H: "#d8fffb", A: "pal.gem", M: "#3aa6b6", B: "#1e4c5e" } },
   // orbiters: color = type (attack a diamond, breaker a block, shield a ring);
-  // level II adds four white spikes. Breakers shoot meteors, attack enemies.
-  // b4: smaller, 3x3 for level I and 5x5 for level II (were 5x5 and 7x7)
+  // level II adds white tips/corners. Breakers shoot meteors, attack enemies.
+  // b4: smaller (were 5x5 and 7x7); b26: all 3x3, level II too (Connor)
   orbiter_attack1: { rows: [
     ".C.",
     "CWc",
     ".c." ],
     colors: { C: "player", c: "#2a8fb8", W: "#ffffff" } },
   orbiter_attack2: { rows: [
-    "..W..",
-    ".CCc.",
-    "WCWcW",
-    ".ccc.",
-    "..W.." ],
+    ".W.",
+    "CWc",
+    ".W." ],
     colors: { C: "player", c: "#2a8fb8", W: "#ffffff" } },
   orbiter_breaker1: { rows: [
     "CCc",
@@ -135,11 +133,9 @@ const SPRITES = {
     "ccc" ],
     colors: { C: "#ff9a4a", c: "#a8502a", W: "#ffffff" } },
   orbiter_breaker2: { rows: [
-    "W...W",
-    ".CCc.",
-    ".CWc.",
-    ".ccc.",
-    "W...W" ],
+    "WCW",
+    "CWc",
+    "WcW" ],
     colors: { C: "#ff9a4a", c: "#a8502a", W: "#ffffff" } },
   orbiter_shield1: { rows: [
     "CWc",
@@ -147,11 +143,9 @@ const SPRITES = {
     "cWc" ],
     colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
   orbiter_shield2: { rows: [
-    "..W..",
-    ".CWc.",
-    "WW.WW",
-    ".cWc.",
-    "..W.." ],
+    "WCW",
+    "C.c",
+    "WcW" ],
     colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
 
   // ---------------- raiders ----------------
