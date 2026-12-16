@@ -34,5 +34,10 @@ const LEVELS = {
     safeSecs: 0.4,                                     // after entering: can't hit or be hit
     spawnDelay: { start: 3.5, perWave: -0.15, min: 1.2, random: 1.5 },
     lateFireWave: 11, lateFireSlow: 1.35,              // from wave 11 raiders fire 35% less often
+    // b15 (Connor, Dec 16 2026): raiders wrap round the screen edges like your ship instead of flying off, so
+    // they stay until you down them. Leave them alive and the wave stacks up: every stackEvery seconds without
+    // a raider kill lets one more on screen than atOnce, up to stackMax more (a kill resets it). Never more
+    // than the wave still needs.
+    stackEvery: 6, stackMax: 3,
   },
 };
