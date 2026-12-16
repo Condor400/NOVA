@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 22,
+  balance: 23,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -341,7 +341,7 @@ const NOVA_CONFIG = {
     { id: "warp", type: "warp", name: "PHASE WARP", label: "WARP", icon: "warp", stat: "warp",
       desc: "JUMP BESIDE AN ENEMY AND BURST A MINI NOVA",
       help: "YOUR FRAME PHASE-SKIPS RIGHT NEXT TO AN ENEMY, PICKING THE CLEAREST SPOT, AND LANDS WITH A SMALL NOVA BLAST THAT BREAKS METEORS AND DESTROYS RAIDERS CLOSE BY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN.",
-      cooldown: 15,                                   // seconds; no charges (the ship's "boost" sound plays)
+      cooldown: 21,                                   // seconds; no charges (the ship's "boost" sound plays). b23: 15 -> 21 (used 211 times vs Nova's 142 in 12 b22 runs)
       landGap: 16, radius: 52, secs: 0.35, push: 40, bossDamage: 2, blastSound: "novaPulse" },
     { id: "storm", type: "seekers", name: "SHARD STORM", label: "STORM", icon: "split", sound: "shardStorm", stat: "shard storm",
       desc: "8 SEEKING ENERGY SHARDS HUNT NEARBY TARGETS",

@@ -151,6 +151,20 @@ const SPRITES = {
     colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
 
   // ---------------- raiders ----------------
+  pylon0: { rows: [                // the Spindle's dash pylon (b23)
+    "..W..",
+    ".HAB.",
+    ".AWB.",
+    ".AKB.",
+    ".BBD.",
+    "D...D" ], colors: ENEMY_KEYS("pylon") },
+  pylon1: { rows: [
+    "W.W.W",
+    ".HAB.",
+    ".AKB.",
+    ".AWB.",
+    ".BBD.",
+    "D...D" ], colors: ENEMY_KEYS("pylon") },
   relay0: { rows: [                // the Harrow's shield relay (b18)
     "...H...",
     "..HAB..",

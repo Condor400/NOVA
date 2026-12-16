@@ -45,6 +45,9 @@ const ENEMY_DATA = {
                sprite: "layer", hum: [262, 233], humGap: 0.2, humRate: 5,
                fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 } },
     // b18: the Harrow's shield relays (never spawned on their own: weight 0, BOSS.relays sets their hp)
+    // b23: the Spindle's dash pylons (never spawned on their own; harmless: touching one pops it)
+    pylon:   { name: "PYLON",   ai: "pylon",  r: 4, speed: 0, points: 100, xp: 1, hp: 1, weight: 0, noGem: true, bossOnly: true, harmless: true,
+               sprite: "pylon", lore: "EACH TIME THE SPINDLE DASHES, ITS DRIVE SHEDS CHARGED PYLONS ALONG THE LINE, STILL TETHERED TO IT. SHOOT ONE AND THE CHARGE RUNS BACK UP THE TETHER, JOLTING IT. POP THE WHOLE SET AND IT OVERLOADS, STUNNED FOR A FEW SECONDS." },
     relay:   { name: "RELAY",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, noGem: true, bossOnly: true,
                sprite: "relay", lore: "THREE RELAY DRONES ORBIT THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE FLY, YOUR SHOTS SPARK OFF. EACH ONE YOU DOWN WEAKENS THE SHIELD AND SLOWS IT. THEY COME BACK IF YOU WAIT, AND IT CALLS THEM ALL BACK AS ITS HULL BREAKS." },
   },
@@ -139,12 +142,25 @@ const ENEMY_DATA = {
   // the Maw: warps in, drifts, fires fans of three, and now and then
   // inhales, dragging your ship toward it, then spits a wider fan
   maw: {
-    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 22, hpStep: 7, w: 24, h: 14,   // hp was 18/6 (died in 10s, Dec 15 playtest)
+    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 24, hpStep: 7, w: 24, h: 14,   // hp was 18/6 (died in 10s, Dec 15 playtest); 22 -> 24 in b23
     points: 6000, gems: 4, feat: 600, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
     // b3: faster fans (5 wide below half hp), inhales more often and pulls harder, wider spit
     shotGap: [1.35, 1.0], fan: 3, fanRage: 5, fanSpread: 0.22, shotSpeed: 1.0, lead: 0.35,   // was 1.7/1.25, speed 0.85
-    inhaleEvery: 3, inhaleSecs: 2.2, pull: [70, 100], spit: 7, spitSpread: 0.6,              // was 4, [55, 80], 5, 0.5
-    lore: "NOBODY BUILT THE MAW. FLEET SURVEYORS FOUND IT FEEDING AT THE EDGE OF A VOID RIFT, SWALLOWING ORE, WRECKS AND LIGHT. THE RAIDERS FOLLOW IT FOR THE SCRAPS. WHEN IT INHALES, BURN HARD AWAY FROM IT, THEN STRIKE WHILE IT CHOKES.",
+    inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100], spit: 7, spitSpread: 0.6,                // was 4, [55, 80], 5, 0.5; b23: every 3rd -> 4th, 2.2 -> 3 s
+    // b23 MEAL (Connor, Dec 16 2026: boss fights need mechanics, not stats; b22 Maws died in 14-16 s).
+    // Its hide shrugs off most damage: only armor of each hit gets through. When it inhales it also
+    // reels in up to meal.n big/XL meteors within meal.range px (none near: it drags one in from the
+    // void, call x range away, below it). A reeled meteor flies at its mouth at meal.speed px/s; your
+    // shots don't break it, each one shoves it meal.push px/s faster (up to maxSpeed), and its own
+    // shots pass through it. Swallowed before the inhale ends: it CHOKES for choke s, holding still and
+    // holding fire, and its weak point takes weak x damage. Not in time: the meteor drifts free and it
+    // spits as before. Its hull breaks in phases quarters: chipping through the hide stops at the
+    // next phase line, each choke opens the next one and can take at most one phase (bite) before it
+    // coughs the meteor up, so every ship needs 3 chokes however hard it hits.
+    // Sim (bot, no dodging): fresh ~42 s, strong ~30-44 s (b22 data: 14-16 s).
+    armor: 0.25,
+    meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 2 },
+    lore: "NOBODY BUILT THE MAW. FLEET SURVEYORS FOUND IT FEEDING AT THE EDGE OF A VOID RIFT, SWALLOWING ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR TO DRIVE IT INTO THE MOUTH BEFORE THE BREATH ENDS, AND THE MAW CHOKES. STRIKE ITS WEAK POINT THEN.",
   },
   // the Spindle: streaks across the sky to enter, then hangs near the top;
   // it marks a line through your ship and dashes along it, firing pairs between dashes
@@ -161,7 +177,13 @@ const ENEMY_DATA = {
     // fire for recover s once back: your window to shoot it. Less warning instead: 0.75 -> 0.5 s.
     dashRage: 1, exitSpeed: 200, returnSpeed: 70, recover: 1.2,
     dropPx: 44, dropSpeed: 0.65,
-    lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR SENT AFTER IT. ITS PILOT NEVER DOCKS. WHEN THE SPINDLE DRAWS A LINE ACROSS THE SKY, GET OFF THAT LINE.",
+    // b23 PYLONS (Connor, Dec 16 2026; b22 Spindle took 68 s and 2 ships: make it fair and readable, not
+    // longer). Each dash leaves pylons.n pylons spread along its line (raider kind "pylon": hp 1, harmless
+    // to touch, a ram pops it too), tethered to the Spindle by a spark line. Shoot one and a shock runs up
+    // the tether: shock hits of damage (no matter where it flies) and a stun of stun s. Pop the whole set
+    // and it OVERLOADS: overload s stunned instead. A set fades after life s or when it dashes again.
+    pylons: { n: 3, shock: 1, stun: 0.8, overload: 2.5, life: 12 },   // sim (bot, no dodging): fresh ~20-50 s (was 67-111), strong ~14-25 s
+    lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR SENT AFTER IT. ITS PILOT NEVER DOCKS. WHEN THE SPINDLE DRAWS A LINE ACROSS THE SKY, GET OFF THAT LINE. ITS DRIVE SHEDS CHARGED PYLONS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT.",
   },
   // the fast meteor: one streaks across now and then, roughly every 2-4 waves
   comets: {

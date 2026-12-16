@@ -229,6 +229,7 @@ function draw() {
       if (boss.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
       ctx.drawImage(img, Math.round(boss.x - img.width / 2), Math.round(boss.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
     }
+    if (ai && ai.over) ai.over(boss, p);             // drawn over its sprite (the Maw's weak point)
   }
   for (const f of flitters) {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
