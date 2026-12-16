@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 19,
+  balance: 20,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -170,7 +170,7 @@ const NOVA_CONFIG = {
   //             ship for balance (b17, Connor); there is no ability picker. Picks:
   //             PRIME nova+warp (the flagship gets the strongest), COMET volley+warp (fast
   //             nose-first striker, warp to get in), WRAITH lance+storm (kills from range),
-  //             PULSE arc+volley (close-range burst, no drones), AEGIS lance+arc (boss
+  //             PULSE nova+warp (b20, Connor: dives in, pulses, warps out), AEGIS lance+arc (boss
   //             hitters for the heavy frame), STARFORGE storm+warp (storm shards hunt rock;
   //             warp makes up for the slowest hull).
   // Optional mods are ship-only quirks/drawbacks, like a boon's mods.
@@ -193,7 +193,7 @@ const NOVA_CONFIG = {
       sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",          // b4: shield drone taken off (was the strongest defence combo)
       lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER RAIDER CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
     { id: "hull_wisp", name: "PULSE", cost: 10000, growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
-      weapon: "twin", abilities: ["arc", "volley"],
+      weapon: "twin", abilities: ["nova", "warp"],
       boons: { engine: 4, velocity: 4, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 2, novac: 2, chain: 2 },
       mods: { shotLife: { pct: -0.30 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light",
