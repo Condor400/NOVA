@@ -113,11 +113,11 @@ function collide() {
   // orbiters take a hit for you: a meteor, a raider shot or a Flitter that touches one destroys it
   for (let k = orbiters.length - 1; k >= 0; k--) {
     const p = orbPos(k);
-    const i = hitRock(p.x, p.y, 2);
+    const i = hitRock(p.x, p.y, ORB.hit.rock);
     if (i >= 0) { statBy = "orb"; scoreBreak(i, 0, 0, "orb"); statBy = ""; loseOrbiter(k, p, "meteor"); continue; }
-    const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < 3);
+    const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < ORB.hit.shot);
     if (s) { s.life = 0; loseOrbiter(k, p, "shot"); continue; }
-    const f = flitters.find(f => flitHit(f, p.x, p.y, 3));
+    const f = flitters.find(f => flitHit(f, p.x, p.y, ORB.hit.flitter));
     if (f) { statBy = "orb"; killFlitter(f, true); statBy = ""; loseOrbiter(k, p, "flitter"); }
   }
   eshots = eshots.filter(s => s.life > 0);

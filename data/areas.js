@@ -82,7 +82,7 @@ const AREAS = {
   depot: {
     costStep: 0.5, stationR: 11,
     items: [
-      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 8, max: 2, give: "life" },
+      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 16, max: 2, give: "life" },   // b4: was 8 (no more ships from score)
       { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS", cost: 4, max: 9, give: "charge" },
       { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
@@ -90,6 +90,9 @@ const AREAS = {
       { id: "tune", name: "THRUSTER TUNE", desc: "+6% THRUST AND TOP SPEED, THIS RUN", cost: 4, max: 3, mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
       { id: "fuelcell", name: "FUEL CELL", desc: "+15% FUEL TANK AND REFILL, THIS RUN", cost: 4, max: 3, mods: { fuel: { pct: 0.15 }, fuelRegen: { pct: 0.15 } } },
       { id: "magnet", name: "SALVAGE MAGNET", desc: "GEMS DRIFT TO YOU, THIS RUN", cost: 4, max: 2, mods: { gemPull: { add: 60 }, gemPickup: { add: 2 } } },
+      // b4: were charms. One each per run; their timers start ready.
+      { id: "lastlight", name: "LAST LIGHT", desc: "NEGATE ONE HIT EVERY 60S, THIS RUN", cost: 10, max: 1, mods: { lastLight: { add: 60 } } },
+      { id: "plating", name: "KINETIC PLATING", desc: "RAM SMALL/MID ROCKS EVERY 12S, THIS RUN", cost: 6, max: 1, mods: { ramCooldown: { add: 12 } } },
     ],
   },
 

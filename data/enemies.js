@@ -142,6 +142,7 @@ const ENEMY_DATA = {
   // entry to ORBITER_POWERS (game/abilities.js).
   // ===================================================================
   orbiters: { max: 4, radius: 13, spin: 1.1,
+    hit: { rock: 0, shot: 2, flitter: 2 },                             // b4: smaller hitboxes (were rock pad 2, shot/flitter 3)
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
     classes: {
     attack1:  { name: "ATTACK I",  short: "ATK1", sprite: "orbiter_attack1",  targets: "enemies", fireRate: 0.85, range: 115, shotSpeed: 230 },

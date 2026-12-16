@@ -72,6 +72,12 @@ function prLoad() {
         prShop.r[t.id] = clamp(had, 0, t.max);
       }
       const ids = PROG.charms.map(c => c.id);
+      // b4: KINETIC PLATING and LAST LIGHT left the Armory for the Supply Depot: give back what they cost, once
+      const b4Key = "arcade." + GAME_ID + ".refund.b4charms";
+      if (Array.isArray(s.own) && !localStorage.getItem(b4Key)) {
+        localStorage.setItem(b4Key, "1");
+        for (const [id, cost] of [["iron", 800], ["lucky", 1200]]) if (s.own.includes(id)) { prBankN += cost; refund = true; }
+      }
       if (Array.isArray(s.own)) prShop.own = s.own.filter(id => ids.includes(id) || SHIP_IDS.includes(id));   // charms and Hangar ships
       if (Array.isArray(s.eq)) prShop.eq = s.eq.filter(id => ids.includes(id) && prShop.own.includes(id)).slice(0, 6);
       if (PROG.slot1.some(a => a.id === s.s1)) prShop.s1 = s.s1;

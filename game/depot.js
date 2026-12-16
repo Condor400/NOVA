@@ -81,7 +81,7 @@ function depotBuy(it) {
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
 
 // ---------- the trade screen (240 x 256) ----------
-const DP_ROW = i => ({ x: 6, y: 33 + i * 22, w: 228, h: 20 });
+const DP_ROW = i => ({ x: 6, y: 32 + i * 18, w: 228, h: 17 });   // 10 items fit above the message line (b4: was 22 apart)
 const DP_BUY = { x: 128, y: 230, w: 106, h: 18 }, DP_LEAVE = { x: 6, y: 230, w: 106, h: 18 };
 function depotTap(q) {
   if (prIn(q, DP_LEAVE)) { depotLeave(); return; }
@@ -97,10 +97,10 @@ function drawDepotScreen() {
   DEPOT.items.forEach((it, i) => {
     const b = DP_ROW(i), n = runBuffs[it.id] | 0, sel = depotSel === i, why = depotBlock(it);
     prBox(b.x, b.y, b.w, b.h, sel ? "#0d2c2a" : "#10161a", sel ? "#6ffff0" : "#2a3a40");
-    text(it.name, b.x + 5, b.y + 4, why && why !== "" && !why.startsWith("NEED") ? "#777777" : "#ffffff");
-    text(it.desc, b.x + 5, b.y + 12, "#8ab8b4");
-    text(why === "MAXED" ? "MAX" : depotCost(it) + " GEMS", b.x + b.w - 4, b.y + 4, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
-    for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 13, 4, 3); }
+    text(it.name, b.x + 5, b.y + 3, why && why !== "" && !why.startsWith("NEED") ? "#777777" : "#ffffff");
+    text(it.desc, b.x + 5, b.y + 10, "#8ab8b4");
+    text(why === "MAXED" ? "MAX" : depotCost(it) + " GEMS", b.x + b.w - 4, b.y + 3, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
+    for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 12, 4, 3); }
   });
   const it = DEPOT.items[depotSel];
   if (depotMsgT > 0) text(depotMsg, W / 2, 218, "#6ffff0", 1, "center");

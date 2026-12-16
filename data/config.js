@@ -47,7 +47,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 3,
+  balance: 4,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -60,9 +60,9 @@ const NOVA_CONFIG = {
     thrust:       { base: 112,  min: 20,  label: "THRUST" },     // px/s² at full thrust (raised with the fuel tank, Dec 2026: was 100)
     topSpeed:     { base: 116,  min: 30,  label: "SPEED" },      // px/s (was 105)
     fuel:         { base: 4.2,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below; was 2.4, Dec 15 playtest: dry half the run)
-    fuelRegen:    { base: 1.4,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle; was 0.8)
+    fuelRegen:    { base: 1.7,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle; was 0.8, then 1.4 to b3)
     turnRate:     { base: 4.3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
-    drag:         { base: 0.6,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift
+    drag:         { base: 0.5,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift (b4: was 0.6, more glide on every ship)
     coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
     hitRadius:    { base: 4.2,  min: 2,   label: "SIZE" },       // px; smaller is harder to hit
     // main gun
@@ -74,13 +74,13 @@ const NOVA_CONFIG = {
     pierce:       { base: 0,    min: 0 },                       // > 0: shots fly through small meteors
     // ability slot
     charges:      { base: 1,    min: 1, round: "round", label: "CHARGES" },  // ability charges held at once
-    chargeNeed:   { base: 40,   min: 18, round: "floor" },      // breaks (kill points) to fill one charge
+    chargeNeed:   { base: 44,   min: 22, round: "floor" },      // breaks (kill points) to fill one charge (b4: was 40, min 18: abilities stay strong, used less often)
     abilityPower: { base: 1,    min: 1, round: "floor" },       // Photon Lance / Plasma Volley damage
     // defense
     shield:       { base: 0,    min: 0 },                       // > 0: a shield takes the first hit each wave
     extraLives:   { base: 0,    min: 0, round: "round" },       // spare ships on top of economy.startLives
-    ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s
-    lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds
+    ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s (b4: depot item, no longer a charm)
+    lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds (b4: depot item, no longer a charm)
     // drones
     orbiterGap:   { base: 0.85, min: 0.2 },                     // seconds between orbiter shots
     orbiterRange: { base: 115,  min: 20 },                      // px
@@ -177,8 +177,8 @@ const NOVA_CONFIG = {
     { id: "hull_glider", name: "WRAITH", cost: 8000, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
       weapon: "accelerator",
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
-      sprite: "ship_glider", orbiters: ["breaker1", "attack1", "shield1"], hull: "light",
-      lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER RAIDER CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. A BREAKER, AN ATTACK DRONE AND A SHIELD DRONE GIVE IT A LITTLE OF EVERYTHING, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
+      sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",          // b4: shield drone taken off (was the strongest defence combo)
+      lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER RAIDER CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
     { id: "hull_wisp", name: "PULSE", cost: 10000, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin",
       boons: { engine: 4, velocity: 4, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 2, novac: 2, chain: 2 },
@@ -253,9 +253,9 @@ const NOVA_CONFIG = {
     { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", rank: 1, sound: "novaPull", stat: "nova ring",
       desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",
       help: "YOUR FRAME DRAGS NEARBY METEORS AND RAIDERS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS RAIDERS. THE HARROW CANNOT BE PULLED.",
-      // pull: everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
+      // pull (b4: radius was 110; the blast radius stays): everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
       // pullSpeed px/s and held just outside the orbiter ring (+ holdGap px), so nothing touches you.
-      pullRadius: 110, pullSecs: 0.8, pullSpeed: 170, holdGap: 4,
+      pullRadius: 92, pullSecs: 0.8, pullSpeed: 170, holdGap: 4,
       // blast: a ring to radius px in secs; broken meteors' pieces fly outward with push px/s extra
       radius: 120, secs: 0.6, push: 45, bossDamage: 5, blastSound: "novaPulse" },
     { id: "warp", type: "warp", name: "PHASE WARP", label: "WARP", icon: "warp", rank: 1, stat: "warp",
@@ -285,7 +285,7 @@ const NOVA_CONFIG = {
   // rank is reached. costs: the Nova Shards for rank 1, 2, 3...
   // ===================================================================
   upgrades: [
-    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [500],
+    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [6000],   // b4: was 500 (spare ships are rare now)
       refund: [150, 400, 900],                       // what the old 3-rank track cost: ranks above max are refunded
       mods: { extraLives: { add: 1 } } },
     { id: "coil",   name: "OVERDRIVE COILS", desc: "-2% TIME BETWEEN SHOTS",     max: 10, icon: "gap",
@@ -304,6 +304,8 @@ const NOVA_CONFIG = {
   // ===================================================================
   // 7. CHARMS (bought once, equipped in sockets; mods apply while equipped)
   // ===================================================================
+  // b4: KINETIC PLATING (iron) and LAST LIGHT (lucky) moved to the Supply Depot (AREAS.depot);
+  // owners got their shards back once (game/progress.js refundB4Charms)
   charms: [
     { id: "magnet",  name: "GRAVITY WELL",     cost: 300,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
       mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } } },
@@ -315,17 +317,13 @@ const NOVA_CONFIG = {
       mods: { orbiterGap: { pct: -0.10 }, orbiterRange: { pct: 0.10 }, orbiterCooldown: { pct: -0.15 } } },
     { id: "shatter", name: "FRACTURE ROUNDS",  cost: 600,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
       mods: { shatterShards: { add: 2 } } },
-    { id: "iron",    name: "KINETIC PLATING",  cost: 800,  icon: "ship",  desc: "RAM SMALL OR MEDIUM METEORS; 8 SECOND COOLDOWN",
-      mods: { ramCooldown: { add: 8 } } },
-    { id: "lucky",   name: "LAST LIGHT",       cost: 1200, icon: "star",  desc: "NEGATE ONE HIT EVERY 35 SECONDS",
-      mods: { lastLight: { add: 35 } } },
   ],
 
   // ===================================================================
   // 9. ECONOMY, PLAYER AND PROGRESSION
   // ===================================================================
   player: {
-    startLives: 2, maxLives: 6, extraLifeEvery: 50000,
+    startLives: 2, maxLives: 6, extraLifeEvery: 0,        // extraLifeEvery: score per extra ship, 0 = none (b4: was 50000: 70 free ships in one Wraith run)
     invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes
     warpInvulnSecs: 0.9,                               // can't be hit for this long after a WARP jump lands (was 0.6; +0.3 Connor 2026-12-14)
   },
