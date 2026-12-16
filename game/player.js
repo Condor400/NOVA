@@ -133,15 +133,18 @@ function updateShip(dt) {
   if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
+let gunSide = 1;
 function fire() {
   const s = ship, st = S(), w = gunWeapon();
   if (shots.filter(x => !x.o).length >= st.shots) return;
   fireTimer = st.fireGap * (w.gapMul || 1);
   const life = st.shotLife * (w.lifeMul || 1), spd = st.shotSpeed * (w.speedMul || 1), n = Math.max(1, w.count || 1);
+  const side = w.alternate ? (gunSide = -gunSide) * w.alternate : 0;   // TWIN LASER: left and right of the nose in turn
   for (let i = 0; i < n; i++) {
-    const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0);
-    shots.push({ x: wrapX(s.x + Math.sin(a) * 6), y: wrapY(s.y - Math.cos(a) * 6),
-      vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, l0: life, look: w.look || "bolt", dmg: st.damage, nc: w.chargesAbility === false, g: 1 });
+    const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0), cx = Math.cos(a) * side, cy = Math.sin(a) * side;
+    shots.push({ x: wrapX(s.x + Math.sin(a) * 6 + cx), y: wrapY(s.y - Math.cos(a) * 6 + cy),
+      vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, l0: life, look: w.look || "bolt", dmg: st.damage, nc: w.chargesAbility === false, g: 1,
+      pr: w.pierceHits | 0, w });                   // w: the gun, for its traits in collide() (game/combat.js)
   }
   statShot(n);
   shipSfx("fire", w.sound);

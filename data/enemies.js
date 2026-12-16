@@ -63,6 +63,22 @@ const ENEMY_DATA = {
     ],
   },
   // ===================================================================
+  // RAIDER FORMATIONS (Dec 2026): some waves send formations: a COMMANDER
+  // (an elite of kind `leader`) with `wing` raiders holding a V behind it.
+  // Down the commander and the wing BREAKS: it stops firing for breakSecs,
+  // slows to breakSlow and pays bonus points. Wings down first? The
+  // commander just flies on alone.
+  //   fromWave / chance: odds a non-boss wave is a formation wave (x the
+  //   area's elites, so Raider Lane brings more)   wings: [from wave, wingmen]
+  //   extraAtOnce: + raiders allowed on screen in a formation wave
+  //   affixes: the commander's elite affix is one of these
+  // ===================================================================
+  formation: {
+    fromWave: 6, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [6, 2]],
+    spacing: 13, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
+    lore: "RAIDER CELLS FLY BEHIND A COMMANDER WHO CALLS THE SHOTS. THE WINGMEN ARE CONSCRIPTS: TAKE THE COMMANDER DOWN AND THEY BREAK, FOR A FEW SECONDS AT LEAST.",
+  },
+  // ===================================================================
   // BOSSES: one comes every boss.every waves (5, 10, 15 ...), taking turns
   // in bossOrder. hp grows by hpStep each time that boss returns, points
   // by the boss count. Each one's behavior: BOSS_AI in game/enemies.js

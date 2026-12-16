@@ -90,10 +90,11 @@ const AREAS = {
       { id: "tune", name: "THRUSTER TUNE", desc: "+6% THRUST AND TOP SPEED, THIS RUN", cost: 4, max: 3, mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
       { id: "fuelcell", name: "FUEL CELL", desc: "+15% FUEL TANK AND REFILL, THIS RUN", cost: 4, max: 3, mods: { fuel: { pct: 0.15 }, fuelRegen: { pct: 0.15 } } },
       { id: "magnet", name: "SALVAGE MAGNET", desc: "GEMS DRIFT TO YOU, THIS RUN", cost: 4, max: 2, mods: { gemPull: { add: 60 }, gemPickup: { add: 2 } } },
-      // b4: were charms. One each per run; their timers start ready.
-      { id: "lastlight", name: "LAST LIGHT", desc: "NEGATE ONE HIT EVERY 60S, THIS RUN", cost: 10, max: 1, mods: { lastLight: { add: 60 } } },
-      { id: "plating", name: "KINETIC PLATING", desc: "RAM SMALL/MID ROCKS EVERY 12S, THIS RUN", cost: 6, max: 1, mods: { ramCooldown: { add: 12 } } },
+      // LAST LIGHT and KINETIC PLATING are charms now (CFG.charms), sold below the items
     ],
+    // CHARMS (CFG.charms): each stop offers charmOffer of them at random (none you already have);
+    // you fit up to your charm slots (Pilot Rank), and each costs charmStep gems more than the last
+    charmOffer: 2, charmStep: 4,
   },
 
   // ===================================================================
@@ -105,16 +106,19 @@ const AREAS = {
   //   noCharge: ability buttons don't charge this sector (kills, boon cards: nothing refills them)
   //   flitters: + Flitter flocks                 fromWave: earliest wave it can roll
   //   elites: x elite raider odds
+  // REWARDS (Dec 2026: route choice pays more than score):
+  //   gems: BOUNTY, gems paid into your purse when you clear the sector (shown on the gate)
+  //   gemDrop: x gem chance from small meteors   eliteGems: + gems from each elite
   // ===================================================================
   heat: [
-    { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3 },
-    { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3, fromWave: 3 },
-    { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.35 },
-    { id: "rush", name: "RAIDER RUSH", bonus: 0.2, raiderDelay: 0.7 },
-    { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3 },
-    { id: "flock", name: "FLITTER FLOCK", bonus: 0.25, flitters: 1, fromWave: 4 },
-    { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield" },
-    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply" },   // needs orbiters or a charge ability
-    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4 },
+    { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3, gems: 1 },
+    { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3, fromWave: 3, gems: 1 },
+    { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.35, gems: 2 },
+    { id: "rush", name: "RAIDER RUSH", bonus: 0.2, raiderDelay: 0.7, gems: 1 },
+    { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3, gems: 1, gemDrop: 1.5 },
+    { id: "flock", name: "FLITTER FLOCK", bonus: 0.25, flitters: 1, fromWave: 4, gems: 1 },
+    { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield", gems: 2 },
+    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply", gems: 2 },   // needs orbiters or a charge ability
+    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4, gems: 1, eliteGems: 1 },
   ],
 };

@@ -42,7 +42,7 @@ const SOUNDS = {
   heavyRepeater:       [{ tone: 700, dur: 0.07, wave: "square", vol: 0.035, slide: 180 }, { tone: 1200, dur: 0.045, wave: "sawtooth", vol: 0.022, slide: 350, at: 0.025 }, { tone: 160, dur: 0.1, wave: "triangle", vol: 0.025, slide: 45, at: 0.05 }],
   singularityShot:     [{ tone: 1200, dur: 0.2, wave: "sine", vol: 0.035, slide: 80 }, { tone: 260, dur: 0.22, wave: "triangle", vol: 0.04, slide: 30, at: 0.02 }, { tone: 65, dur: 0.16, wave: "sine", vol: 0.04, slide: 25, at: 0.18 }],
   energyLance:         [{ tone: 500, dur: 0.2, wave: "sawtooth", vol: 0.025, slide: 1600 }, { tone: 1800, dur: 0.16, wave: "square", vol: 0.018, slide: 700, at: 0.035 }, { tone: 240, dur: 0.12, wave: "sine", vol: 0.025, slide: 60, at: 0.14 }],
-  miningLaser:         [{ tone: 320, dur: 0.3, wave: "sawtooth", vol: 0.03, slide: 180 }, { tone: 650, dur: 0.25, wave: "triangle", vol: 0.025, slide: 300, at: 0.04 }],
+  miningLaser:         [{ tone: 320, dur: 0.16, wave: "sawtooth", vol: 0.03, slide: 180 }, { tone: 650, dur: 0.12, wave: "triangle", vol: 0.025, slide: 300, at: 0.03 }, { tone: 2100, dur: 0.03, wave: "square", vol: 0.012, slide: 900, at: 0.1 }],   // shorter + a crackle (Dec 2026: the gun fires faster now)
   disruptor:           [{ tone: 1600, dur: 0.1, wave: "square", vol: 0.025, slide: 250 }, { tone: 400, dur: 0.16, wave: "sawtooth", vol: 0.03, slide: 90, at: 0.03 }, { tone: 1900, dur: 0.045, wave: "sine", vol: 0.025, slide: 500, at: 0.12 }],
   novaCannon:          [{ tone: 100, dur: 0.3, wave: "sawtooth", vol: 0.05, slide: 30 }, { tone: 350, dur: 0.22, wave: "triangle", vol: 0.04, slide: 70, at: 0.035 }, { tone: 1500, dur: 0.12, wave: "sine", vol: 0.03, slide: 120, at: 0.14 }],
   twinLaser:           [{ tone: 1750, dur: 0.06, wave: "square", vol: 0.022, slide: 500 }, { tone: 1250, dur: 0.06, wave: "square", vol: 0.022, slide: 350, at: 0.055 }],
@@ -62,6 +62,7 @@ const SOUNDS = {
   novaPulse:           [{ noise: 0.4, vol: 0.14, filter: 3000 }, { tone: 220, dur: 0.35, wave: "sine", vol: 0.08, slide: 1760 }, { tone: 1760, dur: 0.3, wave: "triangle", vol: 0.04, slide: 440, at: 0.1 }],
   shardStorm:          [{ arp: [1568, 1760, 1976, 2349], dur: 0.06, wave: "square", vol: 0.025, step: 0.03, slide: 0.6 }],
   plasmaVolley:        [{ tone: 180, dur: 0.12, wave: "sawtooth", vol: 0.05, slide: 720 }],
+  arcDischarge:        [{ noise: 0.16, vol: 0.05, filter: 6000 }, { tone: 1400, dur: 0.05, wave: "square", vol: 0.025, slide: 300 }, { tone: 900, dur: 0.05, wave: "square", vol: 0.022, slide: 2200, at: 0.05 }, { tone: 1700, dur: 0.06, wave: "square", vol: 0.02, slide: 500, at: 0.11 }],
   photonLance:         [{ tone: 300, dur: 0.18, wave: "sawtooth", vol: 0.04, slide: 2400 }, { tone: 2400, dur: 0.22, wave: "sine", vol: 0.035, slide: 1800, at: 0.06 }, { noise: 0.18, vol: 0.05, filter: 4000, at: 0.04 }],   // new
 
   // -------- the player getting hit (ships' "hit" and "death") --------

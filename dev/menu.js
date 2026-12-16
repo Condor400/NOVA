@@ -87,7 +87,7 @@ function devButtons() {
     half(92, 0, "BEST WAVE +10", () => { prBest += 10; prSave(); });
     half(92, 1, "HIGH SCORE +10K", () => { hi += 10000; scores = [hi].concat(scores).sort((a, b) => b - a).slice(0, 5); try { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {} });
     row(121, "UNLOCK ALL SHIPS", () => { prShop.own = [...new Set([...prShop.own, ...SHIP_IDS])]; prSave(); });
-    row(142, "UNLOCK ALL CHARMS", () => { prShop.own = [...new Set([...prShop.own, ...PROG.charms.map(c => c.id)])]; prSave(); });
+    row(142, "+20 GEMS IN THIS RUN", () => { gemPurse += 20; });   // charms are bought with gems at the depot now
     row(163, "MAX ALL ARMORY UPGRADES", () => { PROG.tracks.forEach(t => prShop.r[t.id] = t.max); prSave(); statsDirty(); });
     row(184, "UNLOCK ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
     row(205, "CLEAR RUN STATS (HISTORY + TOTALS)", devRunsClear);

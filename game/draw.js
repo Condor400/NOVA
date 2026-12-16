@@ -16,6 +16,29 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
     ctx.fillStyle = colorOf(L.tail, p); ctx.fillRect(Math.round(x - dx * 5), Math.round(y - dy * 5), 1, 1);
   },
+  // a head with a straight line behind it (L.len px long, L.w px thick head), optional soft glow
+  streak(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, w = L.w || 1;
+    if (L.glow) { ctx.globalAlpha = 0.35; ctx.fillStyle = colorOf(L.glow, p); ctx.fillRect(x - 1, y - 1, w + 2, w + 2); ctx.globalAlpha = 1; }
+    ctx.fillStyle = colorOf(L.trail || L.head, p);
+    for (let k = 1; k <= (L.len || 4); k++) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), w, w);
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, w, w);
+  },
+  // a fat 3x3 round with a hot core and a short ember tail
+  slug(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len;
+    ctx.fillStyle = colorOf(L.trail, p); ctx.fillRect(Math.round(x - dx * 4), Math.round(y - dy * 4), 1, 1);
+    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
+  },
+  // a flickering gold cutting beam: 2px head, a wobbling 2px wide tail
+  ore(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, f = Math.floor(time * 30 + s.x) % 2;
+    ctx.fillStyle = colorOf(L.trail, p);
+    for (let k = 2; k <= 5; k++) ctx.fillRect(Math.round(x - dx * k + (k % 2 ? f : -f) * dy), Math.round(y - dy * k - (k % 2 ? f : -f) * dx), 1, 1);
+    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(Math.round(x - dx), Math.round(y - dy), 2, 2);
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
+  },
 };
 function drawShot(s, p) {
   const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;
@@ -131,7 +154,12 @@ function draw() {
       if (A.hp && e.hp > raiderDef(e.kind).hp) pixRing(e.x, ey, enemyRadius(e) + 3, Math.floor(time * 6) % 2 ? "#ffffff" : A.col, 24);
       else if (Math.floor(time * 8 + e.x) % 3) pixRing(e.x, ey, enemyRadius(e) + 2, A.col, 14);
     }
-    ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea;    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through
+    if (e.cmd && ea > 0.5) {                       // a formation COMMANDER: a gold chevron over it
+      ctx.fillStyle = Math.floor(time * 4) % 2 ? "#ffffff" : "#ffd23a";
+      const cx = Math.round(e.x), cy = Math.round(ey - enemyRadius(e) - 6) + TOP;
+      ctx.fillRect(cx - 2, cy + 1, 1, 1); ctx.fillRect(cx - 1, cy, 3, 1); ctx.fillRect(cx + 2, cy + 1, 1, 1);
+    }
+    ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through; a broken wingman blinks
     ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(ey - img.height / 2) + TOP);
     ctx.globalAlpha = 1;
   }
@@ -248,6 +276,23 @@ for (const s of seekers) {
       if (d % 8 === 0) { ctx.fillStyle = VIOLET; ctx.fillRect(x + 1, y - 1, 1, 1); }
     }
     ctx.globalAlpha = fade; pixRing(lance.x, lance.y, 5, "#ffffff", 20); ctx.globalAlpha = 1;
+  }
+  if (arcFx) {                                   // Arc Discharge: jagged links that re-zag every frame
+    const f = arcFx.t / arcFx.life, col = f > 0.5 ? "#bfe8ff" : PLAYER_COL;
+    for (let k = 1; k < arcFx.pts.length; k++) {
+      const [x0, y0] = arcFx.pts[k - 1], [x1, y1] = arcFx.pts[k];
+      const dx = wdx(x1 - x0), dy = wdy(y1 - y0), d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, steps = Math.max(2, Math.round(d / 6));
+      let px = x0, py = y0;
+      for (let j = 1; j <= steps; j++) {            // a zig point every 6 px, joined by solid pixels
+        const u = j / steps, off = j < steps ? rnd(-3.5, 3.5) : 0, qx = x0 + dx * u + nx * off, qy = y0 + dy * u + ny * off;
+        const n = Math.max(1, Math.round(Math.hypot(qx - px, qy - py)));
+        for (let m = 0; m < n; m++) {
+          const x = Math.round(wrapX(px + (qx - px) * m / n)), y = Math.round(wrapY(py + (qy - py) * m / n)) + TOP;
+          ctx.fillStyle = (j + m) % 5 === 0 ? "#ffffff" : col; ctx.fillRect(x, y, f > 0.5 ? 2 : 1, f > 0.5 ? 2 : 1);
+        }
+        px = qx; py = qy;
+      }
+    }
   }
   for (const r of blastRings) {                  // a comet impact's shock ring
     const f = r.t / r.life;

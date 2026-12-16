@@ -65,7 +65,7 @@ DEVELOPER menu tabs:
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
 - **RUNS:** lifetime totals and every recorded run (orange = cheats were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
-- **UNLOCK:** add shards, XP, best wave or high score; unlock every ship, charm and achievement; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
+- **UNLOCK:** add shards, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
 
 ## Menus
 
@@ -111,7 +111,7 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 A ship's final stats are worked out like this:
 
 ```
-base (stats) → the ship's boons → the ship's own mods → Armory upgrades → equipped charms
+base (stats) → the ship's boons → the ship's own mods → Armory upgrades → charms fitted at the Supply Depot this run
 ```
 
 Every modifier has the same shape, `{ statName: { add, pct, mul } }`, and the values are **per level**:
@@ -169,7 +169,7 @@ A run record holds:
 | `t`, `te`, `secs` | Start and end time, seconds flown. |
 | `end` | `dead` or `quit`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch`, Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and shards before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data (it changes whenever config, enemies, levels, areas or pilot data change). |
+| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and shards before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data (it changes whenever config, enemies, levels, areas or pilot data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |

@@ -67,6 +67,9 @@ const PILOT = {
     { id: "spear", name: "SPEAR OF LIGHT", tier: 3, ab: "lance", kills: 4, desc: "DOWN 4 ENEMIES WITH ONE PHOTON LANCE" },
     { id: "scatter", name: "SCATTERSHOT", tier: 1, ab: "volley", kills: 2, desc: "DOWN 2 ENEMIES WITH ONE PLASMA VOLLEY" },
     { id: "broadside", name: "BROADSIDE", tier: 2, ab: "volley", kills: 4, desc: "DOWN 4 ENEMIES WITH ONE PLASMA VOLLEY" },
+    { id: "conductor", name: "CONDUCTOR", tier: 1, ab: "arc", kills: 3, desc: "DOWN 3 ENEMIES WITH ONE ARC DISCHARGE" },
+    { id: "stormcaller", name: "STORMCALLER", tier: 3, ab: "arc", kills: 6, desc: "DOWN 6 ENEMIES WITH ONE ARC DISCHARGE" },
+    { id: "commander", name: "COMMANDER DOWN", tier: 1, desc: "DOWN A FORMATION COMMANDER WHILE ITS WING STILL FLIES" },
     { id: "phase", name: "PHASE STRIKE", tier: 0, desc: "DOWN A RAIDER WITHIN 2 SECONDS OF A PHASE WARP" },
     // FEATS
     { id: "longshot", name: "LONG SHOT", tier: 0, points: 50, desc: "DOWN A RAIDER AT THE END OF YOUR RANGE" },
