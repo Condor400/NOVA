@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 25,
+  balance: 26,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -178,7 +178,7 @@ const NOVA_CONFIG = {
   ships: [
     { id: "hull_arrow", name: "NOVA PRIME", cost: 0, growth: 1.35, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
       weapon: "nova", abilities: ["nova", "warp"],        // b21: NOVA CANNON (was the Blaster)
-      boons: { engine: 2, velocity: 2, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 2, novac: 1, shield: 1 },
+      boons: { engine: 2, velocity: 2, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 2, novac: 1, shield: 1, compact: 2 },   // b26: compact 2 = SIZE 3.8, second smallest after Pulse (Connor)
       sprite: "ship_arrow", orbiters: ["attack1", "breaker1"], hull: "standard",
       mods: { turnRate: { pct: 0.12 } },                  // b8: snappier flips for the stock ship (Connor: clunky changing direction)
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
@@ -201,13 +201,13 @@ const NOVA_CONFIG = {
     { id: "hull_bulwark", name: "AEGIS", cost: 6000, growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
       weapon: "repeater", abilities: ["lance", "arc"],
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 2 },
-      mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } },   // drawback: heavy
+      mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy",
       lore: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT." },
     { id: "hull_hauler", name: "STARFORGE", cost: 7500, growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining", abilities: ["storm", "warp"],
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
-      mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } },   // drawback: slow hauler
+      mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy",
       lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND REFINE IT INTO NOVA SHARDS ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. RAIDERS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
   ],
