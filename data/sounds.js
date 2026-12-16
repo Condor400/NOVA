@@ -68,7 +68,7 @@ const SOUNDS = {
   novaPull:            [{ tone: 1760, dur: 0.75, wave: "sine", vol: 0.05, slide: 180 }, { noise: 0.7, vol: 0.05, filter: 600 }],   // new: the NOVA PULSE pull
   novaPulse:           [{ noise: 0.4, vol: 0.14, filter: 3000 }, { tone: 220, dur: 0.35, wave: "sine", vol: 0.08, slide: 1760 }, { tone: 1760, dur: 0.3, wave: "triangle", vol: 0.04, slide: 440, at: 0.1 }],
   shardStorm:          [{ arp: [1568, 1760, 1976, 2349], dur: 0.06, wave: "square", vol: 0.025, step: 0.03, slide: 0.6 }],
-  plasmaVolley:        [{ tone: 180, dur: 0.12, wave: "sawtooth", vol: 0.05, slide: 720 }],
+  cometDrive:          [{ noise: 0.35, vol: 0.06, filter: 1800 }, { tone: 110, dur: 0.4, wave: "sawtooth", vol: 0.05, slide: 520 }, { tone: 600, dur: 0.12, wave: "square", vol: 0.02, slide: 1400, at: 0.05 }],
   arcDischarge:        [{ noise: 0.16, vol: 0.05, filter: 6000 }, { tone: 1400, dur: 0.05, wave: "square", vol: 0.025, slide: 300 }, { tone: 900, dur: 0.05, wave: "square", vol: 0.022, slide: 2200, at: 0.05 }, { tone: 1700, dur: 0.06, wave: "square", vol: 0.02, slide: 500, at: 0.11 }],
   photonLance:         [{ tone: 300, dur: 0.18, wave: "sawtooth", vol: 0.04, slide: 2400 }, { tone: 2400, dur: 0.22, wave: "sine", vol: 0.035, slide: 1800, at: 0.06 }, { noise: 0.18, vol: 0.05, filter: 4000, at: 0.04 }],   // new
 

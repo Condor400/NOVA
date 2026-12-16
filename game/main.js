@@ -50,8 +50,9 @@ function update(dt) {
 
   // --- play ---
   updateShip(dt);
-  if (lance) { lance.t -= dt; if (lance.t <= 0) lance = null; }
-  if (arcFx) { arcFx.t -= dt; if (arcFx.t <= 0) arcFx = null; }
+  updateDrive(dt);
+  updateLance(dt);
+  updateArcField(dt);
   updateNova(dt);
   updateSeekers(dt);
   updateOrbiters(dt);

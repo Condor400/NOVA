@@ -389,6 +389,6 @@ const ABILITY_ART = {
   storm:  ["W..C..W", ".W.C.W.", "..WCW..", "CCCWCCC", "..WCW..", ".W.C.W.", "W..C..W"],
   lance:  ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."],
   warp:   ["C.....C", ".C.W.C.", "...W...", "CWWWWWC", "...W...", ".C.W.C.", "C.....C"],
-  volley: ["W..W..W", ".W.W.W.", "..WWW..", "...W...", "..WWW..", ".W.W.W.", "W..W..W"],
+  drive:  ["......W", "....WW.", "..WWW..", ".CWWW..", "CCWW...", "CC.....", "C......"],
   arc:    ["....WW.", "...WW..", "..WW...", ".CWWWC.", "...WW..", "..WW...", ".WW...."],
 };

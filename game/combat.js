@@ -72,7 +72,7 @@ function collide() {
   for (const s of shots) {
     if (s.life <= 0) continue;
     statBy = s.o ? "orb" : "";                         // run stats: kills by orbiter shots
-    abCtx = s.use || null;                             // a Plasma Volley bolt: its kills count for that volley's medals
+    abCtx = s.use || null;                             // an ability bolt (s.use): its kills count for that use's medals
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
     const chg = !(s.ab || s.nc), W = s.w, T = s.c;   // T: a signature shot's own numbers (weapons[].charged)              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
     if (i >= 0 && rocks[i].meal) { mawFeed(rocks[i], s); s.life = 0; continue; }   // b23: the Maw's meal: shots drive it into the mouth
@@ -102,7 +102,7 @@ function collide() {
       killEnemy(e, true, chg); continue;
     }
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
-      if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // a volley's spent bolts fizzle on the hull
+      if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
       if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) explode(s.x, s.y, s.burst, 6, 45); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
@@ -248,7 +248,7 @@ function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
   waveLost = true; cleanRun = 0; medalShipLost();
-  lance = null; nova = null; seekers = []; miniNovas = [];
+  lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = [];
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
   shipSfx("death");
@@ -267,7 +267,7 @@ function startGame() {
   fireTimer = 0; warpTimer = 0; warpRequest = false; gunCount = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
-  slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null;
+  slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = [];
   paths = null; slide = null; setArea(AREAS.start, []);
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";

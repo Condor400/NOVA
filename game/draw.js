@@ -339,8 +339,20 @@ for (const s of seekers) {
     }
     ctx.globalAlpha = fade; pixRing(lance.x, lance.y, 5, "#ffffff", 20); ctx.globalAlpha = 1;
   }
-  if (arcFx) {                                   // Arc Discharge: jagged links that re-zag every frame
-    const f = arcFx.t / arcFx.life, col = f > 0.5 ? "#bfe8ff" : PLAYER_COL;
+  if (arcField && ship && ship.alive) {          // Arc Discharge's field: a crackling ring that fades out at the end
+    const A = arcField.A, fade = Math.min(1, arcField.t / 0.5);
+    if (fade > 0.6 || Math.floor(time * 12) % 2) {
+      pixRing(ship.x, ship.y, A.radius, "#bfe8ff", 36, 1, time * 1.7, 1.5);
+      pixRing(ship.x, ship.y, A.radius - 3, PLAYER_COL, 18, 1, -time * 2.3, 1);
+    }
+  }
+  if (drive && ship && ship.alive) {             // Comet Drive: the ship burns inside a ball of fire
+    const flick = Math.floor(time * 20) % 2;
+    pixRing(ship.x, ship.y, 7 + flick, "#ffb43a", 26, 1, time * 6, 1);
+    pixRing(ship.x, ship.y, 9 - flick, "#ff6a10", 18, 1, -time * 5, 1.5);
+  }
+  for (const arcFx of arcFxs) {                  // Arc Discharge: jagged links that re-zag every frame
+    const f = arcFx.t / arcFx.life, col = f > 0.5 ? "#bfe8ff" : PLAYER_COL, w = arcFx.thin ? 1 : f > 0.5 ? 2 : 1;
     for (let k = 1; k < arcFx.pts.length; k++) {
       const [x0, y0] = arcFx.pts[k - 1], [x1, y1] = arcFx.pts[k];
       const dx = wdx(x1 - x0), dy = wdy(y1 - y0), d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, steps = Math.max(2, Math.round(d / 6));
@@ -350,7 +362,7 @@ for (const s of seekers) {
         const n = Math.max(1, Math.round(Math.hypot(qx - px, qy - py)));
         for (let m = 0; m < n; m++) {
           const x = Math.round(wrapX(px + (qx - px) * m / n)), y = Math.round(wrapY(py + (qy - py) * m / n)) + TOP;
-          ctx.fillStyle = (j + m) % 5 === 0 ? "#ffffff" : col; ctx.fillRect(x, y, f > 0.5 ? 2 : 1, f > 0.5 ? 2 : 1);
+          ctx.fillStyle = (j + m) % 5 === 0 ? "#ffffff" : col; ctx.fillRect(x, y, w, w);
         }
         px = qx; py = qy;
       }
