@@ -105,6 +105,7 @@ function prUnlocks() {
   PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + PROG.unit + " " + w.wave }));
   PROG.slot1.forEach(a => { if ((a.rank || 1) > 1) u.push({ rank: a.rank, text: a.name + " ABILITY" }); });
   PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "CHARM SOCKET " + (i + 2) }));
+  PROG.tracks.forEach(t => { if ((t.rank || 1) > 1) u.push({ rank: t.rank, text: "ARMORY " + t.name }); });
   return u.sort((a, b) => a.rank - b.rank);
 }
 const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
@@ -145,7 +146,7 @@ function prXP(n) {
   }
 }
 const prFeat = n => { if (state !== "title") prRun.feat += n; };
-const prEarned = () => Math.max(0, Math.floor(Math.max(0, score - prRun.bonus) / PROG.div)) + prRun.feat;
+const prEarned = () => Math.max(0, Math.floor(Math.max(0, score - prRun.bonus) / PROG.div * (1 + S().shardBonus))) + prRun.feat;   // shardBonus: Shard Refinery
 // bank what this run has earned so far; returns how much was new
 function prBank() {
   const d = prEarned() - prRun.banked;
@@ -236,7 +237,7 @@ function prLoadRun(d) {
 }
 
 // ----- the shop screen (opened from the title or game-over screen) -----
-const PR_ROW = i => ({ x: 6, y: 38 + i * 19, w: 228, h: 17 });
+const PR_ROW = i => ({ x: 6 + (i % 2) * 115, y: 35 + Math.floor(i / 2) * 22, w: 113, h: 20 });   // two columns (b4: 10 tracks)
 const PR_CHARM = i => ({ x: 6 + i * 38, y: 162, w: 36, h: 20 });
 const PR_LOAD = i => ({ x: 6 + i * 46, y: 206, w: 44, h: 15 });
 const PR_BACK = { x: 6, y: 230, w: 64, h: 16 }, PR_GO = { x: 170, y: 230, w: 64, h: 16 }, PR_WARP = { x: 74, y: 230, w: 92, h: 16 };
@@ -246,10 +247,12 @@ const NOVA_T_LAUNCH = { x: 54, y: 105, w: 132, h: 24 };
 const prLoadout = () => PROG.slot1.slice(0, 5).map(a => ({ a, rank: a.rank || 1 }));   // pick two of these (the row has room for 5)
 const prWarpOpenCount = () => PROG.warp.filter(prWarpOpen).length;
 function prSay(a, b, t = 1.6) { prMsg = a; prMsg2 = b || ""; prMsgT = t; }
-function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : (t.costs || PR_COST)[r]; }
+function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : t.cost ? t.cost[0] + t.cost[1] * r : (t.costs || PR_COST)[r]; }
+const prTrackLocked = t => prRank() < (t.rank || 1);
 function prBuyTrack(i) {
   const t = PROG.tracks[i], r = tr(t.id);
   if (r >= t.max) { prSay("MAXED", t.name); beep(160, 0.1); return; }
+  if (prTrackLocked(t)) { prSay("UNLOCKS AT RANK " + t.rank, t.desc); beep(160, 0.1); return; }
   const cost = prCost(t);
   if (prBankN < cost) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + cost); beep(160, 0.1); return; }
   prBankN -= cost; prShop.r[t.id] = r + 1; prSave(); statsDirty();
@@ -258,7 +261,7 @@ function prBuyTrack(i) {
 // tapping a track or a charm only selects it; its own button (PR_ACT) buys or equips it
 function prSelect(i) {
   prSel = i; beep(660);
-  if (i < 100) { const t = PROG.tracks[i]; prSay(t.name, t.desc, 999); }
+  if (i < 100) { const t = PROG.tracks[i]; prSay(t.name + "  " + tr(t.id) + "/" + t.max, t.desc, 999); }
   else { const c = PROG.charms[i - 100]; prSay(c.name, c.desc, 999); }
 }
 function prActLabel() {
@@ -270,7 +273,7 @@ function prActLabel() {
   }
   const t = PROG.tracks[prSel];
   if (!t) return "";
-  return tr(t.id) >= t.max ? "MAXED" : "BUY " + prCost(t);
+  return tr(t.id) >= t.max ? "MAXED" : prTrackLocked(t) ? "RANK " + t.rank : "BUY " + prCost(t);
 }
 function prAct() {
   if (prSel >= 100) prTapCharm(prSel - 100);
@@ -375,13 +378,16 @@ function prDrawShop() {
   text(nu ? "NEXT AT " + nu.rank + ": " + nu.text : "EVERYTHING UNLOCKED", 112, 27, "#888888");
   prCurIcon(176, 19); text(String(prBankN), 232, 20, PROG.curCol, 1, "right");
   PROG.tracks.forEach((t, i) => {
-    const b = PR_ROW(i), r = tr(t.id), sel = prSel === i;
-    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : "#333344");
-    ctx.fillStyle = "#06060a"; ctx.fillRect(b.x + 2, b.y + 2, 13, 13); prIcon(t.icon, b.x + 8.5, b.y + 8.5, PROG.curCol);
-    text(t.name, b.x + 19, b.y + 3, "#ffffff"); text(t.desc, b.x + 19, b.y + 10, "#9a98b8");
-    for (let k = 0; k < t.max; k++) { ctx.fillStyle = k < r ? PROG.curCol : "#333344"; ctx.fillRect(b.x + 150 + k * 6, b.y + 6, 5, 5); }
-    if (r >= t.max) text("MAX", b.x + 225, b.y + 6, "#a58cff", 1, "right");
-    else { const c = prCost(t); text(String(c), b.x + 225, b.y + 6, prBankN >= c ? PROG.curCol : "#666666", 1, "right"); }
+    const b = PR_ROW(i), r = tr(t.id), sel = prSel === i, lock = prTrackLocked(t);
+    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : lock ? "#0c0c10" : "#12121a", sel ? "#62eaff" : "#333344");
+    ctx.fillStyle = "#06060a"; ctx.fillRect(b.x + 2, b.y + 3, 13, 13); prIcon(lock ? "lock" : t.icon, b.x + 8.5, b.y + 9.5, lock ? "#555555" : PROG.curCol);
+    text(t.name, b.x + 18, b.y + 3, lock ? "#666666" : "#ffffff");
+    text(r + "/" + t.max, b.x + 18, b.y + 11, "#9a98b8");
+    if (lock) text("RANK " + t.rank, b.x + b.w - 3, b.y + 11, "#666666", 1, "right");
+    else if (r >= t.max) text("MAX", b.x + b.w - 3, b.y + 11, "#a58cff", 1, "right");
+    else { const c = prCost(t); text(String(c), b.x + b.w - 3, b.y + 11, prBankN >= c ? PROG.curCol : "#666666", 1, "right"); }
+    ctx.fillStyle = "#333344"; ctx.fillRect(b.x + 18, b.y + 17, b.w - 21, 1);
+    ctx.fillStyle = PROG.curCol; ctx.fillRect(b.x + 18, b.y + 17, Math.round((b.w - 21) * r / t.max), 1);
   });
   const lockC = prRank() < PR_CHARM_RANK;
   text("CHARM MODULES  " + (lockC ? "UNLOCK AT RANK " + PR_CHARM_RANK : "SLOTS " + prShop.eq.length + "/" + prSockets() + " / 6 MAX"), 8, 154, "#c8c0d8");

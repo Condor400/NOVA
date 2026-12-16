@@ -47,7 +47,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 4,
+  balance: 5,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -101,6 +101,7 @@ const NOVA_CONFIG = {
     needleBonus:  { base: 0,    min: 0 },                       // extra points for a Needle
     shatterShards:{ base: 0,    min: 0, round: "round" },       // seeking sparks from each small meteor you break
     raiderDelay:  { base: 1,    min: 0.2 },                     // multiplier on the time between raider arrivals
+    shardBonus:   { base: 0,    min: 0 },                       // extra Nova Shards from score (0.1 = +10%; Shard Refinery)
   },
 
   // ===================================================================
@@ -282,22 +283,34 @@ const NOVA_CONFIG = {
   // ===================================================================
   // 6. ARMORY UPGRADES (bought with Nova Shards, permanent)
   // mods are per rank, like boons. atRank adds a one-off bonus once that
-  // rank is reached. costs: the Nova Shards for rank 1, 2, 3...
+  // rank is reached. Rank prices: costs (a list, rank 1, 2, 3...) or
+  // cost [first, step] (rank r+1 costs first + step x r), else upgradeCosts.
+  // rank: the Pilot Rank that unlocks the track (shown on the PILOT page).
+  // b4 (Connor): many small 1% steps instead of a few big ones. Old saves keep
+  // their rank numbers as they are (no conversion or refunds on updates).
   // ===================================================================
   upgrades: [
     { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [6000],   // b4: was 500 (spare ships are rare now)
       refund: [150, 400, 900],                       // what the old 3-rank track cost: ranks above max are refunded
       mods: { extraLives: { add: 1 } } },
-    { id: "coil",   name: "OVERDRIVE COILS", desc: "-2% TIME BETWEEN SHOTS",     max: 10, icon: "gap",
-      mods: { fireGap: { pct: -0.02 } } },
-    { id: "thrust", name: "ION THRUSTERS",   desc: "+6% THRUST AND TOP SPEED",   max: 6, icon: "speed",
-      mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
+    { id: "coil",   name: "OVERDRIVE COILS", desc: "-1% TIME BETWEEN SHOTS",     max: 30, icon: "gap", cost: [200, 80],
+      mods: { fireGap: { pct: -0.01 } } },
+    { id: "thrust", name: "ION THRUSTERS",   desc: "+1% THRUST AND TOP SPEED",   max: 50, icon: "speed", cost: [200, 60],
+      mods: { thrust: { pct: 0.01 }, topSpeed: { pct: 0.01 } } },
+    { id: "fuel",   name: "FUEL CELLS",      desc: "+1% FUEL TANK AND REFILL",   max: 40, icon: "plus", cost: [150, 50],
+      mods: { fuel: { pct: 0.01 }, fuelRegen: { pct: 0.01 } } },
     { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova",
       mods: { chargeNeed: { add: -3 } } },
     { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova",
       mods: { chargeNeed: { pct: -0.06 }, abilityPower: { add: 0.5 } } },
-    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 4% FASTER", max: 8, icon: "orbit",
-      mods: { orbiterGap: { pct: -0.04 } } },
+    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 1% FASTER", max: 40, icon: "orbit", cost: [200, 60],
+      mods: { orbiterGap: { pct: -0.01 } } },
+    { id: "gyro",   name: "VECTOR GYROS",    desc: "+1% TURN RATE", max: 25, icon: "orbit", rank: 22, cost: [400, 100],
+      mods: { turnRate: { pct: 0.01 } } },
+    { id: "aim",    name: "TARGETING ARRAY", desc: "+1% ORBITER RANGE", max: 30, icon: "beam", rank: 26, cost: [500, 120],
+      mods: { orbiterRange: { pct: 0.01 } } },
+    { id: "refine", name: "SHARD REFINERY",  desc: "+1% NOVA SHARDS FROM SCORE", max: 50, icon: "coin", rank: 30, cost: [600, 150],
+      mods: { shardBonus: { add: 0.01 } } },
   ],
   upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
 
