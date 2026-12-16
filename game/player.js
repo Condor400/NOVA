@@ -162,7 +162,7 @@ function doWarp(at) {
   }
   explode(s.x, s.y, pal().plHi, 14, 40);
   s.x = best.x; s.y = best.y; s.vx = s.vy = 0;
-  s.warping = PLR.warpSecs; warpTimer = warpGap();
+  s.warping = PLR.warpSecs; warpTimer = warpGap(); medalWarp();
   achCount("warps", CFG.achievementGoals.warps, "warps");
   shipSfx("boost");
 }

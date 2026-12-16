@@ -72,9 +72,10 @@ function devButtons() {
       if (run) devGoWave(wave);
     }, { off: !run });
   } else if (tab === "MEDALS") {                   // award any medal now (in a run), and pilot shortcuts
-    PILOT.medals.forEach((m, i) => B.push({ x: 18 + (i % 3) * 69, y: 46 + Math.floor(i / 3) * 18, w: 66, h: 16,
-      label: m.name.length > 13 ? m.name.slice(0, 13) : m.name, act: () => medal(m.id), off: !run }));
-    const y = 46 + Math.ceil(PILOT.medals.length / 3) * 18 + 4;
+    // 4 columns of small buttons (45+ medals); in a run the medal floats up over your ship
+    PILOT.medals.forEach((m, i) => B.push({ x: 18 + (i % 4) * 51, y: 46 + Math.floor(i / 4) * 13, w: 49, h: 12,
+      label: m.name.length > 11 ? m.name.slice(0, 11) : m.name, act: () => ship && ship.alive ? medal(m.id, ship.x, ship.y - 8) : medal(m.id), off: !run }));
+    const y = 46 + Math.ceil(PILOT.medals.length / 4) * 13 + 4;
     third(y, 0, "+500 XP", () => { prXP(500); prSave(); pilotSave(); }, { off: !run });
     third(y, 1, "MASTERY +1", devMasteryUp);
     third(y, 2, "FINISH CHAL", () => chalDone(0));

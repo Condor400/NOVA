@@ -52,6 +52,7 @@ function collide() {
   for (const s of shots) {
     if (s.life <= 0) continue;
     statBy = s.o ? "orb" : "";                         // run stats: kills by orbiter shots
+    abCtx = s.use || null;                             // a Plasma Volley bolt: its kills count for that volley's medals
     const i = hitRock(s.x, s.y, 1);
     const chg = !(s.ab || s.nc);                       // ability bolts (and weapons with chargesAbility: false) don't charge the slot
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
@@ -64,7 +65,7 @@ function collide() {
     if (e) {
       s.life = 0; e.hp -= s.dmg || 1;
       if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); continue; }
-      if (s.l0 && !s.o && !s.ab && s.life + 0 <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot");   // the shot flew most of its range
+      if (s.l0 && !s.o && !s.ab && s.life + 0 <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
       killEnemy(e, true, chg); continue;
     }
     if (bossRect(s.x, s.y, 1)) {
@@ -77,7 +78,7 @@ function collide() {
     if (m) { killMine(m, true); s.life = 0; continue; }
     for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, chg); s.life = 0; break; }
   }
-  statBy = "";
+  statBy = ""; abCtx = null;
   let landed = 0;                                    // run stats: main-gun shots that hit something
   for (const s of shot0) if (s.life <= 0 && s.g) landed++;   // (a kill can swap the shots list mid-loop)
   if (landed) statShotHit(landed);

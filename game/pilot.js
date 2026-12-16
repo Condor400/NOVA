@@ -5,6 +5,8 @@
    data/pilot.js. Saved in arcade.<id>.pilot. */
 
 const MEDAL = Object.fromEntries(PILOT.medals.map(m => [m.id, m]));
+const MEDAL_CHAIN = PILOT.medals.filter(m => m.chain), MEDAL_STREAK = PILOT.medals.filter(m => m.streak).sort((a, b) => a.streak - b.streak);
+const MEDAL_AB = PILOT.medals.filter(m => m.ab);
 const CHAL = Object.fromEntries(PILOT.challenges.map(c => [c.id, c]));
 const PILOT_KEY = "arcade." + GAME_ID + ".pilot";
 const MAST = PILOT.mastery;
@@ -111,13 +113,16 @@ function chalDone(i) {
 
 // ---------- medals ----------
 let medalRun = null, medalToasts = [];
+let abCtx = null;   // the ability use whose kills are being scored right now (medalAbUse); null for everything else
 function medalRunStart() {
   codexSee("area." + AREAS.start);
-  medalRun = { got: {}, n: 0, streak: 0, multi: 0, multiT: -99, rockT: [], flitT: [], gems: 0, lost: false };
+  medalRun = { got: {}, n: 0, streak: 0, multi: 0, multiT: -99, rockT: [], flitT: [], gems: 0, lost: false, warpT: -99 };
+  abCtx = null;
   medalToasts = [];
 }
 medalRunStart();
-function medal(id) {
+// x, y: where it was earned (a kill): it floats up from there; with none it joins the top-left list
+function medal(id, x, y) {
   const m = MEDAL[id];
   if (!m || state === "title" || !medalRun) return;
   const T = PILOT.tiers[m.tier];
@@ -126,16 +131,49 @@ function medal(id) {
   const pts = addScore(m.points != null ? m.points : T.points, "medal");
   prXP(T.xp);
   statAdd("medal " + m.name);
-  pilotToast({ kind: "medal", m, text: m.name, sub: "+" + pts, col: T.col });
+  if (x != null) medalPopup(x, y, m, pts);
+  else pilotToast({ kind: "medal", m, text: m.name, sub: "+" + pts, col: T.col });
   beep(880 + m.tier * 220, 0.06);
   pilotEvent("medal");
   if (m.tier >= 2) pilotEvent("gold");
+}
+// the floating medal over a kill: its name, then "+points", sized and coloured by tier. Medals that pop
+// at the same moment (one kill, or a Nova Pulse downing several) stack upward instead of overlapping,
+// above the kill's own "+score" popup (which sits 6px above it).
+const medalPopupH = T => { const sc = T.scale || 1; return 5 * sc + 2 + 5 * Math.max(1, sc - 1) + 2; };
+const medalPopupW = (T, name, sub) => { const sc = T.scale || 1; return Math.max(textWidth(name, sc), textWidth(sub, Math.max(1, sc - 1))); };
+function medalPopup(x, y, m, pts) {
+  const T = PILOT.tiers[m.tier], h = medalPopupH(T), sub = "+" + pts, w = medalPopupW(T, m.name, sub);
+  const cx = clamp(x, w / 2 + 2, FW - w / 2 - 2);
+  let top = y - 6 - h;
+  for (let pass = 0, moved = true; moved && pass < 30; pass++) {
+    moved = false;
+    for (const q of popups) {
+      if (!q.m || time - q.born > 0.05) continue;
+      if (Math.abs(q.cx - cx) * 2 >= q.w + w + 4) continue;           // side by side: no overlap
+      if (top + h <= q.y || top >= q.y + q.h) continue;
+      top = q.y - h; moved = true;
+    }
+  }
+  const life = PILOT.popupSecs + PILOT.popupTierSecs * m.tier;
+  popups.push({ m, T, x: cx, cx, w, h, y: top, born: time, text: m.name, sub, life, life0: life });
 }
 function pilotToast(t) {
   t.t = 0; medalToasts.push(t);
   while (medalToasts.length > PILOT.toastMax) medalToasts.shift();
 }
 const toastLife = t => PILOT.toastSecs + (t.kind === "medal" ? 0 : t.kind === "unlock" ? 2.5 : 1);   // unlocks stay up longer
+// draw one floating medal (draw.js calls it for popups with .m)
+function drawMedalPopup(q) {
+  const T = q.T, sc = T.scale || 1, sc2 = Math.max(1, sc - 1), age = q.life0 - q.life;
+  const col = T.flash ? PILOT.tiers[Math.floor(age * 12) % PILOT.tiers.length].col : T.col;
+  const x = q.x, y = Math.max(1, Math.round(q.y)) + TOP, y2 = y + 5 * sc + 2;
+  ctx.globalAlpha = clamp(q.life / 0.3, 0, 1);
+  const pop = age < 0.08 ? 1 : 0;                       // a 1px jump as it appears
+  text(q.text, x + 1, y + 1 - pop, "#000000", sc, "center"); text(q.sub, x + 1, y2 + 1 - pop, "#000000", sc2, "center");
+  text(q.text, x, y - pop, col, sc, "center"); text(q.sub, x, y2 - pop, "#ffffff", sc2, "center");
+  ctx.globalAlpha = 1;
+}
 function updateMedalToasts(dt) {
   for (const t of medalToasts) t.t += dt;
   medalToasts = medalToasts.filter(t => t.t < toastLife(t));
@@ -145,29 +183,48 @@ function updateMedalToasts(dt) {
 // a kill by the player: raider, comet or the Harrow (multi-kills and sprees); e: where it was
 function medalKill(kind, e) {
   if (!medalRun || state === "title") return;
-  const R = medalRun;
+  const R = medalRun, x = e.x, y = e.y;
   R.multi = time - R.multiT <= PILOT.multiSecs ? R.multi + 1 : 1; R.multiT = time;
-  if (R.multi === 2) medal("double"); else if (R.multi === 3) medal("triple"); else if (R.multi >= 4) medal("overkill");
+  for (const m of MEDAL_CHAIN) if (m.chain === R.multi) medal(m.id, x, y);
   R.streak++;
-  if (R.streak === 5) medal("streak5"); else if (R.streak === 10) medal("streak10"); else if (R.streak === 20 || (R.streak > 20 && R.streak % 10 === 0)) medal("streak20");
+  const top = MEDAL_STREAK[MEDAL_STREAK.length - 1];
+  for (const m of MEDAL_STREAK) if (m.streak === R.streak) medal(m.id, x, y);
+  if (top && R.streak > top.streak && (R.streak - top.streak) % PILOT.streakRepeat === 0) medal(top.id, x, y);
   if (kind === "raider" && ship && ship.alive) {
-    if (wdist(ship.x, ship.y, e.x, e.y) < PILOT.pointBlank) medal("pointblank");
-    if (speedMul() >= 4) medal("afterburner");
+    if (wdist(ship.x, ship.y, e.x, e.y) < PILOT.pointBlank) medal("pointblank", x, y);
+    if (speedMul() >= 4) medal("afterburner", x, y);
+    if (time - R.warpT <= PILOT.phaseSecs) medal("phase", x, y);
+  }
+  medalAbHit("kills", x, y);
+}
+// ability medals: an ability starts a use (useObj = medalAbUse(A)); code that scores for it sets abCtx = that use
+const medalAbUse = A => ({ ab: A.id, kills: 0, rocks: 0, got: {} });
+function medalAbHit(what, x, y) {
+  const u = abCtx;
+  if (!u || !medalRun || state === "title") return;
+  u[what]++;
+  for (const m of MEDAL_AB) {
+    if (m.ab !== u.ab || u.got[m.id]) continue;
+    const ok = m.kills ? u.kills >= m.kills : m.rocks ? u.rocks >= m.rocks : m.hits ? u.kills + u.rocks >= m.hits : false;
+    if (ok) { u.got[m.id] = 1; medal(m.id, x, y); }
   }
 }
+function medalWarp() { if (medalRun) medalRun.warpT = time; }
 function medalShipLost() { if (medalRun) { medalRun.streak = 0; medalRun.lost = true; } }
-function medalRock() {
+function medalRock(x, y) {
   if (!medalRun || state === "title") return;
   const [n, secs] = PILOT.avalanche, a = medalRun.rockT;
   a.push(time); while (a.length && a[0] < time - secs) a.shift();
-  if (a.length >= n) { medal("avalanche"); a.length = 0; }
+  if (a.length >= n) { medal("avalanche", x, y); a.length = 0; }
+  medalAbHit("rocks", x, y);
   pilotEvent("rock");
 }
-function medalFlitter() {
+function medalFlitter(x, y) {
   if (!medalRun || state === "title") return;
   const [n, secs] = PILOT.flock, a = medalRun.flitT;
   a.push(time); while (a.length && a[0] < time - secs) a.shift();
-  if (a.length >= n) { medal("flock"); a.length = 0; }
+  if (a.length >= n) { medal("flock", x, y); a.length = 0; }
+  medalAbHit("kills", x, y);
   pilotEvent("flitter");
 }
 function medalGem() {
@@ -215,7 +272,10 @@ function drawMedalToasts() {
 }
 
 // ---------- the PILOT page (title screen) ----------
-let pilotOpen = false, pilotTab = 0, pilotSel = -1;
+let pilotOpen = false, pilotTab = 0, pilotSel = -1, pilotPage = 0;
+const PT_PER = 24;                                   // medals on one page of the MEDALS tab (8 rows of 3)
+const ptPages = () => Math.ceil(PILOT.medals.length / PT_PER);
+const PT_PREV = { x: 176, y: 213, w: 26, h: 13 }, PT_NEXT = { x: 208, y: 213, w: 26, h: 13 };
 const PT_TITLE = { x: 54, y: 157, w: 132, h: 13 };
 const PT_TABS = ["PILOT", "MEDALS", "CODEX", "UNLOCKS"];
 const PT_TAB = i => ({ x: 6 + i * 57.5, y: 29, w: 55, h: 14 });
@@ -232,7 +292,15 @@ function pilotTap(q) {
     if (i === 3 && pilot.news) { pilot.news = 0; pilotSave(); }
     return true;
   }
-  if (pilotTab === 1) for (let i = 0; i < PILOT.medals.length; i++) if (prIn(q, PT_CELL(i))) { pilotSel = i; beep(660); return true; }
+  if (pilotTab === 1) {
+    const n = ptPages();
+    if (n > 1 && prIn(q, PT_PREV)) { pilotPage = (pilotPage + n - 1) % n; pilotSel = -1; beep(660); return true; }
+    if (n > 1 && prIn(q, PT_NEXT)) { pilotPage = (pilotPage + 1) % n; pilotSel = -1; beep(660); return true; }
+    for (let k = 0; k < PT_PER; k++) {
+      const i = pilotPage * PT_PER + k;
+      if (i < PILOT.medals.length && prIn(q, PT_CELL(k))) { pilotSel = i; beep(660); return true; }
+    }
+  }
   if (pilotTab === 2) for (let i = 0; i < CODEX.length; i++) if (prIn(q, PT_LORE(i))) { pilotSel = i; beep(660); return true; }
   if (prIn(q, PT_BACK)) { pilotOpen = false; beep(660); }
   else if (prIn(q, PT_GO)) { pilotOpen = false; startGame(); }
@@ -292,14 +360,14 @@ function drawPilotRecord() {
   text("EVERY SHIP LEVELS ON ITS OWN", 8, 210, "#6b7a90");
 }
 function drawPilotMedals() {
-  let total = 0;
-  PILOT.medals.forEach((m, i) => {
-    const b = PT_CELL(i), n = pilot.medals[m.id] | 0, T = PILOT.tiers[m.tier], sel = pilotSel === i;
-    total += n;
-    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : n ? mixHex(T.col, "#000000", 0.5) : "#26263a");
-    drawMedalIcon(b.x + 3, b.y + 4, T.col, 1, !n);
-    text(m.name, b.x + 12, b.y + 2, n ? "#ffffff" : "#666677");
-    text(n ? "X" + n : T.name, b.x + 12, b.y + 9, n ? T.col : "#444455");
+  const total = PILOT.medals.reduce((s, m) => s + (pilot.medals[m.id] | 0), 0), n = ptPages();
+  pilotPage = clamp(pilotPage, 0, n - 1);
+  PILOT.medals.slice(pilotPage * PT_PER, (pilotPage + 1) * PT_PER).forEach((m, k) => {
+    const i = pilotPage * PT_PER + k, b = PT_CELL(k), got = pilot.medals[m.id] | 0, T = PILOT.tiers[m.tier], sel = pilotSel === i;
+    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : got ? mixHex(T.col, "#000000", 0.5) : "#26263a");
+    drawMedalIcon(b.x + 3, b.y + 4, T.col, 1, !got);
+    text(m.name.length > 15 ? m.name.slice(0, 15) : m.name, b.x + 12, b.y + 2, got ? "#ffffff" : "#666677");
+    text(got ? "X" + got : T.name, b.x + 12, b.y + 9, got ? T.col : "#444455");
   });
   const m = PILOT.medals[pilotSel];
   if (m) {
@@ -308,6 +376,13 @@ function drawPilotMedals() {
     text(m.desc, 8, 205, "#cccccc");
   } else text("TAP A MEDAL TO SEE HOW TO EARN IT", 8, 196, "#9a98b8");
   text("MEDALS EARNED " + total, 8, 217, "#62eaff");
+  if (n > 1) {
+    text((pilotPage + 1) + "/" + n, PT_PREV.x - 6, 217, "#9a98b8", 1, "right");
+    for (const [b, l] of [[PT_PREV, "<"], [PT_NEXT, ">"]]) {
+      prBox(b.x, b.y, b.w, b.h, "#0b1725", "#62eaff");
+      text(l, b.x + b.w / 2, b.y + 4, "#62eaff", 1, "center");
+    }
+  }
 }
 
 function drawPilotCodex() {
