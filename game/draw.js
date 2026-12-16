@@ -309,7 +309,7 @@ function drawBox(p) {
     prBox(PR_T_HANG.x, PR_T_HANG.y, PR_T_HANG.w, PR_T_HANG.h, "#0b1725", "#52e6ff");
     text("FLEET: " + hullNow().name, PR_T_HANG.x + PR_T_HANG.w / 2, PR_T_HANG.y + 5, "#62eaff", 1, "center");
     prBox(PT_TITLE.x, PT_TITLE.y, PT_TITLE.w, PT_TITLE.h, "#0b1725", "#a58cff");
-    text("PILOT: " + rankTitle() + " " + prRank(), W / 2, PT_TITLE.y + 4, "#c8b8ff", 1, "center");
+    text("PILOT: " + rankTitle() + " " + prRank() + (pilot.news ? "  NEW!" : ""), W / 2, PT_TITLE.y + 4, pilot.news ? "#ffd23a" : "#c8b8ff", 1, "center");
     text("TOP FLIGHT SCORES", W / 2, 177, "#62eaff", 1, "center");
     for (let i = 0; i < 3; i++) {
       const v = scores[i] != null ? String(scores[i]).padStart(6, "0") : "------";
