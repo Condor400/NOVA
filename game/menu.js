@@ -78,6 +78,7 @@ const MENU = {
       "The XP you earn in a ship also levels that ship's MASTERY (shown as M1 to M10 in the Hangar). Each level adds a small perk to that ship only.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames.",
+      "Each frame also has a GROWTH rate (shown on its Hangar card): how much it gains from Armory upgrades and mastery in speed, thrust, fuel, turning, fire rate and range. NOVA PRIME starts average but grows the most; the starter-friendly frames start strong and grow slower. Shields, spare ships and drones never scale.",
       "#YOUR SAVE",
       "Pick PROFILE in the menu (top left) to see your service record. From the title screen it can also BACK UP your save as text you paste somewhere safe, RESTORE a backup, or ERASE all progress for a fresh start. Your settings are never touched.",
     ] },
