@@ -77,30 +77,45 @@ const AREAS = {
   // three gates. Gems you collect are counted (GEMS on the HUD) and carried
   // between stops, so a stop has about 5 waves of gems to spend (~20 in the
   // Dec 16 export: ~4 a wave incl. heat bounties).
-  //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale.
-  //   STOCK: stockOffer picks at random each stop from the stat items (mods) not
-  //   yet maxed and the charms you haven't fitted, so every stop is a choice.
+  //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale
+  //   (DRONE REFIT only on ships with orbiters).
+  //   STOCK: stockOffer rows picked each stop from the stat items (mods) not yet
+  //   maxed and the charms you haven't fitted, so every stop is a choice.
+  //   b36 (Connor: better depot item selection): the stock fits your ship and run:
+  //   - needs: "orbiters" = only on ships with orbiters
+  //   - charms only show while you have a free charm slot, at most stockCharms of them,
+  //     and the rest are items (so a stop is never all charms you can't fit)
+  //   - things you saw last stop are less likely again (repeatWeight)
+  //   - RESTOCK rerolls the stock for restockCost gems, +restockStep each time at one stop
   //   cost: gems; each buy of the same item costs costStep more (0.5 = +50%)
   //   max: buys per run   mods: stat mods for the rest of the run, per buy.
   //   b34 (Connor): a percentage item adds only 5-10% in total at its max.
   // ===================================================================
   depot: {
     costStep: 0.5,
-    stockOffer: 4,
-    aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the gates' openSecs) before the dive     // random STOCK rows each stop (stat items + charms)
+    stockOffer: 4,     // random STOCK rows each stop (stat items + charms)
+    stockCharms: 2,    // at most this many of them are charms
+    repeatWeight: 0.35,   // x the odds of something offered at the last stop (or before a RESTOCK)
+    restockCost: 2, restockStep: 1,
+    aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the gates' openSecs) before the dive
     // the station: stationR px (b33: was 11), sitting stationY of the way down the field (b33: was 0.4,
     // too close to where the ship comes in), and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,
     items: [
       { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 16, max: 2, give: "life" },   // b4: was 8 (no more ships from score)
       { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 4, max: 9, give: "charge" },
-      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters" },
+      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters", needs: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
       // b34: were -6% x3, +6% x3, +15% x3 (18-45% in a run). Now 5% / 7.5% / 10% in total.
       { id: "cycler", name: "RAPID CYCLER", desc: "-2.5% FIRE GAP FOR THIS RUN", cost: 5, max: 2, mods: { fireGap: { pct: -0.025 } } },
       { id: "tune", name: "THRUSTER TUNE", desc: "+2.5% THRUST AND TOP SPEED, THIS RUN", cost: 3, max: 3, mods: { thrust: { pct: 0.025 }, topSpeed: { pct: 0.025 } } },
       { id: "fuelcell", name: "FUEL CELL", desc: "+5% FUEL TANK AND REFILL, THIS RUN", cost: 3, max: 2, mods: { fuel: { pct: 0.05 }, fuelRegen: { pct: 0.05 } } },
       { id: "magnet", name: "SALVAGE MAGNET", desc: "GEMS DRIFT TO YOU, THIS RUN", cost: 4, max: 2, mods: { gemPull: { add: 60 }, gemPickup: { add: 2 } } },
+      // b36: more kinds of stock, so stops differ (same 5% caps)
+      { id: "capacitor", name: "CHARGE CAPACITOR", desc: "ABILITIES CHARGE 2.5% FASTER, THIS RUN", cost: 4, max: 2, mods: { chargeNeed: { pct: -0.025 } } },
+      { id: "barrel", name: "LONG BARREL", desc: "+2.5% GUN RANGE, THIS RUN", cost: 3, max: 2, mods: { shotLife: { pct: 0.025 } } },
+      { id: "dronetune", name: "DRONE TUNE", desc: "ORBITERS +2.5% RANGE AND FIRE RATE, THIS RUN", cost: 3, max: 2, needs: "orbiters",
+        mods: { orbiterGap: { pct: -0.025 }, orbiterRange: { pct: 0.025 } } },
       // LAST LIGHT and KINETIC PLATING are charms now (CFG.charms), sold below the items
     ],
     // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your

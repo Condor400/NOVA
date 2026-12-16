@@ -136,7 +136,7 @@ const MENU = {
       "#ELITE RAIDERS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", a raider sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Mantas, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP and always drop gems. Raider Lanes and ELITE GUARD heat bring more of them.",
       "#SUPPLY DEPOTS",
-      "Every gem you collect is counted (GEMS at the top left) and kept for the next SUPPLY DEPOT. A depot comes once every 5 sectors, right before each boss: a calm stop with a station. Fly into the station to spend gems. SERVICES (spare ship, overcharge, drone refit, barrier plate) are always on sale; the STOCK below is 4 random upgrades and charms that change every stop and last the rest of the run. LEAVE DEPOT takes you to the boss sector's three gates.",
+      "Every gem you collect is counted (GEMS at the top left) and kept for the next SUPPLY DEPOT. A depot comes once every 5 sectors, right before each boss: a calm stop with a station. Fly into the station to spend gems. SERVICES (spare ship, overcharge, drone refit, barrier plate) are always on sale; the STOCK below is 4 upgrades and charms picked for your ship that change every stop and last the rest of the run (charms only while you have a free charm slot). RESTOCK swaps the stock for a few gems. LEAVE takes you to the boss sector's three gates.",
       "#CODEX",
       "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",
     ] },
