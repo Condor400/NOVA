@@ -75,6 +75,7 @@ function collide() {
     abCtx = s.use || null;                             // a Plasma Volley bolt: its kills count for that volley's medals
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
     const chg = !(s.ab || s.nc), W = s.w, T = s.c;   // T: a signature shot's own numbers (weapons[].charged)              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
+    if (i >= 0 && rocks[i].meal) { mawFeed(rocks[i], s); s.life = 0; continue; }   // b23: the Maw's meal: shots drive it into the mouth
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
       const n0 = rocks.length - 1;                     // the pieces land at the end of the list
@@ -119,13 +120,14 @@ function collide() {
   // raider shots break meteors too (no points)
   for (const s of eshots) {
     const i = hitRock(s.x, s.y, 0);
+    if (i >= 0 && rocks[i].meal) continue;            // the Maw's own shots pass through its meal
     if (i >= 0) { if (!chipRock(i)) breakRock(i, s.vx, s.vy); s.life = 0; }
   }
   eshots = eshots.filter(s => s.life > 0);
 
   // raider vs meteor (a Lancer mid-dash smashes through)
   for (const e of raiders.slice()) {
-    if (!raiderSafe(e) || e.x < 0 || e.x > FW || e.relay) continue;   // relays fly in the Harrow's shield
+    if (!raiderSafe(e) || e.x < 0 || e.x > FW || e.relay || e.pylon) continue;   // relays fly in the Harrow's shield; pylons stay put
     const i = hitRock(e.x, wrapY(e.y), enemyRadius(e) - 2);
     if (i >= 0) { breakRock(i, e.vx, e.vy); if (e.dash <= 0) killEnemy(e, false); }
   }
@@ -169,7 +171,7 @@ function collide() {
   }
   const sr = shipR();
   const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
-  if (e) { killEnemy(e, true); return hurt(e.kind); }
+  if (e) { killEnemy(e, true); if (!raiderDef(e.kind).harmless) return hurt(e.kind); }   // a Spindle pylon just pops
   if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr - 2)) return hurt(boss.kind);   // no ramming damage on its way in
   const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < 4 + sr - 1);
   if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going

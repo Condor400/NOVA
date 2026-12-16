@@ -126,6 +126,7 @@ function updateRocks(dt) {
   for (let i = rocks.length - 1; i >= 0; i--) {
     const r = rocks[i];
     if (r.flash > 0) r.flash -= dt;
+    if (r.meal && !(boss && boss.kind === "maw" && boss.inhale > 0)) r.meal = false;   // b23: only while the Maw is inhaling
     if (r.size === SMALL) {                         // small meteors leave the field instead of wrapping
       r.x += r.vx * dt; r.y += r.vy * dt;
       const m = ROCK_SIZES[SMALL] / 2 + 1;
@@ -177,6 +178,11 @@ const RAIDER_AI = {
     if (e.deploy > 0) e.deploy -= dt;
     const a = b.ang + e.slot * Math.PI * 2 / RL.n, r = RL.r * (0.2 + 0.8 * out);
     e.x = b.x + Math.cos(a) * r; e.y = b.y + Math.sin(a) * r * 0.8; e.vx = -Math.sin(a); e.vy = 0; e.in = true;
+    return false;
+  },
+  // b23: a Spindle pylon sits where the dash left it (game/bosses.js); gone with the Spindle
+  pylon(e) {
+    if (!boss || boss.kind !== "spindle") e.gone = true;
     return false;
   },
 };
@@ -374,6 +380,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
   }
   raiders = raiders.filter(x => x !== e);
   if (e.relay) relayDown(e);
+  if (e.pylon) pylonDown(e);
   if (byPlayer) stackT = 0;
   if (e.cmd) breakFormation(e, byPlayer);
   if (state === "play" && raidersLeft > 0) raidersLeft--;
@@ -564,6 +571,7 @@ function updateBoss(dt) {
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
   if (b.grace > 0) b.grace -= dt;
   updateFlare(b, dt);
+  if (b.zaps) b.zaps = b.zaps.filter(z => (z.t -= dt) > 0);   // a Spindle pylon's shock bolts fade
   if (b.stun > 0) { b.stun -= dt; b.tell = false; return; }   // a solar flare: it holds still and holds fire
   (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
@@ -581,8 +589,10 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
       bannerText = "RELAYS RETURNING"; bannerText2 = ""; bannerTimer = 1.2;
     }
   }
-  boss.hp -= dmg; boss.flash = 0.08;
-  explode(x, y, "#ffffff", 3, 30);
+  const ai = BOSS_AI[boss.kind], d0 = dmg;
+  if (ai && ai.dmgTake) dmg = ai.dmgTake(boss, dmg);   // b23: the Maw's hide, phase lines and weak point
+  boss.hp -= dmg; if (dmg > 0) boss.flash = 0.08;
+  explode(x, y, dmg < d0 ? "#8a8aa0" : dmg > d0 ? "#ffe066" : "#ffffff", dmg > d0 ? 6 : 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
   else playSound("bossHit", 1 + boss.hp * 4 / 160);
   return true;
