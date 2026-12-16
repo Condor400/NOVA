@@ -305,7 +305,7 @@ const NOVA_CONFIG = {
   // 7. CHARMS (bought once, equipped in sockets; mods apply while equipped)
   // ===================================================================
   // b4: KINETIC PLATING (iron) and LAST LIGHT (lucky) moved to the Supply Depot (AREAS.depot);
-  // owners got their shards back once (game/progress.js refundB4Charms)
+  // old saves just drop them (prLoad filters unknown charm ids)
   charms: [
     { id: "magnet",  name: "GRAVITY WELL",     cost: 300,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
       mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } } },
