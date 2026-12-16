@@ -425,6 +425,7 @@ const BOSS_AI = {
     draw(b, p, img) {
       if (b.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
       ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
+      if (b.guard > 0) pixRing(b.x, b.y, b.def.w / 2 + 4 + (Math.floor(time * 12) % 2), Math.floor(time * 8) % 2 ? "#ffffff" : "#62eaff", 40);   // barrier up
       if (b.tell && Math.floor(time * 16) % 2) {
         const x = Math.round(b.x), y = Math.round(b.y + 3) + TOP;
         ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, y, 3, 3); ctx.fillRect(x - 3, y + 1, 7, 1); ctx.fillRect(x, y - 1, 1, 5);
@@ -457,7 +458,7 @@ function bossAim(b, spd, lead = 0) {
 function spawnBoss(force) {
   const kind = BOSS_TYPES[force] ? force : bossKind(wave), D = BOSS_TYPES[kind], n = Math.floor(wave / BOSS.every);
   const turns = Math.ceil(n / ENEMY_DATA.bossOrder.length);     // how many times this one has come
-  const hp = D.hp + D.hpStep * (turns - 1);
+  const hp = (kind === "harrow" ? harrowDef(turns) : D).hp + D.hpStep * (turns - 1);   // the first Harrow has its own hp (BOSS.first)
   boss = { kind, x: FW / 2, y: -40, hp, max: hp, t: 0, atk: 2, step: 0, flash: 0, nv: 0, entered: false, turn: turns };
   (BOSS_AI[kind] || BOSS_AI.harrow).spawn(boss);
   codexSee("boss." + kind); statBossStart(kind, hp);
@@ -472,7 +473,7 @@ function spawnEscort(b, wing) {
     for (let k = 0; k < wing; k++) {
       const sgn = k % 2 ? 1 : -1;
       raiders.push({ kind: E.kind, x: b.x + sgn * 8, y: wrapY(b.y + 6), vx: sgn * ENEMIES[E.kind].speed, vy: 0, turn: rnd(0.8, 1.8), shoot: rnd(0.8, 1.4),
-        age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null, hp: ENEMIES[E.kind].hp || 1, flash: 0 });
+        age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null, hp: ENEMIES[E.kind].hp || 1, flash: 0, boss: true });
     }
     explode(b.x, b.y + 6, ENEMY_COL.manta[0], 10, 30);
     return;
@@ -482,7 +483,7 @@ function spawnEscort(b, wing) {
     const off = sgn * (E.gap + k * E.step), back = (k + 1) * 4;
     raiders.push({ kind: E.kind, x: b.x, y: b.y, ox: along[0] * off - dir[0] * back, oy: along[1] * off - dir[1] * back,
       vx: 0, vy: 0, turn: rnd(0.8, 1.8), shoot: rnd(0.8, 1.4) + k * 0.4, age: 0, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null,
-      hp: ENEMIES[E.kind].hp || 1, flash: 0, escort: true, sgn });
+      hp: ENEMIES[E.kind].hp || 1, flash: 0, escort: true, sgn, boss: true });   // boss: it goes when the boss goes
   };
   for (let k = 0; k < E.pair; k++) place(k, flip);
   for (let k = 0; k < E.single; k++) place(k, -flip);
@@ -509,11 +510,19 @@ function updateBoss(dt) {
   const b = boss;
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
   if (b.grace > 0) b.grace -= dt;
+  if (b.guard > 0) b.guard -= dt;
   (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
   if (!boss || !boss.entered || boss.ghost) return false;
+  if (boss.guard > 0) { explode(x, y, "#62eaff", 3, 25); playSound("bossHit", 2); return true; }   // its barrier is up: the shot is spent
   boss.hp -= dmg; boss.flash = 0.08;
+  // guard (first Harrow): every guardEvery hits of damage it raises a barrier for guardSecs and calls a Manta
+  const H = boss.def;
+  if (H && H.guardEvery && boss.hp > 0 && boss.hp <= (boss.nextGuard ?? boss.max - H.guardEvery)) {
+    boss.guard = H.guardSecs; boss.nextGuard = boss.hp - H.guardEvery;
+    if (H.guardWing) spawnEscort(boss, H.guardWing);
+  }
   explode(x, y, "#ffffff", 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
   else playSound("bossHit", 1 + boss.hp * 4 / 160);
@@ -668,6 +677,9 @@ function clearHostiles(bossOnly) {
     explode(f.x, f.y, ENEMY_COL.flitter[2], 5, 18); explode(f.x, f.y, ENEMY_COL.flitter[0], 3, 10);
   }
   flitters = flitters.filter(f => !f.dead);
+  // the boss's Mantas (escort, rage wing) go with it: they wrap now (b15), so they would linger (b16)
+  for (const e of raiders) if (e.boss) { explode(e.x, e.y, raiderCol(e.kind, pal()), 8, 24); n++; }
+  raiders = raiders.filter(e => !e.boss);
   for (const s of eshots) if (s.life > 0 && (!bossOnly || s.k === "boss")) { s.life = 0; explode(s.x, s.y, "#ffffff", 2, 12); }
   eshots = eshots.filter(s => s.life > 0);
   if (!bossOnly) { for (const m of mines) if (m.t < MINE_LIFE) { m.t = MINE_LIFE; explode(m.x, m.y, ENEMY_COL.flitter[0], 3, 12); } mines = []; }
