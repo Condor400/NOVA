@@ -75,7 +75,7 @@ BOSS_AI.spindle = {
     const D = ENEMY_DATA.spindle, live = ship && ship.alive && state === "play", off = x => x < -24 || x > FW + 24;
     b.ghost = b.x < 0 || b.x > FW || b.mode === "streak" || b.mode === "warn";
     if (b.mode === "streak" || b.mode === "dash") {        // flying straight across: afterimage sparks
-      const v = b.mode === "streak" ? D.streakSpeed : D.dashSpeed * (rage ? 1.15 : 1);
+      const v = b.mode === "streak" ? D.streakSpeed : D.dashSpeed * (rage ? D.dashRage || 1 : 1);
       b.x += b.dir * v * dt;
       if (b.mode === "dash" && live && D.dropPx && b.x > 4 && b.x < FW - 4) {   // the dash sheds shots up and down from its line
         b.drop = (b.drop || 0) + v * dt;
@@ -88,17 +88,18 @@ BOSS_AI.spindle = {
       if (Math.random() < dt * 60) particles.push({ x: b.x - b.dir * 12, y: b.y + rnd(-2, 2), vx: -b.dir * 40, vy: 0, life: 0.25, color: ENEMY_COL.spindle[0] });
       if (off(b.x) && (b.dir > 0 ? b.x > 0 : b.x < FW)) {  // gone off the far side: come back in at the top
         b.mode = "return"; b.dir = -b.dir; b.y = D.home; b.x = b.dir > 0 ? -24 : FW + 24;
+        if (b.entered && D.returnSpeed) b.ph = b.dir > 0 ? -Math.PI / 2 : Math.PI / 2;   // back in near the side it re-enters from (a short, slow glide)
       }
       return;
     }
     if (b.mode === "return") {                             // glide back in to its spot near the top
       const tx = FW / 2 + Math.sin(b.ph) * (FW / 2 - 40), dx = tx - b.x;
-      b.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.max(60, Math.abs(dx) * 3) * dt);
-      if (Math.abs(dx) < 2) { b.mode = "hover"; b.entered = true; }
+      b.x += Math.sign(dx) * Math.min(Math.abs(dx), (b.entered && D.returnSpeed ? D.returnSpeed : Math.max(60, Math.abs(dx) * 3)) * dt);
+      if (Math.abs(dx) < 2) { if (b.entered) b.atk = Math.max(b.atk, D.recover || 0); b.mode = "hover"; b.entered = true; }   // back from a dash: a breather
       return;
     }
     if (b.mode === "exit") {                               // slipping off the nearest side before a dash
-      b.x += b.dir * D.dashSpeed * dt;
+      b.x += b.dir * (D.exitSpeed || D.dashSpeed) * dt;
       if (off(b.x)) { b.mode = "warn"; b.warn = D.warnSecs; b.lineY = clamp(live ? ship.y : PH / 2, 16, PH * D.lowest); b.dir = -b.dir; }
       return;
     }

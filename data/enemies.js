@@ -133,7 +133,12 @@ const ENEMY_DATA = {
     // b3: quicker pairs that lead you, less warning, dashes every 2nd attack below half hp, and a
     // dash sheds shots up and down from its line (one pair every dropPx px)
     shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,                  // was 1.4/1.0, 0.28, speed 1
-    dashEvery: 3, dashEveryRage: 2, warnSecs: 0.75, dashSpeed: 330, lowest: 0.62,   // warn was 0.9
+    dashEvery: 3, dashEveryRage: 3, warnSecs: 0.5, dashSpeed: 230, lowest: 0.62,   // warn was 0.9
+    // b11 (Connor, Dec 16 2026: dashed too often at low hp, too fast to punish after a dodge): rage no longer
+    // dashes every 2nd attack or dashes faster (dashRage x speed), dash 330 -> 230, slips off the side at
+    // exitSpeed (was dashSpeed), glides back in at returnSpeed (was up to ~3x the distance a second) and holds
+    // fire for recover s once back: your window to shoot it. Less warning instead: 0.75 -> 0.5 s.
+    dashRage: 1, exitSpeed: 200, returnSpeed: 70, recover: 1.2,
     dropPx: 44, dropSpeed: 0.65,
     lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR SENT AFTER IT. ITS PILOT NEVER DOCKS. WHEN THE SPINDLE DRAWS A LINE ACROSS THE SKY, GET OFF THAT LINE.",
   },
