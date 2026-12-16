@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 33,
+  balance: 34,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -402,31 +402,35 @@ const NOVA_CONFIG = {
   // rank is reached. Rank prices: costs (a list, rank 1, 2, 3...) or
   // cost [first, step] (rank r+1 costs first + step x r), else upgradeCosts.
   // rank: the Pilot Rank that unlocks the track (shown on the PILOT page).
-  // b4 (Connor): many small 1% steps instead of a few big ones. Old saves keep
-  // their rank numbers as they are (no conversion or refunds on updates).
+  // b4 (Connor): many small steps instead of a few big ones. Old saves keep
+  // their rank numbers as they are (no conversion or refunds on updates; ranks
+  // above a track's new max are just held at max when the save loads).
+  // b34 (Connor): a percentage track adds only 5-10% in total. Each one is 15 ranks
+  // of 0.5% = 7.5%; on flight/gun stats the ship's growth scales that to what the
+  // player sees: Comet x0.8 = 6% ... Nova Prime x1.35 = 10.1%. Flat tracks unchanged.
   // ===================================================================
   upgrades: [
     { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [6000],   // b4: was 500 (spare ships are rare now)
       refund: [150, 400, 900],                       // what the old 3-rank track cost: ranks above max are refunded
       mods: { extraLives: { add: 1 } } },
-    { id: "coil",   name: "OVERDRIVE COILS", desc: "-1% TIME BETWEEN SHOTS",     max: 30, icon: "gap", cost: [200, 80],
-      mods: { fireGap: { pct: -0.01 } } },
-    { id: "thrust", name: "ION THRUSTERS",   desc: "+1% THRUST AND TOP SPEED",   max: 50, icon: "speed", cost: [200, 60],
-      mods: { thrust: { pct: 0.01 }, topSpeed: { pct: 0.01 } } },
-    { id: "fuel",   name: "FUEL CELLS",      desc: "+1% FUEL TANK AND REFILL",   max: 40, icon: "plus", cost: [150, 50],
-      mods: { fuel: { pct: 0.01 }, fuelRegen: { pct: 0.01 } } },
+    { id: "coil",   name: "OVERDRIVE COILS", desc: "-0.5% TIME BETWEEN SHOTS",   max: 15, icon: "gap", cost: [200, 80],
+      mods: { fireGap: { pct: -0.005 } } },
+    { id: "thrust", name: "ION THRUSTERS",   desc: "+0.5% THRUST AND TOP SPEED", max: 15, icon: "speed", cost: [200, 60],
+      mods: { thrust: { pct: 0.005 }, topSpeed: { pct: 0.005 } } },
+    { id: "fuel",   name: "FUEL CELLS",      desc: "+0.5% FUEL TANK AND REFILL", max: 15, icon: "plus", cost: [150, 50],
+      mods: { fuel: { pct: 0.005 }, fuelRegen: { pct: 0.005 } } },
     { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova",
       mods: { chargeNeed: { add: -3 } } },
     { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova",
-      mods: { chargeNeed: { pct: -0.06 }, abilityPower: { add: 0.5 } } },
-    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 1% FASTER", max: 40, icon: "orbit", cost: [200, 60],
-      mods: { orbiterGap: { pct: -0.01 } } },
-    { id: "gyro",   name: "VECTOR GYROS",    desc: "+1% TURN RATE", max: 25, icon: "orbit", rank: 22, cost: [400, 100],
-      mods: { turnRate: { pct: 0.01 } } },
-    { id: "aim",    name: "TARGETING ARRAY", desc: "+1% ORBITER RANGE", max: 30, icon: "beam", rank: 26, cost: [500, 120],
-      mods: { orbiterRange: { pct: 0.01 } } },
-    { id: "refine", name: "SHARD REFINERY",  desc: "+1% NOVA SHARDS FROM SCORE", max: 50, icon: "coin", rank: 30, cost: [600, 150],
-      mods: { shardBonus: { add: 0.01 } } },
+      mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } } },   // b34: -6% -> -1.5% a rank (7.5% total)
+    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 0.5% FASTER", max: 15, icon: "orbit", cost: [200, 60],
+      mods: { orbiterGap: { pct: -0.005 } } },
+    { id: "gyro",   name: "VECTOR GYROS",    desc: "+0.5% TURN RATE", max: 15, icon: "orbit", rank: 22, cost: [400, 100],
+      mods: { turnRate: { pct: 0.005 } } },
+    { id: "aim",    name: "TARGETING ARRAY", desc: "+0.5% ORBITER RANGE", max: 15, icon: "beam", rank: 26, cost: [500, 120],
+      mods: { orbiterRange: { pct: 0.005 } } },
+    { id: "refine", name: "SHARD REFINERY",  desc: "+0.5% NOVA SHARDS FROM SCORE", max: 15, icon: "coin", rank: 30, cost: [600, 150],
+      mods: { shardBonus: { add: 0.005 } } },
   ],
   // GROWTH (Dec 2026, Connor: Nova Prime starts average, ends the strongest, like its lore).
   // A ship's growth (ships[].growth) multiplies what its Armory upgrades and mastery
@@ -438,10 +442,12 @@ const NOVA_CONFIG = {
   // mastery 10 on Nova Prime (x1.35) lands on these caps; no other ship reaches them.
   // rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
   // with a Blaster = 100; dir -1 = lower is better). Start/max with growth 1.35 / 0.8 ...:
-  // b27: Prime 107 -> 149 (its nova bolts, now every other shot, are not in the rating), Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 99 -> 127, Starforge 97 -> 124.
+  // b34 (7.5% Armory tracks): Prime 107 -> 116, Comet 122 -> 128, Wraith 122 -> 128, Pulse 111 -> 120, Aegis 99 -> 105, Starforge 97 -> 104.
+  // (b27, before: Prime 107 -> 149, Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 99 -> 127, Starforge 97 -> 124.)
   growth: {
     stats: ["thrust", "topSpeed", "fuel", "fuelRegen", "turnRate", "fireGap", "shotLife"],
-    cap: { thrust: 0.70, topSpeed: 0.70, fuel: 0.55, fuelRegen: 0.55, turnRate: 0.35, fireGap: -0.40, shotLife: 0.08 },
+    // b34: caps cut to match the 7.5% Armory tracks (Prime = 7.5% x1.35 + mastery x1.35)
+    cap: { thrust: 0.14, topSpeed: 0.14, fuel: 0.10, fuelRegen: 0.10, turnRate: 0.10, fireGap: -0.14, shotLife: 0.07 },
     rating: [["thrust", 1], ["topSpeed", 1], ["fuel", 1], ["fuelRegen", 1], ["turnRate", 1], ["drag", -1], ["gap", -1], ["range", 1]],
   },
   upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
@@ -460,7 +466,7 @@ const NOVA_CONFIG = {
     { id: "hop",     name: "GEM SYNCHRONIZER", gems: 7,  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
       mods: { gemOrbiter: { add: -1 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
     // attack and breaker orbiters: +10% range, fire 10% faster; shield orbiters: 15% shorter cooldown.
-    // All pct, so they add to the Drone Array's -4% per rank instead of multiplying.
+    // All pct, so they add to the Drone Array's -0.5% per rank instead of multiplying.
     { id: "bait",    name: "SENTINEL LINK",    gems: 8,  icon: "orbit", desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -15%",
       mods: { orbiterGap: { pct: -0.10 }, orbiterRange: { pct: 0.10 }, orbiterCooldown: { pct: -0.15 } } },
     { id: "shatter", name: "FRACTURE ROUNDS",  gems: 6,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
