@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 31,
+  balance: 32,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -390,7 +390,10 @@ const NOVA_CONFIG = {
     { id: "drive", type: "ram", name: "COMET DRIVE", label: "DRIVE", icon: "comet", sound: "cometDrive", stat: "comet drive",
       desc: "BURN THROUGH THE FIELD LIKE A COMET, UNHARMED",
       help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, RAIDERS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS.",
-      speed: 270, secs: 1.4, radius: 10, dmg: 4, push: 70, bossDamage: 4, safeAfter: 0.4 },
+      speed: 270, secs: 1.4, radius: 10, dmg: 4, push: 70, bossDamage: 4, safeAfter: 0.4,
+      // b29b (Connor: out of control after it, sporadic turns near the end): the stick turns it at
+      // turnMul x the normal rate, it burns no fuel, and its last exitSecs ease down to top speed
+      turnMul: 0.4, exitSecs: 0.35 },
   ],
 
   // ===================================================================
