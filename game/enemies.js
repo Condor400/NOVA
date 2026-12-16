@@ -271,11 +271,13 @@ function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none whi
   sfx.eshot();
   eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife, k: e.kind });
 }
+// def.fire.early (Needles): before wave early.until its shots are slower and it glows before firing
+const fireEarly = F => F.early && wave < F.early.until && state !== "title";
 // a raider's gun (def.fire): aim "player" (with a spread that can tighten) or "random"
 function raiderFire(e, R, toShip) {
   const F = R.fire || {};
   e.shoot = rnd(F.gap[0], F.gap[1]) * fireSlow();
-  const spd = RAID.shotSpeed * (F.speed || 1);
+  const spd = RAID.shotSpeed * (fireEarly(F) ? F.early.speed : F.speed || 1);
   if (F.aim === "player") {
     let err = F.spread || 0;
     if (F.spreadPerWave || F.spreadPerScore) err = Math.max(F.spreadMin || 0, err - wave * (F.spreadPerWave || 0) - runScore() * (F.spreadPerScore || 0));
@@ -296,11 +298,19 @@ function updateEnemy(dt) {
     const ai = RAIDER_AI[R.ai] || RAIDER_AI.cruise;
     const fires = e.lead && formFly(e) ? true : ai(e, R, dt, toShip, live);   // a wingman flies in formation
     if (e.broken > 0) { e.broken -= dt; e.shoot = Math.max(e.shoot, 0.2); }    // a broken wing holds its fire
+    e.tell = false;
     if (fires && R.fire && R.fire.gap) {
       e.shoot -= dt;
+      // the tell (early Needles): it glows just before it fires, only once you are in its range
+      if (live && fireEarly(R.fire) && e.shoot <= R.fire.early.tell && raiderOn(e) && !(e.broken > 0) &&
+        (!R.fire.range || wdist(e.x, e.y, ship.x, ship.y) <= R.fire.range)) {
+        e.tell = true;
+        if (!e.told) { e.told = true; e.shoot = Math.max(e.shoot, R.fire.early.tell); }   // always the full tell before the shot
+      }
       if (e.shoot <= 0 && live && raiderOn(e)) {
-        if (R.fire.range && wdist(e.x, e.y, ship.x, ship.y) > R.fire.range) e.shoot = 0.1;   // out of range: hold fire, look again soon
-        else raiderFire(e, R, toShip);
+        if (R.fire.range && wdist(e.x, e.y, ship.x, ship.y) > R.fire.range) { e.shoot = 0.1; e.told = false; }   // out of range: hold fire, look again soon (and show the full tell again)
+        else if (!R.fire.early || e.told || !fireEarly(R.fire)) { raiderFire(e, R, toShip); e.told = false; }
+        else e.shoot = 0.01;                         // came into range right at the trigger: show the tell first
       }
     }
     if (e.elite) eliteFly(e, dt);
@@ -375,33 +385,54 @@ const BOSS_AI = {
       const side = (Math.random() * 4) | 0, ph = rnd(-1.2, 1.2), at = bossPatrol(ph), out = BOSS.w / 2 + 4;
       b.x = side === 2 ? -out : side === 3 ? FW + out : rnd(FW * 0.15, FW * 0.85);
       b.y = side === 0 ? -out : side === 1 ? PH + out : rnd(PH * 0.1, PH * 0.6);
-      const d = Math.hypot(at.x - b.x, at.y - b.y) || 1;
-      Object.assign(b, { atk: 2.2, ph0: ph, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(BOSS.enterSpeed, d / BOSS.enterSecs) });
+      const d = Math.hypot(at.x - b.x, at.y - b.y) || 1, H = b.def = harrowDef(b.turn);
+      Object.assign(b, { atk: 2.2, ph0: ph, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(H.enterSpeed, d / H.enterSecs) });
       spawnEscort(b);
     },
     update(b, dt, rage) {
+      const H = b.def || BOSS;
       if (!b.entered) {                              // fly in fast to its spot on the patrol
         const at = bossPatrol(b.ph0), dx = at.x - b.x, dy = at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
         if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; b.grace = BOSS.contactGrace || 0; }
         else { b.x += dx / d * step; b.y += dy / d * step; }
       } else {                                       // patrol along its edge (smoothly from where it arrived)
-        b.ph += dt * (rage ? 0.7 : 0.5);
+        b.ph += dt * harrowRate(H, rage);
         const at = bossPatrol(b.ph); b.x = at.x; b.y = at.y;
       }
       if (!b.entered || !(ship && ship.alive && state === "play")) return;
       b.atk -= dt;
+      // the tell (first fight): it glows for H.tell s before a shot (not before calling a Flitter)
+      b.tell = H.tell && b.atk <= H.tell && b.step % H.flittersEvery !== H.flittersEvery - 1;
       if (b.atk > 0) return;
-      b.atk = BOSS.shotGap[rage ? 1 : 0];
+      b.atk = H.shotGap[rage ? 1 : 0]; b.tell = false;
       // one aimed shot at a time (no bursts, fans, rings or mines); every 5th move calls a Flitter instead
-      if (rage && !b.wing && BOSS.rageWing) { b.wing = true; spawnEscort(b, BOSS.rageWing); }   // half broken: it calls more Mantas
-      if (b.step++ % BOSS.flittersEvery === BOSS.flittersEvery - 1) {
+      if (rage && !b.wing && H.rageWing) { b.wing = true; spawnEscort(b, H.rageWing); }   // half broken: it calls more Mantas
+      if (b.step++ % H.flittersEvery === H.flittersEvery - 1) {
         const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
-        for (let k = 0; k < BOSS.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false, boss: true });
+        for (let k = 0; k < H.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false, boss: true });
       }
-      else { const spd = RAID.shotSpeed * BOSS.shotSpeed * SEC().shotSpeed; bossShot(b, bossAim(b, spd, BOSS.lead), spd); sfx.eshot(); }
+      else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; bossShot(b, bossAim(b, spd, H.lead), spd); sfx.eshot(); }
+    },
+    // its sprite, and while the tell is on a blinking white glow under the hull where the shot comes from
+    draw(b, p, img) {
+      if (b.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
+      ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
+      if (b.tell && Math.floor(time * 16) % 2) {
+        const x = Math.round(b.x), y = Math.round(b.y + 3) + TOP;
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, y, 3, 3); ctx.fillRect(x - 3, y + 1, 7, 1); ctx.fillRect(x, y - 1, 1, 5);
+      }
+      return true;
     },
   },
 };
+// the Harrow's numbers for this visit: its first fight (turn 1) takes BOSS.first over the rest
+const harrowDef = turn => turn === 1 && BOSS.first ? { ...BOSS, ...BOSS.first } : BOSS;
+// how fast its patrol phase runs: 0.5 (0.7 enraged), but with patrolMax / rageMax (first fight) never
+// faster than that share of the base ship's top speed (peak patrol speed = rate x half the patrol width)
+function harrowRate(H, rage) {
+  const rate = rage ? 0.7 : 0.5, cap = rage ? H.rageMax : H.patrolMax;
+  return cap ? Math.min(rate, cap * CFG.stats.topSpeed.base / Math.max(1, FW / 2 - 30)) : rate;
+}
 // where the Harrow patrols at phase ph (near the top, clear of the touch controls)
 const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - 30), y: BOSS.home + Math.sin(ph * 2.6) * 10 });
 // a boss shot: aimed, never held back by the raiders' shot limit
@@ -419,7 +450,7 @@ function spawnBoss(force) {
   const kind = BOSS_TYPES[force] ? force : bossKind(wave), D = BOSS_TYPES[kind], n = Math.floor(wave / BOSS.every);
   const turns = Math.ceil(n / ENEMY_DATA.bossOrder.length);     // how many times this one has come
   const hp = D.hp + D.hpStep * (turns - 1);
-  boss = { kind, x: FW / 2, y: -40, hp, max: hp, t: 0, atk: 2, step: 0, flash: 0, nv: 0, entered: false };
+  boss = { kind, x: FW / 2, y: -40, hp, max: hp, t: 0, atk: 2, step: 0, flash: 0, nv: 0, entered: false, turn: turns };
   (BOSS_AI[kind] || BOSS_AI.harrow).spawn(boss);
   codexSee("boss." + kind); statBossStart(kind, hp);
   bannerText = D.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
@@ -427,7 +458,7 @@ function spawnBoss(force) {
 // Mantas that fly in beside the Harrow (2 on one side, 1 on the other), then break off and cruise
 // wing (at half hp): only this many, from where it is, and they break off at once
 function spawnEscort(b, wing) {
-  const E = BOSS.escort;
+  const E = (b.def || BOSS).escort;
   if (!E || !ENEMIES[E.kind]) return;
   if (wing) {
     for (let k = 0; k < wing; k++) {
