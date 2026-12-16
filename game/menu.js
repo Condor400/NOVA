@@ -65,7 +65,7 @@ const MENU = {
       "It is saved at the end of every wave and at game over, so losing a ship never loses it.",
       "#NOVA ARMORY",
       "Open FLEET on the title screen to acquire and equip Nova frames. Each frame carries its own built-in boons.",
-      "Open NOVA ARMORY to improve your frame, weapons and systems. Tap an upgrade once to inspect it, then again to buy it. Under ABILITIES, select the ability held in your slot.",
+      "Open NOVA ARMORY to improve your frame, weapons and systems. Tap an upgrade once to inspect it, then again to buy it. Abilities are not bought or picked: every frame in the HANGAR carries its own two.",
       "CHARMS are sold for gems at the SUPPLY DEPOT during a mission. Each stop offers two at random, and a charm lasts the rest of that mission. Each one costs more than the last. Your Pilot Rank sets how many you can fit: one slot at rank 4, two at rank 12, three at rank 20.",
       "#PILOT RANK",
       "Every piece you break fills your Pilot Rank, which never goes down. It unlocks depot charm slots (up to three), warp starts, and advanced abilities.",
@@ -142,11 +142,11 @@ const MENU = {
     ] },
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
-      { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU TO THE SAFEST SPOT NEARBY. IT RECHARGES ON ITS OWN AFTER EACH JUMP."] },
+      { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU RIGHT BESIDE AN ENEMY AND LANDS WITH A MINI NOVA. IT RECHARGES ON ITS OWN AFTER EACH JUMP."] },
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
-      pts: (a.rank || 1) > 1 ? "UNLOCK: PILOT RANK " + a.rank : "CHARGES THROUGH COMBAT", lines: [a.help || a.desc] })) },
+      pts: "ON: " + (SHIPS.filter(h => (h.abilities || []).includes(a.id)).map(h => h.name).join(", ") || "NO FRAME"), lines: [a.help || a.desc] })) },
   ],
 };
 function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play page
@@ -613,7 +613,7 @@ function drawPadPage(col) {
   mText("FAST", sens[sens.length - 1].x + sens[sens.length - 1].w, sy, "#888888", 1, "right");
   const tips = { movefire: "DRAG THE STICK ON THE LEFT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE RIGHT.",
     firemove: "DRAG THE STICK ON THE RIGHT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE LEFT." };
-  const slotTip = " THE TWO BUTTONS ABOVE FIRE ARE YOUR TWO ABILITIES (PICK THEM IN THE ARMORY).";
+  const slotTip = " THE TWO BUTTONS ABOVE FIRE ARE YOUR SHIP'S TWO ABILITIES (EACH FRAME HAS ITS OWN PAIR, SHOWN IN THE HANGAR).";
   const tip = wrapText([(tips[cur] || "") + slotTip], 52);
   tip.forEach((l, i) => mText(l, W / 2, sy + 18 + i * 8, "#ffffff", 1, "center"));
   mText("LAYOUT IS SAVED FOR THIS GAME.", W / 2, SUB.y + SUB.h - 18, "#888888", 1, "center");

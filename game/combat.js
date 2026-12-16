@@ -126,7 +126,8 @@ function collide() {
   gems = gems.filter(g => g.life > 0);
 
   // orbiters take a hit for you: a meteor, a raider shot or a Flitter that touches one destroys it
-  for (let k = orbiters.length - 1; k >= 0; k--) {
+  // (not during a Nova Pulse: the ship and its drones are covered until the blast is over)
+  if (!novaShield()) for (let k = orbiters.length - 1; k >= 0; k--) {
     const p = orbPos(k);
     const i = hitRock(p.x, p.y, ORB.hit.rock);
     if (i >= 0) { statBy = "orb"; scoreBreak(i, 0, 0, "orb"); statBy = ""; loseOrbiter(k, p, "meteor"); continue; }
@@ -137,7 +138,7 @@ function collide() {
   }
   eshots = eshots.filter(s => s.life > 0);
 
-  if (ship.inv > 0 || paths) return;                // nothing hits you while the gates are open
+  if (ship.inv > 0 || paths || novaShield()) return;   // nothing hits you while the gates are open or a Nova Pulse is out
   // ship vs meteors, raider, Flitters, raider shots
   const i = hitRock(ship.x, ship.y, shipR() - 1);
   if (i >= 0) {
@@ -227,7 +228,7 @@ function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
   waveLost = true; cleanRun = 0; medalShipLost();
-  lance = null; nova = null; seekers = [];
+  lance = null; nova = null; seekers = []; miniNovas = [];
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
   shipSfx("death");
@@ -246,7 +247,7 @@ function startGame() {
   fireTimer = 0; warpTimer = 0; warpRequest = false;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
-  slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; seekers = []; lance = null;
+  slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null;
   paths = null; slide = null; setArea(AREAS.start, []);
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";

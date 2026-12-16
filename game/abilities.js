@@ -42,7 +42,7 @@ function abilityReady(i) {
 }
 const ABILITY_TYPES = {
   pulse: useNova, seekers: useStorm, beam: useLance, spread: useVolley, arc: useArc,
-  warp: () => { warpRequest = true; },        // jumps at the next update, to the safest of a dozen spots
+  warp: A => { warpRequest = A; },           // jumps at the next update, beside an enemy (doWarp in game/player.js)
 };
 
 // pulse: first a pull (everything near the ship but the Harrow is dragged in and held just
@@ -52,7 +52,9 @@ function useNova(A) {
   novaId++;
   nova = { A, id: novaId, phase: "pull", x: ship.x, y: ship.y, t: 0, n: 0, r: 0, hit: new Set(), use: medalAbUse(A) };
 }
-const novaRadius = () => nova.phase === "pull" ? 0 : nova.A.radius * Math.min(1, nova.t / nova.A.secs);
+const novaRadius = (n = nova) => n.phase === "pull" ? 0 : n.A.radius * Math.min(1, n.t / n.A.secs);
+// the ship can't be hit while a Nova Pulse is out (pull and blast; b17, Connor)
+const novaShield = () => !!nova;
 const novaHold = A => ORB.radius + (A.holdGap || 0);    // pulled things stop this far out (+ their own size)
 // drag one thing toward the ship: it closes in (or backs out) to its hold distance at up to v px/s
 function novaPullOne(o, size, v, dt) {
@@ -76,45 +78,67 @@ function updateNovaPull(dt) {
   }
 }
 function updateNova(dt) {
+  updateMiniNovas(dt);
   if (!nova) return;
   nova.t += dt;
   if (nova.phase === "pull") { updateNovaPull(dt); return; }
-  const A = nova.A, prevR = nova.r, R = novaRadius();
-  abCtx = nova.use;                                // its kills and pieces count for the Nova Pulse medals
+  novaBlast(nova);
+  if (nova.n >= NOVA_ACH) unlock("nova");
+  if (nova.t >= nova.A.secs + 0.2) {
+    if (ship && ship.alive) ship.inv = Math.max(ship.inv, nova.A.safeAfter || 0);   // a moment's cover as the blast fades
+    nova = null;
+  }
+}
+// one frame of a nova blast n ({ A, id, x, y, t, r, hit, n, use }): the shockwave front from
+// n.r to its new radius breaks, destroys or clears everything it crosses (once each)
+function novaBlast(n) {
+  const A = n.A, prevR = n.r, R = novaRadius(n);
+  abCtx = n.use;                                   // its kills and pieces count for the ability's medals
   // swept shockwave collision: catches objects crossed between frames
   const touches = (o, x, y, size = 0) => {
-    if (nova.hit.has(o)) return false;
-    const d = wdist(nova.x, nova.y, x, y);
+    if (n.hit.has(o)) return false;
+    const d = wdist(n.x, n.y, x, y);
     return d + size >= prevR && d - size <= R;
   };
   for (const k of rocks.slice()) {
     if (!touches(k, k.x, k.y, ROCK_SIZES[k.size] / 2)) continue;
     const i = rocks.indexOf(k);
     if (i < 0) continue;
-    nova.hit.add(k); k.nv = nova.id;
-    const dx = wdx(k.x - nova.x), dy = wdy(k.y - nova.y), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    n.hit.add(k); k.nv = n.id;
+    const dx = wdx(k.x - n.x), dy = wdy(k.y - n.y), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
     k.vx = ux * A.push; k.vy = uy * A.push;         // the pieces head outward...
     const n0 = rocks.length - 1;
     scoreBreak(i, ux * 400, uy * 400, "ability");
     for (const c of rocks.slice(Math.max(0, n0))) {  // ...and get an extra shove; this blast leaves them alone
-      if (nova.hit.has(c)) continue;
-      nova.hit.add(c); c.vx += ux * A.push; c.vy += uy * A.push;
+      if (n.hit.has(c)) continue;
+      n.hit.add(c); c.vx += ux * A.push; c.vy += uy * A.push;
     }
-    nova.n++;
+    n.n++;
   }
-  if (nova.n >= NOVA_ACH) unlock("nova");
-  for (const f of flitters) { if (f.dead || !touches(f, f.x, f.y, 2)) continue; nova.hit.add(f); killFlitter(f, true, false); }
-  for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; nova.hit.add(e); killEnemy(e, true, false); }
-  for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; nova.hit.add(c); killComet(c, true, false); }
-  for (const m of mines) { if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue; nova.hit.add(m); killMine(m, true); }
-  if (boss && boss.nv !== nova.id && touches(boss, boss.x, boss.y, bossDef().h)) {
-    nova.hit.add(boss); boss.nv = nova.id;
+  for (const f of flitters) { if (f.dead || !touches(f, f.x, f.y, 2)) continue; n.hit.add(f); killFlitter(f, true, false); }
+  for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; n.hit.add(e); killEnemy(e, true, false); }
+  for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; n.hit.add(c); killComet(c, true, false); }
+  for (const m of mines) { if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue; n.hit.add(m); killMine(m, true); }
+  if (boss && boss.nv !== n.id && touches(boss, boss.x, boss.y, bossDef().h)) {
+    n.hit.add(boss); boss.nv = n.id;
     hitBoss(A.bossDamage, boss.x, boss.y, false);
   }
-  for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; nova.hit.add(s); s.life = 0; }
+  for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; n.hit.add(s); s.life = 0; }
   abCtx = null;
-  nova.r = R;                                      // for the next collision sweep
-  if (nova.t >= A.secs + 0.2) nova = null;
+  n.r = R;                                         // for the next collision sweep
+}
+// PHASE WARP's landing blast: a small nova (blast only, no pull) where the ship lands
+let miniNovas = [];
+function startMiniNova(A, x, y) {
+  if (!A || !(A.radius > 0)) return;
+  novaId++;
+  miniNovas.push({ A, id: novaId, phase: "blast", x, y, t: 0, n: 0, r: 0, hit: new Set(), use: medalAbUse(A) });
+  playSound(A.blastSound || "novaPulse");
+}
+function updateMiniNovas(dt) {
+  if (!miniNovas.length) return;
+  for (const m of miniNovas) { m.t += dt; if (m.t <= m.A.secs + 0.05) novaBlast(m); }
+  miniNovas = miniNovas.filter(m => m.t < m.A.secs + 0.2);
 }
 
 // seekers: staggered homing barrage with balanced target allocation
