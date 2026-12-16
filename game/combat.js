@@ -60,7 +60,7 @@ function collide() {
     if (s.life <= 0) continue;
     statBy = s.o ? "orb" : "";                         // run stats: kills by orbiter shots
     abCtx = s.use || null;                             // a Plasma Volley bolt: its kills count for that volley's medals
-    const i = hitRock(s.x, s.y, 1, s.skip);
+    const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
     const chg = !(s.ab || s.nc), W = s.w;              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
@@ -69,22 +69,24 @@ function collide() {
       const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
       if (W && W.crumble && sz !== SMALL && rocks.length > n0 && Math.random() < W.crumble) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
       breakGemMul = 1;
+      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);   // NOVA BOLT impact flash
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
       if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
     }
-    const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1);
+    const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1 + (s.pad || 0));
     if (e) {
       const flew = s.l0 ? s.l0 - s.life : 0;
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
+      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);  // NOVA BOLT impact flash
       if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
       if (s.l0 && !s.o && !s.ab && s.life <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
       if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
       killEnemy(e, true, chg); continue;
     }
-    if (bossRect(s.x, s.y, 1)) {
+    if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // a volley's spent bolts fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) explode(s.x, s.y, s.burst, 6, 45); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }
@@ -163,7 +165,7 @@ function collide() {
   }
 }
 const maxShotSpeed = () => { const st = S(), w = gunWeapon();
-  return Math.max(st.shotSpeed * (w.speedMul || 1), st.orbiterShotSpeed, CFG.shatterShot.speed, ...ABILITIES.map(a => a.speed || 0)) + st.topSpeed; };
+  return Math.max(st.shotSpeed * (w.speedMul || 1) * (w.charged ? Math.max(1, w.charged.speedMul || 1) : 1), st.orbiterShotSpeed, CFG.shatterShot.speed, ...ABILITIES.map(a => a.speed || 0)) + st.topSpeed; };
 function subStepShots(dt) {
   // split movement so the fastest shots move at most 3 px between checks
   const steps = Math.max(1, Math.ceil(maxShotSpeed() * dt / 3)), st0 = state;
@@ -244,7 +246,7 @@ function startGame() {
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; clearing = false; paused = false;
-  fireTimer = 0; warpTimer = 0; warpRequest = false;
+  fireTimer = 0; warpTimer = 0; warpRequest = false; gunCount = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null;
