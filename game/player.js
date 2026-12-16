@@ -164,7 +164,7 @@ function fire() {
     shots.push({ x: wrapX(s.x + Math.sin(a) * 6 + cx), y: wrapY(s.y - Math.cos(a) * 6 + cy),
       vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, l0: life, look: (C && C.look) || w.look || "bolt",
       dmg: st.damage + (C ? C.dmg | 0 : 0), nc: w.chargesAbility === false, g: 1,
-      pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null, w });   // w: the gun, for its traits in collide() (game/combat.js)
+      pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
   }
   statShot(n);
   if (C) { playSound(C.sound); explode(s.x + Math.sin(s.a) * 7, s.y - Math.cos(s.a) * 7, C.burst || "#ffffff", 4, 30); }
