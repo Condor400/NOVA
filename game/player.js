@@ -119,6 +119,11 @@ function steer(dt) {
         life: 0.12 + Math.random() * 0.12, color: Math.random() < 0.5 ? PLAYER_COL : "#ffffff" });
     }
   }
+  if (drive) {                                 // COMET DRIVE (b29): nose-first at its own speed, no cap, no drag
+    s.vx = Math.sin(s.a) * drive.A.speed; s.vy = -Math.cos(s.a) * drive.A.speed;
+    s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
+    return;
+  }
   const sp = Math.hypot(s.vx, s.vy);
   const top = st.topSpeed;
   if (sp > top) { s.vx *= top / sp; s.vy *= top / sp; }

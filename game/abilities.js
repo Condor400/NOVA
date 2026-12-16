@@ -31,7 +31,8 @@ function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++)
 // an ability with a cooldown (WARP) recharges on its own timer instead.
 const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
 // an ability can't fire again while its own effect is still out (the other button can)
-const abilityBusy = A => A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance : A.type === "arc" ? !!arcFx : false;
+const abilityBusy = A => A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
+  A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : false;
 // b19: weapon power above 1 (Resonance Array) also adds to the boss damage of the abilities
 // that don't deal weapon power (Nova Pulse, Shard Storm, Arc, Warp's mini nova), at most CFG.abilityBoss.powerCap
 const abBossDmg = A => (A.bossDamage || 0) + clamp(Math.floor(weaponPower()) - 1, 0, (CFG.abilityBoss || {}).powerCap || 0);
@@ -40,11 +41,10 @@ function abilityReady(i) {
   const A = slotAbility(i);
   if (!A || !canAct()) return false;
   if (A.type === "beam" && !lanceTarget(A)) return false;   // Photon Lance waits for a target in range
-  if (A.type === "arc" && !arcNext(ship.x, ship.y, A.aimRadius, null)) return false;   // so does Arc Discharge
   return A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0 && !abilityBusy(A);
 }
 const ABILITY_TYPES = {
-  pulse: useNova, seekers: useStorm, beam: useLance, spread: useVolley, arc: useArc,
+  pulse: useNova, seekers: useStorm, beam: useLance, arc: useArc, ram: useDrive,
   warp: A => { warpRequest = A; },           // jumps at the next update, beside an enemy (doWarp in game/player.js)
 };
 
@@ -56,8 +56,8 @@ function useNova(A) {
   nova = { A, id: novaId, phase: "pull", x: ship.x, y: ship.y, t: 0, n: 0, r: 0, hit: new Set(), use: medalAbUse(A) };
 }
 const novaRadius = (n = nova) => n.phase === "pull" ? 0 : n.A.radius * Math.min(1, n.t / n.A.secs);
-// the ship can't be hit while a Nova Pulse is out (pull and blast; b17, Connor)
-const novaShield = () => !!nova;
+// the ship can't be hit while a Nova Pulse is out (pull and blast; b17, Connor) or a Comet Drive burns (b29)
+const novaShield = () => !!nova || !!drive;
 const novaHold = A => ORB.radius + (A.holdGap || 0);    // pulled things stop this far out (+ their own size)
 // drag one thing toward the ship: it closes in (or backs out) to its hold distance at up to v px/s
 function novaPullOne(o, size, v, dt) {
@@ -144,25 +144,71 @@ function updateMiniNovas(dt) {
   miniNovas = miniNovas.filter(m => m.t < m.A.secs + 0.2);
 }
 
-// seekers: staggered homing barrage with balanced target allocation
-function stormPickTarget(x, y, exclude = null) {
-  let best = null, bestCount = Infinity, bestDist = Infinity;
+// ---------- what the newer abilities share (b29) ----------
+// Boss mechanics count as priority targets: a Harrow shield relay or a Spindle pylon
+// (both are raiders with e.relay / e.pylon) and, while the Maw inhales, its meal (r.meal).
+const bossPart = e => !!(e.relay || e.pylon);
+// one hit of weapon power on a raider (Lance, Storm shards, Arc, Comet Drive)
+function abHitRaider(e, dmg) {
+  e.hp -= dmg;
+  if (e.hp <= 0) killEnemy(e, true, false); else { e.flash = 0.14; sfx.beamHit(); }
+}
+
+// seekers (b29): the shards first circle the ship as a screen (guardSecs): each one that
+// touches a raider shot burns it up and launches at once. Then they launch one by one and
+// hunt: raiders first (relays and pylons before anything), then Flitters, then the boss
+// (bossHits per storm), and only then meteors. A meteor the Maw is reeling in is shoved
+// toward its mouth instead of broken.
+const shardLive = o => !!o && (rocks.includes(o) || (raiders.includes(o) && raiderSafe(o)) ||
+  (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost));
+function stormPickTarget(s) {
+  const aimed = o => { let c = 0; for (const q of seekers) if (q !== s && q.life > 0 && q.tgt === o) c++; return c; };
+  let best = null, bd = Infinity;
+  const consider = (o, x, y, need, w = 1) => {
+    if (aimed(o) >= need) return;                  // enough shards already on their way to it
+    const d = wdist(s.x, s.y, x, y) * w;
+    if (d < bd) { bd = d; best = o; }
+  };
+  const power = Math.max(1, weaponPower());
+  for (const e of raiders) if (raiderSafe(e) && e.x >= 0 && e.x <= FW) consider(e, e.x, e.y, Math.max(1, Math.ceil(e.hp / power)), bossPart(e) ? 0.4 : 1);
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) consider(f, f.x, f.y, 1);
+  if (best) return best;
+  if (boss && boss.entered && !boss.ghost && (!s.cap || s.cap.n < s.cap.max)) consider(boss, boss.x, boss.y, s.cap ? s.cap.max - s.cap.n : 3);
+  if (best) return best;
+  let bestCount = Infinity;                        // meteors: the least-targeted, then the nearest
   for (const r of rocks) {
-    let count = 0;
-    for (const s of seekers) if (s !== exclude && s.life > 0 && s.tgt === r) count++;
-    const d = wdist(x, y, r.x, r.y);
-    if (count < bestCount || (count === bestCount && d < bestDist)) { best = r; bestCount = count; bestDist = d; }
+    const c = aimed(r), d = wdist(s.x, s.y, r.x, r.y);
+    if (c < bestCount || (c === bestCount && d < bd)) { best = r; bestCount = c; bd = d; }
   }
   return best;
 }
 function useStorm(A) {
   const cap = A.bossHits > 0 ? { n: 0, max: A.bossHits } : null;   // shared by the storm's shards: boss hits left
   const use = medalAbUse(A);                       // shared too: the storm's medals
-  for (let k = 0; k < A.count; k++) {
-    const a = k / A.count * Math.PI * 2;
-    seekers.push({ x: ship.x, y: ship.y, vx: Math.cos(a) * A.speed, vy: Math.sin(a) * A.speed,
-      tgt: stormPickTarget(ship.x, ship.y), life: A.life, wait: k * A.stagger, A, cap, use });
+  for (let k = 0; k < A.count; k++)
+    seekers.push({ x: ship.x, y: ship.y, vx: 0, vy: 0, ang: k / A.count * Math.PI * 2,
+      guard: (A.guardSecs || 0) + k * A.stagger, tgt: null, life: A.life, A, cap, use });
+}
+// a shard at (s.x, s.y) strikes whatever it touches; true if it is spent
+function shardStrike(s) {
+  const i = hitRock(s.x, s.y, 1);
+  if (i >= 0) {
+    const r = rocks[i];
+    if (r.meal) mawFeed(r, s); else if (!chipRock(i)) scoreBreak(i, s.vx, s.vy, "ability");
+    return true;
   }
+  for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); return true; }
+  for (const e of raiders) if (raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 2) { abHitRaider(e, weaponPower()); return true; }
+  if (boss && boss.entered && bossRect(s.x, s.y, 1)) {
+    if (s.cap && s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; }   // spent shards fizzle on the hull
+    if (hitBoss(abBossDmg(s.A), s.x, s.y, false)) { if (s.cap) s.cap.n++; return true; }
+  }
+  return false;
+}
+function launchShard(s, ox, oy) {                  // off the screen ring, outward, then it homes
+  const d = Math.hypot(ox, oy) || 1;
+  s.guard = 0; s.vx = ox / d * s.A.speed; s.vy = oy / d * s.A.speed;
+  s.tgt = stormPickTarget(s);
 }
 function updateSeekers(dt) {
   if (!seekers.length) return;
@@ -170,122 +216,219 @@ function updateSeekers(dt) {
     const h = dt / 2;
     for (const s of seekers) {
       if (s.life <= 0) continue;
-      let moveH = h;                               // wait for this shard's launch
-      if (s.wait > 0) { const delay = Math.min(h, s.wait); s.wait -= delay; moveH -= delay; if (moveH <= 0) continue; }
-      if (!s.tgt || !rocks.includes(s.tgt)) s.tgt = stormPickTarget(s.x, s.y, s);   // target gone: the least-targeted rock
-      if (s.tgt) {
-        const a = Math.atan2(wdy(s.tgt.y - s.y), wdx(s.tgt.x - s.x)), k = Math.min(1, moveH * s.A.homing);
-        s.vx += (Math.cos(a) * s.A.speed - s.vx) * k;
-        s.vy += (Math.sin(a) * s.A.speed - s.vy) * k;
-      }
-      s.x = wrapX(s.x + s.vx * moveH); s.y = wrapY(s.y + s.vy * moveH);
-      s.life -= moveH;
+      const A = s.A;
       abCtx = s.use;
-      const i = hitRock(s.x, s.y, 1);
-      if (i >= 0) { if (!chipRock(i)) scoreBreak(i, s.vx, s.vy, "ability"); s.life = 0; continue; }
-      for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); s.life = 0; break; }
-      if (s.life > 0 && bossRect(s.x, s.y, 1) && boss.entered) {
-        if (s.cap && s.cap.n >= s.cap.max) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); }   // spent shards fizzle on the hull
-        else if (hitBoss(abBossDmg(s.A), s.x, s.y, false)) { s.life = 0; if (s.cap) s.cap.n++; }
+      if (s.guard > 0) {                           // the screen: circling the ship
+        if (!ship || !ship.alive) { launchShard(s, Math.cos(s.ang), Math.sin(s.ang)); continue; }
+        s.guard -= h; s.ang += (A.guardSpin || 4) * h;
+        const R = ORB.radius + (A.guardGap || 5), ox = Math.cos(s.ang) * R, oy = Math.sin(s.ang) * R;
+        s.x = wrapX(ship.x + ox); s.y = wrapY(ship.y + oy);
+        s.vx = -Math.sin(s.ang) * 60; s.vy = Math.cos(s.ang) * 60;   // only for the drawing: it points along the ring
+        const q = eshots.find(q => q.life > 0 && wdist(s.x, s.y, q.x, q.y) < (A.blockR || 5));
+        if (q) { q.life = 0; explode(q.x, q.y, "#9fe8ff", 4, 30); sfx.beamHit(); statPower("storm block"); launchShard(s, ox, oy); continue; }
+        if (shardStrike(s)) { s.life = 0; continue; }
+        if (s.guard <= 0) launchShard(s, ox, oy);
+        continue;
       }
+      if (!shardLive(s.tgt) || (s.tgt === boss && s.cap && s.cap.n >= s.cap.max)) s.tgt = stormPickTarget(s);
+      if (s.tgt) {
+        const a = Math.atan2(wdy(s.tgt.y - s.y), wdx(s.tgt.x - s.x)), k = Math.min(1, h * A.homing);
+        s.vx += (Math.cos(a) * A.speed - s.vx) * k;
+        s.vy += (Math.sin(a) * A.speed - s.vy) * k;
+      }
+      s.x = wrapX(s.x + s.vx * h); s.y = wrapY(s.y + s.vy * h);
+      s.life -= h;
+      if (shardStrike(s)) s.life = 0;
     }
   }
   abCtx = null;
   seekers = seekers.filter(s => s.life > 0);
 }
 
-// beam: a piercing line aimed at the nearest enemy within aimRadius (raiders, Flitters, the
-// Harrow); with none, the nearest meteor (comets count); with neither it does not fire.
-// Every target can be hit once per discharge.
+// beam (b29): a channelled Photon Lance. It locks onto a target and swings after it (turn
+// rad/s) for secs, striking everything on its line every tick: raiders take weapon power,
+// meteors break, Flitters, comets and mines go, a boss takes weapon power + bossBonus (bossHits
+// ticks per lance). Raider shots that touch the beam burn up at once. Targets, in order: the
+// Maw's meal (the beam drives it into the mouth), a relay or pylon, the nearest enemy, else the
+// nearest meteor. With nothing in range it does not fire.
 function lanceTarget(A) {
   if (!ship) return null;
   const R = A.aimRadius || A.range;
   let best = null, bd = R;
   const near = (o, x, y, size = 0) => { const d = wdist(ship.x, ship.y, x, y) - size; if (d < bd) { bd = d; best = o; } };
+  for (const r of rocks) if (r.meal) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2);
+  if (best) return best;
+  for (const e of raiders) if (bossPart(e) && raiderSafe(e)) near(e, e.x, e.y, enemyRadius(e));
+  if (best) return best;
   for (const e of raiders) if (raiderSafe(e)) near(e, e.x, e.y, enemyRadius(e));
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y, 2);
-  if (boss && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h);
+  if (boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h);
   if (best) return best;
   for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2);
   for (const c of comets) if (cometOn(c)) near(c, c.x, c.y, 4);
   return best;
 }
+const lanceLive = o => shardLive(o) || (!!o && comets.includes(o) && cometOn(o));
 function useLance(A) {
   const tgt = lanceTarget(A);
   if (!tgt) return false;                          // nothing in range: no beam, no charge spent
-  const ox = ship.x, oy = ship.y, a = Math.atan2(wdx(tgt.x - ox), -wdy(tgt.y - oy));
-  lance = { x: ox, y: oy, a, t: A.life, range: A.range };
-  abCtx = medalAbUse(A);                           // everything this beam downs counts for the Photon Lance medals
-  const dx = Math.sin(a), dy = -Math.cos(a), power = weaponPower();
-  const inBeam = (x, y, radius = 1) => {
-    const rx = wdx(x - ox), ry = wdy(y - oy);
-    const along = rx * dx + ry * dy, across = Math.abs(rx * -dy + ry * dx);
-    return along >= 0 && along <= A.range && across <= radius + A.width;
-  };
+  lance = { A, x: ship.x, y: ship.y, a: Math.atan2(wdx(tgt.x - ship.x), -wdy(tgt.y - ship.y)), t: A.secs, range: A.range,
+    tgt, tick: 0, bossN: 0, use: medalAbUse(A) };  // use: everything this beam downs counts for the Photon Lance medals
+}
+// is (x, y), with this radius, on the beam's line?
+function lanceOn(x, y, radius = 1) {
+  const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), rx = wdx(x - lance.x), ry = wdy(y - lance.y);
+  const along = rx * dx + ry * dy, across = Math.abs(rx * -dy + ry * dx);
+  return along >= 0 && along <= lance.range && across <= radius + lance.A.width;
+}
+function lanceStrike() {
+  const A = lance.A, power = weaponPower(), dx = Math.sin(lance.a), dy = -Math.cos(lance.a);
+  abCtx = lance.use;
   for (const r of rocks.slice()) {
-    if (!inBeam(r.x, r.y, ROCK_SIZES[r.size] * 0.35)) continue;
+    if (!lanceOn(r.x, r.y, ROCK_SIZES[r.size] * 0.35)) continue;
     const i = rocks.indexOf(r); if (i < 0) continue;
+    if (r.meal) { mawFeed(r, r); continue; }       // drives it toward the Maw's mouth
     if (!chipRock(i)) scoreBreak(i, dx * 500, dy * 500, "ability");
   }
-  for (const e of raiders.slice()) if (raiderSafe(e) && inBeam(e.x, e.y, enemyRadius(e))) {
-    e.hp -= power;
-    if (e.hp <= 0) killEnemy(e, true, false); else { e.flash = 0.14; sfx.beamHit(); }
-  }
-  if (boss && inBeam(boss.x, boss.y, bossDef().h)) hitBoss(power + A.bossBonus, boss.x, boss.y, false);
-  for (const c of comets.slice()) if (cometOn(c) && inBeam(c.x, c.y, 5)) killComet(c, true, false);
-  for (const m of mines.slice()) if (m.t < MINE_LIFE && inBeam(m.x, m.y, 3)) killMine(m, true);
-  for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && inBeam(f.x, f.y, 3)) killFlitter(f, true, false);
-  for (const e of eshots) if (e.life > 0 && inBeam(e.x, e.y, 2)) e.life = 0;
+  for (const e of raiders.slice()) if (raiderSafe(e) && lanceOn(e.x, e.y, enemyRadius(e))) abHitRaider(e, power);
+  if (boss && lance.bossN < (A.bossHits || 99) && lanceOn(boss.x, boss.y, bossDef().h) && hitBoss(power + A.bossBonus, boss.x, boss.y, false)) lance.bossN++;
+  for (const c of comets.slice()) if (cometOn(c) && lanceOn(c.x, c.y, 5)) killComet(c, true, false);
+  for (const m of mines.slice()) if (m.t < MINE_LIFE && lanceOn(m.x, m.y, 3)) killMine(m, true);
+  for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && lanceOn(f.x, f.y, 3)) killFlitter(f, true, false);
   abCtx = null;
 }
+function updateLance(dt) {
+  if (!lance) return;
+  if (!ship || !ship.alive) { lance = null; return; }
+  const A = lance.A;
+  lance.x = ship.x; lance.y = ship.y;                // it fires from the nose wherever you fly
+  if (!lanceLive(lance.tgt) || wdist(ship.x, ship.y, lance.tgt.x, lance.tgt.y) > A.range) lance.tgt = lanceTarget(A);
+  const t = lance.tgt;
+  if (t) {                                         // swing after the target
+    let d = Math.atan2(wdx(t.x - ship.x), -wdy(t.y - ship.y)) - lance.a;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    lance.a += clamp(d, -A.turn * dt, A.turn * dt);
+  }
+  for (const q of eshots) if (q.life > 0 && lanceOn(q.x, q.y, 2)) { q.life = 0; explode(q.x, q.y, "#ffffff", 2, 20); }
+  lance.tick -= dt;
+  if (lance.tick <= 0) { lance.tick += A.tick; lanceStrike(); }
+  lance.t -= dt;
+  if (lance.t <= 0) lance = null;
+}
 
-// arc: chain lightning. Each link jumps to the nearest target not hit yet (enemies before meteors).
-let arcFx = null;                                  // what is drawn: { pts: [[x, y]...], t, life }
-function arcNext(x, y, R, hit) {
+// arc (b29): an ARC FIELD around the ship for secs. Every raider shot that enters radius is
+// zapped, and every gap seconds lightning leaps from the ship to the nearest target within
+// aimRadius, then on to the next within jumpRadius, up to `links` (relays, pylons and other
+// enemies before meteors). Raiders take weapon power, meteors break one size, a boss takes
+// bossDamage (bossHits per field). shield: casting it raises the ship's shield if it is down.
+let arcField = null, arcFxs = [];                  // arcFxs: the bolts being drawn ({ pts: [[x, y]...], t, life, thin })
+function arcNext(x, y, R, hit, noBoss) {
   let best = null, bd = R;
-  const near = (o, ox, oy, size, k) => { if (hit && hit.has(o)) return; const d = wdist(x, y, ox, oy) - size; if (d < bd) { bd = d; best = { o, k, x: ox, y: oy }; } };
-  for (const e of raiders) if (raiderSafe(e)) near(e, e.x, wrapY(e.y), enemyRadius(e), "raider");
+  const near = (o, ox, oy, size, k, bias = 0) => { if (hit && hit.has(o)) return; const d = wdist(x, y, ox, oy) - size; if (d < R && d - bias < bd) { bd = d - bias; best = { o, k, x: ox, y: oy }; } };
+  for (const e of raiders) if (raiderSafe(e)) near(e, e.x, wrapY(e.y), enemyRadius(e), "raider", bossPart(e) ? 40 : 0);
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y, 2, "flitter");
   for (const c of comets) if (cometOn(c)) near(c, c.x, c.y, 4, "comet");
-  if (boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h, "boss");
+  if (!noBoss && boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h, "boss");
   if (best) return best;
-  for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2, "rock");
+  for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2, "rock", r.meal ? 40 : 0);
   return best;
 }
 function useArc(A) {
-  let t = arcNext(ship.x, ship.y, A.aimRadius, null);
-  if (!t) return false;                            // nothing in range: no lightning, no charge spent
-  const hit = new Set(), pts = [[ship.x, ship.y]], power = weaponPower(), use = medalAbUse(A);
-  abCtx = use;
+  arcField = { A, t: A.secs, gap: 0, bossN: 0, use: medalAbUse(A) };
+  if (A.shield && ship && !guardUp) { guardUp = true; guardSrc = "arc"; popup(ship.x, ship.y - 12, "SHIELD UP"); }
+}
+// one lightning chain from the ship; false if nothing was in reach
+function arcChain(F) {
+  const A = F.A, noBoss = F.bossN >= (A.bossHits || 99);
+  let t = arcNext(ship.x, ship.y, A.aimRadius, null, noBoss);
+  if (!t) return false;
+  const hit = new Set(), pts = [[ship.x, ship.y]], power = weaponPower();
+  abCtx = F.use;
   for (let n = 0; n < A.links && t; n++) {
     hit.add(t.o); pts.push([t.x, t.y]);
     const { o, k } = t;
-    if (k === "raider") { o.hp -= power; if (o.hp <= 0) killEnemy(o, true, false); else { o.flash = 0.14; sfx.beamHit(); } }
+    if (k === "raider") abHitRaider(o, power);
     else if (k === "flitter") killFlitter(o, true, false);
     else if (k === "comet") killComet(o, true, false);
-    else if (k === "boss") hitBoss(abBossDmg(A), o.x, o.y, false);
+    else if (k === "boss") { if (hitBoss(abBossDmg(A), o.x, o.y, false)) F.bossN++; }
     else if (k === "rock") {
       const i = rocks.indexOf(o), n0 = rocks.length - 1;
-      if (i >= 0 && !chipRock(i)) { scoreBreak(i, 0, 0, "ability"); for (const c of rocks.slice(Math.max(0, n0))) hit.add(c); }   // its pieces aren't new links
+      if (o.meal) mawFeed(o, o);
+      else if (i >= 0 && !chipRock(i)) { scoreBreak(i, 0, 0, "ability"); for (const c of rocks.slice(Math.max(0, n0))) hit.add(c); }   // its pieces aren't new links
     }
     explode(t.x, t.y, "#bfe8ff", 5, 35);
-    t = arcNext(t.x, t.y, A.jumpRadius, hit);
+    t = arcNext(t.x, t.y, A.jumpRadius, hit, noBoss || F.bossN >= (A.bossHits || 99));
   }
   abCtx = null;
-  arcFx = { pts, t: A.life, life: A.life };
+  arcFxs.push({ pts, t: A.life, life: A.life });
+  playSound(A.sound, 1.2, 0.6);
+  return true;
+}
+function updateArcField(dt) {
+  for (const f of arcFxs) f.t -= dt;
+  if (arcFxs.length) arcFxs = arcFxs.filter(f => f.t > 0);
+  const F = arcField;
+  if (!F) return;
+  if (!ship || !ship.alive) { arcField = null; return; }
+  const A = F.A;
+  let zapped = 0;
+  for (const q of eshots) if (q.life > 0 && wdist(ship.x, ship.y, q.x, q.y) < A.radius) {
+    q.life = 0; zapped++;
+    arcFxs.push({ pts: [[ship.x, ship.y], [q.x, q.y]], t: 0.12, life: 0.12, thin: true });
+    explode(q.x, q.y, "#bfe8ff", 3, 25);
+  }
+  if (zapped) { sfx.beamHit(); statPower("arc zap"); }
+  F.gap -= dt;
+  if (F.gap <= 0) F.gap = arcChain(F) ? A.gap : 0.1;   // nothing in reach: look again shortly
+  F.t -= dt;
+  if (F.t <= 0) arcField = null;
 }
 
-// spread: a fan of high-energy bolts that deal abilityPower and never charge the slot
-function useVolley(A) {
-  const power = weaponPower(), n = Math.max(1, A.count);
-  const cap = A.bossHits > 0 ? { n: 0, max: A.bossHits } : null;   // shared by the volley's bolts: boss hits left
-  const use = medalAbUse(A);                       // shared too: the volley's medals
-  for (let i = 0; i < n; i++) {
-    const a = ship.a + (n > 1 ? (i / (n - 1) - 0.5) * A.spread : 0);
-    shots.push({ x: wrapX(ship.x + Math.sin(a) * 6), y: wrapY(ship.y - Math.cos(a) * 6),
-      vx: ship.vx + Math.sin(a) * A.speed, vy: ship.vy - Math.cos(a) * A.speed,
-      life: A.life, look: A.look || "plasma", dmg: power, ab: 1, cap, use });
+// ram (b29): COMET DRIVE. For secs the ship becomes a comet: it can't be hit, flies nose-first
+// at speed px/s (the stick still turns it) and smashes what it touches within radius px:
+// meteors break (pieces are thrown off its line), raiders take dmg x weapon power, Flitters,
+// comets, mines and raider shots go, a boss takes bossDamage once. A meteor the Maw is reeling
+// in is rammed straight at its mouth. Then safeAfter seconds of cover.
+let drive = null;
+function useDrive(A) {
+  drive = { A, t: 0, hit: new Set(), boss: false, use: medalAbUse(A) };
+  ship.vx = Math.sin(ship.a) * A.speed; ship.vy = -Math.cos(ship.a) * A.speed;
+  explode(ship.x, ship.y, "#ffb43a", 12, 50); explode(ship.x, ship.y, "#ffffff", 6, 40);
+}
+function updateDrive(dt) {
+  if (!drive) return;
+  const A = drive.A, s = ship;
+  if (!s || !s.alive || s.warping > 0) { drive = null; return; }
+  drive.t += dt;
+  const R = A.radius, hit = drive.hit, ux = Math.sin(s.a), uy = -Math.cos(s.a), power = weaponPower();
+  abCtx = drive.use;
+  for (const k of rocks.slice()) {
+    if (hit.has(k) || wdist(s.x, s.y, k.x, k.y) > R + ROCK_SIZES[k.size] / 2) continue;
+    hit.add(k);
+    if (k.meal) { k.mv = ENEMY_DATA.maw.meal.maxSpeed; mawFeed(k, k); continue; }   // straight down its throat
+    const i = rocks.indexOf(k);
+    if (i < 0 || chipRock(i)) continue;
+    const side = Math.sign(wdx(k.x - s.x) * -uy + wdy(k.y - s.y) * ux) || 1, px = -uy * side, py = ux * side;
+    const n0 = rocks.length - 1;
+    scoreBreak(i, px * 300, py * 300, "ability");
+    for (const c of rocks.slice(Math.max(0, n0))) { if (hit.has(c)) continue; hit.add(c); c.vx += px * A.push; c.vy += py * A.push; }   // thrown clear of its line
   }
+  for (const e of raiders.slice()) {
+    if (hit.has(e) || !raiderSafe(e) || wdist(s.x, s.y, e.x, e.y) > R + enemyRadius(e)) continue;
+    hit.add(e); abHitRaider(e, power * A.dmg);
+  }
+  for (const f of flitters) if (!f.dead && flitHit(f, s.x, s.y, R)) killFlitter(f, true, false);
+  for (const c of comets) if (cometOn(c) && wdist(s.x, s.y, c.x, c.y) < R + 4) killComet(c, true, false);
+  for (const m of mines) if (m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < R + 2) killMine(m, true);
+  for (const q of eshots) if (q.life > 0 && wdist(s.x, s.y, q.x, q.y) < R + 3) q.life = 0;
+  if (!drive.boss && boss && boss.entered && bossRect(s.x, s.y, R)) {
+    drive.boss = true; hitBoss(abBossDmg(A), s.x, s.y, false); explode(s.x, s.y, "#ffb43a", 16, 60); sfx.big();
+  }
+  abCtx = null;
+  for (let k = 0; k < 3; k++)                      // its tail of fire
+    particles.push({ x: s.x - ux * 4 + rnd(-2, 2), y: s.y - uy * 4 + rnd(-2, 2), vx: -ux * rnd(40, 90) + rnd(-20, 20), vy: -uy * rnd(40, 90) + rnd(-20, 20),
+      life: 0.15 + Math.random() * 0.2, color: ["#ffffff", "#ffb43a", "#ff6a10"][k] });
+  if (drive.t >= A.secs) { s.inv = Math.max(s.inv, A.safeAfter || 0); drive = null; }
 }
 
 // the controller's two ability buttons read these

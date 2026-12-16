@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 27,
+  balance: 29,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -76,7 +76,7 @@ const NOVA_CONFIG = {
     // ability slot
     charges:      { base: 1,    min: 1, round: "round", label: "CHARGES" },  // ability charges held at once
     chargeNeed:   { base: 44,   min: 22, round: "floor" },      // breaks (kill points) to fill one charge (b4: was 40, min 18: abilities stay strong, used less often)
-    abilityPower: { base: 1,    min: 1, round: "floor" },       // Photon Lance / Plasma Volley damage
+    abilityPower: { base: 1,    min: 1, round: "floor" },       // damage of Photon Lance, Storm shards, Arc and Comet Drive on raiders
     // defense
     shield:       { base: 0,    min: 0 },                       // > 0: a shield takes the first hit each wave
     extraLives:   { base: 0,    min: 0, round: "round" },       // spare ships on top of economy.startLives
@@ -168,8 +168,8 @@ const NOVA_CONFIG = {
   //             Nova Prime starts average and grows the most; the strong starters grow slower.
   //   abilities [button 1, button 2]: the ship's two ability ids (section 5). Fixed per
   //             ship for balance (b17, Connor); there is no ability picker. Picks:
-  //             PRIME nova+warp (the flagship gets the strongest), COMET volley+warp (fast
-  //             nose-first striker, warp to get in), WRAITH lance+storm (kills from range),
+  //             PRIME nova+warp (the flagship gets the strongest), COMET drive+warp (fast
+  //             nose-first striker: rams through with Comet Drive, warps in; b29), WRAITH lance+storm (kills from range),
   //             PULSE nova+warp (b20, Connor: dives in, pulses, warps out), AEGIS lance+arc (boss
   //             hitters for the heavy frame), STARFORGE storm+warp (storm shards hunt rock;
   //             warp makes up for the slowest hull).
@@ -183,7 +183,7 @@ const NOVA_CONFIG = {
       mods: { turnRate: { pct: 0.12 } },                  // b8: snappier flips for the stock ship (Connor: clunky changing direction)
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
     { id: "hull_dart", name: "COMET", cost: 8000, growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
-      weapon: "rapid", abilities: ["volley", "warp"],
+      weapon: "rapid", abilities: ["drive", "warp"],          // b29: Comet Drive (was Plasma Volley)
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
       sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light",
       lore: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT." },
@@ -318,10 +318,10 @@ const NOVA_CONFIG = {
   //   pulse   pulls things in, then a ring grows from the ship (pullRadius, pullSecs, pullSpeed,
   //           holdGap, radius, secs, push, bossDamage, blastSound). The ship can't be hit
   //           from the start of the pull until the blast ends (+ safeAfter seconds).
-  //   seekers homing shards (count, speed, life, stagger, homing, bossDamage)
-  //   beam    instant piercing line at the nearest target (aimRadius, range, life, width, bossBonus)
-  //   spread  a fan of bolts (count, spread, speed, life, look) dealing abilityPower
-  //   arc     chain lightning (aimRadius, jumpRadius, links, life, bossDamage)
+  //   seekers a shard screen round the ship, then homing shards (count, guardSecs, speed, life, homing...)
+  //   beam    a channelled piercing beam that follows its target (aimRadius, range, secs, tick, turn...)
+  //   arc     a field that zaps shots and chains lightning (secs, radius, gap, links, bossDamage...)
+  //   ram     COMET DRIVE: fly unhittable at speed, smashing what you touch (speed, secs, radius, dmg...)
   //   warp    jump next to an enemy and release a mini nova on landing (cooldown: its own timer, no charges)
   // Abilities are NOT picked by the player (Dec 2026, Connor): every ship carries a fixed
   // pair, ships[].abilities in section 3, one on each controller button. Each button keeps
@@ -332,7 +332,7 @@ const NOVA_CONFIG = {
   // ===================================================================
   // b19: weapon power (abilityPower, Resonance Array) above 1 adds this much at most to the
   // bossDamage of Nova Pulse, Shard Storm (per shard), Arc and Warp's mini nova, so every ship's
-  // pair gains from it (Lance, Volley and Arc on raiders already deal weapon power).
+  // pair gains from it (Lance, shards, Arc and Comet Drive already deal weapon power to raiders).
   // Warp's cooldown scales with chargeNeed / its base (see warpGap in game/player.js).
   abilityBoss: { powerCap: 2 },
   abilities: [
@@ -354,28 +354,43 @@ const NOVA_CONFIG = {
       help: "YOUR FRAME PHASE-SKIPS RIGHT NEXT TO AN ENEMY, PICKING THE CLEAREST SPOT, AND LANDS WITH A SMALL NOVA BLAST THAT BREAKS METEORS AND DESTROYS RAIDERS CLOSE BY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN.",
       cooldown: 21,                                   // seconds; no charges (the ship's "boost" sound plays). b23: 15 -> 21 (used 211 times vs Nova's 142 in 12 b22 runs)
       landGap: 16, radius: 52, secs: 0.35, push: 40, bossDamage: 2, blastSound: "novaPulse" },
+    // b29 (Connor: Nova Pulse and Warp outclassed the rest): Storm, Lance and Arc now also guard
+    // against raider shots and go for the boss mechanics first; Comet Drive replaces Plasma Volley.
+    // storm: 10 shards circle the ship as a screen for guardSecs (guardGap px outside the orbiter
+    // ring, guardSpin rad/s), burning up any raider shot within blockR px (that shard launches at
+    // once). Then they launch stagger s apart and hunt raiders (relays/pylons first), Flitters,
+    // the boss (bossHits per storm), then meteors. Raiders take weapon power per shard.
     { id: "storm", type: "seekers", name: "SHARD STORM", label: "STORM", icon: "split", sound: "shardStorm", stat: "shard storm",
-      desc: "8 SEEKING ENERGY SHARDS HUNT NEARBY TARGETS",
-      help: "A STAGGERED BARRAGE OF SEEKING ENERGY SHARDS DISTRIBUTES TARGETS ACROSS THE FIELD.",
-      count: 8, speed: 230, life: 2.2, stagger: 0.05, homing: 7, bossDamage: 2,
-      bossHits: 3 },                                  // at most this many shards of one storm hurt a boss (8 x 2 could take 16 hp)
+      desc: "A SHARD SCREEN BLOCKS SHOTS, THEN HUNTS ENEMIES",
+      help: "TEN ENERGY SHARDS CIRCLE YOUR FRAME AND BURN UP RAIDER SHOTS THAT REACH THEM, THEN LAUNCH AND HUNT RAIDERS FIRST (SHIELD RELAYS AND PYLONS BEFORE ANYTHING), THEN THE BOSS, THEN METEORS.",
+      count: 10, guardSecs: 2.5, guardGap: 5, guardSpin: 4, blockR: 5,
+      speed: 230, life: 2.4, stagger: 0.06, homing: 7, bossDamage: 2,
+      bossHits: 3 },                                  // at most this many shards of one storm hurt a boss
+    // lance: a channelled beam for secs; it swings after its target at turn rad/s and strikes its
+    // whole line every tick s. aimRadius: how far it looks for a target; range: the beam's length.
+    // Targets: the Maw's meal (shoved into the mouth), relays/pylons, nearest enemy, else a meteor.
+    // A boss takes weapon power + bossBonus on at most bossHits ticks. Raider shots on the beam burn up.
     { id: "lance", type: "beam", name: "PHOTON LANCE", label: "LANCE", icon: "beam", sound: "photonLance", stat: "photon lance",
-      desc: "A PIERCING BEAM AIMS AT THE NEAREST FOE",
-      help: "A PIERCING BEAM LOCKS ONTO THE NEAREST ENEMY IN RANGE (OR THE NEAREST METEOR IF THERE IS NO ENEMY) AND STRIKES EVERY TARGET IN ITS PATH. WITH NOTHING IN RANGE IT DOES NOT FIRE.",
-      // aimRadius: how far it looks for a target (enemies first, then meteors); range: the beam's length
-      aimRadius: 150, range: 188, life: 0.24, width: 1.5, bossBonus: 1 },
-    { id: "volley", type: "spread", name: "PLASMA VOLLEY", label: "VOLLEY", icon: "burst", sound: "plasmaVolley", stat: "plasma volley",
-      desc: "UNLEASH A 7-BOLT FORWARD SPREAD",
-      help: "SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE. A BOSS HULL STOPS ALL BUT 3 OF THEM.",
-      count: 7, spread: 0.72, speed: 285, life: 1.0, look: "plasma",
-      bossHits: 3 },                                  // at most this many bolts of one volley hurt a boss (the rest fizzle on its hull)
-    // arc: lightning from the ship to the nearest target in aimRadius, then on to the nearest
-    // target not yet hit within jumpRadius, up to `links` targets. Enemies are picked before meteors.
-    // Raiders take abilityPower, meteors break one size, a boss takes bossDamage (once per arc).
+      desc: "A LONG SWEEPING BEAM THAT BURNS SHOTS AWAY",
+      help: "A PIERCING BEAM LOCKS ONTO A TARGET AND FOLLOWS IT FOR A MOMENT, STRIKING EVERYTHING ON ITS LINE AND BURNING UP RAIDER SHOTS THAT CROSS IT. IT GOES FOR SHIELD RELAYS, PYLONS AND THE MAW'S METEOR FIRST. WITH NOTHING IN RANGE IT DOES NOT FIRE.",
+      aimRadius: 180, range: 230, secs: 1.4, tick: 0.14, turn: 5, width: 2, bossBonus: 1, bossHits: 3 },
+    // arc: an ARC FIELD for secs: raider shots that come within radius px are zapped, and every gap s
+    // lightning leaps from the ship to a target within aimRadius, then on within jumpRadius, up to
+    // `links` (relays and pylons first, enemies before meteors). Raiders take weapon power, meteors
+    // break one size, a boss takes bossDamage (at most bossHits per field). shield: raises the ship's shield.
     { id: "arc", type: "arc", name: "ARC DISCHARGE", label: "ARC", icon: "arc", sound: "arcDischarge", stat: "arc discharge",
-      desc: "LIGHTNING CHAINS THROUGH 6 NEARBY TARGETS",
-      help: "A BOLT OF LIGHTNING LEAPS FROM YOUR FRAME TO THE NEAREST ENEMY, THEN JUMPS ON TO THE NEXT ONE CLOSE BY, UP TO SIX TARGETS. ENEMIES COME FIRST, THEN METEORS. IT NEEDS A TARGET IN RANGE TO FIRE.",
-      aimRadius: 110, jumpRadius: 72, links: 6, life: 0.3, bossDamage: 2 },
+      desc: "A SHIELDING FIELD ZAPS SHOTS AND CHAINS LIGHTNING",
+      help: "AN ARC FIELD WRAPS YOUR FRAME FOR A FEW SECONDS AND RAISES YOUR SHIELD. RAIDER SHOTS THAT ENTER IT ARE ZAPPED, AND LIGHTNING KEEPS LEAPING FROM YOU THROUGH UP TO FOUR TARGETS, SHIELD RELAYS AND PYLONS FIRST.",
+      secs: 4.5, radius: 60, gap: 0.5, aimRadius: 110, jumpRadius: 72, links: 4, life: 0.25, bossDamage: 1, bossHits: 4, shield: true },
+    // drive (b29, replaces Plasma Volley on the Comet): for secs the ship can't be hit and flies
+    // nose-first at speed px/s (the stick turns it), smashing what it touches within radius px:
+    // raiders take dmg x weapon power, meteors break and are thrown off its line (push px/s),
+    // shots, Flitters, comets and mines go, a boss takes bossDamage once. The Maw's meal is
+    // rammed into its mouth. safeAfter: cover when it ends.
+    { id: "drive", type: "ram", name: "COMET DRIVE", label: "DRIVE", icon: "comet", sound: "cometDrive", stat: "comet drive",
+      desc: "BURN THROUGH THE FIELD LIKE A COMET, UNHARMED",
+      help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, RAIDERS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS.",
+      speed: 270, secs: 1.4, radius: 10, dmg: 4, push: 70, bossDamage: 4, safeAfter: 0.4 },
   ],
 
   // ===================================================================
