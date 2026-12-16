@@ -1,12 +1,13 @@
 "use strict";
 /* NOVA: Supply Depots and the gem purse
-   Gems you collect in a run are counted (GEMS on the HUD). After every
-   cleared wave a SUPPLY DEPOT gate opens on the bottom edge: dive into it
-   for a calm stop with a station, and fly into the station to spend gems on
-   help that lasts this run (AREAS.depot in data/areas.js). LEAVE takes you
-   back up to the same three sector gates (game/paths.js). */
+   Gems you collect in a run are counted (GEMS on the HUD). Once every 5 waves,
+   when the wave before a boss is cleared, you go down to a SUPPLY DEPOT: a calm
+   stop with a station. Fly into it to spend gems on SERVICES (always on sale)
+   and this stop's random STOCK of upgrades and charms (AREAS.depot in
+   data/areas.js). LEAVE takes you up to the boss wave's three gates (game/paths.js). */
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
+const DEPOT_SERVICES = DEPOT.items.filter(d => d.give), DEPOT_STOCK = DEPOT.items.filter(d => !d.give);
 let gemPurse = 0;              // gems held this run
 let runBuffs = {};             // depot items bought this run: { id: count }
 let depotPlate = false;        // BARRIER PLATE: a shield when the next sector starts
@@ -30,7 +31,7 @@ function openDepotSector(back) {
   // b33: lower down the field, so you fly down to it, and it docks the moment the slide ends (it used to
   // wait 0.6 s more, and a fast ship could pass through it before it was live)
   const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
-  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: charmOffer(), px: null, py: null };
+  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: stockOffer(), px: null, py: null };
   clearing = true; clearTimer = 0; curText = "";
   clearHostiles(false);
   bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
@@ -97,10 +98,12 @@ function depotBuy(it) {
 }
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
 
-// ---------- charms (CFG.charms): a few on offer each stop, for the rest of the run ----------
-function charmOffer() {
-  const pool = PROG.charms.filter(c => !prRun.charms.includes(c.id)), out = [];
-  while (pool.length && out.length < DEPOT.charmOffer) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+// ---------- this stop's STOCK: stockOffer rows at random from the stat items not yet
+// maxed and the charms (CFG.charms) not yet fitted. Entries: { charm } or { item }. ----------
+function stockOffer() {
+  const pool = [...DEPOT_STOCK.filter(it => (runBuffs[it.id] | 0) < it.max).map(item => ({ item })),
+    ...PROG.charms.filter(c => !prRun.charms.includes(c.id)).map(charm => ({ charm }))], out = [];
+  while (pool.length && out.length < DEPOT.stockOffer) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   return out;
 }
 const charmCost = c => (c.gems | 0) + DEPOT.charmStep * prRun.charms.length;
@@ -122,15 +125,27 @@ function charmBuy(c) {
   depotSay(c.name + " FITTED"); beep(988, 0.08); beep(1318, 0.12); beep(1760, 0.1);
 }
 
-// ---------- the trade screen (240 x 256) ----------
-const DP_ROW = i => ({ x: 6, y: 32 + i * 18, w: 228, h: 17 });   // 8 items, then the charm offer
-const DP_CHARM = k => ({ x: 6, y: 184 + k * 17, w: 228, h: 16 });
+// ---------- the trade screen (240 x 256): SERVICES, then this stop's STOCK ----------
+// depotSel: 0.. a service row, 100 + k a stock row, -1 nothing
+const DP_ROW = i => ({ x: 6, y: 38 + i * 18, w: 228, h: 17 });
+const DP_CHARM = k => ({ x: 6, y: 124 + k * 19, w: 228, h: 18 });
 const DP_BUY = { x: 128, y: 230, w: 106, h: 18 }, DP_LEAVE = { x: 6, y: 230, w: 106, h: 18 };
+const depotPick = () => depotSel >= 100 ? (depot.offer || [])[depotSel - 100] : DEPOT_SERVICES[depotSel] ? { item: DEPOT_SERVICES[depotSel] } : null;
 function depotTap(q) {
   if (prIn(q, DP_LEAVE)) { depotLeave(); return; }
-  if (depotSel >= 0 && prIn(q, DP_BUY)) { if (depotSel >= 100) { const c = depot.offer[depotSel - 100]; if (c) charmBuy(c); } else depotBuy(DEPOT.items[depotSel]); return; }
-  for (let i = 0; i < DEPOT.items.length; i++) if (prIn(q, DP_ROW(i))) { depotSel = i; depotMsgT = 0; beep(660); return; }
+  const p = depotPick();
+  if (p && prIn(q, DP_BUY)) { if (p.charm) charmBuy(p.charm); else depotBuy(p.item); return; }
+  for (let i = 0; i < DEPOT_SERVICES.length; i++) if (prIn(q, DP_ROW(i))) { depotSel = i; depotMsgT = 0; beep(660); return; }
   for (let k = 0; k < (depot.offer || []).length; k++) if (prIn(q, DP_CHARM(k))) { depotSel = 100 + k; depotMsgT = 0; beep(660); return; }
+}
+// one item row (a service, or a stat item in the stock)
+function drawDepotItem(it, b, sel) {
+  const n = runBuffs[it.id] | 0, why = depotBlock(it);
+  prBox(b.x, b.y, b.w, b.h, sel ? "#0d2c2a" : "#10161a", sel ? "#6ffff0" : "#2a3a40");
+  text(it.name, b.x + 5, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
+  text(it.desc, b.x + 5, b.y + 10, "#8ab8b4");
+  text(why === "MAXED" ? "MAX" : depotCost(it) + " GEMS", b.x + b.w - 4, b.y + 3, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
+  for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 12, 4, 3); }
 }
 function drawDepotScreen() {
   if (depotMsgT > 0) depotMsgT -= 1 / 60;
@@ -138,36 +153,33 @@ function drawDepotScreen() {
   prBox(5, 8, 230, 20, "#06201f", "#2bb8a8");
   text("SUPPLY DEPOT", 12, 15, "#6ffff0");
   text("GEMS " + gemPurse, 230, 15, "#6ffff0", 1, "right");
-  DEPOT.items.forEach((it, i) => {
-    const b = DP_ROW(i), n = runBuffs[it.id] | 0, sel = depotSel === i, why = depotBlock(it);
-    prBox(b.x, b.y, b.w, b.h, sel ? "#0d2c2a" : "#10161a", sel ? "#6ffff0" : "#2a3a40");
-    text(it.name, b.x + 5, b.y + 3, why && why !== "" && !why.startsWith("NEED") ? "#777777" : "#ffffff");
-    text(it.desc, b.x + 5, b.y + 10, "#8ab8b4");
-    text(why === "MAXED" ? "MAX" : depotCost(it) + " GEMS", b.x + b.w - 4, b.y + 3, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
-    for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 12, 4, 3); }
-  });
-  // the charm offer: two at random this stop, for the rest of the run
+  text("SERVICES", 8, 31, "#6ffff0");
+  DEPOT_SERVICES.forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === i));
+  // this stop's stock: stat items and charms at random, for the rest of the run
   const offer = depot.offer || [], slots = prSockets();
-  text("CHARMS " + prRun.charms.length + "/" + slots + (slots ? " SLOTS" : "  UNLOCK AT RANK " + PR_CHARM_RANK), 8, 177, "#e0b0ff");
-  if (prRun.charms.length) text(prRun.charms.map(id => (PROG.charms.find(c => c.id === id) || { name: id }).name).join(", ").slice(0, 34), 232, 177, "#a58cff", 1, "right");
-  if (!offer.length) text("NO CHARMS LEFT TO OFFER", W / 2, 190, "#777777", 1, "center");
-  offer.forEach((c, k) => {
-    const b = DP_CHARM(k), sel = depotSel === 100 + k, why = charmBlock(c);
+  text("THIS STOP'S STOCK", 8, 115, "#6ffff0");
+  text("CHARMS " + prRun.charms.length + "/" + slots + (slots ? "" : "  RANK " + PR_CHARM_RANK), 232, 115, "#e0b0ff", 1, "right");
+  if (!offer.length) text("NOTHING LEFT TO STOCK", W / 2, 132, "#777777", 1, "center");
+  offer.forEach((o, k) => {
+    const b = DP_CHARM(k), sel = depotSel === 100 + k;
+    if (o.item) { drawDepotItem(o.item, b, sel); return; }
+    const c = o.charm, why = charmBlock(c);
     prBox(b.x, b.y, b.w, b.h, sel ? "#24163a" : "#14101c", sel ? "#e0b0ff" : "#3a2a50");
-    prIcon(c.icon, b.x + 7, b.y + 8, why && !why.startsWith("NEED") ? "#555555" : "#e0b0ff");
+    prIcon(c.icon, b.x + 7, b.y + 9, why && !why.startsWith("NEED") ? "#555555" : "#e0b0ff");
     text(c.name, b.x + 15, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
     text(c.desc, b.x + 15, b.y + 10, "#b8a0c8");
-    text(why === "FITTED" ? "FITTED" : charmCost(c) + " GEMS", b.x + b.w - 4, b.y + 3, why ? "#666666" : "#e0b0ff", 1, "right");
+    text(why === "FITTED" ? "FITTED" : "CHARM " + charmCost(c) + " GEMS", b.x + b.w - 4, b.y + 3, why ? "#666666" : "#e0b0ff", 1, "right");
   });
-  const it = depotSel >= 100 ? offer[depotSel - 100] : DEPOT.items[depotSel], isCharm = depotSel >= 100;
-  if (depotMsgT > 0) text(depotMsg, W / 2, 221, "#6ffff0", 1, "center");
-  else text(it ? (isCharm ? "CHARM: LASTS THE WHOLE RUN" : it.desc) : "SELECT AN ITEM, THEN BUY IT", W / 2, 221, "#8ab8b4", 1, "center");
+  if (prRun.charms.length) text(prRun.charms.map(id => (PROG.charms.find(c => c.id === id) || { name: id }).name).join(", ").slice(0, 56), W / 2, 205, "#a58cff", 1, "center");
+  const p = depotPick();
+  if (depotMsgT > 0) text(depotMsg, W / 2, 218, "#6ffff0", 1, "center");
+  else text(p ? (p.charm ? "CHARM: LASTS THE WHOLE RUN" : p.item.desc) : "SELECT AN ITEM, THEN BUY IT", W / 2, 218, "#8ab8b4", 1, "center");
   prBox(DP_LEAVE.x, DP_LEAVE.y, DP_LEAVE.w, DP_LEAVE.h, "#12121a", "#666688");
   text("LEAVE DEPOT", DP_LEAVE.x + DP_LEAVE.w / 2, DP_LEAVE.y + 7, "#ffffff", 1, "center");
-  if (it) {
-    const why = isCharm ? charmBlock(it) : depotBlock(it), ok = !why;
+  if (p) {
+    const why = p.charm ? charmBlock(p.charm) : depotBlock(p.item), ok = !why;
     prBox(DP_BUY.x, DP_BUY.y, DP_BUY.w, DP_BUY.h, ok ? "#0d2c2a" : "#111116", ok ? "#6ffff0" : "#444455");
-    text(ok ? "BUY " + (isCharm ? charmCost(it) : depotCost(it)) + " GEMS" : why, DP_BUY.x + DP_BUY.w / 2, DP_BUY.y + 7, ok ? "#6ffff0" : "#777777", 1, "center");
+    text(ok ? "BUY " + (p.charm ? charmCost(p.charm) : depotCost(p.item)) + " GEMS" : why, DP_BUY.x + DP_BUY.w / 2, DP_BUY.y + 7, ok ? "#6ffff0" : "#777777", 1, "center");
   }
 }
 // the station on the field: a hub with turning arms and blinking lights (sized from DEPOT.stationR)
