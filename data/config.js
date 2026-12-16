@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 23,
+  balance: 24,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -266,9 +266,13 @@ const NOVA_CONFIG = {
     // Blaster, and every 4th shot is a NOVA BOLT: bigger, faster, +1 damage on raiders and
     // bosses, flies through one kill. About Blaster strength on a fresh ship; Prime's growth
     // (fire gap up to -40%) brings the nova bolts faster and faster late.
-    nova:        { name: "NOVA CANNON",   tag: "4TH SHOT: NOVA BOLT", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1.12,
-                   look: "novaSpark", sound: "novaCannon",
-                   charged: { every: 4, look: "novaBolt", sound: "novaBolt", speedMul: 1.15, lifeMul: 1.15, dmg: 1, pierceHits: 1, pad: 1.5, burst: "#b48cff" } },
+    // b24 (Connor: "whatever weapon/projectile that is on the Wraith, put it on Nova Prime"):
+    // the normal shots are now the Wraith's rail (same look, sound, speed and range, fire gap x1.35 vs its 1.5,
+    // pierce 1); the NOVA BOLT stays, every 3rd shot (the slower gap made every 4th too rare),
+    // and flies through 2 kills so it still out-pierces the plain rail.
+    nova:        { name: "NOVA CANNON",   tag: "RAIL, 3RD SHOT: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.35,
+                   pierceHits: 1, look: "rail", sound: "particleAccelerator",
+                   charged: { every: 3, name: "NOVA BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 1.1, lifeMul: 1.15, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
     mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.8, lifeMul: 1.15, gapMul: 1.15,
                    crumble: 0.35, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: every 4th shot a CORE DRILL: bores through 2 meteors or raiders, always
@@ -409,7 +413,7 @@ const NOVA_CONFIG = {
   // mastery 10 on Nova Prime (x1.35) lands on these caps; no other ship reaches them.
   // rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
   // with a Blaster = 100; dir -1 = lower is better). Start/max with growth 1.35 / 0.8 ...:
-  // Prime 108 -> 153 (b21 NOVA CANNON: its nova bolts are not in the rating), Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 95 -> 123, Starforge 94 -> 122.
+  // Prime 108 -> 152 (b24 rail NOVA CANNON: its nova bolts are not in the rating), Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 95 -> 123, Starforge 94 -> 122.
   growth: {
     stats: ["thrust", "topSpeed", "fuel", "fuelRegen", "turnRate", "fireGap", "shotLife"],
     cap: { thrust: 0.70, topSpeed: 0.70, fuel: 0.55, fuelRegen: 0.55, turnRate: 0.35, fireGap: -0.40, shotLife: 0.08 },
