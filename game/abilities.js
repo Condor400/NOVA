@@ -31,16 +31,17 @@ function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++)
 // an ability with a cooldown (WARP) recharges on its own timer instead.
 const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
 // an ability can't fire again while its own effect is still out (the other button can)
-const abilityBusy = A => A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance : false;
+const abilityBusy = A => A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance : A.type === "arc" ? !!arcFx : false;
 const abilityCooldown = A => A.type === "warp" ? warpTimer : 0;   // seconds left on a cooldown ability
 function abilityReady(i) {
   const A = slotAbility(i);
   if (!A || !canAct()) return false;
   if (A.type === "beam" && !lanceTarget(A)) return false;   // Photon Lance waits for a target in range
+  if (A.type === "arc" && !arcNext(ship.x, ship.y, A.aimRadius, null)) return false;   // so does Arc Discharge
   return A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0 && !abilityBusy(A);
 }
 const ABILITY_TYPES = {
-  pulse: useNova, seekers: useStorm, beam: useLance, spread: useVolley,
+  pulse: useNova, seekers: useStorm, beam: useLance, spread: useVolley, arc: useArc,
   warp: () => { warpRequest = true; },        // jumps at the next update, to the safest of a dozen spots
 };
 
@@ -209,6 +210,42 @@ function useLance(A) {
   for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && inBeam(f.x, f.y, 3)) killFlitter(f, true, false);
   for (const e of eshots) if (e.life > 0 && inBeam(e.x, e.y, 2)) e.life = 0;
   abCtx = null;
+}
+
+// arc: chain lightning. Each link jumps to the nearest target not hit yet (enemies before meteors).
+let arcFx = null;                                  // what is drawn: { pts: [[x, y]...], t, life }
+function arcNext(x, y, R, hit) {
+  let best = null, bd = R;
+  const near = (o, ox, oy, size, k) => { if (hit && hit.has(o)) return; const d = wdist(x, y, ox, oy) - size; if (d < bd) { bd = d; best = { o, k, x: ox, y: oy }; } };
+  for (const e of raiders) if (raiderSafe(e)) near(e, e.x, wrapY(e.y), enemyRadius(e), "raider");
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y, 2, "flitter");
+  for (const c of comets) if (cometOn(c)) near(c, c.x, c.y, 4, "comet");
+  if (boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h, "boss");
+  if (best) return best;
+  for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2, "rock");
+  return best;
+}
+function useArc(A) {
+  let t = arcNext(ship.x, ship.y, A.aimRadius, null);
+  if (!t) return false;                            // nothing in range: no lightning, no charge spent
+  const hit = new Set(), pts = [[ship.x, ship.y]], power = weaponPower(), use = medalAbUse(A);
+  abCtx = use;
+  for (let n = 0; n < A.links && t; n++) {
+    hit.add(t.o); pts.push([t.x, t.y]);
+    const { o, k } = t;
+    if (k === "raider") { o.hp -= power; if (o.hp <= 0) killEnemy(o, true, false); else { o.flash = 0.14; sfx.beamHit(); } }
+    else if (k === "flitter") killFlitter(o, true, false);
+    else if (k === "comet") killComet(o, true, false);
+    else if (k === "boss") hitBoss(A.bossDamage, o.x, o.y, false);
+    else if (k === "rock") {
+      const i = rocks.indexOf(o), n0 = rocks.length - 1;
+      if (i >= 0 && !chipRock(i)) { scoreBreak(i, 0, 0, "ability"); for (const c of rocks.slice(Math.max(0, n0))) hit.add(c); }   // its pieces aren't new links
+    }
+    explode(t.x, t.y, "#bfe8ff", 5, 35);
+    t = arcNext(t.x, t.y, A.jumpRadius, hit);
+  }
+  abCtx = null;
+  arcFx = { pts, t: A.life, life: A.life };
 }
 
 // spread: a fan of high-energy bolts that deal abilityPower and never charge the slot

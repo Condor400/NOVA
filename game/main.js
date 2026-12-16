@@ -51,6 +51,7 @@ function update(dt) {
   // --- play ---
   updateShip(dt);
   if (lance) { lance.t -= dt; if (lance.t <= 0) lance = null; }
+  if (arcFx) { arcFx.t -= dt; if (arcFx.t <= 0) arcFx = null; }
   updateNova(dt);
   updateSeekers(dt);
   updateOrbiters(dt);
@@ -76,6 +77,8 @@ function update(dt) {
     }
     const got = prBank();
     if (got > 0) curText = "+" + got + " " + PROG.cur;
+    const bounty = SEC().bounty | 0;                 // heat BOUNTY: gems for the depot (data/areas.js heat[].gems)
+    if (bounty > 0 && ship) { gemPurse += bounty; statPower("heat bounty"); popup(ship.x, ship.y - 12, "BOUNTY +" + bounty + " GEMS"); sfx.gem(); }
   }
   if (clearing && !paths && !depot) {
     clearTimer -= dt;

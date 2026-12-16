@@ -23,11 +23,14 @@ function areaPalette(a) {
 // fold an area and its heat into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
-    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, noCharge: false, bonus: 0 };
+    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, noCharge: false, bonus: 0, bounty: 0, eliteGems: 0 };
   for (const h of heat) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
     if (h.flitters) m.flitters += h.flitters;
+    if (h.gems) m.bounty += h.gems;                          // BOUNTY gems when the sector is cleared
+    if (h.gemDrop) m.gems *= h.gemDrop;
+    if (h.eliteGems) m.eliteGems += h.eliteGems;
     if (h.noShield) m.noShield = true;
     if (h.noOrbiters) m.noOrbiters = true;
     if (h.noCharge) m.noCharge = true;
@@ -235,6 +238,7 @@ function drawGates() {
     text(mt, x0, ly + 8 + TOP, "#ffffff");
     for (let k = 0; k < g.heat.length; k++) drawFlame(x0 + tw + 2 + k * 5, ly + 8 + TOP, HEAT_COL);
     lines.forEach((l, k) => text(l, lx, ly + 16 + k * 7 + TOP, g.heat.length ? HEAT_COL : "#9a98b8", 1, al));
+    if (g.mods && g.mods.bounty > 0) text("BOUNTY +" + g.mods.bounty + " GEMS", lx, ly + 16 + lines.length * 7 + TOP, pal().gem, 1, al);
   }
   if (P.depotGate) drawDepotGate(P);
 }

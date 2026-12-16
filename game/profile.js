@@ -130,7 +130,7 @@ function profileDraw(col) {
   mg.fillStyle = mixHex(col, "#000000", 0.5); mg.fillRect(12, 86, 216, 1);
   const left = [["NOVA SHARDS", prBankN, PROG.curCol || "#62eaff"], ["HIGH SCORE", hi], ["BEST WAVE", prBest],
     ["MEDALS", rec.medals], ["ACHIEVEMENTS", rec.ach + "/" + ACHIEVEMENTS.length]];
-  const right = [["FLEET", rec.fleet + "/" + SHIPS.length], ["CHARMS", rec.charms + "/" + PROG.charms.length],
+  const right = [["FLEET", rec.fleet + "/" + SHIPS.length], ["CHARM SLOTS", prSockets() + "/" + PR_SOCKET_RANKS.length],
     ["ARMORY", rec.armory + "/" + rec.armoryMax], ["CODEX", rec.codex + "/" + CODEX.length], ["MASTERED", rec.mastered + "/" + SHIPS.length]];
   left.forEach(([l, v, c], i) => { mText(l, 14, 91 + i * 11, dim, 1); mText(String(v), 114, 91 + i * 11, c || "#ffffff", 1, "right"); });
   right.forEach(([l, v], i) => { mText(l, 126, 91 + i * 11, dim, 1); mText(String(v), 226, 91 + i * 11, "#ffffff", 1, "right"); });

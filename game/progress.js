@@ -101,10 +101,10 @@ function prRankInfo(xp = prRankXP) {                  // { rank, into, need }
 }
 const prRank = () => prRankInfo().rank;
 function prUnlocks() {
-  const u = [{ rank: PR_CHARM_RANK, text: "CHARMS + SOCKET 1" }];
+  const u = [{ rank: PR_CHARM_RANK, text: "DEPOT CHARMS: 1 SLOT" }];
   PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + PROG.unit + " " + w.wave }));
   PROG.slot1.forEach(a => { if ((a.rank || 1) > 1) u.push({ rank: a.rank, text: a.name + " ABILITY" }); });
-  PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "CHARM SOCKET " + (i + 2) }));
+  PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "DEPOT CHARM SLOT " + (i + 2) }));
   PROG.tracks.forEach(t => { if ((t.rank || 1) > 1) u.push({ rank: t.rank, text: "ARMORY " + t.name }); });
   return u.sort((a, b) => a.rank - b.rank);
 }
@@ -122,7 +122,7 @@ let prChoice = null, prShopOpen = false, prSel = -1, prMsg = "", prMsg2 = "", pr
 const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 // call from startGame (after the game has reset itself). Returns the warp entry, or null.
 function prStart() {
-  prRun = { boons: {}, charms: prShop.eq.slice(0, prSockets()), s1: prShop.s1, s3: prShop.s3, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
+  prRun = { boons: {}, charms: [], s1: prShop.s1, s3: prShop.s3, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   const unlocked = id => prLoadout().some(L => L.a.id === id && prRank() >= L.rank);   // two buttons: any two unlocked abilities
   if (!unlocked(prRun.s1)) prRun.s1 = PROG.slot1[0].id;
   if (!unlocked(prRun.s3) || prRun.s3 === prRun.s1) prRun.s3 = PROG.slot1.find(a => a.id !== prRun.s1 && unlocked(a.id)).id;
@@ -227,7 +227,7 @@ function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
   const ids = PROG.boons.map(b => b.id);
   if (d.b && typeof d.b === "object") for (const k of Object.keys(d.b)) if (ids.includes(k)) prRun.boons[k] = clamp(d.b[k] | 0, 0, 9);
-  if (Array.isArray(d.c)) prRun.charms = d.c.filter(id => PROG.charms.some(c => c.id === id)).slice(0, 6);
+  if (Array.isArray(d.c)) prRun.charms = d.c.filter(id => PROG.charms.some(c => c.id === id)).slice(0, PR_SOCKET_RANKS.length);
   if (PROG.slot1.some(a => a.id === d.s1)) prRun.s1 = d.s1;
   if (PROG.slot1.some(a => a.id === d.s3) && d.s3 !== prRun.s1) prRun.s3 = d.s3;
   if (shipOwned(d.s2)) prRun.s2 = d.s2;
@@ -238,13 +238,12 @@ function prLoadRun(d) {
 
 // ----- the shop screen (opened from the title or game-over screen) -----
 const PR_ROW = i => ({ x: 6 + (i % 2) * 115, y: 35 + Math.floor(i / 2) * 22, w: 113, h: 20 });   // two columns (b4: 10 tracks)
-const PR_CHARM = i => ({ x: 6 + i * 38, y: 162, w: 36, h: 20 });
-const PR_LOAD = i => ({ x: 6 + i * 46, y: 206, w: 44, h: 15 });
+const PR_LOAD = i => ({ x: 6 + (i % 5) * 46, y: 158 + Math.floor(i / 5) * 17, w: 44, h: 15 });   // abilities: rows of 5 (Dec 2026: room for 10)
 const PR_BACK = { x: 6, y: 230, w: 64, h: 16 }, PR_GO = { x: 170, y: 230, w: 64, h: 16 }, PR_WARP = { x: 74, y: 230, w: 92, h: 16 };
-const PR_ACT = { x: 172, y: 183, w: 62, h: 14 };          // the selected track or charm's BUY / EQUIP button
+const PR_ACT = { x: 172, y: 197, w: 62, h: 14 };          // the selected track's BUY button
 const PR_T_SHOP = { x: 14, y: 139, w: 98, h: 16 }, PR_T_WARP = { x: 122, y: 241, w: 104, h: 13 };
 const NOVA_T_LAUNCH = { x: 54, y: 105, w: 132, h: 24 };
-const prLoadout = () => PROG.slot1.slice(0, 5).map(a => ({ a, rank: a.rank || 1 }));   // pick two of these (the row has room for 5)
+const prLoadout = () => PROG.slot1.slice(0, 10).map(a => ({ a, rank: a.rank || 1 }));   // pick two of these (two rows of 5)
 const prWarpOpenCount = () => PROG.warp.filter(prWarpOpen).length;
 function prSay(a, b, t = 1.6) { prMsg = a; prMsg2 = b || ""; prMsgT = t; }
 function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : t.cost ? t.cost[0] + t.cost[1] * r : (t.costs || PR_COST)[r]; }
@@ -258,38 +257,17 @@ function prBuyTrack(i) {
   prBankN -= cost; prShop.r[t.id] = r + 1; prSave(); statsDirty();
   prSay(t.name + " RANK " + (r + 1), t.desc); beep(988, 0.08); beep(1318, 0.12);
 }
-// tapping a track or a charm only selects it; its own button (PR_ACT) buys or equips it
+// tapping a track only selects it; its own button (PR_ACT) buys it. Charms are sold at the Supply Depot now.
 function prSelect(i) {
   prSel = i; beep(660);
-  if (i < 100) { const t = PROG.tracks[i]; prSay(t.name + "  " + tr(t.id) + "/" + t.max, t.desc, 999); }
-  else { const c = PROG.charms[i - 100]; prSay(c.name, c.desc, 999); }
+  const t = PROG.tracks[i]; prSay(t.name + "  " + tr(t.id) + "/" + t.max, t.desc, 999);
 }
 function prActLabel() {
-  if (prSel >= 100) {
-    const c = PROG.charms[prSel - 100];
-    if (!c) return "";
-    if (prRank() < PR_CHARM_RANK) return "RANK " + PR_CHARM_RANK;
-    return !prShop.own.includes(c.id) ? "BUY " + c.cost : prShop.eq.includes(c.id) ? "REMOVE" : "EQUIP";
-  }
   const t = PROG.tracks[prSel];
   if (!t) return "";
   return tr(t.id) >= t.max ? "MAXED" : prTrackLocked(t) ? "RANK " + t.rank : "BUY " + prCost(t);
 }
-function prAct() {
-  if (prSel >= 100) prTapCharm(prSel - 100);
-  else if (prSel >= 0) prBuyTrack(prSel);
-}
-function prTapCharm(i) {
-  const c = PROG.charms[i];
-  if (prRank() < PR_CHARM_RANK) { prSay("CHARMS UNLOCK AT RANK " + PR_CHARM_RANK); beep(160, 0.1); return; }
-  if (!prShop.own.includes(c.id)) {
-    if (prBankN < c.cost) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + c.cost); beep(160, 0.1); return; }
-    prBankN -= c.cost; prShop.own.push(c.id); beep(988, 0.08); beep(1318, 0.12);
-  }
-  if (prShop.eq.includes(c.id)) { prShop.eq = prShop.eq.filter(id => id !== c.id); prSay(c.name + " OFF"); }
-  else { prShop.eq.push(c.id); while (prShop.eq.length > prSockets()) prShop.eq.shift(); prSay(c.name + " EQUIPPED", c.desc, 3); beep(1180); }
-  prSave();
-}
+function prAct() { if (prSel >= 0) prBuyTrack(prSel); }
 function prTapLoad(i) {
   const L = prLoadout()[i];
   if (prRank() < L.rank) { prSay("UNLOCKS AT RANK " + L.rank, L.a.desc, 3); beep(160, 0.1); return; }
@@ -321,7 +299,6 @@ function prTap(q, ready) {
     if (!on) return true;
     if (prSel >= 0 && prIn(q, PR_ACT)) { prAct(); return true; }
     for (let i = 0; i < PROG.tracks.length; i++) if (prIn(q, PR_ROW(i))) { prSelect(i); return true; }
-    for (let i = 0; i < PROG.charms.length; i++) if (prIn(q, PR_CHARM(i))) { prSelect(100 + i); return true; }
     for (let i = 0; i < prLoadout().length; i++) if (prIn(q, PR_LOAD(i))) { prTapLoad(i); return true; }
     if (prIn(q, PR_WARP)) { prCycleWarp(); return true; }
     if (prIn(q, PR_BACK)) { prShopOpen = false; beep(660); return true; }
@@ -389,25 +366,19 @@ function prDrawShop() {
     ctx.fillStyle = "#333344"; ctx.fillRect(b.x + 18, b.y + 17, b.w - 21, 1);
     ctx.fillStyle = PROG.curCol; ctx.fillRect(b.x + 18, b.y + 17, Math.round((b.w - 21) * r / t.max), 1);
   });
-  const lockC = prRank() < PR_CHARM_RANK;
-  text("CHARM MODULES  " + (lockC ? "UNLOCK AT RANK " + PR_CHARM_RANK : "SLOTS " + prShop.eq.length + "/" + prSockets() + " / 6 MAX"), 8, 154, "#c8c0d8");
-  PROG.charms.forEach((c, i) => {
-    const b = PR_CHARM(i), own = prShop.own.includes(c.id), eq = prShop.eq.includes(c.id), sel = prSel === 100 + i;
-    prBox(b.x, b.y, b.w, b.h, eq ? "#102a36" : "#12121a", sel ? "#62eaff" : eq ? PROG.curCol : "#333344");
-    prIcon(lockC ? "lock" : c.icon, b.x + 9, b.y + 10, lockC ? "#555555" : (own ? "#62eaff" : "#8888aa"));
-    text(eq ? "ON" : own ? "OWN" : String(c.cost), b.x + 33, b.y + 8, eq ? PROG.curCol : own ? "#cccccc" : prBankN >= c.cost ? "#ffffff" : "#666666", 1, "right");
-  });
   if (prMsgT > 0) {                                 // the selection's name and what it does, beside its button
     const right = prSel >= 0 ? 41 : 56;
-    text(prMsg.slice(0, right), 8, 183, "#62eaff");
-    if (prMsg2) text(prMsg2.slice(0, right), 8, 190, "#cccccc");
+    text(prMsg.slice(0, right), 8, 197, "#62eaff");
+    if (prMsg2) text(prMsg2.slice(0, right), 8, 204, "#cccccc");
   }
   if (prSel >= 0) {
     const lab = prActLabel(), live = /^(BUY|EQUIP|REMOVE)/.test(lab), afford = !/^BUY/.test(lab) || prBankN >= +lab.slice(4);
     prBox(PR_ACT.x, PR_ACT.y, PR_ACT.w, PR_ACT.h, live && afford ? "#102a36" : "#111116", live && afford ? "#52e6ff" : "#444455");
     text(lab, PR_ACT.x + PR_ACT.w / 2, PR_ACT.y + 5, live && afford ? "#62eaff" : "#777777", 1, "center");
   }
-  text("ABILITIES  PICK TWO", 8, 199, "#c8c0d8");
+  text("ABILITIES  PICK TWO", 8, 150, "#c8c0d8");
+  const sk = prSockets();
+  text(sk ? "DEPOT CHARM SLOTS " + sk + "/" + PR_SOCKET_RANKS.length : "DEPOT CHARMS AT RANK " + PR_CHARM_RANK, 232, 150, "#a58cff", 1, "right");
   prLoadout().forEach((L, i) => {
     const b = PR_LOAD(i), lock = prRank() < L.rank, btn = prShop.s1 === L.a.id ? 1 : prShop.s3 === L.a.id ? 2 : 0, on = btn > 0;
     prBox(b.x, b.y, b.w, b.h, lock ? "#0c0c10" : "#12121a", on && !lock ? "#62eaff" : "#333344");
@@ -527,7 +498,7 @@ function drawHangar(p) {
   const hi = SHIPS[hangarShown()];
   if (hi) {
     const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
-    text("GUN " + w.name, 8, 207, "#aab8ca");
+    text("GUN " + w.name, 8, 207, "#aab8ca"); if (w.tag) text(w.tag, 232, 207, "#62eaff", 1, "right");
     text("DRONES", 8, 217, "#aab8ca");
     if (!orbs.length) text("NONE", 38, 217, "#6b7280");
     orbs.forEach((id, i) => {                      // up to 4: icon and short name (ATK2, SHD1...)

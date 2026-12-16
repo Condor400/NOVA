@@ -7,9 +7,10 @@ function moveShots(list, dt) {
   for (const s of list) { s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt); s.life -= dt; }
   return list.filter(s => s.life > 0);
 }
-function hitRock(x, y, pad) {
+function hitRock(x, y, pad, skip) {
   for (let i = 0; i < rocks.length; i++) {
     const r = rocks[i];
+    if (skip && skip.has(r)) continue;             // a piercing bolt leaves the pieces of what it just broke alone
     if (wdist(x, y, r.x, r.y) < ROCK_SIZES[r.size] / 2 - 1 + pad) return i;
   }
   return -1;
@@ -45,6 +46,12 @@ function collectGem(g) {
   }
   explode(g.x, g.y, pal().gem, 8, 30);
 }
+// extra damage from the main gun's traits: TWIN LASER point blank, REPEATER vs bosses and elites
+let breakGemMul = 1;
+function gunBonus(W, flew, heavy) {
+  if (!W) return 0;
+  return (W.closeDmg && flew < W.closeSecs ? W.closeDmg : 0) + (W.heavyDmg && heavy ? W.heavyDmg : 0);
+}
 function collide() {
   // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
   // (checked in small steps so fast shots never skip)
@@ -53,24 +60,31 @@ function collide() {
     if (s.life <= 0) continue;
     statBy = s.o ? "orb" : "";                         // run stats: kills by orbiter shots
     abCtx = s.use || null;                             // a Plasma Volley bolt: its kills count for that volley's medals
-    const i = hitRock(s.x, s.y, 1);
-    const chg = !(s.ab || s.nc);                       // ability bolts (and weapons with chargesAbility: false) don't charge the slot
+    const i = hitRock(s.x, s.y, 1, s.skip);
+    const chg = !(s.ab || s.nc), W = s.w;              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
+      const n0 = rocks.length - 1;                     // the pieces land at the end of the list
+      breakGemMul = W && W.gemMul || 1;                // MINING LASER: more gems from small meteors
       const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
+      if (W && W.crumble && sz !== SMALL && rocks.length > n0 && Math.random() < W.crumble) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
+      breakGemMul = 1;
+      if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
       if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1);
     if (e) {
-      s.life = 0; e.hp -= s.dmg || 1;
-      if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); continue; }
-      if (s.l0 && !s.o && !s.ab && s.life + 0 <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
+      const flew = s.l0 ? s.l0 - s.life : 0;
+      e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
+      if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
+      if (s.l0 && !s.o && !s.ab && s.life <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
+      if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
       killEnemy(e, true, chg); continue;
     }
     if (bossRect(s.x, s.y, 1)) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // a volley's spent bolts fizzle on the hull
-      if (hitBoss(s.dmg || 1, s.x, s.y, chg)) { if (s.cap) s.cap.n++; s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }

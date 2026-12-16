@@ -47,7 +47,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 6,
+  balance: 7,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -211,15 +211,30 @@ const NOVA_CONFIG = {
   // To add a weapon type: add an entry here, then set weapon: "<id>" on a ship.
   // ===================================================================
   weapons: {
-    // the guns play the same; each has its own sound
-    blaster:     { name: "BLASTER",       count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "laserPulse" },
-    rapid:       { name: "RAPID BLASTER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "rapidBlaster" },
-    accelerator: { name: "ACCELERATOR",   count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "particleAccelerator" },
-    twin:        { name: "TWIN LASER",    count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "twinLaser" },
-    repeater:    { name: "REPEATER",      count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "heavyRepeater" },
-    mining:      { name: "MINING LASER",  count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1, look: "bolt", sound: "miningLaser" },
-    // e.g. a 3-way scatter gun (unused):
-    // scatter: { name: "SCATTER", count: 3, spread: 0.35, speedMul: 0.9, lifeMul: 0.6, gapMul: 1.5, look: "bolt" },
+    // Each gun plays its own way (Dec 2026, Connor: no more every ship a full-auto spray).
+    // Still one bolt per shot: no twin or spread main guns (count 1, spread 0).
+    //   speedMul / lifeMul / gapMul: x the ship's shotSpeed / shotLife / fireGap
+    //   (range = speed x life, so a fast bolt with a short life can still reach far)
+    //   tag: one line for the Hangar   look: how the bolt is drawn (looks below)
+    // Traits (all optional):
+    //   pierceHits  the bolt keeps going through this many kills (meteors or raiders)
+    //   closeSecs + closeDmg   extra damage to raiders and bosses while the bolt is this young (point blank)
+    //   heavyDmg    extra damage to bosses and elite raiders
+    //   crumble     chance a big or mid meteor it breaks also crumbles one piece
+    //   gemMul      x gem chance from small meteors it breaks
+    //   alternate   px: shots leave from left and right of the nose in turn
+    blaster:     { name: "BLASTER",       tag: "BALANCED ALL-ROUNDER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1,
+                   look: "bolt", sound: "laserPulse" },
+    rapid:       { name: "RAPID BLASTER", tag: "FAST FIRE, SHORT REACH", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
+                   look: "needle", sound: "rapidBlaster" },
+    accelerator: { name: "ACCELERATOR",   tag: "SLOW, LONG, PIERCES 1", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5,
+                   pierceHits: 1, look: "rail", sound: "particleAccelerator" },
+    twin:        { name: "TWIN LASER",    tag: "+1 DAMAGE POINT BLANK", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
+                   closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser" },
+    repeater:    { name: "REPEATER",      tag: "HEAVY: +1 VS BOSS/ELITE", count: 1, spread: 0, speedMul: 0.85, lifeMul: 1.1, gapMul: 1.3,
+                   heavyDmg: 1, look: "slug", sound: "heavyRepeater" },
+    mining:      { name: "MINING LASER",  tag: "CRUMBLES ROCK, MORE GEMS", count: 1, spread: 0, speedMul: 0.8, lifeMul: 1.15, gapMul: 1.15,
+                   crumble: 0.35, gemMul: 1.5, look: "ore", sound: "miningLaser" },
   },
   // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
   // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
@@ -228,6 +243,12 @@ const NOVA_CONFIG = {
     drone:  { style: "dot",    head: "player" },
     spark:  { style: "dot",    head: "player" },
     plasma: { style: "plasma", head: "#ffffff", mid: "violet", tail: "player" },
+    // the guns' own bolts (Dec 2026): streak = a line behind the head (len px, w = head size)
+    needle: { style: "streak", head: "#fff6a0", trail: "#ffb43a", len: 4, w: 1 },
+    rail:   { style: "streak", head: "#ffffff", trail: "#62eaff", len: 9, w: 1, glow: "#2a7cff" },
+    laser:  { style: "streak", head: "#ffd0ff", trail: "#ff4fd8", len: 5, w: 2 },
+    slug:   { style: "slug",   head: "#ffffff", mid: "#ff9a3a", trail: "#a04010" },
+    ore:    { style: "ore",    head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
   },
   // fixed projectiles used by charms and abilities
   orbiterShot: { look: "drone", lifePad: 0.1 },       // life = range / speed + lifePad
@@ -278,6 +299,13 @@ const NOVA_CONFIG = {
       help: "SEVEN HIGH-ENERGY BOLTS FAN OUT AHEAD OF YOUR SHIP. WEAPON AMPLIFICATION INCREASES THEIR DAMAGE. A BOSS HULL STOPS ALL BUT 3 OF THEM.",
       count: 7, spread: 0.72, speed: 285, life: 1.0, look: "plasma",
       bossHits: 3 },                                  // at most this many bolts of one volley hurt a boss (the rest fizzle on its hull)
+    // arc: lightning from the ship to the nearest target in aimRadius, then on to the nearest
+    // target not yet hit within jumpRadius, up to `links` targets. Enemies are picked before meteors.
+    // Raiders take abilityPower, meteors break one size, a boss takes bossDamage (once per arc).
+    { id: "arc", type: "arc", name: "ARC DISCHARGE", label: "ARC", icon: "arc", rank: 20, sound: "arcDischarge", stat: "arc discharge",
+      desc: "LIGHTNING CHAINS THROUGH 6 NEARBY TARGETS",
+      help: "A BOLT OF LIGHTNING LEAPS FROM YOUR FRAME TO THE NEAREST ENEMY, THEN JUMPS ON TO THE NEXT ONE CLOSE BY, UP TO SIX TARGETS. ENEMIES COME FIRST, THEN METEORS. IT NEEDS A TARGET IN RANGE TO FIRE.",
+      aimRadius: 110, jumpRadius: 72, links: 6, life: 0.3, bossDamage: 2 },
   ],
 
   // ===================================================================
@@ -315,21 +343,29 @@ const NOVA_CONFIG = {
   upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
 
   // ===================================================================
-  // 7. CHARMS (bought once, equipped in sockets; mods apply while equipped)
+  // 7. CHARMS: bought with GEMS at the Supply Depot, for one run (Dec 2026, Connor:
+  // no more running every strong charm every run). Each depot stop offers a few
+  // at random (AREAS.depot.charmOffer); you can fit as many as your Pilot Rank
+  // gives slots (economy.socketRanks), and each one costs more than the last.
+  //   gems: price in gems (+ AREAS.depot.charmStep per charm already fitted this run)
+  // Charms bought with shards in older saves are no longer used (no refunds, Connor's rule).
   // ===================================================================
-  // b4: KINETIC PLATING (iron) and LAST LIGHT (lucky) moved to the Supply Depot (AREAS.depot);
-  // old saves just drop them (prLoad filters unknown charm ids)
   charms: [
-    { id: "magnet",  name: "GRAVITY WELL",     cost: 300,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
+    { id: "magnet",  name: "GRAVITY WELL",     gems: 5,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
       mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } } },
-    { id: "hop",     name: "GEM SYNCHRONIZER", cost: 400,  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
+    { id: "hop",     name: "GEM SYNCHRONIZER", gems: 7,  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
       mods: { gemOrbiter: { add: -1 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
     // attack and breaker orbiters: +10% range, fire 10% faster; shield orbiters: 15% shorter cooldown.
     // All pct, so they add to the Drone Array's -4% per rank instead of multiplying.
-    { id: "bait",    name: "SENTINEL LINK",    cost: 500,  icon: "orbit", desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -15%",
+    { id: "bait",    name: "SENTINEL LINK",    gems: 8,  icon: "orbit", desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -15%",
       mods: { orbiterGap: { pct: -0.10 }, orbiterRange: { pct: 0.10 }, orbiterCooldown: { pct: -0.15 } } },
-    { id: "shatter", name: "FRACTURE ROUNDS",  cost: 600,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
+    { id: "shatter", name: "FRACTURE ROUNDS",  gems: 6,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
       mods: { shatterShards: { add: 2 } } },
+    // were depot items in b4 (and charms before that); their timers start ready
+    { id: "lastlight", name: "LAST LIGHT",     gems: 10, icon: "heart", desc: "NEGATE ONE HIT EVERY 60 SECONDS",
+      mods: { lastLight: { add: 60 } } },
+    { id: "plating", name: "KINETIC PLATING",  gems: 6,  icon: "shield", desc: "RAM SMALL/MID ROCKS EVERY 12 SECONDS",
+      mods: { ramCooldown: { add: 12 } } },
   ],
 
   // ===================================================================
@@ -360,7 +396,7 @@ const NOVA_CONFIG = {
     pointsPerShard: 120, shardsPerGem: 50,
     feats: { clean: 3, needle: 3, manta: 1, still: 4, gems: 5, gemsCount: 20 },
     rankBase: 200, rankStep: 60,                       // Pilot Rank r needs rankBase + rankStep x r XP
-    charmRank: 4, socketRanks: [4, 10, 12, 14, 16, 18],
+    charmRank: 4, socketRanks: [4, 12, 20],               // charm slots for a run: 1 at rank 4, 2 at 12, 3 at 20 (Dec 2026: was up to 6)
     levelUpBoonCards: false,                           // true: run XP levels offer boon cards again (stack on the ship's boons)
     rerolls: 1,
     warp: [{ wave: 6, rank: 4, best: 10, bonus: 5000 }, { wave: 11, rank: 15, best: 15, bonus: 15000 }, { wave: 16, rank: 20, best: 20, bonus: 30000 }],

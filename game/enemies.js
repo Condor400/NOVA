@@ -55,12 +55,12 @@ function spawnWave(fresh) {
   const n = rockTarget(), nIron = Math.round(ironRocks(wave) * crowdK());
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
   for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
-  raidersLeft = waveRaiders(wave); rockTimer = MET.refill;
+  raidersLeft = waveRaiders(wave); rockTimer = MET.refill; formWave = rollFormationWave();
   enemyTimer = Math.min(enemyDelay(), 1.5); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield; guardSrc = "ship";
   if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
-  bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
+  bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
 function updateRockField(dt) {
@@ -82,7 +82,7 @@ function breakRock(i, hitVX, hitVY) {
   if (r.size !== SMALL) {
     const dir = Math.atan2(r.vy + (hitVY || 0) * 0.08, r.vx + (hitVX || 0) * 0.08);
     for (let k = 0; k < 2; k++) { const c = makeRock(rockKid(r.size), r.x, r.y, dir + (k ? 0.8 : -0.8), r.iron); rocks.push(c); kids.push(c); }
-  } else if (Math.random() < gemChance() * SEC().gems) {
+  } else if (Math.random() < gemChance() * SEC().gems * breakGemMul) {
     gems.push({ x: r.x, y: r.y, vx: r.vx * 0.3, vy: r.vy * 0.3, life: gemLife() });
   }
   return kids;
@@ -169,7 +169,7 @@ const RAIDER_AI = {
   },
 };
 const raiderDef = kind => ENEMIES[kind] || ENEMIES.manta;
-const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
+const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1) + (formWave ? FORM.extraAtOnce : 0), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
 function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay * SEC().raiderDelay; }
 const enemyShotsMax = () => Math.min(RAID.shotsAtOnce + Math.floor((wave - 1) / RAID.shotsGrowEvery), RAID.shotsAtOnceMax);
 const fireSlow = () => wave >= RAID.lateFireWave ? RAID.lateFireSlow : 1;
@@ -182,6 +182,7 @@ function raiderKind() {
   return pool[pool.length - 1] || "manta";
 }
 function spawnEnemy(kind) {
+  if (!kind && formWave && !raiders.some(e => e.cmd) && spawnFormation()) return;   // one formation at a time
   kind = kind || raiderKind();
   const R = raiderDef(kind), left = Math.random() < 0.5, spd = R.speed, y0 = rnd(30, PH - 30);
   // group raiders (Mantas, Skimmers) may come as a group that flies in formation
@@ -196,6 +197,49 @@ function spawnEnemy(kind) {
       turn: rnd(0.8, 1.8), shoot: rnd(0.6, 1.2) + k * 0.4, age: -k * 16 / spd, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: R.hp || 1, flash: 0 });
   if (n === 1 && Math.random() < eliteChance()) makeElite(raiders[raiders.length - 1]);
 }
+// ---------- raider formations (ENEMY_DATA.formation): a commander and its wing ----------
+const FORM = ENEMY_DATA.formation;
+let formWave = false;                              // this wave sends formations
+const rollFormationWave = () => state !== "title" && !isBossWave(wave) && wave >= FORM.fromWave && Math.random() < Math.min(FORM.maxChance, FORM.chance * SEC().elites);
+function spawnFormation() {
+  const want = (FORM.wings.find(([w]) => wave >= w) || [0, 0])[1];
+  const n = Math.min(want, raiderMax() - raiders.length - 1, raidersLeft - raiders.length - 1);
+  if (n < 1) return false;
+  const L = raiderDef(FORM.leader), left = Math.random() < 0.5, dir = left ? 1 : -1, y0 = rnd(40, PH - 60), back = FORM.spacing * Math.ceil(n / 2);
+  const lead = { kind: FORM.leader, x: left ? -10 - back : FW + 10 + back, y: y0, vx: dir * L.speed, vy: 0, turn: rnd(1.2, 2), shoot: rnd(1, 1.6), age: 0, dash: 0, aim: 0,
+    leave: false, snd: 0, grp: null, hp: L.hp || 1, flash: 0, cmd: true };
+  raiders.push(lead);
+  makeElite(lead, FORM.affixes[Math.floor(Math.random() * FORM.affixes.length)]);
+  codexSee("formation");
+  const W = raiderDef(FORM.wing);
+  for (let k = 1; k <= n; k++) {
+    const rank = Math.ceil(k / 2), side = k % 2 ? 1 : -1, ox = -dir * rank * FORM.spacing, oy = side * rank * FORM.spacing * 0.8;
+    raiders.push({ kind: FORM.wing, x: lead.x + ox, y: wrapY(y0 + oy), vx: lead.vx, vy: 0, turn: rnd(0.8, 1.8), shoot: rnd(1.2, 2.2) + k * 0.3, age: 0, dash: 0, aim: 0,
+      leave: false, snd: k * 0.1, grp: null, hp: W.hp || 1, flash: 0, lead, ox, oy });
+  }
+  return true;
+}
+// a wingman holds its spot behind the commander; false once the commander is gone
+function formFly(e) {
+  if (!raiders.includes(e.lead)) { e.lead = null; return false; }
+  const L = e.lead;
+  e.x = L.x + e.ox; e.y = wrapY(L.y + e.oy); e.vx = L.vx; e.vy = L.vy;
+  return true;
+}
+// the commander is down: its wing breaks (no fire for a while, slower) and you get a bonus
+function breakFormation(cmd, byPlayer) {
+  let n = 0;
+  for (const w of raiders) if (w.lead === cmd) {
+    w.lead = null; n++;
+    if (!byPlayer) continue;
+    w.broken = FORM.breakSecs; w.vx *= FORM.breakSlow; w.vy = 0; w.shoot = Math.max(w.shoot, FORM.breakSecs);
+  }
+  if (!byPlayer || !n) return;
+  popup(cmd.x, cmd.y - 14, addScore(FORM.bonus, "formation"));
+  medal("commander", cmd.x, cmd.y);
+  bannerText = "FORMATION BROKEN"; bannerText2 = ""; bannerTimer = 1.2;
+}
+
 // ---------- elite raiders (ENEMY_DATA.elites): an affix, more points, gems ----------
 const ELITE = ENEMY_DATA.elites, AFFIX = Object.fromEntries(ELITE.affixes.map(a => [a.id, a]));
 const eliteChance = () => state === "title" || wave < ELITE.fromWave ? 0 :
@@ -250,7 +294,9 @@ function updateEnemy(dt) {
     const R = raiderDef(e.kind);
     const toShip = live ? Math.atan2(wdy(ship.y - e.y), wdx(ship.x - e.x)) : 0;
     const ai = RAIDER_AI[R.ai] || RAIDER_AI.cruise;
-    if (ai(e, R, dt, toShip, live) && R.fire && R.fire.gap) {
+    const fires = e.lead && formFly(e) ? true : ai(e, R, dt, toShip, live);   // a wingman flies in formation
+    if (e.broken > 0) { e.broken -= dt; e.shoot = Math.max(e.shoot, 0.2); }    // a broken wing holds its fire
+    if (fires && R.fire && R.fire.gap) {
       e.shoot -= dt;
       if (e.shoot <= 0 && live && raiderOn(e)) {
         if (R.fire.range && wdist(e.x, e.y, ship.x, ship.y) > R.fire.range) e.shoot = 0.1;   // out of range: hold fire, look again soon
@@ -279,7 +325,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     let pts = R.points + (e.kind === "needle" ? st.needleBonus : 0);
     pts = Math.round(pts * st.raiderPoints * (e.elite ? ELITE.pointsMul : 1));
     if (e.elite) {                                   // an elite: gems, double XP, a medal; a SPLITTING one breaks into Mantas
-      for (let k = 0; k < ELITE.gems; k++) gems.push({ x: wrapX(e.x + rnd(-5, 5)), y: wrapY(e.y + rnd(-5, 5)), vx: rnd(-15, 15), vy: rnd(-15, 15), life: gemLife() });
+      for (let k = 0; k < ELITE.gems + (SEC().eliteGems | 0); k++) gems.push({ x: wrapX(e.x + rnd(-5, 5)), y: wrapY(e.y + rnd(-5, 5)), vx: rnd(-15, 15), vy: rnd(-15, 15), life: gemLife() });
       prXP((R.xp || 1) * (ELITE.xpMul - 1)); medal("elite", e.x, e.y); pilotEvent("elite");
       const A = AFFIX[e.elite];
       if (A.split && state === "play") for (let k = 0; k < A.split; k++) {
@@ -299,6 +345,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     if (chargeAbility) chargeSlot1(CFG.charge.raider);
   }
   raiders = raiders.filter(x => x !== e);
+  if (e.cmd) breakFormation(e, byPlayer);
   if (state === "play" && raidersLeft > 0) raidersLeft--;
   if (enemyTimer > 1) enemyTimer = 1;
 }
