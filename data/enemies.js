@@ -44,6 +44,9 @@ const ENEMY_DATA = {
     layer:   { name: "WARDEN",  ai: "cruise", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
                sprite: "layer", hum: [262, 233], humGap: 0.2, humRate: 5,
                fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 } },
+    // b18: the Harrow's shield relays (never spawned on their own: weight 0, BOSS.relays sets their hp)
+    relay:   { name: "RELAY",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, noGem: true, bossOnly: true,
+               sprite: "relay", lore: "THREE RELAY DRONES ORBIT THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE FLY, YOUR SHOTS SPARK OFF. EACH ONE YOU DOWN WEAKENS THE SHIELD AND SLOWS IT. THEY COME BACK IF YOU WAIT, AND IT CALLS THEM ALL BACK AS ITS HULL BREAKS." },
   },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
@@ -109,6 +112,14 @@ const ENEMY_DATA = {
     // tougher. Faster aimed shots that lead you, never held back by the raiders' shot limit; hp unchanged
     // Mantas that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
     escort: { kind: "manta", pair: 2, single: 1, gap: 22, step: 13 },
+    // b18 RELAYS (Connor, Dec 16 2026): n drones orbit it (radius r px, spin rad/s) and feed its shield.
+    // Its damage taken goes by how many still fly: shield[alive] (all 3 up: shots spark off). Each relay
+    // you kill slows its patrol and its attacks by slow. Once all are down, they come back after respawn s
+    // (the clock only runs while the shield is fully down, so a slow ship never falls behind).
+    // phases: every 1/phases of its hull you break, it calls all its relays back (they fly out from the
+    // hull over deploy s and can't be hit until out), so a strong ship can't skip them: the fight is
+    // gated by relays, not by hp. Aim: ~30-45 s fights on fresh and maxed ships alike.
+    relays: { n: 3, hp: 3, r: 24, spin: 1.3, deploy: 3, respawn: 9, shield: [1, 0.4, 0.15, 0], slow: 0.15, phases: 4 },
     // b10 (Dec 16 2026, Connor on a fresh Nova Prime: first Harrow 0-3, "far faster than my ship, its shots
     // cover an area until one catches me"): its FIRST fight (wave 5) uses these instead. Later Harrows unchanged.
     //   patrolMax / rageMax: top patrol speed as a share of the base ship's top speed (CFG.stats.topSpeed)
@@ -119,10 +130,10 @@ const ENEMY_DATA = {
       patrolMax: 0.5, rageMax: 0.65, enterSpeed: 90, enterSecs: 2.2,
       shotGap: [1.7, 1.25], shotSpeed: 0.95, lead: 0.15, tell: 0.45, rageWing: 1,
       escort: { kind: "manta", pair: 1, single: 1, gap: 22, step: 13 },
-      // b16 (Connor: "the harrow is dying in 10 seconds again"): 18 hits (later Harrows: 19, 24 ...) and a
-      // barrier: every guardEvery hits it shields itself for guardSecs (your shots spark off) and calls
-      // guardWing Manta(s). Aim: a 30-40 s fight that stays slow and readable, not a sponge.
-      hp: 18, guardEvery: 4, guardSecs: 4, guardWing: 1,
+      // b16 had an every-4-hits barrier here; b18 replaced it with the relays below (Connor: boss fights
+      // need mechanics, not speed, hp or shot stats, so one boss works for fresh and maxed ships)
+      hp: 15,
+      relays: { hp: 2, spin: 0.9, deploy: 2.5, respawn: 11, phases: 3 },
     },
   },
   // the Maw: warps in, drifts, fires fans of three, and now and then
@@ -161,6 +172,11 @@ const ENEMY_DATA = {
     gems: 1, oreGems: 2,                               // gems it leaves when it is destroyed (always)
     bossDamage: 4,                                     // hits it does to the Harrow on the way through
   },
+  // b18 cosmic event in boss fights: a SOLAR FLARE. first s after the boss arrives (then every gap s) the
+  // sky glows from one edge for warn s, then a white flash stuns the boss for stun s: it holds still and
+  // holds fire, and the Harrow's relays stop orbiting (easy to pick off). Helps a weak ship most.
+  flare: { first: [9, 13], gap: [16, 22], warn: 1.5, stun: 3,
+    lore: "THE STARS OUT HERE ARE RESTLESS. WHEN ONE EDGE OF THE SKY GLOWS, A FLARE IS COMING: ITS FLASH BLINDS THE BOSS FOR A FEW SECONDS, AND THE HARROW'S RELAYS FREEZE IN PLACE. STRIKE THEN." },
   flitters: {
     fromWave: 6, flock: 2, flockGrowEvery: 4, flockMax: 8,
     flocks: [[12, 3], [8, 2], [6, 1]],                 // [from wave, flocks per wave]

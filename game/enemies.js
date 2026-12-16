@@ -168,6 +168,17 @@ const RAIDER_AI = {
     e.x += e.vx * dt; e.y = wrapY(e.y + e.vy * dt);
     return false;
   },
+  // b18: a Harrow shield relay. It flies out from the hull to its place on a ring round the boss
+  // (deploying: it can't be hit) and orbits with it; a solar flare stops the ring turning. No gun.
+  relay(e, R, dt) {
+    const b = boss;
+    if (!b || b.kind !== "harrow" || !b.def.relays) { e.gone = true; return false; }
+    const RL = b.def.relays, out = clamp(1 - e.deploy / RL.deploy, 0, 1);
+    if (e.deploy > 0) e.deploy -= dt;
+    const a = b.ang + e.slot * Math.PI * 2 / RL.n, r = RL.r * (0.2 + 0.8 * out);
+    e.x = b.x + Math.cos(a) * r; e.y = b.y + Math.sin(a) * r * 0.8; e.vx = -Math.sin(a); e.vy = 0; e.in = true;
+    return false;
+  },
 };
 const raiderDef = kind => ENEMIES[kind] || ENEMIES.manta;
 let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
@@ -267,7 +278,7 @@ function eliteAlpha(e) {
 }
 const enemyRadius = e => raiderDef(e.kind).r;
 const raiderOn = e => e.x > -8 && e.x < FW + 8;
-const raiderSafe = e => !e.escort && raiderOn(e) && e.age > RAID.safeSecs;          // fairness: nothing hits or is hit on the way in
+const raiderSafe = e => !e.escort && raiderOn(e) && e.age > RAID.safeSecs && !(e.deploy > 0);   // a relay flying out can't be hit          // fairness: nothing hits or is hit on the way in
 function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none while the sky already holds enough
   if (eshots.length >= enemyShotsMax()) return;
   spd *= SEC().shotSpeed;                          // HOT SHOTS heat
@@ -329,7 +340,7 @@ function updateEnemy(dt) {
       tone(R.hum[hi ? 0 : 1], 0.1, "square", MUSIC.raiderHumVol);
     }
   }
-  raiders = raiders.filter(e => e.in || !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12)));   // one that never got on screen is dropped
+  raiders = raiders.filter(e => !e.gone && (e.in || !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12))));   // one that never got on screen is dropped
   for (const m of mines) m.t += dt;
   mines = mines.filter(m => m.t < MINE_LIFE);
 }
@@ -352,7 +363,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
         raidersLeft++;                               // the wave waits for them too
       }
     }
-    if (Math.random() < (ENEMY_DATA.raiderGemChance + st.raiderGem) * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
+    if (!R.noGem && Math.random() < (ENEMY_DATA.raiderGemChance + st.raiderGem) * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
     popup(e.x, e.y - 6, addScore(pts, e.elite ? "elite" : "raider")); statKill(R.stat || e.kind);
     if (e.elite) statElite(e.elite);
     if (R.achievement) unlock(R.achievement);
@@ -362,6 +373,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     if (chargeAbility) chargeSlot1(CFG.charge.raider);
   }
   raiders = raiders.filter(x => x !== e);
+  if (e.relay) relayDown(e);
   if (byPlayer) stackT = 0;
   if (e.cmd) breakFormation(e, byPlayer);
   if (state === "play" && raidersLeft > 0) raidersLeft--;
@@ -395,20 +407,25 @@ const BOSS_AI = {
       b.y = side === 0 ? -out : side === 1 ? PH + out : rnd(PH * 0.1, PH * 0.6);
       const d = Math.hypot(at.x - b.x, at.y - b.y) || 1, H = b.def = harrowDef(b.turn);
       Object.assign(b, { atk: 2.2, ph0: ph, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(H.enterSpeed, d / H.enterSecs) });
+      if (H.relays) Object.assign(b, { ang: 0, slots: Array(H.relays.n).fill(null), back: Array(H.relays.n).fill(0), gate: b.max * (1 - 1 / H.relays.phases) });
       spawnEscort(b);
     },
     update(b, dt, rage) {
       const H = b.def || BOSS;
       if (!b.entered) {                              // fly in fast to its spot on the patrol
         const at = bossPatrol(b.ph0), dx = at.x - b.x, dy = at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
-        if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; b.grace = BOSS.contactGrace || 0; }
+        if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; b.grace = BOSS.contactGrace || 0; deployRelays(b); }
         else { b.x += dx / d * step; b.y += dy / d * step; }
       } else {                                       // patrol along its edge (smoothly from where it arrived)
-        b.ph += dt * harrowRate(H, rage);
+        b.ph += dt * harrowRate(H, rage) * relaySlow(b);
         const at = bossPatrol(b.ph); b.x = at.x; b.y = at.y;
       }
+      if (b.slots && b.entered) {                    // its relays orbit; left fully open too long, it calls them back
+        b.ang += dt * H.relays.spin;
+        if (!relaysUp(b)) b.back.forEach((t, k) => { if (!b.slots[k] && t > 0 && (b.back[k] -= dt) <= 0) deployRelays(b, k); });
+      }
       if (!b.entered || !(ship && ship.alive && state === "play")) return;
-      b.atk -= dt;
+      b.atk -= dt * relaySlow(b);
       // the tell (first fight): it glows for H.tell s before a shot (not before calling a Flitter)
       b.tell = H.tell && b.atk <= H.tell && b.step % H.flittersEvery !== H.flittersEvery - 1;
       if (b.atk > 0) return;
@@ -423,9 +440,19 @@ const BOSS_AI = {
     },
     // its sprite, and while the tell is on a blinking white glow under the hull where the shot comes from
     draw(b, p, img) {
+      const up = relaysUp(b);
+      if (up) {                                      // relays feed its shield: a dotted tether to each, a ring that thins as they fall
+        const col = ENEMY_COL.relay[0];
+        for (const e of b.slots) if (e && raiders.includes(e)) {
+          const n = Math.max(2, Math.round(Math.hypot(e.x - b.x, e.y - b.y) / 3)), o = (time * 6) % 1;
+          ctx.fillStyle = e.deploy > 0 ? "#ffffff" : col;
+          for (let k = 1; k < n; k++) { const t = (k + o) / n; ctx.fillRect(Math.round(b.x + (e.x - b.x) * t), Math.round(b.y + (e.y - b.y) * t) + TOP, 1, 1); }
+        }
+        const full = up === b.def.relays.n;
+        if (full || Math.floor(time * (up === 1 ? 6 : 10)) % 3) pixRing(b.x, b.y, b.def.w / 2 + 3, full && Math.floor(time * 8) % 2 ? "#ffffff" : col, 14 * up, 1, time * 0.8);
+      }
       if (b.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
       ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
-      if (b.guard > 0) pixRing(b.x, b.y, b.def.w / 2 + 4 + (Math.floor(time * 12) % 2), Math.floor(time * 8) % 2 ? "#ffffff" : "#62eaff", 40);   // barrier up
       if (b.tell && Math.floor(time * 16) % 2) {
         const x = Math.round(b.x), y = Math.round(b.y + 3) + TOP;
         ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, y, 3, 3); ctx.fillRect(x - 3, y + 1, 7, 1); ctx.fillRect(x, y - 1, 1, 5);
@@ -435,7 +462,33 @@ const BOSS_AI = {
   },
 };
 // the Harrow's numbers for this visit: its first fight (turn 1) takes BOSS.first over the rest
-const harrowDef = turn => turn === 1 && BOSS.first ? { ...BOSS, ...BOSS.first } : BOSS;
+const harrowDef = turn => turn === 1 && BOSS.first ? { ...BOSS, ...BOSS.first, relays: BOSS.relays && { ...BOSS.relays, ...BOSS.first.relays } } : BOSS;
+// ---------- the Harrow's shield relays (b18) ----------
+// how many relays fly round it now (b.slots holds each one, null once it is down)
+const relaysUp = b => b && b.slots ? b.slots.filter(e => e && raiders.includes(e)).length : 0;
+// each relay down slows its patrol and its attacks (relays.slow each)
+const relaySlow = b => b.slots ? 1 - b.def.relays.slow * (b.def.relays.n - relaysUp(b)) : 1;
+// send out relays from the hull: one slot k, or every empty slot (on arrival and at each phase)
+function deployRelays(b, k) {
+  const RL = b.def && b.def.relays;
+  if (!RL || !b.slots) return;
+  for (let i = 0; i < RL.n; i++) {
+    if (k != null ? i !== k : b.slots[i] && raiders.includes(b.slots[i])) continue;
+    const e = { kind: "relay", x: b.x, y: b.y, vx: 0, vy: 0, turn: 9, shoot: 9, age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: 9, grp: null,
+      hp: RL.hp, flash: 0, boss: true, relay: true, slot: i, deploy: RL.deploy, in: true };
+    raiders.push(e); b.slots[i] = e; b.back[i] = 0;
+  }
+  codexSee("relay");
+}
+// a relay is down (shot, rammed or hit by a comet): its shield drops a step, and it comes back later
+function relayDown(e) {
+  const b = boss;
+  if (!b || !b.slots || b.slots[e.slot] !== e) return;
+  b.slots[e.slot] = null; b.back[e.slot] = b.def.relays.respawn;
+  const up = relaysUp(b);
+  popup(b.x, b.y - 12, up ? "SHIELD " + up + "/" + b.def.relays.n : "SHIELD DOWN!");
+  if (!up) { explode(b.x, b.y, ENEMY_COL.relay[0], 18, 50); playSound("bossHit", 0.5); }
+}
 // how fast its patrol phase runs: 0.5 (0.7 enraged), but with patrolMax / rageMax (first fight) never
 // faster than that share of the base ship's top speed (peak patrol speed = rate x half the patrol width)
 function harrowRate(H, rage) {
@@ -510,19 +563,25 @@ function updateBoss(dt) {
   const b = boss;
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
   if (b.grace > 0) b.grace -= dt;
-  if (b.guard > 0) b.guard -= dt;
+  updateFlare(b, dt);
+  if (b.stun > 0) { b.stun -= dt; b.tell = false; return; }   // a solar flare: it holds still and holds fire
   (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
   if (!boss || !boss.entered || boss.ghost) return false;
-  if (boss.guard > 0) { explode(x, y, "#62eaff", 3, 25); playSound("bossHit", 2); return true; }   // its barrier is up: the shot is spent
-  boss.hp -= dmg; boss.flash = 0.08;
-  // guard (first Harrow): every guardEvery hits of damage it raises a barrier for guardSecs and calls a Manta
-  const H = boss.def;
-  if (H && H.guardEvery && boss.hp > 0 && boss.hp <= (boss.nextGuard ?? boss.max - H.guardEvery)) {
-    boss.guard = H.guardSecs; boss.nextGuard = boss.hp - H.guardEvery;
-    if (H.guardWing) spawnEscort(boss, H.guardWing);
+  const RL = boss.slots && boss.def.relays;
+  if (RL) {                                          // its relays feed a shield: the more still fly, the less gets through
+    const k = RL.shield[relaysUp(boss)] ?? 0;
+    if (k <= 0) { explode(x, y, ENEMY_COL.relay[0], 3, 25); playSound("bossHit", 2); return true; }   // all relays up: the shot is spent
+    dmg *= k;
+    if (boss.gate > 0 && boss.hp - dmg <= boss.gate) {   // a phase is broken: it stops there and calls every relay back
+      dmg = boss.hp - boss.gate; boss.gate -= boss.max / RL.phases;
+      if (boss.gate < 1e-6) boss.gate = 0;
+      deployRelays(boss);
+      bannerText = "RELAYS RETURNING"; bannerText2 = ""; bannerTimer = 1.2;
+    }
   }
+  boss.hp -= dmg; boss.flash = 0.08;
   explode(x, y, "#ffffff", 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
   else playSound("bossHit", 1 + boss.hp * 4 / 160);
@@ -539,6 +598,54 @@ function killBoss(chargeAbility = true) {
   sfx.bossDown();
   boss = null;
   clearHostiles(true);                             // its Flitters and shots go with it
+}
+
+// ---------- solar flare (b18): a cosmic event in boss fights (ENEMY_DATA.flare) ----------
+// The sky glows from one edge (the warning), then a white flash stuns the boss for a few seconds.
+const FLARE = ENEMY_DATA.flare;
+let flare = null;                                  // { boss, t: s to the next one, warn: s of warning left, side, flash }
+function updateFlare(b, dt) {
+  if (!FLARE || state !== "play") return;
+  if (!flare || flare.boss !== b) flare = { boss: b, t: rnd(FLARE.first[0], FLARE.first[1]), warn: 0, side: 0, flash: 0 };
+  if (flare.flash > 0) flare.flash -= dt;
+  if (!b.entered || b.ghost) return;
+  if (flare.warn > 0) {
+    flare.warn -= dt;
+    if (flare.warn > 0) return;
+    flare.flash = 0.6; flare.t = rnd(FLARE.gap[0], FLARE.gap[1]);
+    if (b.x > -10 && b.x < FW + 10 && b.y > -10 && b.y < PH + 10) b.stun = FLARE.stun;   // it only blinds what is on the field
+    sfx.cometBlast(); codexSee("flare"); statPower("solar flare");
+    return;
+  }
+  if ((flare.t -= dt) <= 0) {
+    flare.warn = FLARE.warn; flare.side = (Math.random() * 4) | 0;
+    bannerText = "SOLAR FLARE"; bannerText2 = ""; bannerTimer = FLARE.warn;
+    sfx.comet();
+  }
+}
+// drawn over the field: the warning glow on its edge, then the flash; the stunned boss sparkles
+function drawFlare() {
+  if (!flare || state === "title") return;
+  if (flare.warn > 0 && boss) {
+    const k = 1 - flare.warn / FLARE.warn, w = Math.round(6 + k * 40), sd = flare.side, blink = Math.floor(time * 12) % 2 ? 1 : 0.7;
+    for (let i = 0; i < 4; i++) {
+      ctx.globalAlpha = (0.1 + k * 0.25) * (1 - i / 4) * blink;
+      ctx.fillStyle = i ? "#ffb347" : "#fff3c4";
+      const d = Math.round(w * (i + 1) / 4);
+      if (sd === 0) ctx.fillRect(0, TOP, FW, d); else if (sd === 1) ctx.fillRect(0, TOP + PH - d, FW, d);
+      else if (sd === 2) ctx.fillRect(0, TOP, d, PH); else ctx.fillRect(FW - d, TOP, d, PH);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (flare.flash > 0 && boss) { ctx.globalAlpha = Math.min(0.45, flare.flash); ctx.fillStyle = "#fff8e0"; ctx.fillRect(0, TOP, FW, PH); ctx.globalAlpha = 1; }
+  if (boss && boss.stun > 0) {                       // dazed: sparks circle over the hull
+    const D = bossDef();
+    for (let i = 0; i < 3; i++) {
+      const a = time * 5 + i * 2.1;
+      ctx.fillStyle = i % 2 ? "#ffe066" : "#ffffff";
+      ctx.fillRect(Math.round(boss.x + Math.cos(a) * (D.w / 2)), Math.round(boss.y - D.h / 2 - 3 + Math.sin(a) * 2) + TOP, 1, 1);
+    }
+  }
 }
 
 // ---------- comets (fast meteors that streak across once, from wave 2) ----------

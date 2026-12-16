@@ -36,6 +36,8 @@ const CODEX = [
   ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE RAIDER", name: a.name + " ELITE", col: a.col, lore: a.lore })),
   ...AREAS.types.map(a => ({ key: "area." + a.id, kind: "AREA", name: a.name, col: a.col, lore: a.lore })),
   { key: "formation", kind: "RAIDER FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
+  { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
+  { key: "flare", kind: "COSMIC EVENT", name: "SOLAR FLARE", col: "#ffb347", lore: ENEMY_DATA.flare.lore },
 ];
 function codexSee(key) {
   if (pilot.codex[key] || !CODEX.some(c => c.key === key)) return;
