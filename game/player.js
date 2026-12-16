@@ -98,13 +98,20 @@ function steer(dt) {
       const want = Math.atan2(dx, -dy);
       let diff = want - s.a;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      const step = st.turnRate * CTL.stickTurnRatio * dt;
+      const step = st.turnRate * CTL.stickTurnRatio * dt * (drive ? drive.A.turnMul || 1 : 1);   // b29b: Comet Drive turns slower
       s.a += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
       if (len > STICK_THRUST && Math.abs(diff) < 1.2)
         thrust = Math.max(thrust, clamp((len - STICK_THRUST) / (STICK_FULL - STICK_THRUST), 0.35, 1));
     }
   }
   s.a = Math.atan2(Math.sin(s.a), Math.cos(s.a));
+  if (drive) {                                 // COMET DRIVE (b29): nose-first at its own speed, no cap, no drag, no fuel
+    const A = drive.A, left = A.secs - drive.t, ease = A.exitSecs > 0 ? clamp(left / A.exitSecs, 0, 1) : 1;
+    const v = st.topSpeed + (A.speed - st.topSpeed) * ease;   // b29b: the last exitSecs slow to top speed, no jolt at the end
+    s.vx = Math.sin(s.a) * v; s.vy = -Math.cos(s.a) * v; s.thrust = 0;
+    s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
+    return;
+  }
   thrust = fuelThrottle(s, thrust, dt, st);    // the fuel tank may hold the throttle back
   s.thrust = thrust;
   if (thrust > 0) achStat.thrust = 1;
@@ -118,11 +125,6 @@ function steer(dt) {
       particles.push({ x: bx, y: by, vx: s.vx * 0.5 - Math.sin(s.a + rnd(-0.4, 0.4)) * 50, vy: s.vy * 0.5 + Math.cos(s.a + rnd(-0.4, 0.4)) * 50,
         life: 0.12 + Math.random() * 0.12, color: Math.random() < 0.5 ? PLAYER_COL : "#ffffff" });
     }
-  }
-  if (drive) {                                 // COMET DRIVE (b29): nose-first at its own speed, no cap, no drag
-    s.vx = Math.sin(s.a) * drive.A.speed; s.vy = -Math.cos(s.a) * drive.A.speed;
-    s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
-    return;
   }
   const sp = Math.hypot(s.vx, s.vy);
   const top = st.topSpeed;
