@@ -180,7 +180,7 @@ function draw() {
 
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else drawLayer(stars, rocks, p, 0, 0);
-  if (paths) drawGates();
+  if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
@@ -451,6 +451,10 @@ function drawBox(p) {
       prBox(GO_TITLE.x, GO_TITLE.y, GO_TITLE.w, GO_TITLE.h, "#0b1725", "#527087");
       text("TITLE", GO_TITLE.x + GO_TITLE.w / 2, GO_TITLE.y + 6, "#d9e8ff", 1, "center");
     }
+  } else if (paths && paths.autoDepot && state === "play") {
+    text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
+    text("RESTOCK BEFORE " + bossNext().name, W / 2, 60, "#ffffff", 1, "center");
+    if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
   } else if (paths && state === "play") {
     text("CHOOSE YOUR PATH", W / 2, 44, "#ffffff", 2, "center");
     text("FLY INTO A GATE", W / 2, 60, p.hud, 1, "center");

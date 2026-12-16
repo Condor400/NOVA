@@ -97,7 +97,7 @@ const PILOT = {
   avalanche: [10, 1.5],               // [pieces, seconds]
   flock: [4, 2],                      // [Flitters, seconds]
   prospector: 5,                      // gems in one sector
-  hoard: 15,                          // gems held at once (spend them at Supply Depots)
+  hoard: 25,                          // gems held at once (b34: was 15; gems now wait 5 waves for a depot)
 
   // ===================================================================
   // PILOT RANK NAMES: [from rank, name]. Every new rank pays shards.

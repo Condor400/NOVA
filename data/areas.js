@@ -24,7 +24,7 @@ const AREAS = {
     labelGap: 6,                     // px between the gate and its label
     // the Supply Depot gate on the bottom edge, by the thumbs: it opens `delay` s after the
     // others and only a ship diving down at minSpeed px/s or more goes in (a drift won't)
-    bottom: { span: 48, reach: 10, delay: 0.8, minSpeed: 45, minGems: 1 },
+    bottom: { span: 48, reach: 10, delay: 0.8, minSpeed: 45, minGems: 1, alwaysGate: false },   // b34: off, the depot comes before each boss instead
   },
   slideSecs: 0.55,                   // the sector change: old area slides out, new one slides in
   safeSecs: 1.2,                     // can't be hit for this long when the new sector starts
@@ -70,17 +70,24 @@ const AREAS = {
   ],
 
   // ===================================================================
-  // SUPPLY DEPOT: a calm stop between sectors (no wave), through the
-  // bottom gate after every cleared wave. Fly into the station to trade
-  // gems for help that lasts this run. Gems you collect are counted (GEMS
-  // on the HUD) and spent here. It is open every round now (Dec 2026), so
-  // gems stay the limit: OVERCHARGE went from 3 to 4 gems.
+  // SUPPLY DEPOT: a calm stop (no wave) where you trade gems for help.
+  // b34 (Connor): it comes once every 5 waves, right before the boss fight:
+  // clearing the wave before a boss wave takes you straight down to it (no
+  // bottom gate any more), and LEAVE DEPOT brings you up to that boss wave's
+  // three gates. Gems you collect are counted (GEMS on the HUD) and carried
+  // between stops, so a stop has about 5 waves of gems to spend (~20 in the
+  // Dec 16 export: ~4 a wave incl. heat bounties).
+  //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale.
+  //   STOCK: stockOffer picks at random each stop from the stat items (mods) not
+  //   yet maxed and the charms you haven't fitted, so every stop is a choice.
   //   cost: gems; each buy of the same item costs costStep more (0.5 = +50%)
-  //   max: buys per run   give: life, charge, orbiters, shield (one-off)
-  //   mods: stat mods for the rest of the run (like boons), per buy
+  //   max: buys per run   mods: stat mods for the rest of the run, per buy.
+  //   b34 (Connor): a percentage item adds only 5-10% in total at its max.
   // ===================================================================
   depot: {
     costStep: 0.5,
+    stockOffer: 4,
+    aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the gates' openSecs) before the dive     // random STOCK rows each stop (stat items + charms)
     // the station: stationR px (b33: was 11), sitting stationY of the way down the field (b33: was 0.4,
     // too close to where the ship comes in), and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,
@@ -89,15 +96,16 @@ const AREAS = {
       { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 4, max: 9, give: "charge" },
       { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
-      { id: "cycler", name: "RAPID CYCLER", desc: "-6% FIRE GAP FOR THIS RUN", cost: 5, max: 3, mods: { fireGap: { pct: -0.06 } } },
-      { id: "tune", name: "THRUSTER TUNE", desc: "+6% THRUST AND TOP SPEED, THIS RUN", cost: 4, max: 3, mods: { thrust: { pct: 0.06 }, topSpeed: { pct: 0.06 } } },
-      { id: "fuelcell", name: "FUEL CELL", desc: "+15% FUEL TANK AND REFILL, THIS RUN", cost: 4, max: 3, mods: { fuel: { pct: 0.15 }, fuelRegen: { pct: 0.15 } } },
+      // b34: were -6% x3, +6% x3, +15% x3 (18-45% in a run). Now 5% / 7.5% / 10% in total.
+      { id: "cycler", name: "RAPID CYCLER", desc: "-2.5% FIRE GAP FOR THIS RUN", cost: 5, max: 2, mods: { fireGap: { pct: -0.025 } } },
+      { id: "tune", name: "THRUSTER TUNE", desc: "+2.5% THRUST AND TOP SPEED, THIS RUN", cost: 3, max: 3, mods: { thrust: { pct: 0.025 }, topSpeed: { pct: 0.025 } } },
+      { id: "fuelcell", name: "FUEL CELL", desc: "+5% FUEL TANK AND REFILL, THIS RUN", cost: 3, max: 2, mods: { fuel: { pct: 0.05 }, fuelRegen: { pct: 0.05 } } },
       { id: "magnet", name: "SALVAGE MAGNET", desc: "GEMS DRIFT TO YOU, THIS RUN", cost: 4, max: 2, mods: { gemPull: { add: 60 }, gemPickup: { add: 2 } } },
       // LAST LIGHT and KINETIC PLATING are charms now (CFG.charms), sold below the items
     ],
-    // CHARMS (CFG.charms): each stop offers charmOffer of them at random (none you already have);
-    // you fit up to your charm slots (Pilot Rank), and each costs charmStep gems more than the last
-    charmOffer: 2, charmStep: 4,
+    // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your
+    // charm slots (Pilot Rank), and each costs charmStep gems more than the last
+    charmStep: 4,
   },
 
   // ===================================================================
