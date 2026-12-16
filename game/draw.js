@@ -162,6 +162,7 @@ function draw() {
     ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through; a broken wingman blinks
     ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(ey - img.height / 2) + TOP);
     ctx.globalAlpha = 1;
+    if (e.tell) pixRing(e.x, ey, enemyRadius(e) + 2 + (Math.floor(time * 16) % 2), "#ffffff", 12);   // an early Needle about to fire: a flashing white ring
   }
   for (const c of comets) {
     if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from

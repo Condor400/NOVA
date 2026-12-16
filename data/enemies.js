@@ -25,7 +25,9 @@ const ENEMY_DATA = {
                fire: { gap: [1.2, 1.8], aim: "random" } },
     needle:  { name: "NEEDLE",  ai: "cruise", r: 4, speed: 64, points: 1000, xp: 6, feat: 3, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", hum: [1320, 990], humGap: 0.12, humRate: 8, achievement: "needle",
-               fire: { gap: [0.7, 1.1], aim: "player", range: 100, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05 } },
+               fire: { gap: [0.7, 1.1], aim: "player", range: 100, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
+                       // b10: before wave early.until it glows for tell s before each shot and its shots fly at x speed (not x1.4)
+                       early: { until: 8, tell: 0.4, speed: 1.15 } } },
     skimmer: { name: "SKIMMER", ai: "weave",  r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true, weave: 34,
                sprite: "skimmer", hum: [784, 622], humGap: 0.2, humRate: 5,
                fire: { gap: [1.1, 1.5], aim: "player", spread: 0.12, speed: 0.9 } },
@@ -101,6 +103,17 @@ const ENEMY_DATA = {
     // tougher. Faster aimed shots that lead you, never held back by the raiders' shot limit; hp unchanged
     // Mantas that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
     escort: { kind: "manta", pair: 2, single: 1, gap: 22, step: 13 },
+    // b10 (Dec 16 2026, Connor on a fresh Nova Prime: first Harrow 0-3, "far faster than my ship, its shots
+    // cover an area until one catches me"): its FIRST fight (wave 5) uses these instead. Later Harrows unchanged.
+    //   patrolMax / rageMax: top patrol speed as a share of the base ship's top speed (CFG.stats.topSpeed)
+    //     (on a wide screen the old patrol topped ~130 px/s, ~185 enraged: faster than a 116 px/s ship)
+    //   tell: seconds it glows before each shot (a flash under the hull), so you can see it coming
+    //   shots are slower, lead you less and come further apart; a smaller escort and rage wing
+    first: {
+      patrolMax: 0.5, rageMax: 0.65, enterSpeed: 90, enterSecs: 2.2,
+      shotGap: [1.7, 1.25], shotSpeed: 0.95, lead: 0.15, tell: 0.45, rageWing: 1,
+      escort: { kind: "manta", pair: 1, single: 1, gap: 22, step: 13 },
+    },
   },
   // the Maw: warps in, drifts, fires fans of three, and now and then
   // inhales, dragging your ship toward it, then spits a wider fan
