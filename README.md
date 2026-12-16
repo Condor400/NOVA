@@ -103,7 +103,7 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 
 - **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. The stick has no frame: it rests in the middle of its area and follows your thumb. While you drag, it shows the anchor ring, your thumb and the direction. The throttle (THR) and speedometer (SPD, with the speed bonus such as X1.5 and your speed in px/s under it) sit on the left of the stick.
 - **FIRE:** hold it.
-- **Ability buttons:** the two abilities you picked in the Armory (ABILITIES, PICK TWO). Tapping one there puts it on button 1 and moves the old button 1 to button 2. Abilities share the charges you earn by breaking things, except WARP, which jumps to the safest spot nearby and recharges on its own timer.
+- **Ability buttons:** the ship's own two abilities (`abilities` on each ship in `data/config.js`, shown in the Hangar); there is no picker. Each button keeps its own charges from breaking things, except PHASE WARP, which jumps beside an enemy, lands with a mini nova and recharges on its own timer. The ship can't be hit while a Nova Pulse is out.
 - Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.
 
 ## How ship stats work
@@ -138,7 +138,7 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Add a weapon type.** Add an entry to `weapons` (`count`, `spread`, `speedMul`, `lifeMul`, `gapMul`, `look`, `sound`) and set `weapon: "<id>"` on a ship. There is a commented-out `scatter` example. For a new projectile look, add an entry to `looks` that uses the style `bolt`, `dot` or `plasma`. A new style needs a draw function in `SHOT_STYLES` in the game code.
 
-**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`, `warp`) with its own numbers, name, `rank` and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`). It shows up in the Armory and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
+**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`, `arc`, `warp`) with its own numbers, name and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`), then put its id in a ship's `abilities` pair. It shows up in the Hangar and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
 
 **Add an enemy.** Add an entry to `enemies` with `ai` (`cruise`, `weave` or `lancer`), `fire`, `points`, `fromWave` and `weight`. Then add its `<sprite>0` and `<sprite>1` frames to `SPRITES` and its four colors (main, dark, hi, deep) to `PALETTE.colors.enemy`. A new movement pattern needs a function in `RAIDER_AI` in the game code.
 
