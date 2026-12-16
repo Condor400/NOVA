@@ -47,7 +47,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 7,
+  balance: 8,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -169,6 +169,7 @@ const NOVA_CONFIG = {
       weapon: "blaster",
       boons: { engine: 2, velocity: 2, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 2, novac: 1, shield: 1 },
       sprite: "ship_arrow", orbiters: ["attack1", "breaker1"], hull: "standard",
+      mods: { turnRate: { pct: 0.12 } },                  // b8: snappier flips for the stock ship (Connor: clunky changing direction)
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
     { id: "hull_dart", name: "COMET", cost: 8000, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid",
@@ -386,7 +387,9 @@ const NOVA_CONFIG = {
   // throttle at `cruise`, so you can always steer and limp along. After a burn
   // the refill waits `delay` seconds. Run it dry and full burn comes back once the
   // tank is `restart` full. Below `low` the meter turns orange.
-  fuel: { cruise: 0.5, trickle: 0.35, delay: 0.4, restart: 0.3, low: 0.25 },
+  // Braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
+  // only 1 - brakeSave as much at a dead-on 180, less saving at an angle (b8).
+  fuel: { cruise: 0.5, trickle: 0.35, delay: 0.4, restart: 0.3, low: 0.25, brakeSave: 0.75, brakeMinSpeed: 25 },
   // flying fast pays more: [fraction of your top speed, points multiplier], fastest first
   speedBonus: [[0.78, 4], [0.45, 2]],
   // ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run

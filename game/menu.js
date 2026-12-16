@@ -89,7 +89,7 @@ const MENU = {
       "NOVA fills the whole screen. The see-through stick and buttons float over the bottom of it.",
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
       "Beside the stick, FUEL shows your tank, THR your throttle and SPD your speed, with the speed bonus under it.",
-      "Full throttle burns fuel. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
+      "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
       "Hold FIRE to keep firing. The two buttons above it are the abilities you picked in the Armory: tap one to use it. WARP jumps you to the safest spot nearby.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#SECTOR PATHS",

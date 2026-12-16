@@ -58,13 +58,22 @@ function newShip() {
 // coasting). Run it dry and the throttle is held at cruise until the tank is back to
 // `restart` full, so you can always steer and limp along, just not at full burn.
 const FUEL = CFG.fuel;
+// Braking is cheap: thrust against your drift burns only (1 - brakeSave) as much,
+// scaled by how squarely the nose points against it, so a flip-and-burn stop
+// doesn't drain the tank. Once the drift turns around the burn is full price.
+function brakeCost(s) {
+  const sp = Math.hypot(s.vx, s.vy);
+  if (sp < FUEL.brakeMinSpeed) return 1;
+  const opp = -(Math.sin(s.a) * s.vx - Math.cos(s.a) * s.vy) / sp;   // 1 = nose straight against the drift
+  return opp > 0 ? 1 - FUEL.brakeSave * opp : 1;
+}
 function fuelThrottle(s, want, dt, st) {
   const cap = st.fuel;
   if (!(s.fuel >= 0)) s.fuel = cap;
   if (s.fuel > cap) s.fuel = cap;                       // the tank shrank (it never does today, but stats can)
   const thr = s.dry ? Math.min(want, FUEL.cruise) : want;
   if (thr > FUEL.cruise) {                              // burning
-    const use = Math.min(s.fuel, thr * dt);
+    const use = Math.min(s.fuel, thr * brakeCost(s) * dt);
     s.fuel -= use; s.fuelWait = FUEL.delay;
     statFuel(use, 0, s.fuel <= 0);
     if (s.fuel <= 0) { s.fuel = 0; s.dry = true; beep(180, 0.09); }
