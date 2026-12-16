@@ -119,6 +119,10 @@ const ENEMY_DATA = {
       patrolMax: 0.5, rageMax: 0.65, enterSpeed: 90, enterSecs: 2.2,
       shotGap: [1.7, 1.25], shotSpeed: 0.95, lead: 0.15, tell: 0.45, rageWing: 1,
       escort: { kind: "manta", pair: 1, single: 1, gap: 22, step: 13 },
+      // b16 (Connor: "the harrow is dying in 10 seconds again"): 18 hits (later Harrows: 19, 24 ...) and a
+      // barrier: every guardEvery hits it shields itself for guardSecs (your shots spark off) and calls
+      // guardWing Manta(s). Aim: a 30-40 s fight that stays slow and readable, not a sponge.
+      hp: 18, guardEvery: 4, guardSecs: 4, guardWing: 1,
     },
   },
   // the Maw: warps in, drifts, fires fans of three, and now and then
