@@ -6,11 +6,12 @@
      - a thumb STICK: it anchors where your thumb lands; drag a little
        to steer, farther to throttle up. While you drag it shows the
        anchor, your thumb, the direction and the throttle in real time.
-     - a FIRE button: hold it to fire.
-     - ability BUTTONS (up to 3) next to FIRE.
-   Landscape puts the stick in one bottom corner and the buttons in the
-   other. Portrait puts them side by side in a band along the bottom. The
-   layout is worked out again whenever the screen turns or resizes.
+     - a round FIRE button: hold it to fire. A touch anywhere else on its
+       half of the screen fires too, so it never needs aiming.
+     - small round ability BUTTONS (up to 3) in an arc around FIRE.
+   Everything sits small and faint in the two bottom corners, to keep the
+   field clear, in landscape and portrait alike. The layout is worked out
+   again whenever the screen turns or resizes.
    The player picks which side the stick is on, and its sensitivity, on
    the menu's CONTROLS page (saved on this device).
 
@@ -63,7 +64,8 @@ const touch = {
   cfg: null,
   stick: null,          // { id, cx, cy (finger, css px), x, y, ax, ay (game units) }
   fire: new Set(),      // pointer ids holding FIRE
-  rects: null,          // { stick (touch area), home (where the stick is drawn), fire, slots: [] } in css px
+  rects: null,          // { stick, fire (touch areas), home (where the stick is drawn), slots: [] (hit boxes),
+                        //   fireBtn, slotBtns: [] ({ cx, cy, r } as drawn), flip } in css px
   overlay: null, L: null, u: 2, key: "",
   set: readJSON(PAD_SET_KEY, {}),
   side: null,
@@ -152,41 +154,45 @@ const touchFireHeld = () => touchOn() && touch.fire.size > 0;
 function touchAbility(i) { try { const a = touch.cfg.ability(i); return a && typeof a === "object" ? a : null; } catch (e) { return null; } }
 
 // Work out where everything goes, in css px, for this screen and orientation.
+// Kept small and in the bottom corners so the field stays clear:
+//   - the stick rests in one corner, with its meters along the screen edge; the area
+//     that takes a stick thumb is that whole half of the screen (below the top band).
+//   - FIRE is a round button in the other corner, with the ability buttons in an arc
+//     around it. FIRE also takes a touch anywhere else on its half, so it is easy to
+//     hit without looking; the ability buttons are checked first, so they always win.
+const PAD_FIRE_R = 46;                                      // css px: FIRE's drawn radius
+const PAD_SLOT_R = 32;                                      // css px: an ability button's drawn radius
+const PAD_SLOT_HIT = 8;                                     // css px of extra hit area around an ability button
 function touchLayout() {
   if (!touch.cfg) return;
   const vw = window.innerWidth, vh = window.innerHeight;
   const sf = (typeof screenGeo !== "undefined" && screenGeo) || { sT: 0, sR: 0, sB: 0, sL: 0 };
-  const left = sf.sL + 10, right = vw - sf.sR - 10, bottom = vh - sf.sB - 10;
-  const land = vw > vh * 1.05, n = cabSlotCount();
-  let stick, pad;                                           // pad: the button side's area
-  if (land) {
-    const w = clamp(Math.round(vw * 0.3), 220, 380), h = clamp(Math.round(vh * 0.55), 240, 460);
-    stick = { x: left, y: bottom - h, w, h };
-    const bw = clamp(Math.round(vw * 0.22), 190, 300);
-    pad = { x: right - bw, y: bottom - h, w: bw, h };
-  } else {
-    const h = clamp(Math.round(vh * 0.26), 220, 330), w = right - left, sw = Math.round(w * 0.56);
-    stick = { x: left, y: bottom - h, w: sw, h };
-    pad = { x: left + sw + 12, y: bottom - h, w: w - sw - 12, h };
+  const left = sf.sL + 12, right = vw - sf.sR - 12, bottom = vh - sf.sB - 12;
+  const land = vw > vh * 1.05, n = cabSlotCount(), topBand = sf.sT + TOUCH_TOP_BAND;
+  const half = Math.round(vw / 2);
+  // the stick's drawn home: meters along the edge, the resting stick just inside them
+  const home = { x: left, y: bottom - 200, w: 300, h: 200 };
+  const stick = { x: 0, y: topBand, w: half, h: vh - topBand };
+  // FIRE in the corner, abilities spread on a quarter arc from beside it to above it
+  const fr = PAD_FIRE_R, sr = PAD_SLOT_R, fcx = right - fr - 6, fcy = bottom - fr - 6;
+  const fireBtn = { cx: fcx, cy: fcy, r: fr };
+  const dist = fr + sr + 14, slots = [], slotBtns = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * (n === 1 ? 1.25 : 1 + 0.5 * i / (n - 1));   // 180 deg (beside FIRE) .. 270 deg (above it)
+    const cx = Math.round(fcx + Math.cos(a) * dist), cy = Math.round(fcy + Math.sin(a) * dist);
+    slotBtns.push({ cx, cy, r: sr });
+    const h = sr + PAD_SLOT_HIT;
+    slots.push({ x: cx - h, y: cy - h, w: h * 2, h: h * 2 });
   }
-  // the stick's drawn home stays in its corner; the area that takes a stick thumb is the
-  // whole half of the screen it is on (borderless), below a band kept for the menu and
-  // speaker buttons. The buttons are checked first, so they always win.
-  const home = stick, topBand = sf.sT + TOUCH_TOP_BAND;
-  stick = { x: 0, y: topBand, w: Math.round(vw / 2), h: vh - topBand };
+  const fire = { x: vw - half, y: topBand, w: half, h: vh - topBand };
   if (padHalves()[0] === "fire") {                          // stick on the right: mirror
     const mirror = r => { r.x = vw - r.x - r.w; };
-    mirror(stick); mirror(home); mirror(pad);
+    const mirrorC = c => { c.cx = vw - c.cx; };
+    mirror(stick); mirror(home); mirror(fire); slots.forEach(mirror);
+    mirrorC(fireBtn); slotBtns.forEach(mirrorC);
   }
-  // ability buttons in a row along the top of the button side, FIRE fills the rest
-  const gap = 10, slots = [];
-  let fire = Object.assign({}, pad);
-  if (n) {
-    const sh = clamp(Math.round(pad.h * 0.36), 88, 130), sw = Math.floor((pad.w - gap * (n - 1)) / n);
-    for (let i = 0; i < n; i++) slots.push({ x: pad.x + i * (sw + gap), y: pad.y, w: i === n - 1 ? pad.w - i * (sw + gap) : sw, h: sh });
-    fire = { x: pad.x, y: pad.y + sh + gap, w: pad.w, h: pad.h - sh - gap };
-  }
-  touch.rects = { stick, home, fire, slots, land };
+  const flip = padHalves()[0] === "fire";
+  touch.rects = { stick, home, fire, slots, fireBtn, slotBtns, flip, land };
   const dpr = Math.min(window.devicePixelRatio || 1, 3), c = touch.overlay;
   c.width = Math.round(vw * dpr); c.height = Math.round(vh * dpr);
   c.style.width = vw + "px"; c.style.height = vh + "px";
@@ -225,12 +231,14 @@ function touchDraw() {
 
   // ---- the stick: no frame around its zone; it rests at home and follows the thumb ----
   const sz = U(R.home), S = touch.cfg.stick, k = touchGain() * u;   // k: game units per controller pixel
-  const meterX = sz.x + 10;                                // THR and SPD meters: on the left of the stick
+  // FUEL / THR / SPD meters along the screen edge, the resting stick just inside them
+  const meterW = 42, sr = S.max / k;
+  const meterX = R.flip ? sz.x + sz.w - 2 - meterW : sz.x + 2;
   let zone = 0;
-  if (!st) {                                               // idle: the stick waits in the middle of its zone
-    const hx = sz.x + sz.w / 2, hy = sz.y + sz.h / 2;
-    g.globalAlpha = 0.3; pixelCircle(g, hx, hy, S.max / k, "#ffffff");
-    g.globalAlpha = 0.35;
+  if (!st) {                                               // idle: the stick waits beside the meters, faint
+    const hx = R.flip ? meterX - 8 - sr : meterX + meterW + 8 + sr, hy = sz.y + sz.h / 2;
+    g.globalAlpha = 0.18; pixelCircle(g, hx, hy, sr, "#ffffff");
+    g.globalAlpha = 0.3;
     pixelSlab(g, Math.round(hx) - 5, Math.round(hy) - 5, 11, 11, "#ffffff");
     pixelSlab(g, Math.round(hx) - 3, Math.round(hy) - 3, 7, 7, "#000000");
     pixelSlab(g, Math.round(hx) - 2, Math.round(hy) - 2, 5, 5, hue);
@@ -257,9 +265,9 @@ function touchDraw() {
   }
   // throttle and speed meters, side by side; they stay put while the stick moves
   {
-    const mw = 6, mh = Math.min(sz.h - 40, 80), my = sz.y + Math.round((sz.h - mh) / 2);
+    const mw = 6, mh = Math.min(sz.h - 48, 52), my = sz.y + 22;
     const meter = (x, frac, color, marks) => {
-      g.globalAlpha = 0.75;
+      g.globalAlpha = 0.55;
       pixelSlab(g, x, my, mw, mh, "rgba(0,0,0,0.6)"); pixelFrame(g, x, my, mw, mh, "#888888");
       const fh = Math.round((mh - 4) * clamp(frac, 0, 1));
       if (fh > 0) { g.fillStyle = color; g.fillRect(x + 2, my + mh - 2 - fh, mw - 4, fh); }
@@ -269,57 +277,76 @@ function touchDraw() {
     };
     // with a fuel meter: FUEL, THR, SPD packed a little closer
     const fx = meterX, tx = fuel ? meterX + 18 : meterX, sx = fuel ? meterX + 36 : meterX + 22;
+    const drawLbl = (...a) => { g.globalAlpha = 0.6; drawText(g, ...a); g.globalAlpha = 1; };   // labels a little dim
     if (fuel) {
       const fc = fuel.dry ? (blink ? "#ff4040" : "#802020") : fuel.low ? "#ff8a3a" : hue;
       meter(fx, fuel.frac, fc);
-      drawText(g, "FUEL", fx + mw / 2, my - 9, fuel.dry ? fc : "#888888", 1, "center");
-      drawText(g, fuel.dry ? "DRY" : Math.round(fuel.frac * 100) + "%", fx + mw / 2, my + mh + 4, fuel.dry || fuel.low ? fc : "#888888", 1, "center");
+      drawLbl("FUEL", fx + mw / 2, my - 9, fuel.dry ? fc : "#888888", 1, "center");
+      drawLbl(fuel.dry ? "DRY" : Math.round(fuel.frac * 100) + "%", fx + mw / 2, my + mh + 4, fuel.dry || fuel.low ? fc : "#888888", 1, "center");
     }
     meter(tx, thr, hue);
-    drawText(g, "THR", tx + mw / 2, my - 9, "#888888", 1, "center");
-    drawText(g, Math.round(thr * 100) + "%", tx + mw / 2, my + mh + 4, thr > 0 ? hue : "#888888", 1, "center");
-    if (st && zone) drawText(g, ["", "STEER", "THRUST"][zone], tx + mw / 2, my - 18, "#ffffff", 1, "center");
+    drawLbl("THR", tx + mw / 2, my - 9, "#888888", 1, "center");
+    drawLbl(Math.round(thr * 100) + "%", tx + mw / 2, my + mh + 4, thr > 0 ? hue : "#888888", 1, "center");
+    if (st && zone) drawLbl(["", "STEER", "THRUST"][zone], tx + mw / 2, my - 18, "#ffffff", 1, "center");
     if (spd) {
       const c2 = spd.hot ? "#ffffff" : spd.mul > 1 ? hue : "#777777";
       meter(sx, spd.frac, c2, spd.marks);
-      drawText(g, "SPD", sx + mw / 2, my - 9, "#888888", 1, "center");
-      drawText(g, spd.mul > 1 ? "X" + spd.mul : "X1", sx + mw / 2, my + mh + 4, spd.mul > 1 ? c2 : "#888888", 1, "center");
+      drawLbl("SPD", sx + mw / 2, my - 9, "#888888", 1, "center");
+      drawLbl(spd.mul > 1 ? "X" + spd.mul : "X1", sx + mw / 2, my + mh + 4, spd.mul > 1 ? c2 : "#888888", 1, "center");
       if (spd.px != null) {                                // the speed itself, small, under the bonus
-        drawText(g, String(Math.round(spd.px)), sx + mw / 2, my + mh + 12, "#cccccc", 1, "center");
-        drawText(g, "PX/S", sx + mw / 2, my + mh + 19, "#666666", 1, "center");
+        drawLbl(String(Math.round(spd.px)), sx + mw / 2, my + mh + 12, "#cccccc", 1, "center");
+        drawLbl("PX/S", sx + mw / 2, my + mh + 19, "#666666", 1, "center");
       }
     }
   }
 
-  // ---- FIRE ----
-  const fr = U(R.fire), held = touch.fire.size > 0;
-  if (held) { g.globalAlpha = 0.1; pixelSlab(g, fr.x, fr.y, fr.w, fr.h, hue); }
-  g.globalAlpha = held ? 0.5 : 0.35; pixelFrame(g, fr.x, fr.y, fr.w, fr.h, held ? hue : "#ffffff");
-  g.globalAlpha = held ? 0.45 : 0.3;
-  drawIcon(g, CAB_FIRE_ICON, Math.round(fr.x + fr.w / 2 - 13), Math.round(fr.y + fr.h / 2 - 17), 2, hue);
-  drawText(g, touch.cfg.fireLabel || "FIRE", fr.x + fr.w / 2, Math.round(fr.y + fr.h / 2 + 12), "#ffffff", 2, "center");
+  // ---- FIRE: a round button in the corner (a touch anywhere on its half also fires) ----
+  const C = b => ({ x: b.cx / u, y: b.cy / u, r: b.r / u });
+  const fb = C(R.fireBtn), held = touch.fire.size > 0;
+  g.globalAlpha = held ? 0.16 : 0.06; touchDisc(g, fb.x, fb.y, fb.r, held ? hue : "#ffffff");
+  g.globalAlpha = held ? 0.6 : 0.3; pixelCircle(g, fb.x, fb.y, fb.r, held ? hue : "#ffffff");
+  g.globalAlpha = held ? 0.45 : 0.25;
+  drawIcon(g, CAB_FIRE_ICON, Math.round(fb.x - 6), Math.round(fb.y - 10), 1, hue);
+  drawText(g, touch.cfg.fireLabel || "FIRE", fb.x, Math.round(fb.y + 5), "#ffffff", 1, "center");
   g.globalAlpha = 1;
 
-  // ---- ability buttons ----
-  R.slots.forEach((r0, i) => {
-    const r = U(r0), a = slots[i], ready = !!a && a.ready !== false;
-    if (ready) { g.globalAlpha = 0.1; pixelSlab(g, r.x, r.y, r.w, r.h, hue); }
-    g.globalAlpha = ready ? 0.85 : 0.3; pixelFrame(g, r.x, r.y, r.w, r.h, ready ? hue : "#ffffff");
-    g.globalAlpha = ready ? 0.5 : 0.25;
+  // ---- ability buttons: small rounds in an arc around FIRE ----
+  R.slotBtns.forEach((b, i) => {
+    const r = C(b), a = slots[i], ready = !!a && a.ready !== false;
+    g.globalAlpha = ready ? 0.14 : 0.05; touchDisc(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
+    g.globalAlpha = ready ? 0.8 : 0.22; pixelCircle(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
+    if (a && !ready && a.charge != null) {                 // recharging: the ring fills clockwise from the top
+      g.globalAlpha = 0.7; touchArc(g, r.x, r.y, r.r, clamp(a.charge, 0, 1), hue);
+    }
+    g.globalAlpha = ready ? 0.6 : 0.25;
     if (a && Array.isArray(a.icon)) {
-      const sc = Math.max(1, Math.min(3, Math.floor((r.h - 18) / a.icon.length)));
-      drawIcon(g, a.icon, Math.round(r.x + r.w / 2 - a.icon[0].length * sc / 2), r.y + 4, sc, ready ? hue : "#888888");
+      const sc = a.icon.length <= 8 ? 2 : 1, iw = a.icon[0].length * sc, ih = a.icon.length * sc;
+      drawIcon(g, a.icon, Math.round(r.x - iw / 2), Math.round(r.y - ih / 2 - 3), sc, ready ? hue : "#888888");
     }
-    if (a && a.label) drawText(g, a.label, r.x + r.w / 2, r.y + r.h - 9, ready ? "#ffffff" : "#888888", 1, "center");
-    if (a && a.count > 1) drawText(g, String(a.count), r.x + r.w - 4, r.y + 4, "#ffffff", 1, "right");
-    if (a && !ready && a.charge != null) {                 // recharging: a bar along the bottom edge
-      g.globalAlpha = 0.8; g.fillStyle = hue; g.fillRect(r.x + 2, r.y + r.h - 2, Math.round((r.w - 4) * clamp(a.charge, 0, 1)), 1);
-    }
+    if (a && a.label) drawText(g, a.label, r.x, Math.round(r.y + r.r - 9), ready ? "#ffffff" : "#888888", 1, "center");
+    if (a && a.count > 1) drawText(g, String(a.count), Math.round(r.x + r.r * 0.75), Math.round(r.y - r.r * 0.95), "#ffffff", 1, "center");
     g.globalAlpha = 1;
   });
 
   O.imageSmoothingEnabled = false;
   O.drawImage(L, 0, 0, L.width * u * (c.width / (window.innerWidth || 1)), L.height * u * (c.height / (window.innerHeight || 1)));
+}
+// a filled pixel disc
+function touchDisc(g, cx, cy, r, color) {
+  g.fillStyle = color;
+  for (let y = -Math.floor(r); y <= r; y++) {
+    const w = Math.floor(Math.sqrt(r * r - y * y));
+    g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1);
+  }
+}
+// part of a pixel ring, clockwise from the top, frac 0-1 of the way round
+function touchArc(g, cx, cy, r, frac, color) {
+  g.fillStyle = color;
+  const n = Math.max(8, Math.round(r * 6.3 * frac));
+  for (let i = 0; i <= n; i++) {
+    const a = -Math.PI / 2 + i / n * frac * Math.PI * 2;
+    g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1);
+  }
 }
 // pixel-row art: "W" white, "C"/"O" the color, "D" the color darkened, "." empty
 function drawIcon(g, rows, x, y, sc, color) {
