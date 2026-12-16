@@ -156,12 +156,28 @@ const RAIDER_AI = {
     return true;                                   // true: fires with its def.fire
   },
   weave(e, R, dt) { return RAIDER_AI.cruise(e, R, dt); },
-  // weaves in, then blinks and dashes at you; leaves after a while. Has no gun.
+  // flies in, then hunts you: it steers straight at you (chaseSpeed, turning chaseTurn rad/s), blinks and
+  // dashes at where you are heading (dashLead), then keeps hunting from where the dash left it.
+  // Leaves after a while. Has no gun. (b13, Connor: it used to miss and then sit still)
   lancer(e, R, dt, toShip, live) {
-    if (e.dash > 0) { e.dash -= dt; if (e.dash <= 0) { e.vx = Math.sign(e.vx || 1) * R.speed; e.vy = 0; } }
-    else if (e.aim > 0) { e.aim -= dt; e.vx *= 0.9; e.vy *= 0.9;
-      if (e.aim <= 0 && live) { e.dash = R.dashSecs; e.vx = Math.cos(toShip) * R.dashSpeed; e.vy = Math.sin(toShip) * R.dashSpeed; sfx.dash(); } }
-    else if (!e.leave && raiderOn(e) && e.age > 1.2) { e.shoot -= dt; if (e.shoot <= 0 && live) { e.shoot = rnd(R.fire.gap[0], R.fire.gap[1]) * fireSlow(); e.aim = R.aimSecs; } }
+    const hunt = !e.leave && raiderOn(e) && e.age > 1.2 && live;
+    if (e.dash > 0) { e.dash -= dt; }
+    else if (e.aim > 0) { e.aim -= dt; e.vx *= 0.96; e.vy *= 0.96;
+      if (e.aim <= 0 && live) {
+        let dx = wdx(ship.x - e.x), dy = wdy(ship.y - e.y);
+        const t = Math.hypot(dx, dy) / R.dashSpeed * (R.dashLead || 0); dx += ship.vx * t; dy += ship.vy * t;
+        const a = Math.atan2(dy, dx);
+        e.dash = R.dashSecs; e.vx = Math.cos(a) * R.dashSpeed; e.vy = Math.sin(a) * R.dashSpeed; sfx.dash();
+      } }
+    else if (hunt) {
+      if (R.chaseSpeed) {                          // turn toward you and close in
+        const cur = Math.atan2(e.vy, e.vx), d = Math.atan2(Math.sin(toShip - cur), Math.cos(toShip - cur));
+        const a = cur + clamp(d, -R.chaseTurn * dt, R.chaseTurn * dt), sp = Math.hypot(e.vx, e.vy);
+        const v = sp + clamp(R.chaseSpeed - sp, -R.dashSpeed * 2 * dt, R.chaseSpeed * 2 * dt);   // eases out of a dash
+        e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v;
+      }
+      e.shoot -= dt; if (e.shoot <= 0) { e.shoot = rnd(R.fire.gap[0], R.fire.gap[1]) * fireSlow(); e.aim = R.aimSecs; }
+    }
     if (e.age > R.stay && !e.leave && e.dash <= 0 && e.aim <= 0) { e.leave = true; e.vx = Math.sign(e.vx || 1) * R.leaveSpeed; e.vy = 0; }
     e.x += e.vx * dt; e.y = wrapY(e.y + e.vy * dt);
     if (!e.leave && e.age > 1.2) e.x = wrapX(e.x);
