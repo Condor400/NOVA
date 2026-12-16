@@ -32,6 +32,9 @@ function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++)
 const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
 // an ability can't fire again while its own effect is still out (the other button can)
 const abilityBusy = A => A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance : A.type === "arc" ? !!arcFx : false;
+// b19: weapon power above 1 (Resonance Array) also adds to the boss damage of the abilities
+// that don't deal weapon power (Nova Pulse, Shard Storm, Arc, Warp's mini nova), at most CFG.abilityBoss.powerCap
+const abBossDmg = A => (A.bossDamage || 0) + clamp(Math.floor(weaponPower()) - 1, 0, (CFG.abilityBoss || {}).powerCap || 0);
 const abilityCooldown = A => A.type === "warp" ? warpTimer : 0;   // seconds left on a cooldown ability
 function abilityReady(i) {
   const A = slotAbility(i);
@@ -121,7 +124,7 @@ function novaBlast(n) {
   for (const m of mines) { if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue; n.hit.add(m); killMine(m, true); }
   if (boss && boss.nv !== n.id && touches(boss, boss.x, boss.y, bossDef().h)) {
     n.hit.add(boss); boss.nv = n.id;
-    hitBoss(A.bossDamage, boss.x, boss.y, false);
+    hitBoss(abBossDmg(A), boss.x, boss.y, false);
   }
   for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; n.hit.add(s); s.life = 0; }
   abCtx = null;
@@ -183,7 +186,7 @@ function updateSeekers(dt) {
       for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); s.life = 0; break; }
       if (s.life > 0 && bossRect(s.x, s.y, 1) && boss.entered) {
         if (s.cap && s.cap.n >= s.cap.max) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); }   // spent shards fizzle on the hull
-        else if (hitBoss(s.A.bossDamage, s.x, s.y, false)) { s.life = 0; if (s.cap) s.cap.n++; }
+        else if (hitBoss(abBossDmg(s.A), s.x, s.y, false)) { s.life = 0; if (s.cap) s.cap.n++; }
       }
     }
   }
@@ -260,7 +263,7 @@ function useArc(A) {
     if (k === "raider") { o.hp -= power; if (o.hp <= 0) killEnemy(o, true, false); else { o.flash = 0.14; sfx.beamHit(); } }
     else if (k === "flitter") killFlitter(o, true, false);
     else if (k === "comet") killComet(o, true, false);
-    else if (k === "boss") hitBoss(A.bossDamage, o.x, o.y, false);
+    else if (k === "boss") hitBoss(abBossDmg(A), o.x, o.y, false);
     else if (k === "rock") {
       const i = rocks.indexOf(o), n0 = rocks.length - 1;
       if (i >= 0 && !chipRock(i)) { scoreBreak(i, 0, 0, "ability"); for (const c of rocks.slice(Math.max(0, n0))) hit.add(c); }   // its pieces aren't new links
@@ -290,7 +293,7 @@ function slotInfo(i) {
   const A = slotAbility(i);
   if (!A) return null;
   const info = { label: A.label || A.name, icon: ABILITY_ART[A.id], ready: abilityReady(i) };
-  if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
+  if (A.cooldown) info.charge = 1 - abilityCooldown(A) / warpGap();
   else { info.count = slotCharges[i]; info.charge = slotCharges[i] >= s1Max() ? 1 : slotKills[i] / s1Need(); }
   return info;
 }

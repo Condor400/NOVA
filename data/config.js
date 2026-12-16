@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 18,
+  balance: 19,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -285,6 +285,11 @@ const NOVA_CONFIG = {
   // sound: a name from sounds.js. desc: one line for the Hangar; help: the How to Play text.
   // Charges come from the charges/chargeNeed stats and economy.charge.
   // ===================================================================
+  // b19: weapon power (abilityPower, Resonance Array) above 1 adds this much at most to the
+  // bossDamage of Nova Pulse, Shard Storm (per shard), Arc and Warp's mini nova, so every ship's
+  // pair gains from it (Lance, Volley and Arc on raiders already deal weapon power).
+  // Warp's cooldown scales with chargeNeed / its base (see warpGap in game/player.js).
+  abilityBoss: { powerCap: 2 },
   abilities: [
     { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", sound: "novaPull", stat: "nova ring",
       desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",
