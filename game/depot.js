@@ -13,8 +13,13 @@ let runBuffs = {};             // depot items bought this run: { id: count }
 let depotPlate = false;        // BARRIER PLATE: a shield when the next sector starts
 let depot = null;              // the station, during a depot stop: { x, y, t, back, offer, px, py }
 let depotOpen = false, depotSel = -1, depotMsg = "", depotMsgT = 0;
+let depotSeen = [];            // stock keys offered at the last stop (seen again less often)
 
-function depotRunStart() { gemPurse = 0; runBuffs = {}; depotPlate = false; depot = null; depotOpen = false; }
+function depotRunStart() { gemPurse = 0; runBuffs = {}; depotPlate = false; depot = null; depotOpen = false; depotSeen = []; }
+// does this ship have what an item or charm needs? (needs: "orbiters")
+const depotFits = x => x.needs !== "orbiters" || shipOrbiters().length > 0;
+// the services on sale for this ship (no DRONE REFIT on a ship without orbiters)
+const depotServices = () => DEPOT_SERVICES.filter(depotFits);
 // stat mods from depot items (read by computeStats)
 function depotMods(acc, buffs) {
   for (const id in buffs) if (DEPOT_ITEM[id] && DEPOT_ITEM[id].mods) addMods(acc, DEPOT_ITEM[id].mods, buffs[id] | 0, "depot " + id);
@@ -31,7 +36,8 @@ function openDepotSector(back) {
   // b33: lower down the field, so you fly down to it, and it docks the moment the slide ends (it used to
   // wait 0.6 s more, and a fast ship could pass through it before it was live)
   const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
-  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: stockOffer(), px: null, py: null };
+  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: stockOffer(depotSeen), restocks: 0, px: null, py: null };
+  depotSeen = depot.offer.map(stockKey);
   clearing = true; clearTimer = 0; curText = "";
   clearHostiles(false);
   bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
@@ -98,13 +104,51 @@ function depotBuy(it) {
 }
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
 
-// ---------- this stop's STOCK: stockOffer rows at random from the stat items not yet
-// maxed and the charms (CFG.charms) not yet fitted. Entries: { charm } or { item }. ----------
-function stockOffer() {
-  const pool = [...DEPOT_STOCK.filter(it => (runBuffs[it.id] | 0) < it.max).map(item => ({ item })),
-    ...PROG.charms.filter(c => !prRun.charms.includes(c.id)).map(charm => ({ charm }))], out = [];
-  while (pool.length && out.length < DEPOT.stockOffer) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  return out;
+// ---------- this stop's STOCK: stockOffer rows from the stat items not yet maxed and
+// the charms (CFG.charms) not yet fitted, that suit this ship. Entries: { charm } or { item }.
+// b36: charms only while a charm slot is free (at most stockCharms of them), and what was
+// offered last time (seen) is repeatWeight as likely. ----------
+const stockKey = o => o.charm ? "c." + o.charm.id : "i." + o.item.id;
+function stockOffer(seen) {
+  seen = seen || [];
+  const w = o => seen.includes(stockKey(o)) ? DEPOT.repeatWeight : 1;
+  const items = DEPOT_STOCK.filter(it => (runBuffs[it.id] | 0) < it.max && depotFits(it)).map(item => ({ item }));
+  const freeSlots = prSockets() - prRun.charms.length;
+  const charms = freeSlots > 0 ? PROG.charms.filter(c => !prRun.charms.includes(c.id) && depotFits(c)).map(charm => ({ charm })) : [];
+  // weighted pick without replacement
+  const take = (pool, n) => {
+    const out = [];
+    while (pool.length && out.length < n) {
+      let r = Math.random() * pool.reduce((t, o) => t + w(o), 0), k = 0;
+      while (k < pool.length - 1 && (r -= w(pool[k])) > 0) k++;
+      out.push(pool.splice(k, 1)[0]);
+    }
+    return out;
+  };
+  // up to stockCharms charms; more only if there aren't enough items to fill the rows
+  const pickC = take(charms, Math.min(DEPOT.stockOffer, Math.max(DEPOT.stockCharms, DEPOT.stockOffer - items.length)));
+  const pickI = take(items, DEPOT.stockOffer - pickC.length);
+  return [...pickI, ...pickC];     // items first, charms below
+}
+// RESTOCK: reroll this stop's stock for gems (the current rows are less likely to come back)
+const restockCost = () => DEPOT.restockCost + DEPOT.restockStep * (depot ? depot.restocks : 0);
+function restockBlock() {
+  const left = DEPOT_STOCK.filter(it => (runBuffs[it.id] | 0) < it.max && depotFits(it)).length +
+    (prSockets() > prRun.charms.length ? PROG.charms.filter(c => !prRun.charms.includes(c.id) && depotFits(c)).length : 0);
+  if (left <= (depot.offer || []).length) return "NOTHING NEW";
+  if (gemPurse < restockCost()) return "NEED " + restockCost() + " GEMS";
+  return "";
+}
+function depotRestock() {
+  const why = restockBlock();
+  if (why) { depotSay(why === "NOTHING NEW" ? "NO OTHER STOCK TO SHOW" : why); beep(160, 0.1); return; }
+  const c = restockCost();
+  gemPurse -= c; depot.restocks++;
+  depot.offer = stockOffer(depot.offer.map(stockKey));
+  depotSeen = [...new Set([...depotSeen, ...depot.offer.map(stockKey)])];   // all of this stop's rows count as seen next stop
+  if (depotSel >= 100) depotSel = -1;
+  statDepot("restock", c); pilotEvent("spend", c);
+  depotSay("NEW STOCK"); beep(740, 0.06); beep(880, 0.08);
 }
 const charmCost = c => (c.gems | 0) + DEPOT.charmStep * prRun.charms.length;
 function charmBlock(c) {
@@ -129,13 +173,14 @@ function charmBuy(c) {
 // depotSel: 0.. a service row, 100 + k a stock row, -1 nothing
 const DP_ROW = i => ({ x: 6, y: 38 + i * 18, w: 228, h: 17 });
 const DP_CHARM = k => ({ x: 6, y: 124 + k * 19, w: 228, h: 18 });
-const DP_BUY = { x: 128, y: 230, w: 106, h: 18 }, DP_LEAVE = { x: 6, y: 230, w: 106, h: 18 };
-const depotPick = () => depotSel >= 100 ? (depot.offer || [])[depotSel - 100] : DEPOT_SERVICES[depotSel] ? { item: DEPOT_SERVICES[depotSel] } : null;
+const DP_LEAVE = { x: 6, y: 230, w: 70, h: 18 }, DP_RESTOCK = { x: 82, y: 230, w: 76, h: 18 }, DP_BUY = { x: 164, y: 230, w: 70, h: 18 };
+const depotPick = () => { const sv = depotServices(); return depotSel >= 100 ? (depot.offer || [])[depotSel - 100] : sv[depotSel] ? { item: sv[depotSel] } : null; };
 function depotTap(q) {
   if (prIn(q, DP_LEAVE)) { depotLeave(); return; }
   const p = depotPick();
+  if (prIn(q, DP_RESTOCK)) { depotRestock(); return; }
   if (p && prIn(q, DP_BUY)) { if (p.charm) charmBuy(p.charm); else depotBuy(p.item); return; }
-  for (let i = 0; i < DEPOT_SERVICES.length; i++) if (prIn(q, DP_ROW(i))) { depotSel = i; depotMsgT = 0; beep(660); return; }
+  for (let i = 0; i < depotServices().length; i++) if (prIn(q, DP_ROW(i))) { depotSel = i; depotMsgT = 0; beep(660); return; }
   for (let k = 0; k < (depot.offer || []).length; k++) if (prIn(q, DP_CHARM(k))) { depotSel = 100 + k; depotMsgT = 0; beep(660); return; }
 }
 // one item row (a service, or a stat item in the stock)
@@ -154,11 +199,11 @@ function drawDepotScreen() {
   text("SUPPLY DEPOT", 12, 15, "#6ffff0");
   text("GEMS " + gemPurse, 230, 15, "#6ffff0", 1, "right");
   text("SERVICES", 8, 31, "#6ffff0");
-  DEPOT_SERVICES.forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === i));
+  depotServices().forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === i));
   // this stop's stock: stat items and charms at random, for the rest of the run
   const offer = depot.offer || [], slots = prSockets();
   text("THIS STOP'S STOCK", 8, 115, "#6ffff0");
-  text("CHARMS " + prRun.charms.length + "/" + slots + (slots ? "" : "  RANK " + PR_CHARM_RANK), 232, 115, "#e0b0ff", 1, "right");
+  text(slots ? "CHARMS " + prRun.charms.length + "/" + slots + (prRun.charms.length >= slots ? " FULL" : "") : "CHARMS AT RANK " + PR_CHARM_RANK, 232, 115, "#e0b0ff", 1, "right");
   if (!offer.length) text("NOTHING LEFT TO STOCK", W / 2, 132, "#777777", 1, "center");
   offer.forEach((o, k) => {
     const b = DP_CHARM(k), sel = depotSel === 100 + k;
@@ -175,11 +220,14 @@ function drawDepotScreen() {
   if (depotMsgT > 0) text(depotMsg, W / 2, 218, "#6ffff0", 1, "center");
   else text(p ? (p.charm ? "CHARM: LASTS THE WHOLE RUN" : p.item.desc) : "SELECT AN ITEM, THEN BUY IT", W / 2, 218, "#8ab8b4", 1, "center");
   prBox(DP_LEAVE.x, DP_LEAVE.y, DP_LEAVE.w, DP_LEAVE.h, "#12121a", "#666688");
-  text("LEAVE DEPOT", DP_LEAVE.x + DP_LEAVE.w / 2, DP_LEAVE.y + 7, "#ffffff", 1, "center");
+  text("LEAVE", DP_LEAVE.x + DP_LEAVE.w / 2, DP_LEAVE.y + 7, "#ffffff", 1, "center");
+  const rw = restockBlock(), rok = !rw;
+  prBox(DP_RESTOCK.x, DP_RESTOCK.y, DP_RESTOCK.w, DP_RESTOCK.h, rok ? "#14101c" : "#111116", rok ? "#e0b0ff" : "#444455");
+  text(rw === "NOTHING NEW" ? "NO RESTOCK" : "RESTOCK " + restockCost(), DP_RESTOCK.x + DP_RESTOCK.w / 2, DP_RESTOCK.y + 7, rok ? "#e0b0ff" : "#777777", 1, "center");
   if (p) {
     const why = p.charm ? charmBlock(p.charm) : depotBlock(p.item), ok = !why;
     prBox(DP_BUY.x, DP_BUY.y, DP_BUY.w, DP_BUY.h, ok ? "#0d2c2a" : "#111116", ok ? "#6ffff0" : "#444455");
-    text(ok ? "BUY " + (p.charm ? charmCost(p.charm) : depotCost(p.item)) + " GEMS" : why, DP_BUY.x + DP_BUY.w / 2, DP_BUY.y + 7, ok ? "#6ffff0" : "#777777", 1, "center");
+    text(ok ? "BUY " + (p.charm ? charmCost(p.charm) : depotCost(p.item)) + " GEMS" : why === "NO ORBITERS LOST" ? "NONE LOST" : why, DP_BUY.x + DP_BUY.w / 2, DP_BUY.y + 7, ok ? "#6ffff0" : "#777777", 1, "center");
   }
 }
 // the station on the field: a hub with turning arms and blinking lights (sized from DEPOT.stationR)

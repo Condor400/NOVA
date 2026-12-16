@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 35,
+  balance: 36,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -463,12 +463,12 @@ const NOVA_CONFIG = {
   charms: [
     { id: "magnet",  name: "GRAVITY WELL",     gems: 5,  icon: "gem",   desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
       mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } } },
-    { id: "hop",     name: "GEM SYNCHRONIZER", gems: 7,  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
+    { id: "hop",     name: "GEM SYNCHRONIZER", gems: 7,  needs: "orbiters",  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
       mods: { gemOrbiter: { add: -1 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
     // attack and breaker orbiters: +10% range, fire 10% faster; shield orbiters: 10% shorter cooldown
     // (b34: was 15%, Connor: depot percentages add 10% at most).
     // All pct, so they add to the Drone Array's -0.5% per rank instead of multiplying.
-    { id: "bait",    name: "SENTINEL LINK",    gems: 8,  icon: "orbit", desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -10%",
+    { id: "bait",    name: "SENTINEL LINK",    gems: 8,  needs: "orbiters",  icon: "orbit", desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -10%",
       mods: { orbiterGap: { pct: -0.10 }, orbiterRange: { pct: 0.10 }, orbiterCooldown: { pct: -0.10 } } },
     { id: "shatter", name: "FRACTURE ROUNDS",  gems: 6,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
       mods: { shatterShards: { add: 2 } } },
