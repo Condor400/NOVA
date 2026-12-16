@@ -44,6 +44,43 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.glow, p);
     for (let k = 0; k < 2; k++) ctx.fillRect(Math.round(x + Math.cos(a + k * Math.PI) * 3), Math.round(y + Math.sin(a + k * Math.PI) * 3), 1, 1);
   },
+  // OVERCHARGED RAIL: a long 2px beam with a soft blue sheath and a flickering white edge
+  rail2(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, n = L.len || 12, f = Math.floor(time * 30) % 2;
+    ctx.globalAlpha = 0.35; ctx.fillStyle = colorOf(L.glow, p);
+    for (let k = 0; k <= n; k += 2) ctx.fillRect(Math.round(x - dx * k) - 1, Math.round(y - dy * k) - 1, 4, 4);
+    ctx.globalAlpha = 1; ctx.fillStyle = colorOf(L.trail, p);
+    for (let k = 1; k <= n; k++) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 2, 2);
+    ctx.fillStyle = colorOf(L.head, p);
+    for (let k = f; k <= n; k += 4) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1);
+    ctx.fillRect(x, y, 2, 2);
+  },
+  // PULSE ORB: a hollow pink ring that throbs, white core
+  ring(s, x, y, L, p) {
+    const r = 2 + (Math.floor(time * 24) % 2);
+    ctx.globalAlpha = 0.3; ctx.fillStyle = colorOf(L.glow, p); ctx.fillRect(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3); ctx.globalAlpha = 1;
+    ctx.fillStyle = colorOf(L.ring, p);
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + time * 6; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); }
+    ctx.fillStyle = colorOf(L.core, p); ctx.fillRect(x, y, 1, 1);
+  },
+  // FLAK SHELL: a fat 4x4 round in a hot red glow, blinking fuse, smoky tail
+  shell(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len;
+    ctx.fillStyle = colorOf(L.trail, p);
+    for (let k = 4; k <= 7; k++) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1);
+    ctx.globalAlpha = 0.35; ctx.fillStyle = colorOf(L.glow, p); ctx.fillRect(x - 2, y - 2, 6, 6); ctx.globalAlpha = 1;
+    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 4, 4);
+    ctx.fillStyle = Math.floor(time * 16) % 2 ? colorOf(L.head, p) : colorOf(L.glow, p); ctx.fillRect(x, y, 2, 2);
+  },
+  // CORE DRILL: a spinning gold cross-head with sparks spraying back
+  drill(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, sp = Math.floor(time * 24) % 2;
+    ctx.fillStyle = colorOf(L.trail, p);
+    for (let k = 0; k < 3; k++) if (Math.random() < 0.7) ctx.fillRect(Math.round(x - dx * (3 + k * 2) + rnd(-2, 2) * dy), Math.round(y - dy * (3 + k * 2) - rnd(-2, 2) * dx), 1, 1);
+    ctx.fillStyle = colorOf(L.mid, p);
+    if (sp) { ctx.fillRect(x - 2, y, 5, 1); ctx.fillRect(x, y - 2, 1, 5); } else { ctx.fillRect(x - 1, y - 1, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); ctx.fillRect(x - 1, y + 1, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x - 2, y - 2, 1, 1); ctx.fillRect(x + 2, y - 2, 1, 1); ctx.fillRect(x - 2, y + 2, 1, 1); ctx.fillRect(x + 2, y + 2, 1, 1); }
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
+  },
   // a flickering gold cutting beam: 2px head, a wobbling 2px wide tail
   ore(s, x, y, L, p) {
     const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, f = Math.floor(time * 30 + s.x) % 2;
@@ -266,7 +303,7 @@ for (const s of seekers) {
       }
     }
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
-    if (!blink && gunChargedNext(gunWeapon()) && Math.floor(time * 8) % 2) {   // NOVA CANNON: the nose glows when the next shot is a nova bolt
+    if (!blink && gunChargedNext(gunWeapon()) && Math.floor(time * 8) % 2) {   // signature shot: the nose glows when the next shot is one
       ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
       ctx.fillRect(Math.round(ship.x + Math.sin(ship.a) * 6), Math.round(ship.y - Math.cos(ship.a) * 6) + TOP, 1, 1);
     }

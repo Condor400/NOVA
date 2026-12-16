@@ -52,6 +52,19 @@ function gunBonus(W, flew, heavy) {
   if (!W) return 0;
   return (W.closeDmg && flew < W.closeSecs ? W.closeDmg : 0) + (W.heavyDmg && heavy ? W.heavyDmg : 0);
 }
+// a FLAK SHELL bursts: small meteors within r break, raiders within r (except the one it hit) take 1 damage
+function splashAt(x, y, r, chg, skip) {
+  explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40);
+  for (let i = rocks.length - 1; i >= 0; i--) {
+    const k = rocks[i];
+    if (k && k.size === SMALL && !k.iron && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0, chg ? "shot" : "nocharge");
+  }
+  for (const e of raiders.slice()) {
+    if (e === skip || !raiderSafe(e) || wdist(x, y, e.x, e.y) >= r + enemyRadius(e)) continue;
+    if (--e.hp > 0) { e.flash = 0.1; continue; }
+    killEnemy(e, true, chg);
+  }
+}
 function collide() {
   // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
   // (checked in small steps so fast shots never skip)
@@ -61,15 +74,17 @@ function collide() {
     statBy = s.o ? "orb" : "";                         // run stats: kills by orbiter shots
     abCtx = s.use || null;                             // a Plasma Volley bolt: its kills count for that volley's medals
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
-    const chg = !(s.ab || s.nc), W = s.w;              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
+    const chg = !(s.ab || s.nc), W = s.w, T = s.c;   // T: a signature shot's own numbers (weapons[].charged)              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
       const n0 = rocks.length - 1;                     // the pieces land at the end of the list
-      breakGemMul = W && W.gemMul || 1;                // MINING LASER: more gems from small meteors
+      breakGemMul = (T && T.gemMul) || (W && W.gemMul) || 1;   // MINING LASER (and its CORE DRILL): more gems from small meteors
       const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
-      if (W && W.crumble && sz !== SMALL && rocks.length > n0 && Math.random() < W.crumble) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
+      const crum = T && T.crumble != null ? T.crumble : W && W.crumble;
+      if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
       breakGemMul = 1;
-      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);   // NOVA BOLT impact flash
+      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);   // signature shot impact flash
+      if (T && T.splash) { splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }   // FLAK SHELL
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
       if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
@@ -78,7 +93,8 @@ function collide() {
     if (e) {
       const flew = s.l0 ? s.l0 - s.life : 0;
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
-      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);  // NOVA BOLT impact flash
+      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);  // signature shot impact flash
+      if (T && T.splash) { s.life = 0; splashAt(s.x, s.y, T.splash, chg, e); if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); } else killEnemy(e, true, chg); continue; }
       if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
       if (s.l0 && !s.o && !s.ab && s.life <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
       if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
@@ -86,7 +102,7 @@ function collide() {
     }
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // a volley's spent bolts fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) explode(s.x, s.y, s.burst, 6, 45); s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) explode(s.x, s.y, s.burst, 6, 45); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }

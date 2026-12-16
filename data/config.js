@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 21,
+  balance: 22,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -237,17 +237,31 @@ const NOVA_CONFIG = {
     //   alternate   px: shots leave from left and right of the nose in turn
     //   charged     every Nth shot is a charged bolt with its own numbers (NOVA CANNON):
     //               every, look, sound, speedMul/lifeMul (x the gun's), dmg (+ vs raiders/bosses),
-    //               pierceHits, pad (px added to its hit size), burst (impact flash color)
+    //               pierceHits, pad (px added to its hit size), burst (impact flash color),
+    //               name (shown in the Hangar), and overrides of the gun's crumble / gemMul,
+    //               splash (px: small meteors in it break, raiders in it take 1 damage)
+    // b22 (Connor: "every other weapon should be almost as good as" the Nova Cannon): every gun
+    // has a signature shot now. The Nova Bolt stays the best all-round one.
     blaster:     { name: "BLASTER",       tag: "BALANCED ALL-ROUNDER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1,
                    look: "bolt", sound: "laserPulse" },
-    rapid:       { name: "RAPID BLASTER", tag: "FAST FIRE, SHORT REACH", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
-                   look: "needle", sound: "rapidBlaster" },
-    accelerator: { name: "ACCELERATOR",   tag: "SLOW, LONG, PIERCES 1", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5,
-                   pierceHits: 1, look: "rail", sound: "particleAccelerator" },
-    twin:        { name: "TWIN LASER",    tag: "+1 DAMAGE POINT BLANK", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
-                   closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser" },
-    repeater:    { name: "REPEATER",      tag: "HEAVY: +1 VS BOSS/ELITE", count: 1, spread: 0, speedMul: 0.85, lifeMul: 1.1, gapMul: 1.3,
-                   heavyDmg: 1, look: "slug", sound: "heavyRepeater" },
+    // COMET: every 6th shot a HOT ROUND, a long white-hot streak: much faster, +1 damage, bigger hit
+    rapid:       { name: "RAPID BLASTER", tag: "6TH SHOT: HOT ROUND", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
+                   look: "needle", sound: "rapidBlaster",
+                   charged: { every: 6, name: "HOT ROUND", look: "hotRound", sound: "hotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
+    // WRAITH: every 3rd shot an OVERCHARGED RAIL: +1 damage and flies through 3 kills (normal shots 1)
+    accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, 3RD: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5,
+                   pierceHits: 1, look: "rail", sound: "particleAccelerator",
+                   charged: { every: 3, name: "OVERCHARGED RAIL", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, burst: "#62eaff" } },
+    // PULSE: every 4th shot a PULSE ORB: a short-range ring with a huge hit size and +1 damage
+    // (stacks with the point-blank bonus)
+    twin:        { name: "TWIN LASER",    tag: "CLOSE +1, 4TH: PULSE ORB", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
+                   closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser",
+                   charged: { every: 4, name: "PULSE ORB", look: "pulseOrb", sound: "pulseOrb", speedMul: 0.85, lifeMul: 0.85, dmg: 1, pad: 3, burst: "#ff4fd8" } },
+    // AEGIS: every 4th shot a FLAK SHELL: bursts on impact, breaking small meteors and hitting
+    // raiders round it for 1 (the heavy bonus still applies to what it hits)
+    repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.85, lifeMul: 1.1, gapMul: 1.3,
+                   heavyDmg: 1, look: "slug", sound: "heavyRepeater",
+                   charged: { every: 4, name: "FLAK SHELL", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
     // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
     // Blaster, and every 4th shot is a NOVA BOLT: bigger, faster, +1 damage on raiders and
     // bosses, flies through one kill. About Blaster strength on a fresh ship; Prime's growth
@@ -255,8 +269,11 @@ const NOVA_CONFIG = {
     nova:        { name: "NOVA CANNON",   tag: "4TH SHOT: NOVA BOLT", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1.12,
                    look: "novaSpark", sound: "novaCannon",
                    charged: { every: 4, look: "novaBolt", sound: "novaBolt", speedMul: 1.15, lifeMul: 1.15, dmg: 1, pierceHits: 1, pad: 1.5, burst: "#b48cff" } },
-    mining:      { name: "MINING LASER",  tag: "CRUMBLES ROCK, MORE GEMS", count: 1, spread: 0, speedMul: 0.8, lifeMul: 1.15, gapMul: 1.15,
-                   crumble: 0.35, gemMul: 1.5, look: "ore", sound: "miningLaser" },
+    mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.8, lifeMul: 1.15, gapMul: 1.15,
+                   crumble: 0.35, gemMul: 1.5, look: "ore", sound: "miningLaser",
+                   // STARFORGE: every 4th shot a CORE DRILL: bores through 2 meteors or raiders, always
+                   // crumbles a piece, x2.5 gems
+                   charged: { every: 4, name: "CORE DRILL", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
   },
   // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
   // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
@@ -272,6 +289,11 @@ const NOVA_CONFIG = {
     slug:   { style: "slug",   head: "#ffffff", mid: "#ff9a3a", trail: "#a04010" },
     novaSpark: { style: "streak", head: "#e8f4ff", trail: "#8a7cff", len: 3, w: 1 },
     novaBolt:  { style: "nova", core: "#ffffff", mid: "#7fe8ff", glow: "#a070ff", trail: "#6a4cff" },
+    hotRound:  { style: "streak", head: "#ffffff", trail: "#ffb43a", len: 9, w: 2, glow: "#ff6a10" },
+    overRail:  { style: "rail2", head: "#ffffff", trail: "#62eaff", glow: "#2a7cff", len: 16 },
+    pulseOrb:  { style: "ring", core: "#ffffff", ring: "#ff4fd8", glow: "#ff9af0" },
+    shell:     { style: "shell", head: "#ffffff", mid: "#ff9a3a", glow: "#ff4a10", trail: "#a04010" },
+    drill:     { style: "drill", head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
     ore:    { style: "ore",    head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
   },
   // fixed projectiles used by charms and abilities
