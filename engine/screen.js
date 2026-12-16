@@ -49,7 +49,7 @@ function setScreenSize(w, h) {
 const toBox = (x, y) => ({ x: (x - UX) / US, y: (y - UY) / US });
 // fit the canvas to the screen, then lay out the touch controller around it
 function layoutScreen() {
-  fitScreen(cvs, PIXEL_CSS, setScreenSize);
+  fitScreen(cvs, PIXEL_CSS, setScreenSize, W, H);   // phones: pixels shrink so the 240 x 256 screens fit whole
   touchLayout();
 }
 window.addEventListener("resize", layoutScreen);
