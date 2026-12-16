@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 30,
+  balance: 31,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -463,8 +463,8 @@ const NOVA_CONFIG = {
     { id: "shatter", name: "FRACTURE ROUNDS",  gems: 6,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
       mods: { shatterShards: { add: 2 } } },
     // were depot items in b4 (and charms before that); their timers start ready
-    { id: "lastlight", name: "LAST LIGHT",     gems: 10, icon: "heart", desc: "NEGATE ONE HIT EVERY 60 SECONDS",
-      mods: { lastLight: { add: 60 } } },
+    { id: "lastlight", name: "LAST LIGHT",     gems: 10, icon: "heart", desc: "NEGATE ONE HIT EVERY 120 SECONDS",
+      mods: { lastLight: { add: 120 } } },   // b31: 60 -> 120 (Connor: saved 8 times in one b29 run)
     { id: "plating", name: "KINETIC PLATING",  gems: 6,  icon: "shield", desc: "RAM SMALL/MID ROCKS EVERY 12 SECONDS",
       mods: { ramCooldown: { add: 12 } } },
   ],
