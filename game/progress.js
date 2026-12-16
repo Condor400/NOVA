@@ -11,7 +11,6 @@ const PROG = {
   ach: { first: "salvage", max: "fullsalvage" },
   tracks: CFG.upgrades,
   charms: CFG.charms,
-  slot1: ABILITIES,                            // two ability buttons (s1, s3): any two unlocked abilities
   get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
   warp: ECO.warp,                              // warp start: needs this Pilot Rank and a best wave this high
 };
@@ -21,7 +20,7 @@ const FEAT = ECO.feats;                        // Nova Shards for feats
 // Currency is earned in play only (score / PROG.div + feats) and banked at every
 // wave end and at game over. It buys shop ranks and charms on the title screen.
 // Every kill's XP also fills a permanent rank, which unlocks charms, more
-// charm sockets, alternate abilities and warp starts. In a run, XP levels give
+// charm sockets, Armory tracks and warp starts. Abilities come with the ship. In a run, XP levels give
 // boon cards when ECO.levelUpBoonCards is on. Saves: arcade.<id>.bank / .shop / .rank.
 const PR_COST = CFG.upgradeCosts;
 const PR_RANK_BASE = ECO.rankBase, PR_RANK_STEP = ECO.rankStep;   // rank r needs BASE + STEP x r XP
@@ -61,7 +60,7 @@ const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y 
 let prBankN = 0, prShop = null, prRankXP = 0, prBest = 0;
 function prLoad() {
   try { const n = Number(localStorage.getItem(PR_BANK_KEY)); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; } catch (e) { prBankN = 0; }
-  prShop = { r: {}, own: [], eq: [], s1: PROG.slot1[0].id, s3: PROG.slot1[1].id, s2: SHIPS[0].id, warp: 0 };
+  prShop = { r: {}, own: [], eq: [], s2: SHIPS[0].id, warp: 0 };   // older saves' ability picks (s1, s3) are dropped
   let refund = false;
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
@@ -74,9 +73,6 @@ function prLoad() {
       const ids = PROG.charms.map(c => c.id);
       if (Array.isArray(s.own)) prShop.own = s.own.filter(id => ids.includes(id) || SHIP_IDS.includes(id));   // charms and Hangar ships
       if (Array.isArray(s.eq)) prShop.eq = s.eq.filter(id => ids.includes(id) && prShop.own.includes(id)).slice(0, 6);
-      if (PROG.slot1.some(a => a.id === s.s1)) prShop.s1 = s.s1;
-      if (PROG.slot1.some(a => a.id === s.s3) && s.s3 !== prShop.s1) prShop.s3 = s.s3;   // s3: the second ability button
-      if (prShop.s3 === prShop.s1) prShop.s3 = PROG.slot1.find(a => a.id !== prShop.s1).id;
       if (shipOwned(s.s2)) prShop.s2 = s.s2;            // s2: the ship you fly
       prShop.warp = clamp(s.warp | 0, 0, PROG.warp.length);
     }
@@ -103,7 +99,6 @@ const prRank = () => prRankInfo().rank;
 function prUnlocks() {
   const u = [{ rank: PR_CHARM_RANK, text: "DEPOT CHARMS: 1 SLOT" }];
   PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + PROG.unit + " " + w.wave }));
-  PROG.slot1.forEach(a => { if ((a.rank || 1) > 1) u.push({ rank: a.rank, text: a.name + " ABILITY" }); });
   PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "DEPOT CHARM SLOT " + (i + 2) }));
   PROG.tracks.forEach(t => { if ((t.rank || 1) > 1) u.push({ rank: t.rank, text: "ARMORY " + t.name }); });
   return u.sort((a, b) => a.rank - b.rank);
@@ -112,20 +107,20 @@ const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // what the game reads
 const tr = id => (prShop.r[id] | 0);                          // shop rank of a track
 const ch = id => prRun.charms.includes(id);                   // charm equipped for this run
-const prSlot = n => n === 1 ? prRun.s3 : prRun.s1;           // the ability on button 0 or 1
+// the ability on button 0 or 1: fixed per ship (ships[].abilities in data/config.js)
+const shipAbilityIds = h => ((h || {}).abilities || []).filter(id => ABILITIES.some(a => a.id === id)).slice(0, 2);
+const abilityById = id => ABILITIES.find(a => a.id === id) || { id, name: String(id).toUpperCase(), label: String(id).toUpperCase() };
+const prSlot = n => shipAbilityIds(hullNow())[n] || null;
 const prSockets = () => PR_SOCKET_RANKS.filter(r => prRank() >= r).length;
 const prAllMaxed = () => PROG.tracks.every(t => tr(t.id) >= t.max);
 
 // ----- this run -----
-let prRun = { boons: {}, charms: [], s1: "", s3: "", s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
+let prRun = { boons: {}, charms: [], s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
 let prChoice = null, prShopOpen = false, prSel = -1, prMsg = "", prMsg2 = "", prMsgT = 0, prResuming = false, prLastGain = 0;
 const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 // call from startGame (after the game has reset itself). Returns the warp entry, or null.
 function prStart() {
-  prRun = { boons: {}, charms: [], s1: prShop.s1, s3: prShop.s3, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
-  const unlocked = id => prLoadout().some(L => L.a.id === id && prRank() >= L.rank);   // two buttons: any two unlocked abilities
-  if (!unlocked(prRun.s1)) prRun.s1 = PROG.slot1[0].id;
-  if (!unlocked(prRun.s3) || prRun.s3 === prRun.s1) prRun.s3 = PROG.slot1.find(a => a.id !== prRun.s1 && unlocked(a.id)).id;
+  prRun = { boons: {}, charms: [], s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
   prChoice = null; prShopOpen = false; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
@@ -164,7 +159,7 @@ function prGameOver(w) { prWaveReached(w); prBank(); prLastGain = prRun.banked; 
 // the shop loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
-  return ["ABILITY " + nm(PROG.slot1, prRun.s1), "ABILITY " + nm(PROG.slot1, prRun.s3), "SHIP " + nm(SHIPS, prRun.s2),
+  return [...shipAbilityIds(hullNow()).map(id => "ABILITY " + nm(ABILITIES, id)), "SHIP " + nm(SHIPS, prRun.s2),
     ...prRun.charms.map(id => "CHARM " + nm(PROG.charms, id)),
     ...PROG.tracks.filter(t => tr(t.id) > 0).map(t => t.name + " " + tr(t.id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
@@ -174,7 +169,7 @@ function prStatMeta(warp) {
   const st = S(), stats = {};
   for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
   let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
-  return { ship: prRun.s2, ab: [prRun.s1, prRun.s3], ch: prRun.charms.slice(), ar: Object.assign({}, prShop.r),
+  return { ship: prRun.s2, ab: shipAbilityIds(hullNow()), ch: prRun.charms.slice(), ar: Object.assign({}, prShop.r),
     rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats };
 }
 // between waves: true while boon cards are open (the game waits)
@@ -222,14 +217,12 @@ function prUpdate(dt) {
   if (prRun.lvFlash > 0) prRun.lvFlash -= dt;
 }
 // mid-run save and resume
-const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s1: prRun.s1, s3: prRun.s3, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls });
+const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls });
 function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
   const ids = PROG.boons.map(b => b.id);
   if (d.b && typeof d.b === "object") for (const k of Object.keys(d.b)) if (ids.includes(k)) prRun.boons[k] = clamp(d.b[k] | 0, 0, 9);
   if (Array.isArray(d.c)) prRun.charms = d.c.filter(id => PROG.charms.some(c => c.id === id)).slice(0, PR_SOCKET_RANKS.length);
-  if (PROG.slot1.some(a => a.id === d.s1)) prRun.s1 = d.s1;
-  if (PROG.slot1.some(a => a.id === d.s3) && d.s3 !== prRun.s1) prRun.s3 = d.s3;
   if (shipOwned(d.s2)) prRun.s2 = d.s2;
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
@@ -238,12 +231,10 @@ function prLoadRun(d) {
 
 // ----- the shop screen (opened from the title or game-over screen) -----
 const PR_ROW = i => ({ x: 6 + (i % 2) * 115, y: 35 + Math.floor(i / 2) * 22, w: 113, h: 20 });   // two columns (b4: 10 tracks)
-const PR_LOAD = i => ({ x: 6 + (i % 5) * 46, y: 158 + Math.floor(i / 5) * 17, w: 44, h: 15 });   // abilities: rows of 5 (Dec 2026: room for 10)
 const PR_BACK = { x: 6, y: 230, w: 64, h: 16 }, PR_GO = { x: 170, y: 230, w: 64, h: 16 }, PR_WARP = { x: 74, y: 230, w: 92, h: 16 };
 const PR_ACT = { x: 172, y: 197, w: 62, h: 14 };          // the selected track's BUY button
 const PR_T_SHOP = { x: 14, y: 139, w: 98, h: 16 }, PR_T_WARP = { x: 122, y: 241, w: 104, h: 13 };
 const NOVA_T_LAUNCH = { x: 54, y: 105, w: 132, h: 24 };
-const prLoadout = () => PROG.slot1.slice(0, 10).map(a => ({ a, rank: a.rank || 1 }));   // pick two of these (two rows of 5)
 const prWarpOpenCount = () => PROG.warp.filter(prWarpOpen).length;
 function prSay(a, b, t = 1.6) { prMsg = a; prMsg2 = b || ""; prMsgT = t; }
 function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : t.cost ? t.cost[0] + t.cost[1] * r : (t.costs || PR_COST)[r]; }
@@ -268,14 +259,6 @@ function prActLabel() {
   return tr(t.id) >= t.max ? "MAXED" : prTrackLocked(t) ? "RANK " + t.rank : "BUY " + prCost(t);
 }
 function prAct() { if (prSel >= 0) prBuyTrack(prSel); }
-function prTapLoad(i) {
-  const L = prLoadout()[i];
-  if (prRank() < L.rank) { prSay("UNLOCKS AT RANK " + L.rank, L.a.desc, 3); beep(160, 0.1); return; }
-  const id = L.a.id;
-  if (prShop.s1 === id || prShop.s3 === id) { prSay(L.a.name + " ON BUTTON " + (prShop.s1 === id ? 1 : 2), L.a.desc, 3); beep(660); return; }
-  prShop.s3 = prShop.s1; prShop.s1 = id;          // the new pick takes button 1, the old button 1 moves to button 2
-  prSave(); prSay(L.a.name + " ON BUTTON 1", L.a.desc, 3); beep(880);
-}
 function prCycleWarp() {
   const opts = [0].concat(PROG.warp.map((w, i) => prWarpOpen(w) ? i + 1 : -1).filter(i => i > 0));
   if (opts.length < 2) { const w = PROG.warp[0]; prSay("WARP START UNLOCKS AT RANK " + w.rank, "AND A BEST " + PROG.unit + " OF " + w.best); beep(160, 0.1); return; }
@@ -299,7 +282,6 @@ function prTap(q, ready) {
     if (!on) return true;
     if (prSel >= 0 && prIn(q, PR_ACT)) { prAct(); return true; }
     for (let i = 0; i < PROG.tracks.length; i++) if (prIn(q, PR_ROW(i))) { prSelect(i); return true; }
-    for (let i = 0; i < prLoadout().length; i++) if (prIn(q, PR_LOAD(i))) { prTapLoad(i); return true; }
     if (prIn(q, PR_WARP)) { prCycleWarp(); return true; }
     if (prIn(q, PR_BACK)) { prShopOpen = false; beep(660); return true; }
     if (prIn(q, PR_GO)) { prShopOpen = false; startGame(); return true; }
@@ -376,16 +358,12 @@ function prDrawShop() {
     prBox(PR_ACT.x, PR_ACT.y, PR_ACT.w, PR_ACT.h, live && afford ? "#102a36" : "#111116", live && afford ? "#52e6ff" : "#444455");
     text(lab, PR_ACT.x + PR_ACT.w / 2, PR_ACT.y + 5, live && afford ? "#62eaff" : "#777777", 1, "center");
   }
-  text("ABILITIES  PICK TWO", 8, 150, "#c8c0d8");
-  const sk = prSockets();
+  const sk = prSockets();                            // abilities come with the ship now (Hangar): this row shows them
   text(sk ? "DEPOT CHARM SLOTS " + sk + "/" + PR_SOCKET_RANKS.length : "DEPOT CHARMS AT RANK " + PR_CHARM_RANK, 232, 150, "#a58cff", 1, "right");
-  prLoadout().forEach((L, i) => {
-    const b = PR_LOAD(i), lock = prRank() < L.rank, btn = prShop.s1 === L.a.id ? 1 : prShop.s3 === L.a.id ? 2 : 0, on = btn > 0;
-    prBox(b.x, b.y, b.w, b.h, lock ? "#0c0c10" : "#12121a", on && !lock ? "#62eaff" : "#333344");
-    prIcon(lock ? "lock" : L.a.icon, b.x + 7, b.y + 7.5, lock ? "#555555" : PROG.curCol);
-    text(lock ? "R" + L.rank : L.a.label || L.a.name, b.x + 14, b.y + 5, lock ? "#666666" : "#ffffff");
-    if (on && !lock) { ctx.fillStyle = "#62eaff"; ctx.fillRect(b.x + b.w - 6, b.y - 2, 6, 7); text(String(btn), b.x + b.w - 4, b.y - 1, "#000000"); }   // which button
-  });
+  const hn = hullNow();
+  text("ABILITIES", 8, 150, "#c8c0d8");
+  text(hn.name + ": " + shipAbilityIds(hn).map(id => abilityById(id).name).join(" + "), 8, 162, "#ffffff");
+  text("EACH FRAME CARRIES ITS OWN PAIR. SEE THE HANGAR.", 8, 172, "#8ea9c4");
   prBox(PR_BACK.x, PR_BACK.y, PR_BACK.w, PR_BACK.h, "#12121a", "#666688");
   text("BACK", PR_BACK.x + PR_BACK.w / 2, PR_BACK.y + 6, "#ffffff", 1, "center");
   const wo = prWarpOpenCount() > 0;
@@ -491,7 +469,7 @@ function drawHangar(p) {
     text(h.name, b.x + 56, b.y + 7, "#ffffff");
     text(h.cls + " FRAME", b.x + 56, b.y + 17, HG_CLS_COL[h.cls] || "#9a98b8");
     if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + 17, masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
-    text((h.lines[0] || "NOVA FLEET").slice(0, 13), b.x + 56, b.y + 28, "#aab8ca");
+    text(shipAbilityIds(h).map(id => abilityById(id).label).join("+").slice(0, 13), b.x + 56, b.y + 28, "#ffd27a");   // its two abilities
     text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 56, b.y + 35, hangarGrowCol(h), 1);
     text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
   });
@@ -546,8 +524,9 @@ function drawHangarLore(p, h) {
   ctx.fillStyle = "#29445a"; ctx.fillRect(b.x + 4, b.y + 57, b.w - 8, 1);
   let y = b.y + 63;
   for (const l of wrapText([h.lore || "NO RECORDS ON FILE."], 54)) {
-    if (y > b.y + b.h - 8) break;
+    if (y > b.y + b.h - 16) break;              // the ABILITIES line sits under the story
     text(l, b.x + 6, y, "#cccccc"); y += 7;
   }
+  text("ABILITIES " + shipAbilityIds(h).map(id => abilityById(id).name).join(" + "), b.x + 6, b.y + b.h - 8, "#ffd27a");
   text((SHIPS.indexOf(h) + 1) + "/" + SHIPS.length, b.x + b.w - 5, b.y + b.h - 8, "#527087", 1, "right");
 }

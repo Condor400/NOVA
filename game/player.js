@@ -13,7 +13,7 @@ let raidersLeft = 0, rockTimer = 0;
 let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
 let dieTimer = 0, goTimer = 0, respawnWait = 0;
 let beatTimer = 0, beatFlip = false, thrustSnd = 0;
-let warpRequest = false;                       // the WARP ability was used: jump to the safest spot at the next update
+let warpRequest = false;                       // the WARP ability (its config entry) was used: jump at the next update
 let stars = [];
 // abilities, clean-wave streak, orbiters and Flitters
 let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
@@ -132,7 +132,12 @@ function updateShip(dt) {
   if (warpTimer > 0) warpTimer -= dt;
   if (s.warping > 0) {
     s.warping -= dt;
-    if (s.warping <= 0) { s.inv = Math.max(s.inv, PLR.warpInvulnSecs); explode(s.x, s.y, pal().plHi, 14, 40); }
+    const t = s.warpTo;                                // jumping beside an enemy: land where it is now, not where it was
+    if (t && (t.o === boss ? boss : t.o.dead !== true && (raiders.includes(t.o) || flitters.includes(t.o)))) { s.x = wrapX(t.o.x + t.dx); s.y = wrapY(t.o.y + t.dy); }
+    if (s.warping <= 0) {
+      s.inv = Math.max(s.inv, PLR.warpInvulnSecs); explode(s.x, s.y, pal().plHi, 14, 40);
+      startMiniNova(s.warpA, s.x, s.y); s.warpA = null; s.warpTo = null;   // lands with a mini nova (b17)
+    }
     return;
   }
   steer(dt);
@@ -158,20 +163,49 @@ function fire() {
   statShot(n);
   shipSfx("fire", w.sound);
 }
-// Warp (the WARP ability): jump to the safest of a dozen random spots.
-function doWarp(at) {
-  const s = ship;
-  let best = at && at.x != null ? { x: wrapX(at.x), y: wrapY(at.y) } : null, bestD = best ? 999 : -1;
+// Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.
+// Each enemy on screen (raiders and Flitters, else the boss) offers 8 spots A.landGap px off its
+// edge; the spot with the most clearance wins, with a bonus for every other enemy the landing
+// blast would catch. No enemy: the safest of a dozen random spots (the old warp).
+function warpClear(x, y, skip, cap = 40) {            // px of clear space around (x, y), capped
+  let d = cap;
+  for (const r of rocks) d = Math.min(d, wdist(x, y, r.x, r.y) - ROCK_SIZES[r.size] / 2);
+  for (const f of flitters) if (f !== skip && !f.dead) d = Math.min(d, wdist(x, y, f.x, f.y) - 4);
+  for (const e of raiders) if (e !== skip) d = Math.min(d, wdist(x, y, e.x, e.y) - 10);
+  if (boss && boss !== skip) d = Math.min(d, wdist(x, y, boss.x, boss.y) - bossDef().h - 6);
+  for (const m of mines) d = Math.min(d, wdist(x, y, m.x, m.y) - 4);
+  for (const e of eshots) if (e.life > 0) d = Math.min(d, wdist(x, y, e.x, e.y) - 6);
+  return d;
+}
+function warpBeside(A) {
+  const foes = [];
+  for (const e of raiders) if (raiderSafe(e) && e.x >= 0 && e.x <= FW) foes.push({ o: e, r: enemyRadius(e) });
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) foes.push({ o: f, r: 2 });
+  if (!foes.length && boss && boss.entered && !boss.ghost) foes.push({ o: boss, r: bossDef().h });
+  let best = null, bestS = -1e9;
+  for (const { o, r } of foes.slice(0, 16)) {
+    const gap = r + (A.landGap || 16), a0 = Math.random() * Math.PI * 2;
+    for (let k = 0; k < 8; k++) {
+      const a = a0 + k * Math.PI / 4, x = wrapX(o.x + Math.cos(a) * gap), y = wrapY(o.y + Math.sin(a) * gap);
+      if (y < 12 || y > PH - 12) continue;           // not half off the top or bottom
+      let caught = 0;
+      for (const f of foes) if (f.o !== o && wdist(x, y, f.o.x, f.o.y) - f.r < (A.radius || 0)) caught++;
+      const sc = warpClear(x, y, o) + 8 * Math.min(caught, 4);
+      if (sc > bestS) { bestS = sc; best = { x, y, o, dx: x - o.x, dy: y - o.y }; }   // o: keep beside it while the jump lasts
+    }
+  }
+  return best;
+}
+function doWarp(A) {
+  const s = ship, at = A && A.x != null ? A : null, ab = at ? null : A && A.type === "warp" ? A : null;
+  let best = at ? { x: wrapX(at.x), y: wrapY(at.y) } : ab ? warpBeside(ab) : null, bestD = best ? 999 : -1;
   for (let i = 0; i < (best ? 0 : 12); i++) {
     const x = rnd(16, FW - 16), y = rnd(16, PH - 16);
-    let d = 999;
-    for (const r of rocks) d = Math.min(d, wdist(x, y, r.x, r.y) - ROCK_SIZES[r.size] / 2);
-    for (const f of flitters) d = Math.min(d, wdist(x, y, f.x, f.y) - 4);
-    for (const e of raiders) d = Math.min(d, wdist(x, y, e.x, e.y) - 10);
-    if (boss) d = Math.min(d, wdist(x, y, boss.x, boss.y) - 18);
-    for (const m of mines) d = Math.min(d, wdist(x, y, m.x, m.y) - 4);
+    const d = warpClear(x, y, null, 999);
     if (d > bestD) { bestD = d; best = { x, y }; }
   }
+  s.warpA = ab;                                       // the mini nova goes off when the jump lands
+  s.warpTo = best.o ? best : null;
   explode(s.x, s.y, pal().plHi, 14, 40);
   s.x = best.x; s.y = best.y; s.vx = s.vy = 0;
   s.warping = PLR.warpSecs; warpTimer = warpGap(); medalWarp();

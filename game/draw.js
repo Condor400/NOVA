@@ -267,6 +267,12 @@ for (const s of seekers) {
     pixRing(nova.x, nova.y, R, "#ffffff", 90, 2);                                // 2px blast front
     pixRing(nova.x, nova.y, Math.max(0, R - 3), PLAYER_COL, 60, 1, time * 2, 1.5); // ragged sparks behind it
   }
+  if (nova && ship && ship.alive && Math.floor(time * 10) % 2) pixRing(ship.x, ship.y, 8, "#ffffff", 24);   // the ship is covered while it's out
+  for (const m of miniNovas) {                       // PHASE WARP's landing blast
+    const R = novaRadius(m);
+    pixRing(m.x, m.y, R, "#ffffff", 60, 1);
+    pixRing(m.x, m.y, Math.max(0, R - 2), PLAYER_COL, 40, 1, time * 2, 1.5);
+  }
   if (lance) {
     const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), fade = Math.min(1, lance.t / 0.08);
     for (let d = 0; d < lance.range; d += 2) {
