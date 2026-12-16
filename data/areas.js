@@ -80,7 +80,10 @@ const AREAS = {
   //   mods: stat mods for the rest of the run (like boons), per buy
   // ===================================================================
   depot: {
-    costStep: 0.5, stationR: 11,
+    costStep: 0.5,
+    // the station: stationR px (b33: was 11), sitting stationY of the way down the field (b33: was 0.4,
+    // too close to where the ship comes in), and at least stationGap px below the entry point
+    stationR: 18, stationY: 0.62, stationGap: 70,
     items: [
       { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 16, max: 2, give: "life" },   // b4: was 8 (no more ships from score)
       { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 4, max: 9, give: "charge" },
