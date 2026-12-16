@@ -83,7 +83,7 @@ const AREAS = {
     costStep: 0.5, stationR: 11,
     items: [
       { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 16, max: 2, give: "life" },   // b4: was 8 (no more ships from score)
-      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS", cost: 4, max: 9, give: "charge" },
+      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 4, max: 9, give: "charge" },
       { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
       { id: "cycler", name: "RAPID CYCLER", desc: "-6% FIRE GAP FOR THIS RUN", cost: 5, max: 3, mods: { fireGap: { pct: -0.06 } } },

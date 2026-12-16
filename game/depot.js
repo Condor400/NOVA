@@ -53,12 +53,15 @@ function depotLeave() {
   openPaths();
 }
 const depotCost = it => Math.round(it.cost * (1 + DEPOT.costStep * (runBuffs[it.id] | 0)));
+// OVERCHARGE has nothing to do: every charge button is full and a WARP button is ready (b19: a WARP
+// button never holds charges, so it used to count as never full)
+const overchargeFull = () => [0, 1].every(i => { const A = slotAbility(i); return !A || (A.cooldown ? warpTimer <= 0 : slotCharges[i] >= s1Max()); });
 // why an item can't be bought right now ("" if it can)
 function depotBlock(it) {
   if ((runBuffs[it.id] | 0) >= it.max) return "MAXED";
   if (it.give === "life" && lives >= MAX_LIVES) return "SHIPS FULL";
   if (it.give === "orbiters" && !missingOrbiters().length) return "NO ORBITERS LOST";
-  if (it.give === "charge" && slotCharges[0] >= s1Max() && slotCharges[1] >= s1Max()) return "ALREADY FULL";
+  if (it.give === "charge" && overchargeFull()) return "ALREADY FULL";
   if (it.give === "shield" && depotPlate) return "ALREADY FITTED";
   if (gemPurse < depotCost(it)) return "NEED " + depotCost(it) + " GEMS";
   return "";
@@ -69,7 +72,7 @@ function depotBuy(it) {
   const c = depotCost(it);
   gemPurse -= c; runBuffs[it.id] = (runBuffs[it.id] | 0) + 1;
   if (it.give === "life") lives = Math.min(lives + 1, MAX_LIVES);
-  if (it.give === "charge") slotCharges = [s1Max(), s1Max()];
+  if (it.give === "charge") { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }   // b19: readies WARP too
   if (it.give === "orbiters") fillOrbiters();
   if (it.give === "shield") depotPlate = true;
   statsDirty(); statPick("depot", it.name); statDepot(it.id, c);
