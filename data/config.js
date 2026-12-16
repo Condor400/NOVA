@@ -18,6 +18,7 @@
      4. weapons         main gun and projectile types (+ how they look)
      5. abilities       the touchpad ability slot (Nova Pulse etc.)
      6. upgrades        Armory tracks bought with Nova Shards
+        growth          how much each ship gains from the Armory and mastery
      7. charms          Armory modules (also stat modifiers)
      9. economy         player, controls, points, Nova Shards, Pilot Rank
     10. achievements
@@ -47,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 8,
+  balance: 9,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -162,38 +163,41 @@ const NOVA_CONFIG = {
   //             from its weapon (weapons below).
   //   lore      the ship's story, shown on its LORE page in the Hangar
   //             (one string, CAPS; the pixel font has A-Z 0-9 - . , ! ' : ? ( ) / + %).
+  //   growth    x how much this ship gains from Armory upgrades and mastery perks,
+  //             on the growth stats only (see growth after the upgrades). 1 = normal.
+  //             Nova Prime starts average and grows the most; the strong starters grow slower.
   // Optional mods are ship-only quirks/drawbacks, like a boon's mods.
   // ===================================================================
   ships: [
-    { id: "hull_arrow", name: "NOVA PRIME", cost: 0, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
+    { id: "hull_arrow", name: "NOVA PRIME", cost: 0, growth: 1.35, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
       weapon: "blaster",
       boons: { engine: 2, velocity: 2, gyro: 2, glide: 2, rapid: 2, barrel: 1, range: 2, novac: 1, shield: 1 },
       sprite: "ship_arrow", orbiters: ["attack1", "breaker1"], hull: "standard",
       mods: { turnRate: { pct: 0.12 } },                  // b8: snappier flips for the stock ship (Connor: clunky changing direction)
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
-    { id: "hull_dart", name: "COMET", cost: 8000, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
+    { id: "hull_dart", name: "COMET", cost: 8000, growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid",
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
       sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light",
       lore: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT." },
-    { id: "hull_glider", name: "WRAITH", cost: 8000, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
+    { id: "hull_glider", name: "WRAITH", cost: 8000, growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
       weapon: "accelerator",
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
       sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",          // b4: shield drone taken off (was the strongest defence combo)
       lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER RAIDER CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
-    { id: "hull_wisp", name: "PULSE", cost: 10000, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
+    { id: "hull_wisp", name: "PULSE", cost: 10000, growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin",
       boons: { engine: 4, velocity: 4, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 2, novac: 2, chain: 2 },
       mods: { shotLife: { pct: -0.30 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light",
       lore: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION." },
-    { id: "hull_bulwark", name: "AEGIS", cost: 6000, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
+    { id: "hull_bulwark", name: "AEGIS", cost: 6000, growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
       weapon: "repeater",
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 2 },
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } },   // drawback: heavy
       sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy",
       lore: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT." },
-    { id: "hull_hauler", name: "STARFORGE", cost: 7500, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
+    { id: "hull_hauler", name: "STARFORGE", cost: 7500, growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining",
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } },   // drawback: slow hauler
@@ -341,6 +345,22 @@ const NOVA_CONFIG = {
     { id: "refine", name: "SHARD REFINERY",  desc: "+1% NOVA SHARDS FROM SCORE", max: 50, icon: "coin", rank: 30, cost: [600, 150],
       mods: { shardBonus: { add: 0.01 } } },
   ],
+  // GROWTH (Dec 2026, Connor: Nova Prime starts average, ends the strongest, like its lore).
+  // A ship's growth (ships[].growth) multiplies what its Armory upgrades and mastery
+  // perks give, but only on these stats (flight and main gun). Shields, spare ships,
+  // orbiters, charge and salvage are never scaled, so a late Nova Prime flies and
+  // shoots better without becoming harder to kill.
+  // cap: the most those scaled bonuses can add up to per stat (pct), so the endgame
+  // is set here on purpose instead of falling out of the multipliers. Full Armory +
+  // mastery 10 on Nova Prime (x1.35) lands on these caps; no other ship reaches them.
+  // rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
+  // with a Blaster = 100; dir -1 = lower is better). Start/max with growth 1.35 / 0.8 ...:
+  // Prime 110 -> 156, Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 95 -> 123, Starforge 94 -> 122.
+  growth: {
+    stats: ["thrust", "topSpeed", "fuel", "fuelRegen", "turnRate", "fireGap", "shotLife"],
+    cap: { thrust: 0.70, topSpeed: 0.70, fuel: 0.55, fuelRegen: 0.55, turnRate: 0.35, fireGap: -0.40, shotLife: 0.08 },
+    rating: [["thrust", 1], ["topSpeed", 1], ["fuel", 1], ["fuelRegen", 1], ["turnRate", 1], ["drag", -1], ["gap", -1], ["range", 1]],
+  },
   upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
 
   // ===================================================================

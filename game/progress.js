@@ -492,6 +492,7 @@ function drawHangar(p) {
     text(h.cls + " FRAME", b.x + 56, b.y + 17, HG_CLS_COL[h.cls] || "#9a98b8");
     if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + 17, masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
     text((h.lines[0] || "NOVA FLEET").slice(0, 13), b.x + 56, b.y + 28, "#aab8ca");
+    text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 56, b.y + 35, hangarGrowCol(h), 1);
     text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
   });
   // the selected (or active) frame's gun and orbiters: they come with the frame
@@ -522,6 +523,8 @@ function drawHangar(p) {
   prBox(HG_GO.x, HG_GO.y, HG_GO.w, HG_GO.h, "#102a36", "#52e6ff");
   text("LAUNCH", HG_GO.x + HG_GO.w / 2, HG_GO.y + 7, "#62eaff", 1, "center");
 }
+// growth rate color: gold for the fast growers, cyan normal, grey slow
+const hangarGrowCol = h => (h.growth || 1) >= 1.2 ? "#ffd23a" : (h.growth || 1) >= 1 ? "#62eaff" : "#8ea9c4";
 // a frame's LORE page: big turning sprite, name, class and its story (ships[].lore in data/config.js)
 function drawHangarLore(p, h) {
   if (!h) return;
@@ -533,6 +536,9 @@ function drawHangarLore(p, h) {
   text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
   text(h.lines[0] || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
   text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
+  const rt = shipRatings(h);                                 // FLIGHT+GUN rating: with your Armory now, and fully upgraded
+  text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 58, b.y + 49, hangarGrowCol(h));
+  text("RATING " + rt.now + " (MAX " + rt.max + ")", b.x + 118, b.y + 49, "#aab8ca");
   for (const [r, s] of [[HG_PREV, "<"], [HG_NEXT, ">"]]) {
     prBox(r.x, r.y, r.w, r.h, "#0b1422", "#527087");
     text(s, r.x + r.w / 2, r.y + 7, "#ffffff", 1, "center");
