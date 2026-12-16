@@ -10,7 +10,7 @@ const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => 
 let gemPurse = 0;              // gems held this run
 let runBuffs = {};             // depot items bought this run: { id: count }
 let depotPlate = false;        // BARRIER PLATE: a shield when the next sector starts
-let depot = null;              // the station, during a depot stop: { x, y, t, cool }
+let depot = null;              // the station, during a depot stop: { x, y, t, back, offer, px, py }
 let depotOpen = false, depotSel = -1, depotMsg = "", depotMsgT = 0;
 
 function depotRunStart() { gemPurse = 0; runBuffs = {}; depotPlate = false; depot = null; depotOpen = false; }
@@ -27,20 +27,34 @@ function gemGot() {
 // back: where to return to (the sector and its three gates); none = open new gates here
 function openDepotSector(back) {
   rocks = []; raiders = []; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; raidersLeft = 0;
-  depot = { x: FW / 2, y: Math.round(PH * 0.4), t: 0, cool: AREAS.slideSecs + 0.6, back: back || null, offer: charmOffer() };
+  // b33: lower down the field, so you fly down to it, and it docks the moment the slide ends (it used to
+  // wait 0.6 s more, and a fast ship could pass through it before it was live)
+  const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
+  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: charmOffer(), px: null, py: null };
   clearing = true; clearTimer = 0; curText = "";
   clearHostiles(false);
   bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
 }
 function updateDepot(dt) {
   const d = depot;
-  d.t += dt; if (d.cool > 0) d.cool -= dt;
-  if (d.cool > 0 || depotOpen || !ship || !ship.alive || ship.warping > 0) return;
-  if (wdist(ship.x, ship.y, d.x, d.y) < DEPOT.stationR + 3) {     // docked: the trade screen opens, the game waits
+  d.t += dt;
+  if (slide || depotOpen || !ship || !ship.alive || ship.warping > 0) { d.px = null; return; }
+  const px = d.px, py = d.py; d.px = ship.x; d.py = ship.y;
+  if (stationHit(d, px, py)) {     // docked: the trade screen opens, the game waits
     depotOpen = true; depotSel = -1; depotMsgT = 0;
     ship.vx = ship.vy = 0; ship.thrust = 0; touchReset();
     beep(660, 0.08); beep(990, 0.1);
   }
+}
+// is the ship on the station, or did it cross it since last frame (a fast ship moves several px a frame)?
+function stationHit(d, px, py) {
+  const R = DEPOT.stationR + 3;
+  if (wdist(ship.x, ship.y, d.x, d.y) < R) return true;
+  if (px == null) return false;
+  const mx = ship.x - px, my = ship.y - py, L2 = mx * mx + my * my;
+  if (!L2 || L2 > 80 * 80) return false;                         // no move, or a screen wrap
+  const k = clamp(((d.x - px) * mx + (d.y - py) * my) / L2, 0, 1);
+  return Math.hypot(px + mx * k - d.x, py + my * k - d.y) < R;
 }
 // undock and leave: back up to the three gates you came from
 function depotLeave() {
@@ -156,15 +170,16 @@ function drawDepotScreen() {
     text(ok ? "BUY " + (isCharm ? charmCost(it) : depotCost(it)) + " GEMS" : why, DP_BUY.x + DP_BUY.w / 2, DP_BUY.y + 7, ok ? "#6ffff0" : "#777777", 1, "center");
   }
 }
-// the station on the field: a hub with turning arms and blinking lights
+// the station on the field: a hub with turning arms and blinking lights (sized from DEPOT.stationR)
 function drawStation() {
-  const d = depot, x = Math.round(d.x), y = Math.round(d.y) + TOP, a = d.t * 0.8;
+  const d = depot, x = Math.round(d.x), y = Math.round(d.y) + TOP, a = d.t * 0.8, R = DEPOT.stationR;
+  const arm = R - 1, hub = Math.round(R * 0.4), dot = R >= 16 ? 3 : 2;
   for (let k = 0; k < 4; k++) {                        // four arms
     const c = Math.cos(a + k * Math.PI / 2), s = Math.sin(a + k * Math.PI / 2);
-    for (let r = 4; r <= 10; r++) { ctx.fillStyle = r === 10 ? (Math.floor(d.t * 4 + k) % 2 ? "#ffffff" : "#6ffff0") : "#4a6a70"; ctx.fillRect(Math.round(x + c * r), Math.round(y + s * r), 2, 2); }
+    for (let r = hub; r <= arm; r++) { ctx.fillStyle = r >= arm - 1 ? (Math.floor(d.t * 4 + k) % 2 ? "#ffffff" : "#6ffff0") : "#4a6a70"; ctx.fillRect(Math.round(x + c * r - dot / 2), Math.round(y + s * r - dot / 2), dot, dot); }
   }
-  ctx.fillStyle = "#2a4a50"; ctx.fillRect(x - 4, y - 4, 9, 9);
-  ctx.fillStyle = "#6ffff0"; ctx.fillRect(x - 3, y - 3, 7, 7);
+  ctx.fillStyle = "#2a4a50"; ctx.fillRect(x - hub, y - hub, hub * 2 + 1, hub * 2 + 1);
+  ctx.fillStyle = "#6ffff0"; ctx.fillRect(x - hub + 1, y - hub + 1, hub * 2 - 1, hub * 2 - 1);
   ctx.fillStyle = "#e8fffd"; ctx.fillRect(x - 1, y - 1, 3, 3);
-  if (Math.floor(d.t * 2) % 2) pixRing(d.x, d.y, DEPOT.stationR + 3 + Math.sin(d.t * 3), "#6ffff0", 28);
+  if (Math.floor(d.t * 2) % 2) pixRing(d.x, d.y, R + 3 + Math.sin(d.t * 3), "#6ffff0", 40);
 }
