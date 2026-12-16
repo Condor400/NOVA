@@ -199,7 +199,8 @@ function addScore(n, src) {
   checkBadges(score);
   if (EXTRA_LIFE_EVERY > 0 && score >= nextLife) {
     nextLife += EXTRA_LIFE_EVERY;
-    lives = Math.min(lives + 1, MAX_LIVES); statLifeUp();
+    const had = lives;
+    lives = Math.min(lives + 1, MAX_LIVES); statLifeUp(lives > had);   // at the cap the ship is wasted
     sfx.life();
     bannerText = "EXTRA SHIP"; bannerText2 = ""; bannerTimer = 1.2;
   }
