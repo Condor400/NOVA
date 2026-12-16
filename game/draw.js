@@ -144,7 +144,6 @@ function draw() {
     ctx.fillRect(Math.round(m.x) - 1, Math.round(m.y) + TOP, 3, 1); ctx.fillRect(Math.round(m.x), Math.round(m.y) - 1 + TOP, 1, 3);
   }
   for (const e of raiders) {
-    if (e.aim > 0 && Math.floor(time * 16) % 2) continue;      // a Lancer blinks before it dashes
     if (e.age < RAID.safeSecs && Math.floor(time * 16) % 2) continue;
     const R = raiderDef(e.kind);
     const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false);

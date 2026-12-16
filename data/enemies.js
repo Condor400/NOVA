@@ -38,11 +38,10 @@ const ENEMY_DATA = {
                        early: { until: 8, tell: 0.4, speed: 1.05 } } },
     lancer:  { name: "LANCER",  ai: "lancer", r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
                sprite: "lancer", hum: [1046, 880], humGap: 0.2, humRate: 5,
-               aimSecs: 0.6, dashSpeed: 150, dashSecs: 0.7, stay: 11, leaveSpeed: 70,
-               // b13 (Connor: it missed, then sat still): between dashes it steers straight at you at chaseSpeed
-               // px/s (turning chaseTurn rad/s), and its dash aims dashLead of the way to where you are heading
-               chaseSpeed: 52, chaseTurn: 2.4, dashLead: 0.5,
-               fire: { gap: [1.6, 2.4] } },                            // time between dashes
+               stay: 11, leaveSpeed: 70,
+               // b14 (Connor: it missed its dash, then sat still; then "remove the lancer's dash"): it hunts you
+               // instead, steering straight at you at chaseSpeed px/s, turning chaseTurn rad/s, and rams
+               chaseSpeed: 72, chaseTurn: 2.0 },
     layer:   { name: "WARDEN",  ai: "cruise", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
                sprite: "layer", hum: [262, 233], humGap: 0.2, humRate: 5,
                fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 } },

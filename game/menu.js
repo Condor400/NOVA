@@ -121,7 +121,7 @@ const MENU = {
     ] },
     { title: "MORE RAIDERS", cards: [
       { name: "SKIMMER", pts: ENEMIES.skimmer.points + "   FROM WAVE " + ENEMIES.skimmer.fromWave, fps: 6, scale: 3, art: () => [sprite("skimmer0", pal()), sprite("skimmer1", pal())], lines: ["WEAVES UP AND DOWN AND SHOOTS AT YOU. MANTAS AND SKIMMERS CAN COME IN GROUPS OF 2 OR 3."] },
-      { name: "LANCER", pts: ENEMIES.lancer.points + "   FROM WAVE " + ENEMIES.lancer.fromWave, fps: 6, scale: 3, art: () => [sprite("lancer0", pal()), sprite("lancer1", pal())], lines: ["NO GUN. IT HUNTS YOU DOWN, BLINKS, THEN DASHES WHERE YOU ARE HEADING. MOVE WHEN IT BLINKS."] },
+      { name: "LANCER", pts: ENEMIES.lancer.points + "   FROM WAVE " + ENEMIES.lancer.fromWave, fps: 6, scale: 3, art: () => [sprite("lancer0", pal()), sprite("lancer1", pal())], lines: ["NO GUN. IT HUNTS YOU DOWN AND TRIES TO RAM YOU. KEEP MOVING AND SHOOT IT."] },
       { name: "WARDEN", pts: ENEMIES.layer.points + "   FROM WAVE " + ENEMIES.layer.fromWave, fps: 4, scale: 3, art: () => [sprite("layer0", pal()), sprite("layer1", pal())], lines: ["A SLOW ARMORED SHIP. TAKES " + ENEMIES.layer.hp + " SHOTS AND FIRES ONE SLOW SHOT AT YOU."] },
     ] },
     { title: "THE HARROW", cards: [
