@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 24,
+  balance: 25,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -252,11 +252,13 @@ const NOVA_CONFIG = {
     accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, 3RD: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5,
                    pierceHits: 1, look: "rail", sound: "particleAccelerator",
                    charged: { every: 3, name: "OVERCHARGED RAIL", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, burst: "#62eaff" } },
-    // PULSE: every 4th shot a PULSE ORB: a short-range ring with a huge hit size and +1 damage
-    // (stacks with the point-blank bonus)
-    twin:        { name: "TWIN LASER",    tag: "CLOSE +1, 4TH: PULSE ORB", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
+    // PULSE: every 4th shot a NOVA BOLT (b25, Connor: "give nova bolt to Pulse, same range"; was
+    // the Pulse Orb). speedMul/lifeMul make it fly as fast and as far as Prime's nova bolt
+    // despite Pulse's short gun (Prime 230x1.76 px/s x 0.72x0.805 s = ~235 px; Pulse 230x1.15x1.53 x 0.42x1.38).
+    // Same +1 damage, pierce 2, hit size; every 4th (Prime every 3rd) so the Nova Cannon stays the best.
+    twin:        { name: "TWIN LASER",    tag: "CLOSE +1, 4TH: NOVA BOLT", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
                    closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser",
-                   charged: { every: 4, name: "PULSE ORB", look: "pulseOrb", sound: "pulseOrb", speedMul: 0.85, lifeMul: 0.85, dmg: 1, pad: 3, burst: "#ff4fd8" } },
+                   charged: { every: 4, name: "NOVA BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
     // AEGIS: every 4th shot a FLAK SHELL: bursts on impact, breaking small meteors and hitting
     // raiders round it for 1 (the heavy bonus still applies to what it hits)
     repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.85, lifeMul: 1.1, gapMul: 1.3,
