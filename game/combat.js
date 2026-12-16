@@ -107,7 +107,7 @@ function collide() {
 
   // raider vs meteor (a Lancer mid-dash smashes through)
   for (const e of raiders.slice()) {
-    if (!raiderSafe(e) || e.x < 0 || e.x > FW) continue;
+    if (!raiderSafe(e) || e.x < 0 || e.x > FW || e.relay) continue;   // relays fly in the Harrow's shield
     const i = hitRock(e.x, wrapY(e.y), enemyRadius(e) - 2);
     if (i >= 0) { breakRock(i, e.vx, e.vy); if (e.dash <= 0) killEnemy(e, false); }
   }

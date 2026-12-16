@@ -24,6 +24,7 @@ const PALETTE = {
       boss:    ["#ff557c", "#a52649", "#ffb4c6", "#561026"],
       maw:     ["#ff7a3a", "#a8401a", "#ffc8a0", "#561a08"],
       spindle: ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],
+      relay:   ["#62eaff", "#2a8aa8", "#d8faff", "#0e3c4c"],
     },
     flame: ["player", "#ffffff", "violet"],            // engine flame, hot to cool
   },

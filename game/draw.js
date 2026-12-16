@@ -185,6 +185,7 @@ function draw() {
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
   }
   for (const s of shots) drawShot(s, p);
+  drawFlare();                                     // a solar flare in a boss fight (game/enemies.js)
   
 
 // Shard Storm: directional energy shards

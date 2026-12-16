@@ -151,6 +151,22 @@ const SPRITES = {
     colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
 
   // ---------------- raiders ----------------
+  relay0: { rows: [                // the Harrow's shield relay (b18)
+    "...H...",
+    "..HAB..",
+    ".HAWAB.",
+    "HAWKWBD",
+    ".BAWBD.",
+    "..BBD..",
+    "...D..." ], colors: ENEMY_KEYS("relay") },
+  relay1: { rows: [
+    "H.....D",
+    ".HHAB..",
+    ".HAWAB.",
+    "..WKW..",
+    ".BAWBD.",
+    "..BBDD.",
+    "B.....D" ], colors: ENEMY_KEYS("relay") },
   manta0: { rows: [
     "......HHAA......",
     "....HAABBBAB....",

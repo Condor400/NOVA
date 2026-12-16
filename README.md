@@ -31,7 +31,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
 | `game/progress.js` | Nova Shards, Armory, Pilot Rank, saving, the shop screen and the Hangar. |
 | `game/player.js` | Game state and the player's ship. |
-| `game/enemies.js` | Meteors, raiders, elites, the boss framework and the Harrow, comets, Flitters. |
+| `game/enemies.js` | Meteors, raiders, elites, the boss framework and the Harrow (with its shield relays), the solar flare boss event, comets, Flitters. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |

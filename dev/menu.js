@@ -35,7 +35,7 @@ function devButtons() {
     half(184, 1, "+10000 SCORE", () => devAddScore(10000), { off: !run });
     row(205, "SHIP: " + hullNow().name + "  (TAP FOR NEXT)", devNextShip, { off: !run });
   } else if (tab === "SPAWN") {
-    const kinds = Object.keys(ENEMIES);
+    const kinds = Object.keys(ENEMIES).filter(k => !ENEMIES[k].bossOnly);   // relays only fly with the Harrow
     kinds.forEach((k, i) => third(58 + Math.floor(i / 3) * 20, i % 3, ENEMIES[k].name || k, () => devSpawnRaider(k), { off: !play }));
     let y = 58 + Math.ceil(kinds.length / 3) * 20;
     ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
