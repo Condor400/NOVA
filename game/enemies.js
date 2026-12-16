@@ -103,7 +103,7 @@ function shatterRock(i) {
 function scoreBreak(i, vx, vy, how) {
   const r = rocks[i], sz = r.size, mul = speedMul();
   const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
-  const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock();
+  const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock(r.x, r.y);
   const abilitySource = how === "ability";
   if (!abilitySource && how !== "nocharge") chargeSlot1(CFG.charge.meteor);   // an ability never charges itself
   breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
@@ -280,7 +280,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     pts = Math.round(pts * st.raiderPoints * (e.elite ? ELITE.pointsMul : 1));
     if (e.elite) {                                   // an elite: gems, double XP, a medal; a SPLITTING one breaks into Mantas
       for (let k = 0; k < ELITE.gems; k++) gems.push({ x: wrapX(e.x + rnd(-5, 5)), y: wrapY(e.y + rnd(-5, 5)), vx: rnd(-15, 15), vy: rnd(-15, 15), life: gemLife() });
-      prXP((R.xp || 1) * (ELITE.xpMul - 1)); medal("elite"); pilotEvent("elite");
+      prXP((R.xp || 1) * (ELITE.xpMul - 1)); medal("elite", e.x, e.y); pilotEvent("elite");
       const A = AFFIX[e.elite];
       if (A.split && state === "play") for (let k = 0; k < A.split; k++) {
         const m = raiderDef("manta"), a = k ? 1 : -1;
@@ -439,7 +439,7 @@ function killBoss(chargeAbility = true) {
   for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
   prFeat(D.feat); prXP(D.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
-  medalKill("boss", b); medal("harrow"); if (!waveLost) medal("flawless"); pilotEvent("harrow");
+  medalKill("boss", b); medal("harrow", b.x, b.y); if (!waveLost) medal("flawless", b.x, b.y); pilotEvent("harrow");
   bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
   boss = null;
@@ -514,7 +514,7 @@ function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer) {
   }
   if (byPlayer) {
     popup(x, y - 6, addScore(COMET.points, "comet")); statKill("comet");
-    medalKill("comet", { x, y }); medal(c.ore ? "ore" : "comet"); pilotEvent("comet");
+    medalKill("comet", { x, y }); medal(c.ore ? "ore" : "comet", x, y); pilotEvent("comet");
     if (chargeAbility) chargeSlot1(CFG.charge.comet);
   }
 }
@@ -571,7 +571,7 @@ function killFlitter(f, byPlayer, chargeAbility = true) {
   if (f.dead) return;
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts, "flitter"); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
+  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts, "flitter"); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(f.x, f.y); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
 }
 // The boss is down or the wave is over (weapons are off): what is still flying fades out with a
 // soft pop. No points, gems, charge or kill in the run stats. bossOnly: just what a boss sent out.

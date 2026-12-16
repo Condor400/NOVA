@@ -49,7 +49,7 @@ const ABILITY_TYPES = {
 // size down and flings the pieces away, and destroys or clears everything caught in its front.
 function useNova(A) {
   novaId++;
-  nova = { A, id: novaId, phase: "pull", x: ship.x, y: ship.y, t: 0, n: 0, r: 0, hit: new Set() };
+  nova = { A, id: novaId, phase: "pull", x: ship.x, y: ship.y, t: 0, n: 0, r: 0, hit: new Set(), use: medalAbUse(A) };
 }
 const novaRadius = () => nova.phase === "pull" ? 0 : nova.A.radius * Math.min(1, nova.t / nova.A.secs);
 const novaHold = A => ORB.radius + (A.holdGap || 0);    // pulled things stop this far out (+ their own size)
@@ -79,6 +79,7 @@ function updateNova(dt) {
   nova.t += dt;
   if (nova.phase === "pull") { updateNovaPull(dt); return; }
   const A = nova.A, prevR = nova.r, R = novaRadius();
+  abCtx = nova.use;                                // its kills and pieces count for the Nova Pulse medals
   // swept shockwave collision: catches objects crossed between frames
   const touches = (o, x, y, size = 0) => {
     if (nova.hit.has(o)) return false;
@@ -100,7 +101,7 @@ function updateNova(dt) {
     }
     nova.n++;
   }
-  if (nova.n >= NOVA_ACH) { unlock("nova"); if (!nova.medal) { nova.medal = true; medal("supernova"); } }
+  if (nova.n >= NOVA_ACH) unlock("nova");
   for (const f of flitters) { if (f.dead || !touches(f, f.x, f.y, 2)) continue; nova.hit.add(f); killFlitter(f, true, false); }
   for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; nova.hit.add(e); killEnemy(e, true, false); }
   for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; nova.hit.add(c); killComet(c, true, false); }
@@ -110,6 +111,7 @@ function updateNova(dt) {
     hitBoss(A.bossDamage, boss.x, boss.y, false);
   }
   for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; nova.hit.add(s); s.life = 0; }
+  abCtx = null;
   nova.r = R;                                      // for the next collision sweep
   if (nova.t >= A.secs + 0.2) nova = null;
 }
@@ -127,10 +129,11 @@ function stormPickTarget(x, y, exclude = null) {
 }
 function useStorm(A) {
   const cap = A.bossHits > 0 ? { n: 0, max: A.bossHits } : null;   // shared by the storm's shards: boss hits left
+  const use = medalAbUse(A);                       // shared too: the storm's medals
   for (let k = 0; k < A.count; k++) {
     const a = k / A.count * Math.PI * 2;
     seekers.push({ x: ship.x, y: ship.y, vx: Math.cos(a) * A.speed, vy: Math.sin(a) * A.speed,
-      tgt: stormPickTarget(ship.x, ship.y), life: A.life, wait: k * A.stagger, A, cap });
+      tgt: stormPickTarget(ship.x, ship.y), life: A.life, wait: k * A.stagger, A, cap, use });
   }
 }
 function updateSeekers(dt) {
@@ -149,6 +152,7 @@ function updateSeekers(dt) {
       }
       s.x = wrapX(s.x + s.vx * moveH); s.y = wrapY(s.y + s.vy * moveH);
       s.life -= moveH;
+      abCtx = s.use;
       const i = hitRock(s.x, s.y, 1);
       if (i >= 0) { if (!chipRock(i)) scoreBreak(i, s.vx, s.vy, "ability"); s.life = 0; continue; }
       for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); s.life = 0; break; }
@@ -158,6 +162,7 @@ function updateSeekers(dt) {
       }
     }
   }
+  abCtx = null;
   seekers = seekers.filter(s => s.life > 0);
 }
 
@@ -182,6 +187,7 @@ function useLance(A) {
   if (!tgt) return false;                          // nothing in range: no beam, no charge spent
   const ox = ship.x, oy = ship.y, a = Math.atan2(wdx(tgt.x - ox), -wdy(tgt.y - oy));
   lance = { x: ox, y: oy, a, t: A.life, range: A.range };
+  abCtx = medalAbUse(A);                           // everything this beam downs counts for the Photon Lance medals
   const dx = Math.sin(a), dy = -Math.cos(a), power = weaponPower();
   const inBeam = (x, y, radius = 1) => {
     const rx = wdx(x - ox), ry = wdy(y - oy);
@@ -202,17 +208,19 @@ function useLance(A) {
   for (const m of mines.slice()) if (m.t < MINE_LIFE && inBeam(m.x, m.y, 3)) killMine(m, true);
   for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && inBeam(f.x, f.y, 3)) killFlitter(f, true, false);
   for (const e of eshots) if (e.life > 0 && inBeam(e.x, e.y, 2)) e.life = 0;
+  abCtx = null;
 }
 
 // spread: a fan of high-energy bolts that deal abilityPower and never charge the slot
 function useVolley(A) {
   const power = weaponPower(), n = Math.max(1, A.count);
   const cap = A.bossHits > 0 ? { n: 0, max: A.bossHits } : null;   // shared by the volley's bolts: boss hits left
+  const use = medalAbUse(A);                       // shared too: the volley's medals
   for (let i = 0; i < n; i++) {
     const a = ship.a + (n > 1 ? (i / (n - 1) - 0.5) * A.spread : 0);
     shots.push({ x: wrapX(ship.x + Math.sin(a) * 6), y: wrapY(ship.y - Math.cos(a) * 6),
       vx: ship.vx + Math.sin(a) * A.speed, vy: ship.vy - Math.cos(a) * A.speed,
-      life: A.life, look: A.look || "plasma", dmg: power, ab: 1, cap });
+      life: A.life, look: A.look || "plasma", dmg: power, ab: 1, cap, use });
   }
 }
 

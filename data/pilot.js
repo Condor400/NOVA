@@ -14,25 +14,61 @@ const PILOT = {
   // ===================================================================
   tiers: [
     // points cut Dec 15 2026 (were 250/750/2000/5000): medals were 39% of all score
-    { name: "BRONZE", col: "#d08a4a", points: 150, xp: 5 },
-    { name: "SILVER", col: "#c8d4e4", points: 400, xp: 15 },
-    { name: "GOLD", col: "#ffd23a", points: 1200, xp: 40 },
-    { name: "PLATINUM", col: "#8ff0ff", points: 3000, xp: 100 },
+    // scale: size of the medal's floating name over the kill (its points line is one size smaller, at least 1)
+    { name: "BRONZE", col: "#d08a4a", points: 150, xp: 5, scale: 1 },
+    { name: "SILVER", col: "#c8d4e4", points: 400, xp: 15, scale: 1 },
+    { name: "GOLD", col: "#ffd23a", points: 1200, xp: 40, scale: 2 },
+    { name: "PLATINUM", col: "#8ff0ff", points: 3000, xp: 100, scale: 2 },
+    { name: "DIAMOND", col: "#c69cff", points: 6000, xp: 250, scale: 2 },
+    { name: "NOVA", col: "#ff7a3a", points: 10000, xp: 600, scale: 3, flash: true },   // flash: its popup cycles through every tier colour
   ],
   toastSecs: 2.2, toastMax: 4,        // medals on screen at once (top left, under the second row)
+  // a medal earned by a kill floats up from it (above the kill's own "+score"): its name, then "+points".
+  // popupSecs: how long it stays, + popupTierSecs per tier. Medals with no spot (sector clears, depots) use the top-left list.
+  popupSecs: 1.2, popupTierSecs: 0.25,
 
   // ===================================================================
-  // MEDALS. tier: 0 bronze ... 3 platinum (points: optional, pays this instead of the tier's points).
+  // MEDALS. tier: 0 bronze ... 5 nova (points: optional, pays this instead of the tier's points).
   // Tunables for each are beside it;
   // game/pilot.js awards them (search for the id).
   // ===================================================================
   medals: [
-    { id: "double", name: "DOUBLE DOWN", tier: 0, desc: "2 KILLS CLOSE TOGETHER" },
-    { id: "triple", name: "TRIPLE THREAT", tier: 1, desc: "3 KILLS CLOSE TOGETHER" },
-    { id: "overkill", name: "OVERDRIVE", tier: 2, desc: "4 OR MORE KILLS CLOSE TOGETHER" },
-    { id: "streak5", name: "HOT STREAK", tier: 0, desc: "5 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak10", name: "RAMPAGE", tier: 1, desc: "10 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak20", name: "UNSTOPPABLE", tier: 2, desc: "20 KILLS WITHOUT LOSING A SHIP" },
+    // MULTI-KILLS: chain = kills (raiders, comets, bosses) each within multiSecs of the last. Every step of a chain pays.
+    // (Dec 16 2026: chains go to 10; triple was silver and every kill past 3 paid a gold OVERDRIVE.)
+    { id: "double", name: "DOUBLE DOWN", tier: 0, chain: 2, desc: "2 KILLS CLOSE TOGETHER" },
+    { id: "triple", name: "TRIPLE THREAT", tier: 0, chain: 3, desc: "3 KILLS CLOSE TOGETHER" },
+    { id: "overkill", name: "OVERDRIVE", tier: 1, chain: 4, desc: "4 KILLS CLOSE TOGETHER" },
+    { id: "multi5", name: "FIVE ALARM", tier: 1, chain: 5, desc: "5 KILLS CLOSE TOGETHER" },
+    { id: "multi6", name: "MELTDOWN", tier: 2, chain: 6, desc: "6 KILLS CLOSE TOGETHER" },
+    { id: "multi7", name: "CHAIN REACTION", tier: 2, chain: 7, desc: "7 KILLS CLOSE TOGETHER" },
+    { id: "multi8", name: "SUPERCRITICAL", tier: 3, chain: 8, desc: "8 KILLS CLOSE TOGETHER" },
+    { id: "multi9", name: "EVENT HORIZON", tier: 3, chain: 9, desc: "9 KILLS CLOSE TOGETHER" },
+    { id: "multi10", name: "BIG BANG", tier: 4, chain: 10, desc: "10 KILLS CLOSE TOGETHER" },
+    // STREAKS: kills (raiders, comets, bosses) without losing a ship. Past the last one it comes again every streakRepeat kills.
+    // (Dec 16 2026: UNSTOPPABLE no longer repeats every 10; the higher streaks replace that.)
+    { id: "streak5", name: "HOT STREAK", tier: 0, streak: 5, desc: "5 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak10", name: "RAMPAGE", tier: 1, streak: 10, desc: "10 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak20", name: "UNSTOPPABLE", tier: 2, streak: 20, desc: "20 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak35", name: "RELENTLESS", tier: 2, streak: 35, desc: "35 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak50", name: "JUGGERNAUT", tier: 3, streak: 50, desc: "50 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak75", name: "FORCE OF NATURE", tier: 3, streak: 75, desc: "75 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak100", name: "IMMORTAL", tier: 4, streak: 100, desc: "100 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak150", name: "LIVING LEGEND", tier: 5, streak: 150, desc: "150 KILLS WITHOUT LOSING A SHIP, AGAIN EVERY 50" },
+    // ABILITIES: counted per use. ab: the ability's id (config.js abilities). Each pays once per use.
+    // kills: enemies (raiders, Flitters, comets, bosses) downed by it; rocks: meteor pieces it broke; hits: both added up
+    { id: "supernova", name: "SUPERNOVA", tier: 1, ab: "nova", rocks: 10, desc: "BREAK 10 PIECES WITH ONE NOVA PULSE" },
+    { id: "hypernova", name: "HYPERNOVA", tier: 2, ab: "nova", rocks: 25, desc: "BREAK 25 PIECES WITH ONE NOVA PULSE" },
+    { id: "singularity", name: "SINGULARITY", tier: 2, ab: "nova", kills: 5, desc: "DOWN 5 ENEMIES WITH ONE NOVA PULSE" },
+    { id: "genesis", name: "GENESIS", tier: 3, ab: "nova", kills: 8, desc: "DOWN 8 ENEMIES WITH ONE NOVA PULSE" },
+    // (the shards home on meteors and nearly always land, so the storm's medals count Flitters and bosses)
+    { id: "hailstorm", name: "HAILSTORM", tier: 1, ab: "storm", kills: 2, desc: "DOWN 2 FLITTERS (OR A BOSS) WITH ONE SHARD STORM" },
+    { id: "perfectstorm", name: "PERFECT STORM", tier: 2, ab: "storm", kills: 4, desc: "DOWN 4 FLITTERS (OR A BOSS) WITH ONE SHARD STORM" },
+    { id: "skewer", name: "SKEWER", tier: 1, ab: "lance", kills: 2, desc: "DOWN 2 ENEMIES WITH ONE PHOTON LANCE" },
+    { id: "spear", name: "SPEAR OF LIGHT", tier: 3, ab: "lance", kills: 4, desc: "DOWN 4 ENEMIES WITH ONE PHOTON LANCE" },
+    { id: "scatter", name: "SCATTERSHOT", tier: 1, ab: "volley", kills: 2, desc: "DOWN 2 ENEMIES WITH ONE PLASMA VOLLEY" },
+    { id: "broadside", name: "BROADSIDE", tier: 2, ab: "volley", kills: 4, desc: "DOWN 4 ENEMIES WITH ONE PLASMA VOLLEY" },
+    { id: "phase", name: "PHASE STRIKE", tier: 0, desc: "DOWN A RAIDER WITHIN 2 SECONDS OF A PHASE WARP" },
+    // FEATS
     { id: "longshot", name: "LONG SHOT", tier: 0, points: 50, desc: "DOWN A RAIDER AT THE END OF YOUR RANGE" },
     { id: "pointblank", name: "POINT BLANK", tier: 0, desc: "DOWN A RAIDER RIGHT BESIDE YOU" },
     { id: "afterburner", name: "AFTERBURNER", tier: 1, desc: "DOWN A RAIDER AT X4 SPEED" },
@@ -40,7 +76,6 @@ const PILOT = {
     { id: "flock", name: "MOTH LIGHT", tier: 1, desc: "DOWN 4 FLITTERS IN 2 SECONDS" },
     { id: "comet", name: "COMET BREAKER", tier: 0, desc: "SHOOT DOWN A COMET" },
     { id: "ore", name: "ORE STRIKE", tier: 1, desc: "SHOOT DOWN AN ORE-RICH COMET" },
-    { id: "supernova", name: "SUPERNOVA", tier: 1, desc: "BREAK 10 PIECES WITH ONE NOVA PULSE" },
     { id: "prospector", name: "PROSPECTOR", tier: 0, desc: "COLLECT 5 GEMS IN ONE SECTOR" },
     { id: "secondwind", name: "SECOND WIND", tier: 0, desc: "LAST LIGHT SAVES YOUR SHIP" },
     { id: "clean", name: "CLEAN SECTOR", tier: 0, desc: "CLEAR A SECTOR WITHOUT LOSING A SHIP" },
@@ -53,6 +88,8 @@ const PILOT = {
     { id: "hoard", name: "GEM HOARD", tier: 1, desc: "HOLD 15 GEMS AT ONCE" },
   ],
   multiSecs: 1.5,                     // kills (raiders, comets, the Harrow) this close together chain
+  streakRepeat: 50,                   // past the highest streak medal, it comes again every this many kills
+  phaseSecs: 2,                       // PHASE STRIKE: seconds after a warp
   longShot: 0.8,                      // LONG SHOT: the shot had flown this much of its range (was 0.6: it fired 325 times in one run)
   pointBlank: 22,                     // POINT BLANK: px from your ship
   avalanche: [10, 1.5],               // [pieces, seconds]
