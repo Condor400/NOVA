@@ -48,48 +48,33 @@ const SHOT_STYLES = {
     }
     const phase = s.nvPhase || 0;
     const pulse = 0.5 + 0.5 * Math.sin(time * 8 + phase);
-    const a = time * 13 + phase;
 
-    // Neutron-star core: tiny, extremely dense light source with a restrained magnetosphere.
+    // Neutron-star point: the entire head stays within a crisp 3x3 pixel footprint.
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    // Compact violet magnetic halo, kept to a 5px cross rather than a broad blur.
-    ctx.globalAlpha = 0.12 + pulse * 0.06;
+    // Restrained violet edge, no bloom extending beyond the tiny core.
+    ctx.globalAlpha = 0.16 + pulse * 0.07;
     ctx.fillStyle = colorOf(L.glow, p);
-    ctx.fillRect(x - 2, y - 1, 5, 3);
-    ctx.fillRect(x - 1, y - 2, 3, 5);
+    ctx.fillRect(x - 1, y - 1, 3, 3);
 
-    // Tight cyan-white photosphere.
-    ctx.globalAlpha = 0.68 + pulse * 0.12;
+    // Cyan shell and a single white-hot center pixel.
+    ctx.globalAlpha = 0.78 + pulse * 0.12;
     ctx.fillStyle = colorOf(L.mid, p);
     ctx.fillRect(x - 1, y - 1, 3, 3);
-    ctx.fillRect(x - 2, y, 5, 1);
-    ctx.fillRect(x, y - 2, 1, 5);
-
-    // The star itself is only a single white-hot pixel.
     ctx.globalAlpha = 1;
     ctx.fillStyle = colorOf(L.core, p);
     ctx.fillRect(x, y, 1, 1);
 
-    // Fine magnetic sparks orbit the compact core. Keep each spark crisp and 1px.
-    for (let k = 0; k < 2; k++) {
-      const ang = a + k * Math.PI;
-      const sx = Math.round(x + Math.cos(ang) * 4.5);
-      const sy = Math.round(y + Math.sin(ang) * 4.5);
-
-      ctx.globalAlpha = 0.78 + pulse * 0.18;
-      ctx.fillStyle = colorOf(L.glow, p);
-      ctx.fillRect(sx, sy, 1, 1);
-
-      // A faint magnetic glint trails each spark along its orbit.
-      ctx.globalAlpha = 0.48;
-      ctx.fillStyle = colorOf(L.mid, p);
-      ctx.fillRect(
-        Math.round(x + Math.cos(ang - 0.38) * 4),
-        Math.round(y + Math.sin(ang - 0.38) * 4),
-        1, 1
-      );
+    // Tiny magnetic glints flicker inside the 3x3 head, never enlarging its silhouette.
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = colorOf(L.glow, p);
+    if (Math.floor(time * 18 + phase) % 2) {
+      ctx.fillRect(x - 1, y, 1, 1);
+      ctx.fillRect(x + 1, y, 1, 1);
+    } else {
+      ctx.fillRect(x, y - 1, 1, 1);
+      ctx.fillRect(x, y + 1, 1, 1);
     }
     ctx.restore();
   },
