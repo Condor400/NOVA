@@ -33,6 +33,19 @@ const SHOT_STYLES = {
   },
   // NOVA BOLT: compact energy star. Its persistent afterimage is emitted by moveShots().
   nova(s, x, y, L, p) {
+    if (!s.nvFx) {
+      const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, pulse = Math.floor(time * 20) % 2;
+      ctx.fillStyle = colorOf(L.trail, p);
+      for (let k = 3; k <= 7; k++) { ctx.globalAlpha = 1 - (k - 3) / 5; ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1); }
+      ctx.globalAlpha = pulse ? 0.45 : 0.3; ctx.fillStyle = colorOf(L.glow, p);
+      ctx.fillRect(x - 2, y - 1, 5, 3); ctx.fillRect(x - 1, y - 2, 3, 5);
+      ctx.globalAlpha = 1; ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.fillStyle = colorOf(L.core, p); ctx.fillRect(x, y, 1, 1);
+      const a = time * 16 + (s.l0 || 0) * 40;
+      ctx.fillStyle = colorOf(L.glow, p);
+      for (let k = 0; k < 2; k++) ctx.fillRect(Math.round(x + Math.cos(a + k * Math.PI) * 3), Math.round(y + Math.sin(a + k * Math.PI) * 3), 1, 1);
+      return;
+    }
     const phase = s.nvPhase || 0;
     const pulse = 0.5 + 0.5 * Math.sin(time * 9 + phase);
     const a = time * 13 + phase;
