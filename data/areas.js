@@ -146,5 +146,58 @@ const AREAS = {
     { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield", gems: 2 },
     { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply", gems: 2 },   // needs orbiters or a charge ability
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4, gems: 1, eliteGems: 1 },
+    // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
+    // from eventRoll below, at most one per gate, and their rules live in AREAS.events / game/events.js.
+    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0.3, fromWave: 3, gems: 2, weight: 3 },
+    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0.3, fromWave: 4, gems: 2, weight: 3 },
+    { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 3, gems: 1, weight: 3 },
+    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 6, gems: 2, weight: 2 },
+    { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3 },
+    { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 4, weight: 3 },
   ],
+
+  // ===================================================================
+  // SECTOR EVENTS (b38, Connor's picks): space phenomena and encounters that change the rules of
+  // a sector instead of adding more enemies. Each round, every gate except the calm one may carry
+  // one (chance by wave below; never two of the same in a round, never on a boss wave). They show
+  // on the gate in EVENT_COL with a star pip, pay their bonus/bounty like heat, and have a Codex entry.
+  // Game code: game/events.js (EV_TYPES registry).
+  // ===================================================================
+  eventRoll: [[12, 0.4], [7, 0.33], [3, 0.25]],     // [from wave, chance per heat gate]
+  eventCol: "#d58cff",
+  events: {
+    // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
+    // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
+    blackhole: { pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
+      horizon: 8, horizonMax: 12,                  // px; it grows a little with every meal
+      ship: 135, rock: 70, raider: 42, shot: 320, gem: 70, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
+      fling: 130,                                  // px/s outward after it touches your ship
+      lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT RAIDERS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE RAIDERS IN." },
+    // a spinning neutron star sweeps two beams round the field. The beams flicker on (warn s of
+    // warning, then on s), then rest. Big and medium meteors block them (and crack after crackSecs).
+    pulsar: { coreR: 5, spin: [0.5, 0.7], warn: 0.9, on: 2.4, off: [1.8, 2.6], first: 2.5, beamW: 3, crackSecs: 1.4,
+      lore: "A NEUTRON STAR SPINNING FASTER THAN ANY ENGINE. TWICE EACH TURN ITS BEAMS CUT THE SKY CLEAN. ROCK STOPS THEM FOR A MOMENT. RAIDERS CAUGHT IN THE LIGHT ARE GONE." },
+    // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
+    // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
+    wormholes: { r: 12, drift: 9, cool: 0.5,
+      lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
+    // a star on the edge counts down. Clear the wave before it blows (escapeGems), or hide in the
+    // shadow of a big or XL meteor when the shockwave rolls across. The blast clears raiders it catches.
+    supernova: { fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
+      warn: 6, speed: 150, escapeGems: 3,
+      lore: "A STAR AT THE END OF ITS LIFE, SWELLING AND SHUDDERING. WHEN IT GOES, THE SHOCKWAVE CROSSES A WHOLE SECTOR IN SECONDS. ONLY THE SHADOW OF A BIG ROCK IS SAFE." },
+    // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
+    // (Flitters), scrap, and one rare weapon-energy cache (abilities full + every shot a signature
+    // shot for cacheSecs). Your ship bumps off the hull; it soaks up shots.
+    derelict: { speed: 13, w: 150, h: 34, delay: 1.5, crateHp: 2,
+      crates: ["gems", "gems", "gems", "gems", "drones", "drones", "scrap", "scrap", "cache"],
+      gems: [3, 5], drones: 4, cacheSecs: 12, bump: 0.45,
+      lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY THE CONTAINERS HOLD GEMS, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },
+    // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),
+    // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for gems + points.
+    convoy: { speed: 15, w: 40, h: 14, hp: 12, delay: 3, aimShare: 0.5,
+      rockDmg: [2, 1, 1, 3], shotDmg: 1, ramDmg: 2, cometDmg: 3,   // rockDmg by meteor size: big, medium, small, XL
+      gems: 4, perfectGems: 4, points: 2500, spill: 2,   // perfectGems: more if it takes no damage; spill: gems if it is lost
+      lore: "FLEET HAULERS STILL RUN SUPPLIES BETWEEN THE LAST OUTPOSTS. THE RAIDERS KNOW THE ROUTES. A HAULER THAT GETS THROUGH PAYS ITS ESCORT IN GEMS." },
+  },
 };

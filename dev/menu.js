@@ -67,10 +67,17 @@ function devButtons() {
     row(167, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
     half(209, 0, "SUPPLY DEPOT", () => { devDepot(); menuClose(); }, { off: !play });
     half(209, 1, "+10 GEMS", () => { gemPurse += 10; }, { off: !run });
-    row(188, "AREA: " + area.name + " (NEXT)", () => {             // try each area (no heat); restarts the wave in it
+    half(188, 0, "AREA: " + (area.short || area.name), () => {             // try each area (no heat); restarts the wave in it
       const i = AREAS.types.indexOf(area); setArea(AREAS.types[(i + 1) % AREAS.types.length].id, []);
       if (run) devGoWave(wave);
     }, { off: !run });
+    // b38: try each sector event (tap for the next; restarts the wave with it; NONE clears it)
+    const evs = AREAS.heat.filter(h => h.event), cur = areaHeat.find(h => h.event);
+    half(188, 1, "EVENT: " + (cur ? cur.short || cur.name : "NONE"), () => {
+      const i = cur ? evs.indexOf(cur) : -1, nx = evs[i + 1];
+      setArea(area.id, areaHeat.filter(h => !h.event).map(h => h.id).concat(nx ? [nx.id] : []));
+      if (run) devGoWave(wave);
+    }, { off: !run || isBossWave(wave) });
   } else if (tab === "MEDALS") {                   // award any medal now (in a run), and pilot shortcuts
     // 4 columns of small buttons (45+ medals); in a run the medal floats up over your ship
     PILOT.medals.forEach((m, i) => B.push({ x: 18 + (i % 4) * 51, y: 46 + Math.floor(i / 4) * 13, w: 49, h: 12,

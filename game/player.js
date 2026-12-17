@@ -157,7 +157,7 @@ function updateShip(dt) {
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
 let gunSide = 1, gunCount = 0;                         // gunCount: shots fired toward the next charged bolt (NOVA CANNON)
-const gunChargedNext = w => !!(w && w.charged) && gunCount % w.charged.every === w.charged.every - 1;
+const gunChargedNext = w => !!(w && w.charged) && (overdrive > 0 || gunCount % w.charged.every === w.charged.every - 1);   // b38: a weapon cache makes every shot one
 function fire() {
   const s = ship, st = S(), w = gunWeapon();
   if (shots.filter(x => !x.o).length >= st.shots) return;

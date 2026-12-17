@@ -39,6 +39,8 @@ const CODEX = [
   { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
   { key: "pylon", kind: "SPINDLE TETHER", name: "PYLON", col: ENEMY_COL.pylon[0], lore: ENEMIES.pylon.lore },
   { key: "flare", kind: "COSMIC EVENT", name: "SOLAR FLARE", col: "#ffb347", lore: ENEMY_DATA.flare.lore },
+  // b38 sector events (data/areas.js AREAS.events)
+  ...AREAS.heat.filter(h => h.event && AREAS.events[h.event]).map(h => ({ key: "event." + h.event, kind: "SECTOR EVENT", name: h.short || h.name, col: AREAS.eventCol, lore: AREAS.events[h.event].lore })),
 ];
 function codexSee(key) {
   if (pilot.codex[key] || !CODEX.some(c => c.key === key)) return;
@@ -285,7 +287,7 @@ const PT_TABS = ["PILOT", "MEDALS", "CODEX", "UNLOCKS"];
 const PT_TAB = i => ({ x: 6 + i * 57.5, y: 29, w: 55, h: 14 });
 const PT_BACK = { x: 6, y: 230, w: 64, h: 18 }, PT_GO = { x: 170, y: 230, w: 64, h: 18 };
 const PT_CELL = i => ({ x: 6 + (i % 3) * 77, y: 47 + Math.floor(i / 3) * 18, w: 74, h: 16 });
-const PT_LORE = i => ({ x: 6 + (i % 2) * 116, y: 47 + Math.floor(i / 2) * 15, w: 112, h: 13 });
+const PT_LORE = i => ({ x: 6 + (i % 3) * 77, y: 47 + Math.floor(i / 3) * 14, w: 75, h: 12 });   // b38: 3 columns (sector events joined the Codex)
 function pilotTap(q) {
   if (!pilotOpen) {
     if (!prShopOpen && !hangarOpen && prIn(q, PT_TITLE)) { pilotOpen = true; pilotTab = 0; pilotSel = -1; beep(880); return true; }
@@ -393,9 +395,9 @@ function drawPilotCodex() {
   CODEX.forEach((c, i) => {
     const b = PT_LORE(i), seen = !!pilot.codex[c.key], sel = pilotSel === i;
     prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : seen ? mixHex(c.col, "#000000", 0.5) : "#26263a");
-    text(seen ? c.name : "???", b.x + 5, b.y + 4, seen ? c.col : "#444455");
+    text(seen ? c.name : "???", b.x + 3, b.y + 3, seen ? c.col : "#444455");
   });
-  const c = CODEX[pilotSel], y0 = 47 + Math.ceil(CODEX.length / 2) * 15 + 3;
+  const c = CODEX[pilotSel], y0 = 47 + Math.ceil(CODEX.length / 3) * 14 + 3;
   if (!c) { text("TAP AN ENTRY. NEW ONES UNLOCK AS YOU MEET THEM.", 8, y0 + 2, "#9a98b8"); return; }
   if (!pilot.codex[c.key]) { text("NOT YET ENCOUNTERED", 8, y0 + 2, "#666677"); return; }
   text(c.name, 8, y0 + 2, c.col); text(c.kind, 232, y0 + 2, "#6b7a90", 1, "right");

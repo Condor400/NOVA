@@ -52,7 +52,7 @@ const MENU = {
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : 1, flash: 0 }));
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));
     if (s.between) {                                 // saved after the wave was won: wait at its gates again
-      raidersLeft = 0; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0;
+      raidersLeft = 0; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; endEvent();   // its event is over too
       depotPlate = !!s.plate;                        // a BARRIER PLATE is for the next sector, not this one
       clearing = true; clearTimer = 0.6; bannerTimer = 0;
     }
@@ -97,6 +97,8 @@ const MENU = {
       "When a sector is cleared, three gates open: LEFT, TOP and RIGHT. Fly into one to pick where you go next. Nothing can hit you while the gates are open.",
       "Once every 5 sectors, before a boss, you stop at the SUPPLY DEPOT first. Shop there, then LEAVE DEPOT brings you up to the three gates.",
       "Each gate names its area (OPEN FIELD, ORE BELT, RAIDER LANE, COMET STORM, VOID RIFT) and its score multiplier. Orange HEAT modifiers make the sector harder and raise the multiplier, and more points means more Nova Shards. One gate is always free of heat.",
+      "#SECTOR EVENTS",
+      "From sector 3 a gate can also carry a violet SECTOR EVENT (a star pip): BLACK HOLE pulls everything in, so stay off its horizon and lead raiders into it. PULSAR sweeps two beams round the field: watch the dashed warning and duck behind a big meteor. WORMHOLES link two portals for you, your shots, raiders and rocks. SUPERNOVA counts down: clear the sector before it blows, or hide in a big meteor's shadow when it does. DERELICT FREIGHTER: shoot its containers open for gems, a rare weapon cache, or hostile drones. CONVOY AMBUSH: keep a friendly hauler alive until it crosses (or you clear the sector) for gems.",
       "#EARN YOUR POWER",
       "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with gems.",
       "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",

@@ -58,6 +58,7 @@ function weightedPick(list, w) {
   return list[list.length - 1];
 }
 function heatOk(h, next) {
+  if (h.event) return false;                                 // sector events roll on their own (rollEvents)
   if ((h.fromWave || 1) > next) return false;
   if (h.needs === "shield") return S().shield > 0;
   if (h.needs === "orbiters") return shipOrbiters().length > 0;
@@ -79,8 +80,22 @@ function rollGates() {
   return areas.map((a, i) => {
     const hp = AREAS.heat.filter(h => heatOk(h, next)), heat = [];
     for (let k = 0; k < (a.depot ? 0 : counts[i]) && hp.length; k++) heat.push(hp.splice(Math.floor(Math.random() * hp.length), 1)[0]);
-    return { side: sides[i], area: a, heat, mods: sectorOf(a, heat) };
+    return { side: sides[i], area: a, heat };
+  }).map((g, i, all) => {
+    if (i > 0) rollEvent(g, next, all);                      // b38: the calm gate (0) never gets an event
+    g.mods = sectorOf(g.area, g.heat);
+    return g;
   });
+}
+// b38 SECTOR EVENTS: a heat gate may carry one (AREAS.eventRoll), never two of the same in a round,
+// never on a boss wave. The event rides in the gate's heat list, so saves and run stats keep it.
+function rollEvent(g, next, all) {
+  if (isBossWave(next) || g.area.depot) return;
+  const row = AREAS.eventRoll.find(([w]) => next >= w);
+  if (!row || Math.random() >= row[1]) return;
+  const taken = new Set(all.flatMap(o => o.heat.filter(h => h.event).map(h => h.event)));
+  const pool = AREAS.heat.filter(h => h.event && !taken.has(h.event) && (h.fromWave || 1) <= next && AREAS.events[h.event]);
+  if (pool.length) g.heat.push(weightedPick(pool, h => h.weight || 1));
 }
 
 // ---------- the gates ----------
@@ -135,6 +150,7 @@ function updatePaths(dt) {
 }
 // the bottom gate: a side trip down to the Supply Depot. The three gates wait for you.
 function takeDepotGate() {
+  endEvent();
   const back = { gates: paths.gates, area: area.id, heat: areaHeat.map(h => h.id) };
   for (const gem of gems) collectGem(gem);
   gems = [];
@@ -166,6 +182,7 @@ function returnFromDepot(back) {
 // a gate was picked: start the slide into the new sector
 function takePath(g) {
   const [dx, dy] = GATE_DIR[g.side], E = AREAS.enterPx;
+  endEvent();
   // leftover gems are swept up on the way out
   for (const gem of gems) collectGem(gem);
   gems = [];
@@ -203,7 +220,14 @@ function updateSlide(dt) {
 }
 
 // ---------- drawing ----------
-const HEAT_COL = "#ff8a3a";
+const HEAT_COL = "#ff8a3a", EVENT_COL = AREAS.eventCol || "#d58cff";
+// a heat pip: a flame, or for a sector event (b38) a twinkling 3 x 3 star
+function drawHeatPip(x, y, h) {
+  if (!h.event) return drawFlame(x, y, HEAT_COL);
+  ctx.fillStyle = Math.floor(time * 5) % 2 ? "#ffffff" : EVENT_COL;
+  ctx.fillRect(x + 1, y, 1, 3); ctx.fillRect(x, y + 1, 3, 1);
+  ctx.fillStyle = EVENT_COL; ctx.fillRect(x + 1, y + 1, 1, 1);
+}
 function drawFlame(x, y, col) {                          // a 3 x 4 heat pip
   ctx.fillStyle = col;
   ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y + 1, 3, 2); ctx.fillRect(x + 1, y + 3, 1, 1);
@@ -241,8 +265,8 @@ function drawGates() {
     const mt = g.area.depot ? "YOU HOLD " + gemPurse + " GEMS" : "SCORE " + mulText(g.mods.score), pw = g.heat.length * 5, tw = mt.length * 4;
     const x0 = al === "left" ? lx : al === "right" ? lx - tw - pw - (pw ? 2 : 0) : Math.round(lx - (tw + pw + (pw ? 2 : 0)) / 2);
     text(mt, x0, ly + 8 + TOP, "#ffffff");
-    for (let k = 0; k < g.heat.length; k++) drawFlame(x0 + tw + 2 + k * 5, ly + 8 + TOP, HEAT_COL);
-    lines.forEach((l, k) => text(l, lx, ly + 16 + k * 7 + TOP, g.heat.length ? HEAT_COL : "#9a98b8", 1, al));
+    for (let k = 0; k < g.heat.length; k++) drawHeatPip(x0 + tw + 2 + k * 5, ly + 8 + TOP, g.heat[k]);
+    lines.forEach((l, k) => text(l, lx, ly + 16 + k * 7 + TOP, !g.heat.length ? "#9a98b8" : g.heat[k].event ? EVENT_COL : HEAT_COL, 1, al));
     if (g.mods && g.mods.bounty > 0) text("BOUNTY +" + g.mods.bounty + " GEMS", lx, ly + 16 + lines.length * 7 + TOP, pal().gem, 1, al);
   }
   if (P.depotGate) drawDepotGate(P);

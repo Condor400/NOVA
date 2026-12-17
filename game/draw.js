@@ -169,7 +169,7 @@ function drawHUD(p) {
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
       text(t, FW / 2, by - 1, area.col, 1, "center");
-      for (let k = 0; k < areaHeat.length; k++) drawFlame(Math.round(FW / 2 + t.length * 2) + 2 + k * 5, by - 1, HEAT_COL);
+      for (let k = 0; k < areaHeat.length; k++) drawHeatPip(Math.round(FW / 2 + t.length * 2) + 2 + k * 5, by - 1, areaHeat[k]);
     }
   }
 }
@@ -178,6 +178,7 @@ function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
 
+  drawEventBack();                                 // b38: a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else drawLayer(stars, rocks, p, 0, 0);
   if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
@@ -236,6 +237,7 @@ function draw() {
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
   }
   for (const s of shots) drawShot(s, p);
+  drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
   drawFlare();                                     // a solar flare in a boss fight (game/enemies.js)
   
 
