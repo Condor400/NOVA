@@ -20,19 +20,21 @@ const ENEMY_KEYS = id => ({ H: "enemy." + id + ".hi", A: "enemy." + id, B: "enem
 
 const SPRITES = {
 
-  // ---------------- the Nova Fleet (nose up; 11x11, the heavy Aegis and Starforge 13x13) ----------------
-  ship_arrow: { rows: [    // NOVA PRIME: flagship, rail barrel on the nose, nova core
-    ".....W.....",
-    ".....C.....",
-    "....WCD....",
-    "....AGD....",
-    "...WAGMD...",
-    "..WAMCcMD..",
-    ".WAMCWccMD.",
-    "WAAMMCcMDDK",
-    "AMK.BEb.KDK",
-    "CK...E...Kc",
-    "..........." ] },
+  // ---------------- the Nova Fleet (nose up; 11x11, Prime 12x12, the heavy Aegis and Starforge 13x13) ----------------
+  ship_arrow: { rows: [    // NOVA PRIME (b44, Connor's art): dark navy arrowhead, black outline, light blue wing panels
+    ".....KK.....",
+    "....KNNK....",
+    "...KNXXNK...",
+    "...KNXXNK...",
+    "..KSNXXNSK..",
+    "..KNLSSLNK..",
+    ".KNLNSSNLNK.",
+    "KNNLLSSLLNNK",
+    ".KNLLNNLLNK.",
+    "..KLLNNLLK..",
+    "..KLNKKNLK..",
+    "...KK..KK..." ],
+    colors: { K: "#05070d", N: "#2e4060", L: "#527ab8", X: "#1c1e32", S: "#243048" } },   // its own palette, not shipColors
   ship_dart: { rows: [     // COMET: needle nose, two oversized engine pods
     ".....W.....",
     ".....C.....",
