@@ -160,7 +160,7 @@ function touchAbility(i) { try { const a = touch.cfg.ability(i); return a && typ
 //   - FIRE is a round button in the other corner, with the ability buttons in an arc
 //     around it. FIRE also takes a touch anywhere else on its half, so it is easy to
 //     hit without looking; the ability buttons are checked first, so they always win.
-const PAD_FIRE_R = 46;                                      // css px: FIRE's drawn radius
+const PAD_FIRE_R = 54;                                      // css px: FIRE's drawn radius
 const PAD_SLOT_R = 32;                                      // css px: an ability button's drawn radius
 const PAD_SLOT_HIT = 8;                                     // css px of extra hit area around an ability button
 function touchLayout() {
@@ -176,9 +176,9 @@ function touchLayout() {
   // FIRE in the corner, abilities spread on a quarter arc from beside it to above it
   const fr = PAD_FIRE_R, sr = PAD_SLOT_R, fcx = right - fr - 6, fcy = bottom - fr - 6;
   const fireBtn = { cx: fcx, cy: fcy, r: fr };
-  const dist = fr + sr + 14, slots = [], slotBtns = [];
+  const dist = fr + sr + 12, slots = [], slotBtns = [];
   for (let i = 0; i < n; i++) {
-    const a = Math.PI * (n === 1 ? 1.25 : 1 + 0.5 * i / (n - 1));   // 180 deg (beside FIRE) .. 270 deg (above it)
+    const a = Math.PI * (n === 1 ? 1.25 : 1.17 + 0.33 * i / (n - 1));   // ~210 deg (up-left of FIRE) .. 270 deg (above it)
     const cx = Math.round(fcx + Math.cos(a) * dist), cy = Math.round(fcy + Math.sin(a) * dist);
     slotBtns.push({ cx, cy, r: sr });
     const h = sr + PAD_SLOT_HIT;
