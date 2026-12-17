@@ -30,7 +30,7 @@ function moveShots(list, dt) {
 
     // Emit by elapsed time, not by render frame: sub-stepping keeps the trail continuous
     // even when a fast bolt travels a long distance between display frames.
-    if (s.look === "novaBolt" && s.life > 0) {
+    if (s.nvFx && s.life > 0) {
       s.nvEmit = (s.nvEmit == null ? 0 : s.nvEmit) - dt;
       while (s.nvEmit <= 0) {
         emitNovaAfterimage(s);
