@@ -47,50 +47,49 @@ const SHOT_STYLES = {
       return;
     }
     const phase = s.nvPhase || 0;
-    const pulse = 0.5 + 0.5 * Math.sin(time * 9 + phase);
+    const pulse = 0.5 + 0.5 * Math.sin(time * 8 + phase);
     const a = time * 13 + phase;
 
-    // Additive, pixel-edged bloom. save/restore protects the rest of the canvas renderer.
+    // Neutron-star core: tiny, extremely dense light source with a restrained magnetosphere.
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    ctx.globalAlpha = 0.13 + pulse * 0.07;
+    // Compact violet magnetic halo, kept to a 5px cross rather than a broad blur.
+    ctx.globalAlpha = 0.12 + pulse * 0.06;
     ctx.fillStyle = colorOf(L.glow, p);
-    ctx.fillRect(x - 4, y - 3, 9, 7);
-    ctx.fillRect(x - 3, y - 4, 7, 9);
+    ctx.fillRect(x - 2, y - 1, 5, 3);
+    ctx.fillRect(x - 1, y - 2, 3, 5);
 
-    ctx.globalAlpha = 0.18 + pulse * 0.08;
-    ctx.fillRect(x - 3, y - 2, 7, 5);
-    ctx.fillRect(x - 2, y - 3, 5, 7);
-
-    // Cyan shell and bright inner energy.
-    ctx.globalAlpha = 0.72 + pulse * 0.12;
+    // Tight cyan-white photosphere.
+    ctx.globalAlpha = 0.68 + pulse * 0.12;
     ctx.fillStyle = colorOf(L.mid, p);
-    ctx.fillRect(x - 2, y - 2, 5, 5);
-    ctx.fillRect(x - 3, y - 1, 7, 3);
-    ctx.fillRect(x - 1, y - 3, 3, 7);
+    ctx.fillRect(x - 1, y - 1, 3, 3);
+    ctx.fillRect(x - 2, y, 5, 1);
+    ctx.fillRect(x, y - 2, 1, 5);
 
+    // The star itself is only a single white-hot pixel.
     ctx.globalAlpha = 1;
     ctx.fillStyle = colorOf(L.core, p);
-    ctx.fillRect(x - 1, y - 1, 3, 3);
     ctx.fillRect(x, y, 1, 1);
 
-    // Two larger orbiting sparks, each with a short trailing electrical glint.
+    // Fine magnetic sparks orbit the compact core. Keep each spark crisp and 1px.
     for (let k = 0; k < 2; k++) {
       const ang = a + k * Math.PI;
-      const sx = x + Math.cos(ang) * 6.5;
-      const sy = y + Math.sin(ang) * 6.5;
-      ctx.globalAlpha = 0.9;
+      const sx = Math.round(x + Math.cos(ang) * 4.5);
+      const sy = Math.round(y + Math.sin(ang) * 4.5);
+
+      ctx.globalAlpha = 0.78 + pulse * 0.18;
       ctx.fillStyle = colorOf(L.glow, p);
-      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 2, 2);
+      ctx.fillRect(sx, sy, 1, 1);
 
-      ctx.globalAlpha = 0.8;
+      // A faint magnetic glint trails each spark along its orbit.
+      ctx.globalAlpha = 0.48;
       ctx.fillStyle = colorOf(L.mid, p);
-      ctx.fillRect(Math.round(x + Math.cos(ang - 0.42) * 6), Math.round(y + Math.sin(ang - 0.42) * 6), 1, 1);
-
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+      ctx.fillRect(
+        Math.round(x + Math.cos(ang - 0.38) * 4),
+        Math.round(y + Math.sin(ang - 0.38) * 4),
+        1, 1
+      );
     }
     ctx.restore();
   },
