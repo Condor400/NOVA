@@ -7,18 +7,21 @@ function emitNovaAfterimage(s) {
   const speed = Math.hypot(s.vx, s.vy) || 1;
   const dx = s.vx / speed, dy = s.vy / speed;
   const px = -dy, py = dx;
-  const spread = rnd(-1.8, 1.8);
-  const back = rnd(1, 3);
-  const colorRoll = Math.random();
-  const color = colorRoll < 0.46 ? "#a070ff" : colorRoll < 0.91 ? "#62eaff" : "#ffffff";
-  novaAfterimages.push({
-    x: wrapX(s.x - dx * back + px * spread),
-    y: wrapY(s.y - dy * back + py * spread),
-    vx: s.vx * 0.07 - dx * rnd(8, 16) + px * rnd(-9, 9),
-    vy: s.vy * 0.07 - dy * rnd(8, 16) + py * rnd(-9, 9),
-    life: rnd(0.12, 0.22), maxLife: 0.22,
-    size: Math.random() < 0.22 ? 2 : 1, color
-  });
+  // A three-particle micro-burst reads as one energetic emission, not a smoke plume.
+  for (let i = 0; i < 3; i++) {
+    const spread = rnd(-2.2, 2.2), back = rnd(1, 3.5);
+    const colorRoll = Math.random();
+    const color = colorRoll < 0.46 ? "#a070ff" : colorRoll < 0.91 ? "#62eaff" : "#ffffff";
+    const drift = rnd(8, 16);
+    novaAfterimages.push({
+      x: wrapX(s.x - dx * back + px * spread),
+      y: wrapY(s.y - dy * back + py * spread),
+      vx: s.vx * 0.07 - dx * drift + px * rnd(-9, 9),
+      vy: s.vy * 0.07 - dy * drift + py * rnd(-9, 9),
+      life: rnd(0.12, 0.22), maxLife: 0.22,
+      size: Math.random() < 0.25 ? 2 : 1, color
+    });
+  }
   if (novaAfterimages.length > 120) novaAfterimages.splice(0, novaAfterimages.length - 120);
 }
 function moveShots(list, dt) {
@@ -327,7 +330,7 @@ function startGame() {
   playStart = Date.now(); resetAchievements();
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
-  particles = []; popups = []; clearing = false; paused = false;
+  particles = []; popups = []; novaAfterimages = []; clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false; gunCount = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
