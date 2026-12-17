@@ -34,7 +34,7 @@ const SPRITES = {
     "..KLLNNLLK..",
     "..KLNKKNLK..",
     "...KK..KK..." ],
-    colors: { K: "#8aa4c8", N: "#2e4060", L: "#527ab8", X: "#1c1e32", S: "#243048" } },   // its own palette; K = light steel trim (Connor: black outline vanished in space)
+    colors: { K: "#05070d", N: "#2e4060", L: "#527ab8", X: "#1c1e32", S: "#243048" } },   // its own palette, not shipColors
   ship_dart: { rows: [     // COMET: needle nose, two oversized engine pods
     ".....W.....",
     ".....C.....",
