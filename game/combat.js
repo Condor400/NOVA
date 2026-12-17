@@ -7,22 +7,22 @@ function emitNovaAfterimage(s) {
   const speed = Math.hypot(s.vx, s.vy) || 1;
   const dx = s.vx / speed, dy = s.vy / speed;
   const px = -dy, py = dx;
-  // A three-particle micro-burst reads as one energetic emission, not a smoke plume.
-  for (let i = 0; i < 3; i++) {
-    const spread = rnd(-2.2, 2.2), back = rnd(1, 3.5);
+  // Dense, overlapping micro-bursts form a continuous wake behind the fast core.
+  for (let i = 0; i < 4; i++) {
+    const spread = rnd(-2.8, 2.8), back = rnd(1.5, 5.5);
     const colorRoll = Math.random();
-    const color = colorRoll < 0.46 ? "#a070ff" : colorRoll < 0.91 ? "#62eaff" : "#ffffff";
-    const drift = rnd(8, 16);
+    const color = colorRoll < 0.43 ? "#a070ff" : colorRoll < 0.88 ? "#62eaff" : "#ffffff";
+    const drift = rnd(5, 12);
     novaAfterimages.push({
       x: wrapX(s.x - dx * back + px * spread),
       y: wrapY(s.y - dy * back + py * spread),
-      vx: s.vx * 0.07 - dx * drift + px * rnd(-9, 9),
-      vy: s.vy * 0.07 - dy * drift + py * rnd(-9, 9),
-      life: rnd(0.12, 0.22), maxLife: 0.22,
-      size: Math.random() < 0.25 ? 2 : 1, color
+      vx: s.vx * 0.025 - dx * drift + px * rnd(-7, 7),
+      vy: s.vy * 0.025 - dy * drift + py * rnd(-7, 7),
+      life: rnd(0.24, 0.34), maxLife: 0.34,
+      size: Math.random() < 0.14 ? 2 : 1, color
     });
   }
-  if (novaAfterimages.length > 120) novaAfterimages.splice(0, novaAfterimages.length - 120);
+  if (novaAfterimages.length > 180) novaAfterimages.splice(0, novaAfterimages.length - 180);
 }
 function moveShots(list, dt) {
   for (const s of list) {
@@ -37,7 +37,7 @@ function moveShots(list, dt) {
       s.nvEmit = (s.nvEmit == null ? 0 : s.nvEmit) - dt;
       while (s.nvEmit <= 0) {
         emitNovaAfterimage(s);
-        s.nvEmit += 0.045;
+        s.nvEmit += 0.028;
       }
     }
   }

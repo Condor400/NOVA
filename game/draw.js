@@ -47,50 +47,34 @@ const SHOT_STYLES = {
       return;
     }
     const phase = s.nvPhase || 0;
-    const pulse = 0.5 + 0.5 * Math.sin(time * 9 + phase);
-    const a = time * 13 + phase;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 8 + phase);
 
-    // Additive, pixel-edged bloom. save/restore protects the rest of the canvas renderer.
+    // Neutron-star point: the entire head stays within a crisp 3x3 pixel footprint.
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    ctx.globalAlpha = 0.13 + pulse * 0.07;
+    // Restrained violet edge, no bloom extending beyond the tiny core.
+    ctx.globalAlpha = 0.16 + pulse * 0.07;
     ctx.fillStyle = colorOf(L.glow, p);
-    ctx.fillRect(x - 4, y - 3, 9, 7);
-    ctx.fillRect(x - 3, y - 4, 7, 9);
+    ctx.fillRect(x - 1, y - 1, 3, 3);
 
-    ctx.globalAlpha = 0.18 + pulse * 0.08;
-    ctx.fillRect(x - 3, y - 2, 7, 5);
-    ctx.fillRect(x - 2, y - 3, 5, 7);
-
-    // Cyan shell and bright inner energy.
-    ctx.globalAlpha = 0.72 + pulse * 0.12;
+    // Cyan shell and a single white-hot center pixel.
+    ctx.globalAlpha = 0.78 + pulse * 0.12;
     ctx.fillStyle = colorOf(L.mid, p);
-    ctx.fillRect(x - 2, y - 2, 5, 5);
-    ctx.fillRect(x - 3, y - 1, 7, 3);
-    ctx.fillRect(x - 1, y - 3, 3, 7);
-
+    ctx.fillRect(x - 1, y - 1, 3, 3);
     ctx.globalAlpha = 1;
     ctx.fillStyle = colorOf(L.core, p);
-    ctx.fillRect(x - 1, y - 1, 3, 3);
     ctx.fillRect(x, y, 1, 1);
 
-    // Two larger orbiting sparks, each with a short trailing electrical glint.
-    for (let k = 0; k < 2; k++) {
-      const ang = a + k * Math.PI;
-      const sx = x + Math.cos(ang) * 6.5;
-      const sy = y + Math.sin(ang) * 6.5;
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = colorOf(L.glow, p);
-      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 2, 2);
-
-      ctx.globalAlpha = 0.8;
-      ctx.fillStyle = colorOf(L.mid, p);
-      ctx.fillRect(Math.round(x + Math.cos(ang - 0.42) * 6), Math.round(y + Math.sin(ang - 0.42) * 6), 1, 1);
-
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+    // Tiny magnetic glints flicker inside the 3x3 head, never enlarging its silhouette.
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = colorOf(L.glow, p);
+    if (Math.floor(time * 18 + phase) % 2) {
+      ctx.fillRect(x - 1, y, 1, 1);
+      ctx.fillRect(x + 1, y, 1, 1);
+    } else {
+      ctx.fillRect(x, y - 1, 1, 1);
+      ctx.fillRect(x, y + 1, 1, 1);
     }
     ctx.restore();
   },
