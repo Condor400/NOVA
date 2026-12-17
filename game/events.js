@@ -60,6 +60,28 @@ function evHurt(cause) {
   hurt(cause);
   return true;
 }
+// b39: a hit nothing can soak up (shields, Last Light): the ship is lost. Spawn blink and Nova Pulse still cover it.
+function evKill(cause) {
+  if (!shipFree() || ship.inv > 0 || paths || slide || novaShield()) return false;
+  guardUp = false; killShip(cause);
+  return true;
+}
+// push a round thing (x, y, radius r, velocity vx/vy) out of box H; bounce: how much of its speed into the box comes back
+// (hvx: the box's own velocity). Returns the push normal, or null if it wasn't touching.
+function evBoxPush(o, r, H, bounce, hvx = 0) {
+  const cx = clamp(o.x, H.x0, H.x1), cy = clamp(o.y, H.y0, H.y1), dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy);
+  if (d >= r) return null;
+  let nx, ny;
+  if (d > 0.01) { nx = dx / d; ny = dy / d; o.x += nx * (r - d); o.y += ny * (r - d); }
+  else {
+    const l = o.x - H.x0, rr = H.x1 - o.x, t = o.y - H.y0, b = H.y1 - o.y, m = Math.min(l, rr, t, b);
+    nx = m === l ? -1 : m === rr ? 1 : 0; ny = nx ? 0 : m === t ? -1 : 1;
+    if (nx) o.x = nx < 0 ? H.x0 - r : H.x1 + r; else o.y = ny < 0 ? H.y0 - r : H.y1 + r;
+  }
+  const vn = ((o.vx || 0) - hvx) * nx + (o.vy || 0) * ny;
+  if (vn < 0 && o.vx != null) { o.vx -= (1 + bounce) * vn * nx; o.vy -= (1 + bounce) * vn * ny; }
+  return { nx, ny, vn };
+}
 // a spot in the middle of the field, away from the ship, the respawn point and `avoid` spots
 function evSpot(minD, avoid = [], fx = [0.18, 0.82], fy = [0.3, 0.66]) {
   let best = null, bestD = -1;
@@ -129,7 +151,7 @@ const EV_TYPES = {
   blackhole: {
     start(v, E) {
       const p = evSpot(120, [], [0.15, 0.85], [0.32, 0.62]);
-      v.x = p.x; v.y = p.y; v.h = E.horizon; v.R = clamp(evShort() * E.pullR[0], E.pullR[1], E.pullR[2]);
+      v.x = p.x; v.y = p.y; v.h = E.horizon; v.R = clamp(evShort() * E.pullR[0], E.pullR[1], E.pullR[2]); v.R0 = v.R; v.ate = 0;
       v.tilt = rnd(-0.45, 0.45); v.gulp = 0; v.dir = Math.random() < 0.5 ? 1 : -1;
       v.motes = [];
       for (let i = 0; i < 220; i++) v.motes.push({ r: 1.3 + Math.pow(Math.random(), 1.5) * 4.6, a: rnd(0, Math.PI * 2), s: rnd(0.85, 1.15), b: Math.random() < 0.15 });
@@ -138,8 +160,9 @@ const EV_TYPES = {
     update(v, E, dt, live) {
       if (v.gulp > 0) v.gulp -= dt;
       for (const m of v.motes) m.a += dt * v.dir * 5 * m.s / Math.pow(m.r, 1.5);
-      const R = v.R, k = live ? 1 : v.fade;
-      const pull = (x, y) => { const dx = wdx(v.x - x), dy = wdy(v.y - y), d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, 2) * k : 0 }; };
+      // b39 (Connor): a longer reach (falloff E.falloff, was 2) and more pull as it grows
+      const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (v.h - E.horizon) * E.growPull);
+      const pull = (x, y) => { const dx = wdx(v.x - x), dy = wdy(v.y - y), d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k : 0 }; };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
       for (const q of particles) { const g = pull(q.x, q.y); if (g.f) { q.vx += g.ux * E.particle * g.f * dt; q.vy += g.uy * E.particle * g.f * dt; if (g.d < v.h) q.life = 0; } }
       if (!live) return;
@@ -206,7 +229,9 @@ const EV_TYPES = {
         const a = Math.atan2(y - v.y, x - v.x) + rnd(-0.4, 0.4), d = rnd(v.h + 1, v.h + 6), t = a + v.dir * Math.PI / 2;
         particles.push({ x: v.x + Math.cos(a) * d, y: v.y + Math.sin(a) * d, vx: Math.cos(t) * 70 - Math.cos(a) * 20, vy: Math.sin(t) * 70 - Math.sin(a) * 20, life: rnd(0.2, 0.5), color: Math.random() < 0.4 ? "#ffffff" : col });
       }
-      v.gulp = 0.35; v.h = Math.min(E.horizonMax, v.h + 0.12 * n);
+      v.gulp = 0.35; v.ate += n;                     // b39: it grows with every meal: a bigger horizon and a longer reach
+      v.h = Math.min(E.horizonMax, v.h + E.growH * n); v.R = Math.min(v.R0 + E.growRMax, v.R + E.growR * n);
+      if (v.h >= E.horizonMax && !v.maxed) { v.maxed = true; bannerText = "THE BLACK HOLE GROWS"; bannerText2 = ""; bannerTimer = 1.4; }
       sfx.swallow();
     },
     // the accretion disk: motes orbit on a tilted ellipse; back = the half behind the hole
@@ -400,11 +425,11 @@ const EV_TYPES = {
       v.grow = 0;
     },
     // o flew into a mouth: out of the other one on the same heading. Returns true if it went through.
-    through(v, E, o) {
+    through(v, E, o, catchK = 0.7) {
       if (o.whT > time) return false;
       for (let i = 0; i < 2; i++) {
         const P = v.P[i], Q = v.P[1 - i];
-        if (wdist(o.x, o.y, P.x, P.y) >= E.r * 0.7) continue;
+        if (wdist(o.x, o.y, P.x, P.y) >= E.r * catchK) continue;
         let ux = o.vx || 0, uy = o.vy || 0, sp = Math.hypot(ux, uy);
         if (sp < 1) { ux = wdx(o.x - P.x) || 1; uy = wdy(o.y - P.y); sp = Math.hypot(ux, uy) || 1; }
         ux /= sp; uy /= sp;
@@ -413,6 +438,26 @@ const EV_TYPES = {
         return true;
       }
       return false;
+    },
+    charge(s, E) {
+      s.thru = 1; s.home = 1; s.dmg = (s.dmg || 1) + E.boltDmg; s.pr = Math.max(s.pr | 0, E.boltPierce); s.pad = Math.max(s.pad || 0, 1.5);
+      s.look = "novaBolt"; s.burst = "#d58cff"; s.life = Math.max(s.life, E.boltLife); s.l0 = 0;
+      const sp = Math.hypot(s.vx, s.vy) || 1; s.vx *= E.boltSpeed / sp; s.vy *= E.boltSpeed / sp;
+      sfx.portal();
+    },
+    // a portal bolt turns toward the nearest raider, Flitter or comet ahead of it
+    seek(s, E, dt) {
+      let best = null, bd = E.seekRange;
+      const look = (x, y) => { const d = wdist(s.x, s.y, x, y); if (d < bd) { bd = d; best = { x, y }; } };
+      for (const e of raiders) if (raiderSafe(e)) look(e.x, wrapY(e.y));
+      for (const f of flitters) if (!f.dead) look(f.x, f.y);
+      for (const c of comets) if (cometOn(c)) look(c.x, c.y);
+      if (Math.random() < dt * 40) particles.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.25, color: Math.random() < 0.5 ? "#d58cff" : "#ffffff" });
+      if (!best) return;
+      const want = Math.atan2(wdy(best.y - s.y), wdx(best.x - s.x)), cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy);
+      let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const a = cur + clamp(d, -E.seekTurn * dt, E.seekTurn * dt);
+      s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
     },
     update(v, E, dt, live) {
       v.grow = Math.min(1, v.grow + dt * 1.5);
@@ -427,11 +472,17 @@ const EV_TYPES = {
       }
       if (!live) return;
       const go = o => this.through(v, E, o);
-      if (shipFree() && go(ship)) {
-        ship.inv = Math.max(ship.inv, 0.3);         // a moment to see where you came out
-        spark(ship.x, ship.y, "#ffffff", 10, 50); sfx.portal();
+      if (shipFree() && go(ship)) {                 // b39: your ship comes out with a PORTAL BURST and a speed kick
+        const sp = Math.hypot(ship.vx, ship.vy) || 1, top = S().topSpeed * E.boost;
+        ship.vx = ship.vx / sp * top; ship.vy = ship.vy / sp * top;
+        ship.inv = Math.max(ship.inv, E.burstInv); ship.whT = time + E.shipCool;
+        if (time >= (v.burstAt || 0)) { startMiniNova(E.burst, ship.x, ship.y); v.burstAt = time + E.burstCool; }
+        spark(ship.x, ship.y, "#ffffff", 14, 60); sfx.portal();
       }
-      for (const s of shots) if (go(s)) s.thru = 1;   // a kill by it pays WORMHOLE SHOT (game/combat.js)
+      // b39 (Connor: trick shots were too hard): a shot that goes through comes out a PORTAL BOLT that
+      // seeks the nearest enemy, hits harder and pierces; a kill by it still pays WORMHOLE SHOT
+      for (const s of shots) if (this.through(v, E, s, E.shotCatch)) this.charge(s, E);
+      for (const s of shots) if (s.home) this.seek(s, E, dt);
       for (const s of eshots) go(s);
       for (const r of rocks) if (go(r)) spark(r.x, r.y, pal().rockHi, 6, 40);
       for (const e of raiders) if (e.in && !e.escort && !e.boss && go(e)) e.y = wrapY(e.y);
@@ -527,7 +578,7 @@ const EV_TYPES = {
         if (live) {
           if (shipFree() && crossing(ship.x, ship.y)) {
             if (this.shadowed(v, ship.x, ship.y, shipR())) { medal("eclipse", ship.x, ship.y - 8); }
-            else evHurt("supernova");
+            else evKill("supernova");                // b39 (Connor): no shield or Last Light saves you from it
           }
           for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && crossing(e.x, wrapY(e.y)) && !this.shadowed(v, e.x, wrapY(e.y), 2)) { spark(e.x, wrapY(e.y), "#ffb347", 14, 60); killEnemy(e, false); }
           for (const f of flitters) if (crossing(f.x, f.y)) killFlitter(f, false);
@@ -697,7 +748,7 @@ const EV_TYPES = {
       if (v.dir < 0) { const m = document.createElement("canvas"); m.width = W; m.height = H; const mg = m.getContext("2d"); mg.translate(W, 0); mg.scale(-1, 1); mg.drawImage(c, 0, 0); return m; }
       return c;
     },
-    hull(v) { return { x0: v.x - v.w / 2 + 1, x1: v.x + v.w / 2 - 1, y0: v.y - v.h / 2 + 8, y1: v.y + v.h / 2 - 8 }; },
+    hull(v) { return { x0: v.x - v.w / 2 + 1, x1: v.x + v.w / 2 - 1, y0: v.y - v.h / 2 + 2, y1: v.y + v.h / 2 - 2 }; },   // b39: the racks and containers are solid too
     crateAt(v, c) { return { x: v.x + c.ox, y: v.y + c.oy, w: 10, h: 6 }; },
     update(v, E, dt, live) {
       if (v.wait > 0) { v.wait -= dt; return; }
@@ -712,24 +763,19 @@ const EV_TYPES = {
         const tx = v.x + v.dir * (v.w * 0.475 - v.w / 2);
         particles.push({ x: tx + rnd(-4, 4), y: v.y + v.h / 2 - 10, vx: rnd(-25, 25), vy: rnd(5, 35), life: rnd(0.15, 0.4), color: pickN(["#ffffff", "#ffe08a", "#7fe0ff"]), tw: rnd(0, 9) });
       }
-      // your ship bumps off the hull (no damage)
+      // b39 (Connor): the hull is solid. Your ship bumps off it (no damage); raiders, Flitters and meteors bounce off too.
+      const H = this.hull(v);
       if (ship && ship.alive && state === "play" && ship.warping <= 0) {
-        const H = this.hull(v), sr = shipR();
-        const cx = clamp(ship.x, H.x0, H.x1), cy = clamp(ship.y, H.y0, H.y1), dx = ship.x - cx, dy = ship.y - cy, d = Math.hypot(dx, dy);
-        if (d < sr) {
-          let nx, ny;
-          if (d > 0.01) { nx = dx / d; ny = dy / d; }
-          else { const l = ship.x - H.x0, r = H.x1 - ship.x, t = ship.y - H.y0, b = H.y1 - ship.y, m = Math.min(l, r, t, b);
-            nx = m === l ? -1 : m === r ? 1 : 0; ny = m === t ? -1 : m === b ? 1 : 0; }
-          if (d > 0.01) { ship.x += nx * (sr - d); ship.y += ny * (sr - d); }
-          else { ship.x = nx ? (nx < 0 ? H.x0 - sr : H.x1 + sr) : ship.x; ship.y = ny ? (ny < 0 ? H.y0 - sr : H.y1 + sr) : ship.y; }
-          const vn = (ship.vx - v.vx) * nx + ship.vy * ny;
-          if (vn < 0) {
-            ship.vx -= (1 + E.bump) * vn * nx; ship.vy -= (1 + E.bump) * vn * ny;
-            if (vn < -25) { sfx.bump(); spark(ship.x - nx * sr, ship.y - ny * sr, "#c8ccd8", 5, 40); }
-          }
-        }
+        const hit = evBoxPush(ship, shipR(), H, E.bump, v.vx);
+        if (hit && hit.vn < -25) { sfx.bump(); spark(ship.x - hit.nx * shipR(), ship.y - hit.ny * shipR(), "#c8ccd8", 6, 40); }
       }
+      for (const e of raiders) if (!e.escort && raiderOn(e)) { const y0 = e.y; e.y = wrapY(e.y); if (evBoxPush(e, enemyRadius(e), H, 0.6, v.vx)) e.turn = -(e.turn || 1); else e.y = y0; }
+      for (const f of flitters) evBoxPush(f, 2, H, 0.6, v.vx);
+      for (const r of rocks) {
+        const hit = evBoxPush(r, ROCK_SIZES[r.size] / 2 - 1, H, 0.8, v.vx);
+        if (hit && hit.vn < -20) spark(r.x - hit.nx * ROCK_SIZES[r.size] / 2, r.y - hit.ny * ROCK_SIZES[r.size] / 2, "#c8ccd8", 3, 30);
+      }
+      for (const g of gems) evBoxPush(g, 2, H, 0.4, v.vx);
     },
     open(v, E, c) {
       const b = this.crateAt(v, c), x = b.x + 4, y = b.y + 2;
@@ -811,13 +857,17 @@ const EV_TYPES = {
     start(v, E) {
       v.dir = Math.random() < 0.5 ? 1 : -1; v.w = E.w; v.h = E.h; v.wait = E.delay;
       v.x = v.dir > 0 ? -v.w / 2 - 2 : FW + v.w / 2 + 2; v.y = rnd(PH * 0.3, PH * 0.6); v.vx = E.speed * v.dir;
-      v.hp = E.hp; v.flash = 0; v.st = "wait"; v.shield = 0; v.paid = false; v.boost = false; v.since = 0;
+      v.hp = E.hp; v.flash = 0; v.st = "wait"; v.shield = 0; v.paid = false; v.boost = false; v.since = 0; v.ff = 0;   // ff: friendly damage taken this second
       bannerText2 = "PROTECT THE CONVOY";
     },
     rect(v) { return { x0: v.x - v.w / 2, x1: v.x + v.w / 2, y0: v.y - v.h / 2, y1: v.y + v.h / 2 }; },
     inRect(v, x, y, pad = 0) { const R = this.rect(v); return x >= R.x0 - pad && x <= R.x1 + pad && y >= R.y0 - pad && y <= R.y1 + pad; },
-    damage(v, E, n, x, y) {
+    damage(v, E, n, x, y, friendly) {
       if (v.st !== "run") return;
+      if (friendly) {                                // b39: your fire hurts it, but only a little a second
+        n = Math.min(n, E.friendlyCap - v.ff); if (n <= 0) { v.shield = 0.25; return; }
+        v.ff += n;
+      }
       v.hp -= n; v.flash = 0.15; v.shield = 0.4;
       spark(x, y, "#7fe0ff", 6, 40); sfx.convoyHit();
       if (v.hp > 0) return;
@@ -841,6 +891,7 @@ const EV_TYPES = {
     update(v, E, dt, live) {
       if (v.flash > 0) v.flash -= dt;
       if (v.shield > 0) v.shield -= dt;
+      v.ff = Math.max(0, v.ff - E.friendlyCap * dt);
       if (v.st === "wait") {
         if (!live) return;
         if ((v.wait -= dt) <= 0) { v.st = "run"; sfx.horn(); }
@@ -856,6 +907,11 @@ const EV_TYPES = {
       if (v.hp <= E.hp / 2 && Math.random() < dt * 10) particles.push({ x: v.x + rnd(-v.w / 3, v.w / 3), y: v.y - 2, vx: rnd(-6, 6), vy: -rnd(8, 18), life: rnd(0.5, 1), color: "#6a6a78" });
       if ((v.dir > 0 && v.x - v.w / 2 > FW) || (v.dir < 0 && v.x + v.w / 2 < 0)) { if (v.st === "run") this.pay(v, E); v.st = "gone"; return; }
       if (v.st !== "run" || !live) return;
+      // b39 (Connor): your ship bumps off it; a hard ram scrapes it
+      if (shipFree()) {
+        const hit = evBoxPush(ship, shipR(), this.rect(v), 0.5, v.vx);
+        if (hit && hit.vn < -25) { sfx.bump(); spark(ship.x - hit.nx * shipR(), ship.y - hit.ny * shipR(), "#7fe0ff", 5, 40); if (hit.vn < -60) this.damage(v, E, E.ramFriendly, ship.x, ship.y, true); }
+      }
       // what hits it: raider shots, meteors, raiders, Flitters, comets (your shots pass through)
       for (const s of eshots) if (s.life > 0 && this.inRect(v, s.x, s.y)) { s.life = 0; this.damage(v, E, E.shotDmg, s.x, s.y); }
       for (let i = rocks.length - 1; i >= 0 && v.st === "run"; i--) {
@@ -872,6 +928,12 @@ const EV_TYPES = {
       if (v.st !== "run" && v.st !== "wait") return;
       if (v.st === "wait") v.st = "run";
       v.boost = true; this.pay(v, E);
+    },
+    // b39: your shots hit it (ability bolts too), for a little capped damage
+    shot(v, E, s) {
+      if (v.st !== "run" || !this.inRect(v, s.x, s.y, s.pad || 0)) return false;
+      this.damage(v, E, s.ab ? E.friendlyAbility : E.friendlyShot, s.x, s.y, true);
+      return true;
     },
     // raiders pick it as a target (game/enemies.js): the angle to aim at, or null
     aim(v, E, e, R) {
