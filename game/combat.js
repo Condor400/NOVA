@@ -3,8 +3,44 @@
    Shots, gems, collisions, scoring, effects, life and death. */
 
 // ---------- shots, gems & collisions ----------
+function emitNovaAfterimage(s) {
+  const speed = Math.hypot(s.vx, s.vy) || 1;
+  const dx = s.vx / speed, dy = s.vy / speed;
+  const px = -dy, py = dx;
+  // A three-particle micro-burst reads as one energetic emission, not a smoke plume.
+  for (let i = 0; i < 3; i++) {
+    const spread = rnd(-2.2, 2.2), back = rnd(1, 3.5);
+    const colorRoll = Math.random();
+    const color = colorRoll < 0.46 ? "#a070ff" : colorRoll < 0.91 ? "#62eaff" : "#ffffff";
+    const drift = rnd(8, 16);
+    novaAfterimages.push({
+      x: wrapX(s.x - dx * back + px * spread),
+      y: wrapY(s.y - dy * back + py * spread),
+      vx: s.vx * 0.07 - dx * drift + px * rnd(-9, 9),
+      vy: s.vy * 0.07 - dy * drift + py * rnd(-9, 9),
+      life: rnd(0.12, 0.22), maxLife: 0.22,
+      size: Math.random() < 0.25 ? 2 : 1, color
+    });
+  }
+  if (novaAfterimages.length > 120) novaAfterimages.splice(0, novaAfterimages.length - 120);
+}
 function moveShots(list, dt) {
-  for (const s of list) { if (s.c && s.c.seek) seekShot(s, s.c.seek, dt); s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt); s.life -= dt; }
+  for (const s of list) {
+    if (s.c && s.c.seek) seekShot(s, s.c.seek, dt);
+    s.x = wrapX(s.x + s.vx * dt);
+    s.y = wrapY(s.y + s.vy * dt);
+    s.life -= dt;
+
+    // Emit by elapsed time, not by render frame: sub-stepping keeps the trail continuous
+    // even when a fast bolt travels a long distance between display frames.
+    if (s.nvFx && s.life > 0) {
+      s.nvEmit = (s.nvEmit == null ? 0 : s.nvEmit) - dt;
+      while (s.nvEmit <= 0) {
+        emitNovaAfterimage(s);
+        s.nvEmit += 0.045;
+      }
+    }
+  }
   return list.filter(s => s.life > 0);
 }
 // b43 HUNTER BOLT (weapons[].charged.seek {range, turn}): turn toward the nearest raider, Flitter, comet or boss
@@ -228,6 +264,13 @@ function explode(x, y, color, n = 12, spd = 50) {
 }
 function popup(x, y, txt) { popups.push({ x, y, text: String(txt), life: 1 }); }
 function updateParticles(dt) {
+  for (let i = novaAfterimages.length - 1; i >= 0; i--) {
+    const q = novaAfterimages[i];
+    q.x = wrapX(q.x + q.vx * dt);
+    q.y = wrapY(q.y + q.vy * dt);
+    q.life -= dt;
+    if (q.life <= 0) novaAfterimages.splice(i, 1);
+  }
   for (const p of particles) { p.x = wrapX(p.x + p.vx * dt); p.y = wrapY(p.y + p.vy * dt); p.life -= dt; }
   particles = particles.filter(p => p.life > 0);
   if (particles.length > 400) particles.splice(0, particles.length - 400);
@@ -287,7 +330,7 @@ function startGame() {
   playStart = Date.now(); resetAchievements();
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
-  particles = []; popups = []; clearing = false; paused = false;
+  particles = []; popups = []; novaAfterimages = []; clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false; gunCount = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
