@@ -169,8 +169,11 @@ const AREAS = {
     // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
     blackhole: { pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
-      horizon: 8, horizonMax: 12,                  // px; it grows a little with every meal
-      ship: 135, rock: 70, raider: 42, shot: 320, gem: 70, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
+      horizon: 8, horizonMax: 18,                  // px; it grows with every meal (b39: max was 12)
+      ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
+      falloff: 1.2,                                // b39 (Connor: stronger at distance): pull x (1 - d/pullR)^falloff (was ^2)
+      growH: 0.3, growR: 2, growRMax: 70,          // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
+      growPull: 0.05, growPullMax: 1.3,            // pull x (1 + growPull per px it has grown), at most growPullMax
       fling: 130,                                  // px/s outward after it touches your ship
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT RAIDERS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE RAIDERS IN." },
     // a spinning neutron star sweeps two beams round the field. The beams flicker on (warn s of
@@ -179,10 +182,15 @@ const AREAS = {
       lore: "A NEUTRON STAR SPINNING FASTER THAN ANY ENGINE. TWICE EACH TURN ITS BEAMS CUT THE SKY CLEAN. ROCK STOPS THEM FOR A MOMENT. RAIDERS CAUGHT IN THE LIGHT ARE GONE." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
-    wormholes: { r: 12, drift: 9, cool: 0.5,
+    // b39 (Connor: trick shots too hard): your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
+    // +boltDmg, pierce boltPierce), and your ship comes out with a speed kick and a PORTAL BURST (a small nova, once per burstCool s)
+    wormholes: { r: 12, drift: 9, cool: 0.5, shotCatch: 0.95,
+      boltDmg: 1, boltPierce: 1, boltLife: 1.1, boltSpeed: 240, seekRange: 170, seekTurn: 5,
+      boost: 1.3, burstInv: 0.5, shipCool: 0.8, burstCool: 2.5,
+      burst: { id: "portal", radius: 44, secs: 0.3, push: 40, bossDamage: 0, blastSound: "evPortal" },
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
     // a star on the edge counts down. Clear the wave before it blows (escapeGems), or hide in the
-    // shadow of a big or XL meteor when the shockwave rolls across. The blast clears raiders it catches.
+    // shadow of a big or XL meteor when the shockwave rolls across. b39 (Connor): it kills outright (no shield saves you). The blast clears raiders it catches.
     supernova: { fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
       warn: 6, speed: 150, escapeGems: 3,
       lore: "A STAR AT THE END OF ITS LIFE, SWELLING AND SHUDDERING. WHEN IT GOES, THE SHOCKWAVE CROSSES A WHOLE SECTOR IN SECONDS. ONLY THE SHADOW OF A BIG ROCK IS SAFE." },
@@ -197,6 +205,8 @@ const AREAS = {
     // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for gems + points.
     convoy: { speed: 15, w: 40, h: 14, hp: 12, delay: 3, aimShare: 0.5,
       rockDmg: [2, 1, 1, 3], shotDmg: 1, ramDmg: 2, cometDmg: 3,   // rockDmg by meteor size: big, medium, small, XL
+      // b39 (Connor): your fire and rams hurt it, lightly: per hit, and never more than friendlyCap hp a second
+      friendlyShot: 0.25, friendlyAbility: 0.5, ramFriendly: 0.5, friendlyCap: 0.5,
       gems: 4, perfectGems: 4, points: 2500, spill: 2,   // perfectGems: more if it takes no damage; spill: gems if it is lost
       lore: "FLEET HAULERS STILL RUN SUPPLIES BETWEEN THE LAST OUTPOSTS. THE RAIDERS KNOW THE ROUTES. A HAULER THAT GETS THROUGH PAYS ITS ESCORT IN GEMS." },
   },
