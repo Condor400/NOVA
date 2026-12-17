@@ -83,6 +83,18 @@ const SPRITES = {
     "AMMKEKMKEKMDK",
     ".AK.E...E.KD.",
     "............." ] },
+  ship_harbinger: { rows: [   // HARBINGER (prototype): Harrow-style forked crescent, relay nodes, captured core
+    "..W.....W..",
+    "..AW...WD..",
+    "..AM...MD..",
+    "..AMW.WMD..",
+    "B.AMGCGMD.b",
+    "BWAMcCcMDDb",
+    ".AMMCWCMMD.",
+    "..AMMcMMD..",
+    "..AKBEbKD..",
+    "...K.E.K...",
+    "..........." ] },
   ship_hauler: { rows: [   // STARFORGE: mining claws, laser, broad ore hull, twin engines
     ".............",
     "..W.......M..",

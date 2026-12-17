@@ -4,8 +4,22 @@
 
 // ---------- shots, gems & collisions ----------
 function moveShots(list, dt) {
-  for (const s of list) { s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt); s.life -= dt; }
+  for (const s of list) { if (s.c && s.c.seek) seekShot(s, s.c.seek, dt); s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt); s.life -= dt; }
   return list.filter(s => s.life > 0);
+}
+// b43 HUNTER BOLT (weapons[].charged.seek {range, turn}): turn toward the nearest raider, Flitter, comet or boss
+function seekShot(s, k, dt) {
+  let best = null, bd = k.range;
+  const look = (x, y) => { const d = wdist(s.x, s.y, x, y); if (d < bd) { bd = d; best = { x, y }; } };
+  for (const e of raiders) if (raiderSafe(e)) look(e.x, wrapY(e.y));
+  for (const f of flitters) if (!f.dead) look(f.x, f.y);
+  for (const c of comets) if (cometOn(c)) look(c.x, c.y);
+  if (boss && boss.entered && !boss.ghost) look(boss.x, boss.y);
+  if (!best) return;
+  const want = Math.atan2(wdy(best.y - s.y), wdx(best.x - s.x)), cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy);
+  let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
+  const a = cur + clamp(d, -k.turn * dt, k.turn * dt);
+  s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
 }
 function hitRock(x, y, pad, skip) {
   for (let i = 0; i < rocks.length; i++) {
@@ -37,7 +51,7 @@ function collectGem(g) {
   if (g.crate) {                                     // b41: a salvage crate: a ship part for the purse (game/economy.js)
     g.life = 0; g.got = 1;
     const name = carryPart(g.crate);
-    bannerText = "SALVAGE: " + name; bannerText2 = "BANK IT AT A SUPPLY DEPOT"; bannerTimer = 2;
+    bannerText = "SALVAGE: " + name; bannerText2 = g.crate.proto ? "PROTOTYPE PART! BANK IT AT A DEPOT" : "BANK IT AT A SUPPLY DEPOT"; bannerTimer = g.crate.proto ? 3 : 2;
     explode(g.x, g.y, "#ffd23a", 14, 40); sfx.crate(); statPower("salvage crate");
     return;
   }
