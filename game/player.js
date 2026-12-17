@@ -8,6 +8,7 @@ let score = 0, lives = START_LIVES, wave = 1, nextLife = EXTRA_LIFE_EVERY;
 let scores = loadScores(), hi = scores[0] || 0, isBest = false;
 let ship = null, rocks = [], shots = [], eshots = [], raiders = [], mines = [], comets = [], boss = null, gems = [];
 let particles = [], popups = [];
+let novaAfterimages = [];
 let fireTimer = 0, warpTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false, guardSrc = "ship";   // guardSrc: where the shield came from (ship/plate/orbiter), for run stats
 let raidersLeft = 0, rockTimer = 0;
 let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
@@ -171,7 +172,8 @@ function fire() {
     shots.push({ x: wrapX(s.x + Math.sin(a) * 6 + cx), y: wrapY(s.y - Math.cos(a) * 6 + cy),
       vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, l0: life, look: (C && C.look) || w.look || "bolt",
       dmg: st.damage + (C ? C.dmg | 0 : 0), nc: w.chargesAbility === false, g: 1,
-      pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
+      pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null,
+      nvPhase: C && C.look === "novaBolt" ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
   }
   statShot(n);
   if (C) { playSound(C.sound); explode(s.x + Math.sin(s.a) * 7, s.y - Math.cos(s.a) * 7, C.burst || "#ffffff", 4, 30); }
