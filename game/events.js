@@ -784,6 +784,7 @@ const EV_TYPES = {
       sfx.crate();
       if (c.kind === "gems") { gemBurst(x, y, E.gems[0] + Math.floor(Math.random() * (E.gems[1] - E.gems[0] + 1)), 40); popup(x, y - 6, "GEMS!"); }
       else if (c.kind === "scrap") { gemBurst(x, y, 1, 20); popup(x, y - 6, "SCRAP"); }
+      else if (c.kind === "salvage") { dropCrates("derelict", x, y); popup(x, y - 6, "SALVAGE!"); }   // b41: a ship part (data/salvage.js)
       else if (c.kind === "drones") {               // the bad crates: hostile drones pour out
         for (let k = 0; k < E.drones; k++) flitters.push({ x: wrapX(x + rnd(-4, 4)), y: wrapY(y + rnd(-4, 4)), vx: rnd(-30, 30), vy: rnd(-30, 30), ph: rnd(0, 6.3), age: 0 });
         spark(x, y, "#ff3a5a", 14, 60); popup(x, y - 6, "DRONES!"); sfx.flock();
@@ -886,6 +887,7 @@ const EV_TYPES = {
       popup(at.x, at.y - 12, addScore(E.points, "event"));
       popup(at.x, at.y - 20, "CONVOY SAFE +" + n + " GEMS");
       medal(perfect ? "escort" : "convoy");
+      if (dropCrates("convoy", at.x, at.y - 10, { perfect })) popup(at.x, at.y - 28, "SALVAGE CRATE");   // b41: undamaged convoys pay a ship part
       sfx.convoySafe(); statPower("convoy safe");
     },
     update(v, E, dt, live) {

@@ -30,7 +30,8 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
 | `game/progress.js` | The vault, Armory, Pilot Rank, saving, the shop screen and the Hangar. |
-| `game/economy.js` | Gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
+| `data/salvage.js` | Ship blueprints (5 named parts each), crate sources and favoured frames, scrap, fabricate and assembly prices. |
+| `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, raiders, elites, the boss framework and the Harrow (with its shield relays), the solar flare boss event, comets, Flitters. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
@@ -187,5 +188,6 @@ A run record holds:
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Gems banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
+| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. |
 | `gm` | Gems (b40): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
 

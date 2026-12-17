@@ -15,7 +15,7 @@ const MENU = {
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
-      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, haul: haulStops, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
+      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, pp: pursePart, haul: haulStops, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
     // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run
     // stats and lost the gate pick (b3 fix)
@@ -44,7 +44,8 @@ const MENU = {
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
     setArea(s.area && AREA[s.area] && !AREA[s.area].depot ? s.area : AREAS.start, Array.isArray(s.heat) ? s.heat : []);
-    gemPurse = Math.max(0, s.purse | 0); haulStops = clamp(s.haul | 0, 0, 20); depotPlate = !!s.plate;
+    gemPurse = Math.max(0, s.purse | 0); haulStops = clamp(s.haul | 0, 0, 20);
+    pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : []; depotPlate = !!s.plate;
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
     statsDirty();
     spawnWave();
@@ -66,7 +67,8 @@ const MENU = {
       "HAUL BONUS: every depot you leave without banking adds 25% to your next bank, up to double. Banking any amount resets it, so bank early to play safe or hold out for a bigger haul.",
       "Purse gems pay for depot services, stock and charms. Vault gems pay for the ARMORY and new frames in the HANGAR. Pilot Ranks and challenges pay gems straight into the vault.",
       "#NOVA ARMORY",
-      "Open FLEET on the title screen to acquire frames with vault gems and equip them. Each frame carries its own built-in boons.",
+      "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and supernovas drop them. A crate's part rides in your purse until you BANK at a depot. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault gems can FABRICATE a missing part. With all five banked, ASSEMBLE it for a vault-gem fee.",
+      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons.",
       "Open NOVA ARMORY to improve your frame, weapons and systems. Tap an upgrade once to inspect it, then again to buy it. Abilities are not bought or picked: every frame in the HANGAR carries its own two.",
       "CHARMS are sold for gems at the SUPPLY DEPOT during a mission. They turn up at random in each stop's stock, and a charm lasts the rest of that mission. Each one costs more than the last. Your Pilot Rank sets how many you can fit: one slot at rank 4, two at rank 12, three at rank 20.",
       "#PILOT RANK",

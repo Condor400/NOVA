@@ -192,6 +192,7 @@ let playStart = Date.now();                 // local run timing only
 // broken by where the shield came from (sbs: ship/plate/orbiter). Boss rows carry the same four.
 // b40: gm = gems [earned into the purse, spent from the purse, banked into the vault (after haul
 // and Vault Interest), lost at game over/quit]; c = gems banked (it held Nova Shards before b40).
+// b41: cr = salvage crates picked up [source, shipId, partId, 0 lost / 1 kept / 2 scrap].
 // Every run also adds to lifetime totals in arcade.<game-id>.life (statLife), which
 // outlive the run list. Both ride along in the PROFILE backup (every arcade.<id>.* key).
 const RUNS_KEY = "arcade." + GAME_ID + ".runs";
@@ -327,7 +328,7 @@ function statsEnd(finalScore, end) {
     dc: r.dc, hits: r.hits, waves: r.wt, p: r.p, pu: r.pu, c: r.c, lo: r.lo, x: r.x || {}, xs: r.xs || {},
     m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xw: r.xw, xp, rk1: rk,
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
-    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, gm: (r.gm || [0, 0, 0, 0]).slice(0, 4) };
+    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, gm: (r.gm || [0, 0, 0, 0]).slice(0, 4), cr: (r.cr || []).slice(0, 60) };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
     if (!Array.isArray(a)) a = [];

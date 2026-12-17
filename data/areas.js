@@ -198,7 +198,7 @@ const AREAS = {
     // (Flitters), scrap, and one rare weapon-energy cache (abilities full + every shot a signature
     // shot for cacheSecs). Your ship bumps off the hull; it soaks up shots.
     derelict: { speed: 13, w: 150, h: 34, delay: 1.5, crateHp: 2,
-      crates: ["gems", "gems", "gems", "gems", "drones", "drones", "scrap", "scrap", "cache"],
+      crates: ["gems", "gems", "gems", "gems", "drones", "drones", "salvage", "scrap", "cache"],   // b41: one SALVAGE crate (a ship part, data/salvage.js)
       gems: [3, 5], drones: 4, cacheSecs: 12, bump: 0.45,
       lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY THE CONTAINERS HOLD GEMS, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },
     // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),
