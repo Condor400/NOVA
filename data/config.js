@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 42,
+  balance: 43,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -211,6 +211,14 @@ const NOVA_CONFIG = {
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy",
       lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. RAIDERS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
+    // b43: the first PROTOTYPE (salvage phase 4). Never sold or fabricated whole: its HARROW CORE
+    // drops only from the Harrow after wave 15 (data/salvage.js). Reverse-engineered from the
+    // Harrow's relay tech: a HUNTER CANNON whose every 3rd shot seeks, plus Nova Pulse + Arc.
+    { id: "hull_harbinger", name: "HARBINGER", growth: 1.1, cls: "PROTOTYPE", lines: ["CAPTURED-TECH PROTOTYPE"],
+      weapon: "hunter", abilities: ["nova", "arc"],
+      boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2 },
+      sprite: "ship_harbinger", orbiters: ["attack2", "shield1"], hull: "standard",
+      lore: "NO ONE IN THE FLEET DESIGNED THE HARBINGER. IT WAS PIECED TOGETHER FROM THE WRECKS OF THE HARROW, AROUND A CORE THAT STILL HUMS WITH THE RELAY SIGNAL THAT CALLED ITS SHIELDS. THE HUNTER CANNON LEARNED FROM THE HARROW TOO: EVERY THIRD BOLT PICKS ITS OWN TARGET. ONLY A FEW PILOTS HAVE FLOWN ONE, AND THEY ALL SAY THE SAME THING: IT FEELS LIKE THE SHIP IS LISTENING FOR SOMETHING." },
   ],
 
   // ===================================================================
@@ -280,6 +288,12 @@ const NOVA_CONFIG = {
     nova:        { name: "NOVA CANNON",   tag: "RAIL, EVERY 2ND: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.6,
                    pierceHits: 1, look: "rail", sound: "particleAccelerator",
                    charged: { every: 2, name: "NOVA BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 1.1, lifeMul: 1.15, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
+    // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
+    // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
+    hunter:      { name: "HUNTER CANNON", tag: "3RD SHOT: HUNTER BOLT SEEKS", count: 1, spread: 0, speedMul: 1.05, lifeMul: 0.9, gapMul: 1.1,
+                   look: "bolt", sound: "laserPulse",
+                   charged: { every: 3, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
+                              seek: { range: 140, turn: 4.5 } } },
     // b27 (Connor, large ships): range x1.4 (0.7 x 1.85 = 1.3, was 0.8 x 1.15 = 0.92), gap 1.15 -> 1.35
     mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 1.85, gapMul: 1.35,
                    crumble: 0.35, gemMul: 1.5, look: "ore", sound: "miningLaser",

@@ -384,8 +384,10 @@ function prDraw(ready) {
 // ---------- the Nova Fleet: frames to acquire and equip ----------
 let hangarOpen = false, hangSel = -1, hangLore = false;   // hangLore: the selected frame's LORE page is up
 let hangBp = false, hangPart = -1;                        // b41: the BLUEPRINT page is up; the part row picked on it
-const HG_CLS_COL = { CORE: "#55eaff", FLEET: "#a58cff" };
-const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(i / 2) * 58, w: 112, h: 54 });
+const HG_CLS_COL = { CORE: "#55eaff", FLEET: "#a58cff", PROTOTYPE: "#ff7ad9" };
+// b43: 7+ frames (the first prototype) -> 4 shorter rows of cards (hgTall false)
+const hgTall = () => SHIPS.length <= 6, HG_PITCH = () => hgTall() ? 58 : 43;
+const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(i / 2) * HG_PITCH(), w: 112, h: HG_PITCH() - (hgTall() ? 4 : 2) });
 const HG_BACK = { x: 6, y: 226, w: 64, h: 18 }, HG_GO = { x: 170, y: 226, w: 64, h: 18 }, HG_ACT = { x: 74, y: 226, w: 92, h: 18 };
 const HG_LORE = { x: 186, y: 204, w: 48, h: 11 };          // LORE / FLEET toggle, right of the GUN line
 const HG_PANEL = { x: 6, y: 29, w: 228, h: 172 };          // the LORE page covers the frame cards
@@ -423,7 +425,7 @@ function hangarPick(i) {
   prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " READY", h.lines.join(" "), 3); beep(1180);
 }
 // the BLUEPRINT page: part rows and the two FABRICATE buttons
-const HG_PART = k => ({ x: 10, y: 85 + k * 18, w: 220, h: 17 });
+const HG_PART = (k, n = 5) => n > 5 ? { x: 10, y: 84 + k * 16, w: 220, h: 15 } : { x: 10, y: 85 + k * 18, w: 220, h: 17 };   // b43: 6 rows for a prototype
 const HG_FAB_S = { x: 10, y: 182, w: 108, h: 15 }, HG_FAB_G = { x: 122, y: 182, w: 108, h: 15 };
 function hangarFab(how) {
   const h = SHIPS[hangarShown()], P = h && blueprint(h.id)[hangPart];
@@ -449,7 +451,7 @@ function hangarTap(q) {
     if (hangBp) {
       const h = SHIPS[hangarShown()];
       if (h && !shipOwned(h.id)) {
-        for (let k = 0; k < blueprint(h.id).length; k++) if (prIn(q, HG_PART(k))) { hangPart = k; prMsgT = 0; beep(660); return true; }
+        for (let k = 0; k < blueprint(h.id).length; k++) if (prIn(q, HG_PART(k, blueprint(h.id).length))) { hangPart = k; prMsgT = 0; beep(660); return true; }
         if (hangPart >= 0 && prIn(q, HG_FAB_S)) { hangarFab("scrap"); return true; }
         if (hangPart >= 0 && prIn(q, HG_FAB_G)) { hangarFab("gems"); return true; }
       }
@@ -478,16 +480,17 @@ function drawHangar(p) {
   else SHIPS.forEach((h, i) => {
     const b = HG_CARD(i), own = shipOwned(h.id), on = cur === h.id, sel = hangSel === i;
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1422", sel ? "#ffffff" : on ? "#52e6ff" : "#29445a");
-    ctx.fillStyle = "#050b13"; ctx.fillRect(b.x + 3, b.y + 3, 48, 48);
-    ctx.drawImage(shipSprite(p, sel || on ? time * 1.2 : 0, h.id), b.x + 11, b.y + 10, 32, 32);
-    text(h.name, b.x + 56, b.y + 7, "#ffffff");
-    text(h.cls + " FRAME", b.x + 56, b.y + 17, HG_CLS_COL[h.cls] || "#9a98b8");
-    if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + 17, masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
-    text(shipAbilityIds(h).map(id => abilityById(id).label).join("+").slice(0, 13), b.x + 56, b.y + 28, "#ffd27a");   // its two abilities
-    text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 56, b.y + 35, hangarGrowCol(h), 1);
+    const T = hgTall(), bx = b.x + (T ? 56 : 42), Y = T ? [7, 17, 28, 35, 43] : [4, 12, 20, 27, 34];
+    ctx.fillStyle = "#050b13"; if (T) ctx.fillRect(b.x + 3, b.y + 3, 48, 48); else ctx.fillRect(b.x + 3, b.y + 3, 35, 35);
+    ctx.drawImage(shipSprite(p, sel || on ? time * 1.2 : 0, h.id), T ? b.x + 11 : b.x + 4, T ? b.y + 10 : b.y + 4, 32, 32);
+    text(h.name, bx, b.y + Y[0], "#ffffff");
+    text(h.cls + " FRAME", bx, b.y + Y[1], HG_CLS_COL[h.cls] || "#9a98b8");
+    if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + Y[1], masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
+    text(shipAbilityIds(h).map(id => abilityById(id).label).join("+").slice(0, 13), bx, b.y + Y[2], "#ffd27a");   // its two abilities
+    text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", bx, b.y + Y[3], hangarGrowCol(h), 1);
     const st = shipState(h.id), tk = salv.track === h.id;
     text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : st === "ready" ? "READY TO BUILD" : (tk ? "TRACKED " : "PARTS ") + partsOf(h.id).length + "/" + blueprint(h.id).length,
-      b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : st === "ready" ? "#ffd23a" : tk ? "#c8902c" : "#6b7280");
+      bx, b.y + Y[4], on ? "#62eaff" : own ? "#a58cff" : st === "ready" ? "#ffd23a" : tk ? "#c8902c" : "#6b7280");
   });
   // the selected (or active) frame's gun and orbiters: they come with the frame
   const hi = SHIPS[hangarShown()];
@@ -566,16 +569,17 @@ function drawHangarBlueprint(p, h) {
   text(own ? "BUILT" : st === "ready" ? "ALL PARTS IN: ASSEMBLE IT" : "SALVAGED " + n + "/" + all + (salv.track === h.id ? "  TRACKED" : ""), b.x + 58, b.y + 31, st === "ready" ? "#ffd23a" : "#aab8ca");
   text("RARE PARTS: " + bp.from, b.x + 58, b.y + 42, "#8ea9c4");
   bp.parts.forEach((P, k) => {
-    const r = HG_PART(k), got = own || hasPart(h.id, P.id), sel = hangPart === k && !got;
+    const r = HG_PART(k, bp.parts.length), got = own || hasPart(h.id, P.id), sel = hangPart === k && !got;
     const held = pursePart.some(x => x[0] === h.id && x[1] === P.id);
     prBox(r.x, r.y, r.w, r.h, sel ? "#2a2010" : got ? "#102a20" : "#10141a", sel ? "#ffd23a" : got ? "#4caf5c" : "#2a3440");
-    prIcon(P.icon, r.x + 8, r.y + 8, got ? "#b8ff6a" : P.src === "affinity" ? "#c8902c" : "#556070");
-    text(P.name, r.x + 17, r.y + 3, got ? "#ffffff" : "#9aa4b0");
-    text(P.src === "affinity" ? "ONLY FROM " + bp.from : "ANY SALVAGE CRATE", r.x + 17, r.y + 10, "#6b7a90");
-    text(got ? "BANKED" : held ? "IN PURSE" : "MISSING", r.x + r.w - 4, r.y + 3, got ? "#4caf5c" : held ? "#ffd23a" : "#6b7280", 1, "right");
+    prIcon(P.icon, r.x + 8, r.y + Math.floor(r.h / 2), got ? "#b8ff6a" : P.src === "core" ? "#d58cff" : P.src === "affinity" ? "#c8902c" : "#556070");
+    text(P.name, r.x + 17, r.y + (r.h > 15 ? 3 : 2), got ? "#ffffff" : "#9aa4b0");
+    text(P.src === "core" ? "BOSS DROP ONLY, CAN'T BE FABRICATED" : P.src === "affinity" ? "ONLY FROM " + bp.from : isProto(h.id) ? "ANY CRATE ONCE THE CORE IS IN" : "ANY SALVAGE CRATE", r.x + 17, r.y + (r.h > 15 ? 10 : 8), P.src === "core" ? "#a58cff" : "#6b7a90");
+    text(got ? "BANKED" : held ? "IN PURSE" : "MISSING", r.x + r.w - 4, r.y + (r.h > 15 ? 3 : 2), got ? "#4caf5c" : held ? "#ffd23a" : "#6b7280", 1, "right");
   });
   const P = !own && bp.parts[hangPart];
-  if (P && !hasPart(h.id, P.id)) {
+  if (P && !hasPart(h.id, P.id) && !fabCost(h.id, P.id)) text("THE " + P.name + " ONLY DROPS FROM ITS BOSS", W / 2, 187, "#a58cff", 1, "center");
+  else if (P && !hasPart(h.id, P.id)) {
     const c = fabCost(h.id, P.id), okS = prScrap >= c.scrap, okG = prBankN >= c.gems;
     prBox(HG_FAB_S.x, HG_FAB_S.y, HG_FAB_S.w, HG_FAB_S.h, okS ? "#2a2010" : "#111116", okS ? "#c8902c" : "#444455");
     text("FAB " + c.scrap + " SCRAP", HG_FAB_S.x + HG_FAB_S.w / 2, HG_FAB_S.y + 5, okS ? "#ffd23a" : "#777777", 1, "center");
