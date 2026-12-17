@@ -188,6 +188,6 @@ A run record holds:
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Gems banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
-| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. |
+| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42). |
 | `gm` | Gems (b40): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
 

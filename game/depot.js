@@ -34,7 +34,10 @@ function openDepotSector(back) {
   // b33: lower down the field, so you fly down to it, and it docks the moment the slide ends (it used to
   // wait 0.6 s more, and a fast ship could pass through it before it was live)
   const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
-  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: stockOffer(depotSeen), restocks: 0, px: null, py: null };
+  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: null, restocks: 0, px: null, py: null };
+  // b42: about one stop in three the PARTS BROKER takes the last stock row (data/salvage.js broker)
+  const br = Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;
+  depot.offer = [...stockOffer(depotSeen, DEPOT.stockOffer - (br ? 1 : 0)), ...(br ? [{ part: br }] : [])];
   depotSeen = depot.offer.map(stockKey);
   clearing = true; clearTimer = 0; curText = "";
   clearHostiles(false);
@@ -117,8 +120,8 @@ function depotBank(n) {
 // the charms (CFG.charms) not yet fitted, that suit this ship. Entries: { charm } or { item }.
 // b36: charms only while a charm slot is free (at most stockCharms of them), and what was
 // offered last time (seen) is repeatWeight as likely. ----------
-const stockKey = o => o.charm ? "c." + o.charm.id : "i." + o.item.id;
-function stockOffer(seen) {
+const stockKey = o => o.part ? "p." + o.part.ship + "." + o.part.part : o.charm ? "c." + o.charm.id : "i." + o.item.id;
+function stockOffer(seen, rows = DEPOT.stockOffer) {
   seen = seen || [];
   const w = o => seen.includes(stockKey(o)) ? DEPOT.repeatWeight : 1;
   const items = DEPOT_STOCK.filter(it => (runBuffs[it.id] | 0) < it.max && depotFits(it)).map(item => ({ item }));
@@ -135,8 +138,8 @@ function stockOffer(seen) {
     return out;
   };
   // up to stockCharms charms; more only if there aren't enough items to fill the rows
-  const pickC = take(charms, Math.min(DEPOT.stockOffer, Math.max(DEPOT.stockCharms, DEPOT.stockOffer - items.length)));
-  const pickI = take(items, DEPOT.stockOffer - pickC.length);
+  const pickC = take(charms, Math.min(rows, Math.max(DEPOT.stockCharms, rows - items.length)));
+  const pickI = take(items, rows - pickC.length);
   return [...pickI, ...pickC];     // items first, charms below
 }
 // RESTOCK: reroll this stop's stock for gems (the current rows are less likely to come back)
@@ -144,7 +147,7 @@ const restockCost = () => DEPOT.restockCost + DEPOT.restockStep * (depot ? depot
 function restockBlock() {
   const left = DEPOT_STOCK.filter(it => (runBuffs[it.id] | 0) < it.max && depotFits(it)).length +
     (prSockets() > prRun.charms.length ? PROG.charms.filter(c => !prRun.charms.includes(c.id) && depotFits(c)).length : 0);
-  if (left <= (depot.offer || []).length) return "NOTHING NEW";
+  if (left <= (depot.offer || []).filter(o => !o.part).length) return "NOTHING NEW";
   if (gemPurse < restockCost()) return "NEED " + restockCost() + " GEMS";
   return "";
 }
@@ -153,11 +156,20 @@ function depotRestock() {
   if (why) { depotSay(why === "NOTHING NEW" ? "NO OTHER STOCK TO SHOW" : why); beep(160, 0.1); return; }
   const c = restockCost();
   pay({ gems: c, from: "purse" }, "restock"); depot.restocks++;
-  depot.offer = stockOffer(depot.offer.map(stockKey));
+  const br = depot.offer.filter(o => o.part);          // b42: the broker's row stays
+  depot.offer = [...stockOffer(depot.offer.map(stockKey), DEPOT.stockOffer - br.length), ...br];
   depotSeen = [...new Set([...depotSeen, ...depot.offer.map(stockKey)])];   // all of this stop's rows count as seen next stop
   if (depotSel >= 100) depotSel = -1;
   statDepot("restock", c); pilotEvent("spend", c);
   depotSay("NEW STOCK"); beep(740, 0.06); beep(880, 0.08);
+}
+// b42: the PARTS BROKER row (game/economy.js brokerBuy: purse gems, banked on the spot)
+function depotBroker(o) {
+  const why = brokerBuy(o);
+  if (why) { depotSay(why === "HAVE IT" ? "ALREADY ON THE BLUEPRINT" : why); beep(160, 0.1); return; }
+  statDepot("broker", brokerCost()); pilotEvent("spend", brokerCost());
+  if (depot && !depot.medal) { depot.medal = true; medal("depot"); }
+  depotSay(brokerName(o) + " BANKED"); beep(988, 0.08); beep(1318, 0.12);
 }
 const charmCost = c => (c.gems | 0) + DEPOT.charmStep * prRun.charms.length;
 function charmBlock(c) {
@@ -191,7 +203,7 @@ function depotTap(q) {
   if (prIn(q, DP_BANKALL)) { depotBank(gemPurse); return; }
   const p = depotPick();
   if (prIn(q, DP_RESTOCK)) { depotRestock(); return; }
-  if (p && prIn(q, DP_BUY)) { if (p.charm) charmBuy(p.charm); else depotBuy(p.item); return; }
+  if (p && prIn(q, DP_BUY)) { if (p.part) depotBroker(p); else if (p.charm) charmBuy(p.charm); else depotBuy(p.item); return; }
   for (let i = 0; i < depotServices().length; i++) if (prIn(q, DP_ROW(i))) { depotSel = i; depotMsgT = 0; beep(660); return; }
   for (let k = 0; k < (depot.offer || []).length; k++) if (prIn(q, DP_CHARM(k))) { depotSel = 100 + k; depotMsgT = 0; beep(660); return; }
 }
@@ -226,6 +238,15 @@ function drawDepotScreen() {
   offer.forEach((o, k) => {
     const b = DP_CHARM(k), sel = depotSel === 100 + k;
     if (o.item) { drawDepotItem(o.item, b, sel); return; }
+    if (o.part) {                                   // b42: the parts broker
+      const why = brokerBlock(o), P = salvPart(o.part.ship, o.part.part), H = SHIPS.find(h => h.id === o.part.ship);
+      prBox(b.x, b.y, b.w, b.h, sel ? "#2a2410" : "#17140c", sel ? "#ffd23a" : "#4a4020");
+      prIcon(P ? P.icon : "shield", b.x + 7, b.y + 9, why && !why.startsWith("NEED") ? "#555555" : "#ffd23a");
+      text(P ? P.name : o.part.part, b.x + 15, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
+      text("PARTS BROKER: " + (H ? H.name : "") + (salv.track === o.part.ship ? " (TRACKED)" : ""), b.x + 15, b.y + 10, "#c8b080");
+      text(why === "BOUGHT" || why === "HAVE IT" ? why : "PART " + brokerCost() + " GEMS", b.x + b.w - 4, b.y + 3, why ? "#666666" : "#ffd23a", 1, "right");
+      return;
+    }
     const c = o.charm, why = charmBlock(c);
     prBox(b.x, b.y, b.w, b.h, sel ? "#24163a" : "#14101c", sel ? "#e0b0ff" : "#3a2a50");
     prIcon(c.icon, b.x + 7, b.y + 9, why && !why.startsWith("NEED") ? "#555555" : "#e0b0ff");
@@ -236,16 +257,16 @@ function drawDepotScreen() {
   if (prRun.charms.length) text(prRun.charms.map(id => (PROG.charms.find(c => c.id === id) || { name: id }).name).join(", ").slice(0, 56), W / 2, 205, "#a58cff", 1, "center");
   const p = depotPick();
   if (depotMsgT > 0) text(depotMsg, W / 2, 218, "#6ffff0", 1, "center");
-  else text(p ? (p.charm ? "CHARM: LASTS THE WHOLE RUN" : p.item.desc) : "SELECT AN ITEM, THEN BUY IT", W / 2, 218, "#8ab8b4", 1, "center");
+  else text(p ? (p.part ? "BANKED ON THE SPOT: SAFE EVEN IF YOU DIE" : p.charm ? "CHARM: LASTS THE WHOLE RUN" : p.item.desc) : "SELECT AN ITEM, THEN BUY IT", W / 2, 218, "#8ab8b4", 1, "center");
   prBox(DP_LEAVE.x, DP_LEAVE.y, DP_LEAVE.w, DP_LEAVE.h, "#12121a", "#666688");
   text("LEAVE", DP_LEAVE.x + DP_LEAVE.w / 2, DP_LEAVE.y + 7, "#ffffff", 1, "center");
   const rw = restockBlock(), rok = !rw;
   prBox(DP_RESTOCK.x, DP_RESTOCK.y, DP_RESTOCK.w, DP_RESTOCK.h, rok ? "#14101c" : "#111116", rok ? "#e0b0ff" : "#444455");
   text(rw === "NOTHING NEW" ? "NO RESTOCK" : "RESTOCK " + restockCost(), DP_RESTOCK.x + DP_RESTOCK.w / 2, DP_RESTOCK.y + 7, rok ? "#e0b0ff" : "#777777", 1, "center");
   if (p) {
-    const why = p.charm ? charmBlock(p.charm) : depotBlock(p.item), ok = !why;
+    const why = p.part ? brokerBlock(p) : p.charm ? charmBlock(p.charm) : depotBlock(p.item), ok = !why;
     prBox(DP_BUY.x, DP_BUY.y, DP_BUY.w, DP_BUY.h, ok ? "#0d2c2a" : "#111116", ok ? "#6ffff0" : "#444455");
-    text(ok ? "BUY " + (p.charm ? charmCost(p.charm) : depotCost(p.item)) + " GEMS" : why === "NO ORBITERS LOST" ? "NONE LOST" : why, DP_BUY.x + DP_BUY.w / 2, DP_BUY.y + 7, ok ? "#6ffff0" : "#777777", 1, "center");
+    text(ok ? "BUY " + (p.part ? brokerCost() : p.charm ? charmCost(p.charm) : depotCost(p.item)) + " GEMS" : why === "NO ORBITERS LOST" ? "NONE LOST" : why, DP_BUY.x + DP_BUY.w / 2, DP_BUY.y + 7, ok ? "#6ffff0" : "#777777", 1, "center");
   }
 }
 // the station on the field: a hub with turning arms and blinking lights (sized from DEPOT.stationR)

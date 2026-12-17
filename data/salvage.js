@@ -19,6 +19,10 @@ const SALVAGE = {
   scrap: { any: 4, affinity: 8 },                         // scrap for a part you already have
   fabricate: { any: { scrap: 16, gems: 25 }, affinity: { scrap: 40, gems: 60 } },
   assemble: { FLEET: 30, PROTOTYPE: 60 },                 // vault gems to finish a frame
+  // b42: the depot PARTS BROKER. About one stop in three, a row in the stock sells a missing
+  // hull or engine (never a gun or signature part) for the tracked frame, else another
+  // unbuilt one, for purse gems. Banked on the spot: it can't be lost. Once per stop.
+  broker: { chance: 0.34, gems: 20 },
   crateLife: 20,          // seconds a crate floats before it is gone (gems: about 8)
 
   // where crates come from. ship: the favoured frame. crates: how many drop;
@@ -31,8 +35,9 @@ const SALVAGE = {
     elite:     { name: "ELITE RAIDERS", ship: "hull_glider", chance: 0.03 },
     convoy:    { name: "CONVOYS",     ship: "hull_hauler",  crates: 1, perfect: true },
     derelict:  { name: "DERELICTS",   ship: "hull_hauler",  crates: 1 },      // its first SCRAP container
-    pulsar:    { name: "PULSARS",     ship: "hull_wisp",    chance: 0.5 },    // when the wave is cleared
-    supernova: { name: "SUPERNOVAS",  ship: "hull_wisp",    chance: 0.5 },
+    // clear: drops when the event's wave is cleared (b42: chance 0.5 -> 0.35 after the first export)
+    pulsar:    { name: "PULSARS",     ship: "hull_wisp",    chance: 0.35, clear: true },
+    supernova: { name: "SUPERNOVAS",  ship: "hull_wisp",    chance: 0.35, clear: true },
   },
 
   // the blueprints, by ship id: [hull, engine, gun, signature, signature]
