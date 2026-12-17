@@ -374,7 +374,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     }
     if (!R.noGem && Math.random() < (ENEMY_DATA.raiderGemChance + st.raiderGem) * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
     popup(e.x, e.y - 6, addScore(pts, e.elite ? "elite" : "raider")); statKill(R.stat || e.kind);
-    if (e.elite) statElite(e.elite);
+    if (e.elite) { statElite(e.elite); dropCrates("elite", e.x, e.y); }   // b41: elites now and then drop a salvage crate
     if (R.achievement) unlock(R.achievement);
     prXP(R.xp || 1);
     medalKill("raider", e); pilotEvent("raider");
@@ -604,6 +604,7 @@ function killBoss(chargeAbility = true) {
   for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
   for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
+  dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length });   // b41: every boss drops salvage (data/salvage.js)
   prXP(D.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
   medalKill("boss", b); medal("harrow", b.x, b.y); if (!waveLost) medal("flawless", b.x, b.y); pilotEvent("harrow");
   bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;

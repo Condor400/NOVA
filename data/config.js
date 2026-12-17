@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 40,
+  balance: 41,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -152,8 +152,9 @@ const NOVA_CONFIG = {
 
   // ===================================================================
   // 3. SHIPS (the Nova Fleet in the Hangar)
-  // The first ship is the free starter. A ship is: its sprite (in
-  // sprites.js), cost in vault gems (b40: until ships are rebuilt from salvage), which weapon it fires, its boons
+  // The first ship is the free starter; the others are rebuilt from salvaged
+  // parts (b41: blueprints in data/salvage.js), not bought. A ship is: its sprite (in
+  // sprites.js), which weapon it fires, its boons
   // { boonId: level }, its orbiters and its hull class.
   //   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
   //             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
@@ -182,29 +183,29 @@ const NOVA_CONFIG = {
       sprite: "ship_arrow", orbiters: ["attack1", "breaker1"], hull: "standard",
       mods: { turnRate: { pct: 0.12 } },                  // b8: snappier flips for the stock ship (Connor: clunky changing direction)
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
-    { id: "hull_dart", name: "COMET", cost: 60, growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
+    { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid", abilities: ["drive", "warp"],          // b29: Comet Drive (was Plasma Volley)
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
       sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light",
       lore: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT." },
-    { id: "hull_glider", name: "WRAITH", cost: 60, growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
+    { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
       weapon: "accelerator", abilities: ["lance", "storm"],
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
       sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",          // b4: shield drone taken off (was the strongest defence combo)
       lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER RAIDER CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
-    { id: "hull_wisp", name: "PULSE", cost: 75, growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
+    { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin", abilities: ["nova", "warp"],
       boons: { engine: 4, velocity: 4, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 2, novac: 2, chain: 2 },
       mods: { shotLife: { pct: -0.30 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light",
       lore: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION." },
-    { id: "hull_bulwark", name: "AEGIS", cost: 45, growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
+    { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
       weapon: "repeater", abilities: ["lance", "arc"],
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 2 },
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy",
       lore: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT." },
-    { id: "hull_hauler", name: "STARFORGE", cost: 55, growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
+    { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining", abilities: ["storm", "warp"],
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)

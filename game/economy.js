@@ -15,7 +15,8 @@
    (run stats, medals, a future hub display) about every gem that moves. */
 
 let haulStops = 0;                  // depot stops left this run without banking
-let gemFlow = [0, 0, 0, 0];         // this run: gems earned, spent, banked (into the vault, after bonuses), lost
+let gemFlow = [0, 0, 0, 0];
+let lostParts = 0;                  // parts lost with the purse at the last game over / quit         // this run: gems earned, spent, banked (into the vault, after bonuses), lost
 const econListeners = [];
 function onEcon(fn) { econListeners.push(fn); }
 function econEvent(type, data) { for (const f of econListeners) { try { f(type, data || {}); } catch (e) {} } }
@@ -23,7 +24,7 @@ function econEvent(type, data) { for (const f of econListeners) { try { f(type, 
 // ---------- the wallet ----------
 const purseGems = () => gemPurse;
 const vaultGems = () => prBankN;
-function econRunStart() { haulStops = 0; gemFlow = [0, 0, 0, 0]; }
+function econRunStart() { haulStops = 0; gemFlow = [0, 0, 0, 0]; pursePart = []; crateLog = []; }
 // gems paid out: to the purse (at risk, the default) or straight into the vault (rank-ups, challenges)
 function earn(n, src, to = "purse") {
   n = Math.floor(n);
@@ -55,7 +56,8 @@ const bankValue = n => Math.floor(Math.max(0, n) * haulMult() * (1 + S().bankBon
 // BANK: purse -> vault. Returns the gems added to the vault.
 function bank(n) {
   n = Math.min(Math.floor(n), gemPurse);
-  if (n <= 0) return 0;
+  if (pursePart.length) bankParts();            // b41: every BANK also banks all the parts you carry
+  if (n <= 0) { if (depot) depot.banked = true; haulStops = 0; return 0; }
   const got = bankValue(n), mult = haulMult();
   gemPurse -= n; prBankN += got; gemFlow[2] += got;
   haulStops = 0;
@@ -69,8 +71,9 @@ function haulLeave(d) { if (d && !d.banked) haulStops++; }
 // game over or quit: the purse is lost. Returns how many gems.
 function losePurse(why) {
   const n = gemPurse;
+  lostParts = loseParts();
   gemPurse = 0; gemFlow[3] += n; haulStops = 0;
-  if (n > 0) econEvent("lose", { n, why });
+  if (n > 0 || lostParts) econEvent("lose", { n, why, parts: lostParts });
   return n;
 }
 
@@ -90,10 +93,13 @@ const VENDORS = {
   hangar: {
     name: "NOVA FLEET", pocket: "vault", where: ["menu", "hub"],
     open: () => openHangar(),
-    offers: () => SHIPS.map((h, i) => ({ id: h.id, label: h.name, desc: h.lines.join(" "), icon: h.sprite,
-      price: { gems: shipOwned(h.id) ? 0 : h.cost, from: "vault" },
-      why: prShop.s2 === h.id ? "ACTIVE" : !shipOwned(h.id) && prBankN < h.cost ? "NEED " + h.cost + " GEMS" : "",
-      buy: () => hangarPick(i) })),
+    // owned frames: EQUIP; a READY blueprint: ASSEMBLE; fabricate offers per missing part
+    offers: () => SHIPS.flatMap((h, i) => shipOwned(h.id)
+      ? [{ id: h.id, label: h.name, desc: h.lines.join(" "), icon: h.sprite, price: { gems: 0, from: "vault" }, why: prShop.s2 === h.id ? "ACTIVE" : "", buy: () => hangarPick(i) }]
+      : [{ id: "assemble." + h.id, label: "ASSEMBLE " + h.name, desc: partsOf(h.id).length + "/" + blueprint(h.id).length + " PARTS", price: { gems: assembleCost(h.id), from: "vault" },
+           why: shipState(h.id) !== "ready" ? "PARTS MISSING" : prBankN < assembleCost(h.id) ? "NEED " + assembleCost(h.id) + " GEMS" : "", buy: () => assemble(h.id) },
+         ...blueprint(h.id).filter(p => !hasPart(h.id, p.id)).map(p => ({ id: "fab." + h.id + "." + p.id, label: "FABRICATE " + p.name, desc: h.name, icon: p.icon,
+           price: { gems: fabCost(h.id, p.id).gems, from: "vault" }, why: prBankN < fabCost(h.id, p.id).gems ? "NEED " + fabCost(h.id, p.id).gems + " GEMS" : "", buy: () => fabricate(h.id, p.id, "gems") }))]),
   },
   depot: {
     name: "SUPPLY DEPOT", pocket: "purse", where: ["depot"],
@@ -103,7 +109,7 @@ const VENDORS = {
       ...(depot ? depot.offer || [] : []).map(o => o.charm
         ? { id: "charm." + o.charm.id, label: o.charm.name, desc: o.charm.desc, icon: o.charm.icon, price: { gems: charmCost(o.charm), from: "purse" }, why: charmBlock(o.charm), buy: () => charmBuy(o.charm) }
         : { id: o.item.id, label: o.item.name, desc: o.item.desc, price: { gems: depotCost(o.item), from: "purse" }, why: depotBlock(o.item), buy: () => depotBuy(o.item) }),
-      { id: "bank", label: "BANK ALL", desc: "PURSE TO VAULT " + haulText(), price: { gems: 0, from: "purse" }, why: gemPurse > 0 ? "" : "NO GEMS", buy: () => depotBank(gemPurse) },
+      { id: "bank", label: "BANK ALL", desc: "PURSE TO VAULT " + haulText(), price: { gems: 0, from: "purse" }, why: gemPurse > 0 || pursePart.length ? "" : "NOTHING TO BANK", buy: () => depotBank(gemPurse) },
     ],
   },
 };
@@ -123,3 +129,120 @@ onEcon((type, d) => {
   else if (type === "bank") g[2] += d.got;
   else if (type === "lose") g[3] += d.n;
 });
+onEcon(type => { if (runSt && (type === "bankParts" || type === "crate")) runSt.cr = crateLog.map(r => r.slice(0, 4)); });
+
+// ---------- salvage (b41): ships rebuilt from named parts (data/salvage.js) ----------
+// Banked parts per ship: salv.parts[shipId] = [partId...]; the tracked blueprint: salv.track.
+// Parts found this run ride in the purse (pursePart) until a BANK, and are lost with it.
+// A ship is BUILT once it is in prShop.own (assembled, or owned before b41: no refunds or removals).
+const SALV_KEY = "arcade." + GAME_ID + ".salvage";
+let salv = { parts: {}, track: "" };
+let pursePart = [];                 // [[shipId, partId, source]...] found this run, not banked yet
+let crateLog = [];                  // this run, for run stats: [source, shipId, partId, 0 not banked (lost) / 1 kept / 2 scrap]
+function salvLoad() {
+  salv = { parts: {}, track: "" };
+  try {
+    const s = JSON.parse(localStorage.getItem(SALV_KEY) || "{}");
+    if (s && s.parts && typeof s.parts === "object")
+      for (const id in s.parts) if (SALVAGE.ships[id] && Array.isArray(s.parts[id])) salv.parts[id] = [...new Set(s.parts[id].filter(p => salvPart(id, p)))];
+    if (s && SALVAGE.ships[s.track]) salv.track = s.track;
+  } catch (e) {}
+}
+function salvSave() { try { localStorage.setItem(SALV_KEY, JSON.stringify({ v: 1, parts: salv.parts, track: salv.track })); } catch (e) {} }
+const blueprint = id => (SALVAGE.ships[id] || { parts: [] }).parts;
+const salvPart = (id, part) => blueprint(id).find(p => p.id === part);
+const partsOf = id => salv.parts[id] || [];
+const hasPart = (id, part) => partsOf(id).includes(part);
+const salvShips = () => SHIPS.filter(h => SALVAGE.ships[h.id]);
+function shipState(id) {
+  if (shipOwned(id)) return "built";
+  const n = partsOf(id).length, need = blueprint(id).length;
+  return !need ? "locked" : n >= need ? "ready" : n > 0 ? "salvaging" : "locked";
+}
+const shipClass = id => (SHIPS.find(h => h.id === id) || {}).cls === "PROTOTYPE" ? "PROTOTYPE" : "FLEET";
+const assembleCost = id => SALVAGE.assemble[shipClass(id)] | 0;
+const fabCost = (id, part) => SALVAGE.fabricate[(salvPart(id, part) || {}).src === "affinity" ? "affinity" : "any"];
+function track(id) {
+  salv.track = salv.track === id ? "" : (SALVAGE.ships[id] && !shipOwned(id) ? id : "");
+  salvSave(); econEvent("track", { id: salv.track });
+  return salv.track;
+}
+// what a crate from this source holds: { ship, part, src }
+function rollCrate(srcId) {
+  const S0 = SALVAGE.sources[srcId] || {}, open = salvShips().filter(h => !shipOwned(h.id)).map(h => h.id);
+  if (S0.ship && SALVAGE.ships[S0.ship] && Math.random() < SALVAGE.affinity) {
+    const ps = blueprint(S0.ship).filter(p => p.src === "affinity");
+    return { ship: S0.ship, part: pickOne(ps).id, src: srcId };
+  }
+  // the general pool: a hull or engine, half of them for the tracked frame
+  const tr = salv.track && open.includes(salv.track) ? salv.track : "";
+  const ship = tr && Math.random() < SALVAGE.trackShare ? tr : pickOne(open.length ? open : Object.keys(SALVAGE.ships));
+  return { ship, part: pickOne(blueprint(ship).filter(p => p.src === "any")).id, src: srcId };
+}
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+// a crate pickup on the field (it floats and is collected like a gem; data/salvage.js crateLife)
+function dropCrate(x, y, srcId) {
+  if (state !== "play" && state !== "dying") return null;
+  const c = rollCrate(srcId);
+  const g = { x: wrapX(x), y: wrapY(y), vx: rnd(-18, 18), vy: rnd(-12, 18), life: SALVAGE.crateLife, crate: c };
+  gems.push(g);
+  return g;
+}
+// crates from a source: its count (and loop extras), or a chance
+function dropCrates(srcId, x, y, opt = {}) {
+  const S0 = SALVAGE.sources[srcId];
+  if (!S0) return 0;
+  if (S0.perfect && !opt.perfect) return 0;
+  if (S0.chance != null && Math.random() >= S0.chance) return 0;
+  const n = (S0.crates || 1) + (opt.loop ? S0.loopCrates | 0 : 0);
+  for (let k = 0; k < n; k++) dropCrate(x + rnd(-10, 10), y + rnd(-6, 6), srcId);
+  return n;
+}
+// the ship picks up a crate: its part goes into the purse
+function carryPart(c) {
+  pursePart.push([c.ship, c.part, c.src]);
+  crateLog.push([c.src, c.ship, c.part, 0]);
+  const P = salvPart(c.ship, c.part), H = SHIPS.find(h => h.id === c.ship);
+  econEvent("crate", { ship: c.ship, part: c.part, src: c.src });
+  return (P ? P.name : c.part) + (H ? " (" + H.name + ")" : "");
+}
+// BANK: purse parts onto their blueprints, or into scrap. Returns [{ ship, part, kept, scrap }]
+function bankParts() {
+  const out = [];
+  for (const [ship, part] of pursePart) {
+    const P = salvPart(ship, part);
+    if (!P) continue;
+    let kept = false, sc = 0;
+    if (!shipOwned(ship) && !hasPart(ship, part)) { (salv.parts[ship] = salv.parts[ship] || []).push(part); kept = true; }
+    else { sc = SALVAGE.scrap[P.src] | 0; prScrap += sc; }
+    const L = crateLog.find(r => r[1] === ship && r[2] === part && r[3] === 0 && !r.done);
+    if (L) { L[3] = kept ? 1 : 2; L.done = 1; }
+    out.push({ ship, part, kept, scrap: sc });
+  }
+  pursePart = [];
+  if (out.length) { salvSave(); prSave(); econEvent("bankParts", { parts: out }); }
+  return out;
+}
+// game over / quit: the parts in the purse are lost too. Returns how many.
+function loseParts() { const n = pursePart.length; pursePart = []; return n; }
+// Hangar: make a missing part from scrap or vault gems
+function fabricate(id, part, payWith) {
+  const P = salvPart(id, part), c = P && fabCost(id, part);
+  if (!P || shipOwned(id) || hasPart(id, part)) return "";
+  if (payWith === "scrap") { if (prScrap < c.scrap) return "NEED " + c.scrap + " SCRAP"; prScrap -= c.scrap; }
+  else if (!pay({ gems: c.gems, from: "vault" }, "fab." + id + "." + part)) return "NEED " + c.gems + " GEMS";
+  (salv.parts[id] = salv.parts[id] || []).push(part);
+  salvSave(); prSave(); econEvent("fabricate", { id, part, payWith });
+  return "OK";
+}
+// Hangar: all parts banked -> pay the assembly fee and the frame joins the fleet
+function assemble(id) {
+  if (shipState(id) !== "ready") return "PARTS MISSING";
+  const c = assembleCost(id);
+  if (!pay({ gems: c, from: "vault" }, "assemble." + id)) return "NEED " + c + " GEMS";
+  prShop.own.push(id);
+  if (salv.track === id) salv.track = "";
+  salvSave(); prSave(); econEvent("assemble", { id });
+  return "OK";
+}
+salvLoad();

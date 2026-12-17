@@ -165,7 +165,8 @@ function drawHUD(p) {
   if (inGame) {
     const by = TOP + 3;
     if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 3, by - 1, "#888888");
-    if (gemPurse > 0) text("GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : ""), raidersLeft > 0 ? 7 + ("RAIDERS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
+    const gt = (gemPurse > 0 ? "GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : "") : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
+    if (gt) text(gt, raidersLeft > 0 ? 7 + ("RAIDERS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
       text(t, FW / 2, by - 1, area.col, 1, "center");
@@ -185,6 +186,7 @@ function draw() {
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
+    if (g.crate) { drawCrate(g); continue; }         // b41: a salvage crate (a ship part)
     drawWrapped(sprite("gem", p, false), g.x, g.y);
   }
   const anim = Math.floor(time * 6) % 2;
@@ -499,3 +501,13 @@ function drawBox(p) {
     document.head.appendChild(l);
   } catch (e) {}
 })();
+
+// b41: a salvage crate on the field: a 7x7 gold-banded box with a blinking light
+function drawCrate(g) {
+  const x = Math.round(g.x) - 3, y = Math.round(g.y) - 3 + TOP, on = Math.floor(time * 4) % 2;
+  if (on) pixRing(g.x, g.y, 6, "#ffd23a", 24);
+  ctx.fillStyle = "#3a2a10"; ctx.fillRect(x, y, 7, 7);
+  ctx.fillStyle = "#c8902c"; ctx.fillRect(x + 1, y + 1, 5, 5);
+  ctx.fillStyle = "#ffd23a"; ctx.fillRect(x, y + 3, 7, 1); ctx.fillRect(x + 3, y, 1, 7);
+  ctx.fillStyle = on ? "#ffffff" : "#ffd23a"; ctx.fillRect(x + 3, y + 3, 1, 1);
+}

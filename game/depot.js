@@ -105,9 +105,11 @@ function depotSay(m) { depotMsg = m; depotMsgT = 2; }
 // BANK: purse gems into the vault, times the haul multiplier (game/economy.js)
 function depotBank(n) {
   n = Math.min(n, gemPurse);
-  if (n <= 0) { depotSay("NO GEMS TO BANK"); beep(160, 0.1); return; }
+  const np = pursePart.length;
+  if (n <= 0 && !np) { depotSay("NOTHING TO BANK"); beep(160, 0.1); return; }
   const mult = haulMult(), got = bank(n);
-  depotSay("BANKED " + n + (got !== n ? " -> " + got : "") + " GEMS. VAULT " + prBankN + (mult > 1 ? " (X" + Math.round(mult * 100) / 100 + ")" : ""));
+  if (n <= 0) { depotSay("BANKED " + np + (np > 1 ? " PARTS" : " PART") + ". SEE THE HANGAR"); beep(880, 0.06); beep(1175, 0.08); return; }
+  depotSay("BANKED " + n + (got !== n ? " -> " + got : "") + " GEMS" + (np ? " + " + np + (np > 1 ? " PARTS" : " PART") : "") + ". VAULT " + prBankN + (mult > 1 ? " (X" + Math.round(mult * 100) / 100 + ")" : ""));
   beep(880, 0.06); beep(1175, 0.08); beep(1568, 0.1);
 }
 
@@ -208,13 +210,13 @@ function drawDepotScreen() {
   prBox(5, 8, 230, 20, "#06201f", "#2bb8a8");
   text("SUPPLY DEPOT", 12, 15, "#6ffff0");
   text("GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : ""), 136, 15, haulMult() > 1 ? "#ffd23a" : "#6ffff0", 1, "right");
-  const bk = gemPurse > 0;                           // BANK 5 / BANK ALL (b40)
+  const bk = gemPurse > 0 || pursePart.length > 0;   // BANK 5 / BANK ALL (b40); either one banks every part (b41)
   prBox(DP_BANK5.x, DP_BANK5.y, DP_BANK5.w, DP_BANK5.h, bk ? "#1a2a10" : "#111116", bk ? "#b8ff6a" : "#444455");
   text("BANK 5", DP_BANK5.x + DP_BANK5.w / 2, DP_BANK5.y + 5, bk ? "#b8ff6a" : "#777777", 1, "center");
   prBox(DP_BANKALL.x, DP_BANKALL.y, DP_BANKALL.w, DP_BANKALL.h, bk ? "#1a2a10" : "#111116", bk ? "#b8ff6a" : "#444455");
   text("BANK ALL", DP_BANKALL.x + DP_BANKALL.w / 2, DP_BANKALL.y + 5, bk ? "#b8ff6a" : "#777777", 1, "center");
   text("SERVICES", 8, 31, "#6ffff0");
-  text("VAULT " + prBankN + (bk ? "  BANK ALL: " + gemPurse + " -> " + bankValue(gemPurse) : ""), 232, 31, "#b8ff6a", 1, "right");
+  text("VAULT " + prBankN + (gemPurse > 0 ? "  BANK ALL: " + gemPurse + " -> " + bankValue(gemPurse) : "") + (pursePart.length ? "  PARTS " + pursePart.length : ""), 232, 31, "#b8ff6a", 1, "right");
   depotServices().forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === i));
   // this stop's stock: stat items and charms at random, for the rest of the run
   const offer = depot.offer || [], slots = prSockets();

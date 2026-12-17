@@ -34,6 +34,13 @@ function hurt(cause) {
 // the ship picks up a gem (also: leftover gems swept up when you take a path)
 function collectGem(g) {
   const st = S();
+  if (g.crate) {                                     // b41: a salvage crate: a ship part for the purse (game/economy.js)
+    g.life = 0; g.got = 1;
+    const name = carryPart(g.crate);
+    bannerText = "SALVAGE: " + name; bannerText2 = "BANK IT AT A SUPPLY DEPOT"; bannerTimer = 2;
+    explode(g.x, g.y, "#ffd23a", 14, 40); sfx.crate(); statPower("salvage crate");
+    return;
+  }
   g.life = 0; g.got = 1; popup(g.x, g.y - 6, addScore(gemPoints(), "gem")); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
   medalGem(); gemGot();
   if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);

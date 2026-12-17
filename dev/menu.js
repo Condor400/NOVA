@@ -93,9 +93,12 @@ function devButtons() {
     half(71, 1, "+10000 XP", () => { prRankXP += 10000; prSave(); });
     half(92, 0, "BEST WAVE +10", () => { prBest += 10; prSave(); });
     half(92, 1, "HIGH SCORE +10K", () => { hi += 10000; scores = [hi].concat(scores).sort((a, b) => b - a).slice(0, 5); try { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {} });
-    row(121, "UNLOCK ALL SHIPS", () => { prShop.own = [...new Set([...prShop.own, ...SHIP_IDS])]; prSave(); });
-    row(142, "+20 GEMS IN THIS RUN", () => { gemPurse += 20; });   // charms are bought with gems at the depot now
-    row(163, "MAX ALL ARMORY UPGRADES", () => { PROG.tracks.forEach(t => prShop.r[t.id] = t.max); prSave(); statsDirty(); });
+    half(121, 0, "UNLOCK ALL SHIPS", () => { prShop.own = [...new Set([...prShop.own, ...SHIP_IDS])]; prSave(); });
+    half(121, 1, "TRACKED +1 PART", devGivePart);     // b41: the tracked (or first unbuilt) blueprint's next missing part
+    half(142, 0, "+20 GEMS IN RUN", () => { gemPurse += 20; }, { off: !run });   // charms are bought with gems at the depot now
+    half(142, 1, "DROP CRATE", () => { if (ship) dropCrate(ship.x, ship.y - 24, "harrow"); }, { off: !run });
+    half(163, 0, "MAX ARMORY", () => { PROG.tracks.forEach(t => prShop.r[t.id] = t.max); prSave(); statsDirty(); });
+    half(163, 1, "+10 SCRAP", () => { prScrap += 10; prSave(); });
     row(184, "UNLOCK ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
     row(205, "CLEAR RUN STATS (HISTORY + TOTALS)", devRunsClear);
   } else if (tab === "VIEW") {
@@ -198,3 +201,11 @@ function devMenuTap(q) {
 
 MENU_VIEWS.dev = { draw: devMenuDraw, tap: devMenuTap };
 MENU_ITEMS.splice(MENU_ITEMS.length - 1, 0, ["DEVELOPER", () => menuGo("dev")]);   // before RETURN TO TITLE
+
+// b41: give the tracked blueprint (or the first unbuilt one) its next missing part, banked
+function devGivePart() {
+  const h = SHIPS.find(x => x.id === salv.track) || SHIPS.find(x => SALVAGE.ships[x.id] && !shipOwned(x.id) && shipState(x.id) !== "ready");
+  const P = h && blueprint(h.id).find(p => !hasPart(h.id, p.id));
+  if (!P) return;
+  (salv.parts[h.id] = salv.parts[h.id] || []).push(P.id); salvSave(); statFlag("parts");
+}
