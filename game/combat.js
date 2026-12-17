@@ -98,6 +98,7 @@ function collide() {
       if (T && T.splash) { s.life = 0; splashAt(s.x, s.y, T.splash, chg, e); if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); } else killEnemy(e, true, chg); continue; }
       if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
       if (s.l0 && !s.o && !s.ab && s.life <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
+      if (s.thru) medal("portal", e.x, e.y);           // b38: it came out of a wormhole
       if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
       killEnemy(e, true, chg); continue;
     }
@@ -107,6 +108,7 @@ function collide() {
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }
+    if (evShot(s)) { s.life = 0; continue; }           // b38: a derelict's containers and hull (game/events.js)
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
     if (m) { killMine(m, true); s.life = 0; continue; }
     for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, chg); s.life = 0; break; }
@@ -119,6 +121,7 @@ function collide() {
 
   // raider shots break meteors too (no points)
   for (const s of eshots) {
+    if (evEshot(s)) { s.life = 0; continue; }          // b38: a derelict's hull is cover
     const i = hitRock(s.x, s.y, 0);
     if (i >= 0 && rocks[i].meal) continue;            // the Maw's own shots pass through its meal
     if (i >= 0) { if (!chipRock(i)) breakRock(i, s.vx, s.vy); s.life = 0; }
@@ -248,7 +251,7 @@ function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
   waveLost = true; cleanRun = 0; medalShipLost();
-  lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = [];
+  lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; overdrive = 0;
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
   shipSfx("death");
@@ -268,7 +271,7 @@ function startGame() {
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = [];
-  paths = null; slide = null; setArea(AREAS.start, []);
+  paths = null; slide = null; setArea(AREAS.start, []); endEvent();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run

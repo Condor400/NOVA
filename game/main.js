@@ -31,7 +31,7 @@ function update(dt) {
     return;
   }
   if (state === "dying") {
-    updateEnemy(dt); updateBoss(dt); updateComets(dt);
+    updateEnemy(dt); updateBoss(dt); updateComets(dt); updateEvent(dt);
     updateFlitters(dt);
     subStepShots(dt);
     dieTimer -= dt;
@@ -61,6 +61,7 @@ function update(dt) {
   updateBoss(dt);
   updateComets(dt);
   updateRockField(dt);
+  updateEvent(dt);                                   // a sector event: black hole, pulsar, convoy... (game/events.js)
   subStepShots(dt);
   if (state !== "play") return;
 

@@ -88,6 +88,15 @@ const PILOT = {
     { id: "elite", name: "ELITE HUNTER", tier: 0, desc: "DOWN AN ELITE RAIDER" },
     { id: "depot", name: "RESUPPLIED", tier: 0, desc: "BUY SOMETHING AT A SUPPLY DEPOT" },
     { id: "hoard", name: "GEM HOARD", tier: 1, desc: "HOLD 15 GEMS AT ONCE" },
+    // SECTOR EVENTS (b38, game/events.js)
+    { id: "horizon", name: "EVENT HORIZON", tier: 0, desc: "A BLACK HOLE SWALLOWS A RAIDER" },
+    { id: "beamdancer", name: "BEAM DANCER", tier: 1, desc: "CLEAR A PULSAR SECTOR WITHOUT LOSING A SHIP" },
+    { id: "portal", name: "WORMHOLE SHOT", tier: 1, desc: "DOWN A RAIDER WITH A SHOT THROUGH A WORMHOLE" },
+    { id: "eclipse", name: "ECLIPSE", tier: 1, desc: "RIDE OUT A SUPERNOVA IN A METEOR'S SHADOW" },
+    { id: "outrun", name: "OUTRUN THE STAR", tier: 1, desc: "CLEAR A SUPERNOVA SECTOR BEFORE IT BLOWS" },
+    { id: "salvage", name: "SALVAGE KING", tier: 2, desc: "OPEN EVERY CONTAINER ON A DERELICT FREIGHTER" },
+    { id: "convoy", name: "CONVOY GUARD", tier: 1, desc: "GET A CONVOY HAULER ACROSS" },
+    { id: "escort", name: "PERFECT ESCORT", tier: 2, desc: "GET A CONVOY HAULER ACROSS WITHOUT A SCRATCH" },
   ],
   multiSecs: 1.5,                     // kills (raiders, comets, the Harrow) this close together chain
   streakRepeat: 50,                   // past the highest streak medal, it comes again every this many kills

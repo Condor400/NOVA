@@ -56,6 +56,21 @@ const SOUNDS = {
   overchargedBeam:     [{ tone: 180, dur: 0.35, wave: "sawtooth", vol: 0.035, slide: 1200 }, { tone: 850, dur: 0.25, wave: "triangle", vol: 0.03, slide: 180, at: 0.08 }, { tone: 2200, dur: 0.12, wave: "sine", vol: 0.02, slide: 500, at: 0.24 }],
   droneShot:           [{ tone: 1600, dur: 0.04, wave: "square", vol: 0.012, slide: 800 }],
 
+  // -------- sector events (b38, game/events.js) --------
+  evPortal:            [{ tone: 300, dur: 0.18, wave: "sine", vol: 0.04, slide: 1400 }, { tone: 1400, dur: 0.12, wave: "triangle", vol: 0.025, slide: 300, at: 0.1 }],
+  evSwallow:           [{ tone: 380, dur: 0.32, wave: "sine", vol: 0.045, slide: 38 }, { noise: 0.22, vol: 0.025, filter: 420 }],
+  evPulsarWarn:        [{ tone: 1800, dur: 0.05, wave: "square", vol: 0.014 }, { tone: 1800, dur: 0.05, wave: "square", vol: 0.014, at: 0.16 }, { tone: 2400, dur: 0.08, wave: "square", vol: 0.018, at: 0.32 }],
+  evPulsarBeam:        [{ tone: 90, dur: 0.6, wave: "sawtooth", vol: 0.04, slide: 130 }, { tone: 2200, dur: 0.45, wave: "sine", vol: 0.014, slide: 1800 }, { noise: 0.5, vol: 0.02, filter: 3000 }],
+  evNovaTick:          [{ tone: 1100, dur: 0.07, wave: "square", vol: 0.03 }, { tone: 550, dur: 0.07, wave: "triangle", vol: 0.03, at: 0.07 }],
+  evSupernova:         [{ noise: 1.3, vol: 0.1, filter: 900 }, { tone: 62, dur: 1.3, wave: "sawtooth", vol: 0.06, slide: 24 }, { tone: 900, dur: 0.45, wave: "sine", vol: 0.04, slide: 70 }],
+  evCrate:             [{ noise: 0.12, vol: 0.045, filter: 2400 }, { tone: 480, dur: 0.1, wave: "square", vol: 0.025, slide: 900, at: 0.03 }],
+  evCache:             [{ arp: [523, 659, 784, 1047, 1319, 1568], dur: 0.09, wave: "square", vol: 0.03, step: 0.06 }],
+  evBump:              [{ tone: 120, dur: 0.08, wave: "triangle", vol: 0.045, slide: 70 }, { noise: 0.06, vol: 0.03, filter: 800 }],
+  evConvoyHit:         [{ tone: 320, dur: 0.08, wave: "square", vol: 0.03, slide: 150 }],
+  evConvoyLost:        [{ noise: 0.8, vol: 0.07, filter: 1200 }, { tone: 200, dur: 0.6, wave: "sawtooth", vol: 0.05, slide: 40 }],
+  evConvoySafe:        [{ arp: [784, 988, 1175, 1568], dur: 0.1, wave: "triangle", vol: 0.035, step: 0.08 }],
+  evHorn:              [{ tone: 220, dur: 0.3, wave: "square", vol: 0.028 }, { tone: 277, dur: 0.36, wave: "square", vol: 0.024, at: 0.34 }],
+
   // -------- engines and movement (ships' "thrust" and "boost") --------
   engineThrust:        [{ noise: 0.09, vol: 0.05, filter: 500 }],                       // volume follows the thrust
   engineRumble:        [{ noise: 0.09, vol: 0.06, filter: 300 }],                       // new: deeper, for heavy frames
@@ -161,6 +176,9 @@ const SOUND_EVENTS = {
   gem: "gemPickup", orbiter: "orbiterJoin", orbLost: "orbiterLost", orbShot: "droneShot",
   charged: "abilityCharged", life: "extraLife", lucky: "lastLight",
   wave: "waveClear", rankUp: "rankUp", achievement: "achievement", over: "gameOver",
+  // sector events (b38)
+  portal: "evPortal", swallow: "evSwallow", pulsarWarn: "evPulsarWarn", pulsarBeam: "evPulsarBeam", novaTick: "evNovaTick", supernova: "evSupernova",
+  crate: "evCrate", cache: "evCache", bump: "evBump", convoyHit: "evConvoyHit", convoyLost: "evConvoyLost", convoySafe: "evConvoySafe", horn: "evHorn",
 };
 
 // the two-note pulse that speeds up as the wave's raiders run out, and the raiders' engine hum

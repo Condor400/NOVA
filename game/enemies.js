@@ -61,6 +61,7 @@ function spawnWave(fresh) {
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
+  startEvent();                                    // b38: the sector's event, if its gate carried one (game/events.js)
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
 function updateRockField(dt) {
@@ -328,7 +329,9 @@ function updateEnemy(dt) {
         e.tell = true;
         if (!e.told) { e.told = true; e.shoot = Math.max(e.shoot, R.fire.early.tell); }   // always the full tell before the shot
       }
-      if (e.shoot <= 0 && live && raiderOn(e)) {
+      const cvA = e.shoot <= 0 && raiderOn(e) ? evConvoyAim(e, R) : null;   // b38 CONVOY AMBUSH: some shots go at the hauler
+      if (cvA != null) { raiderFire(e, R, cvA); e.told = false; }
+      else if (e.shoot <= 0 && live && raiderOn(e)) {
         if (R.fire.range && wdist(e.x, e.y, ship.x, ship.y) > R.fire.range) { e.shoot = 0.1; e.told = false; }   // out of range: hold fire, look again soon (and show the full tell again)
         else if (!R.fire.early || e.told || !fireEarly(R.fire)) { raiderFire(e, R, toShip); e.told = false; }
         else e.shoot = 0.01;                         // came into range right at the trigger: show the tell first
