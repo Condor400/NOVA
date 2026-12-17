@@ -35,9 +35,9 @@ function hurt(cause) {
 function collectGem(g) {
   const st = S();
   g.life = 0; g.got = 1; popup(g.x, g.y - 6, addScore(gemPoints(), "gem")); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
-  prFeat(ECO.shardsPerGem); medalGem(); gemGot();
+  medalGem(); gemGot();
   if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
-  // gems are salvage: points and shards, and while the ship is missing an orbiter it
+  // gems are salvage: points and the currency (into the purse), and while the ship is missing an orbiter it
   // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise,
   // or under NO RESUPPLY)
   if (missingOrbiters().length && !SEC().noOrbiters) {        // NO RESUPPLY: not this sector
@@ -268,7 +268,7 @@ function startGame() {
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false; gunCount = 0;
-  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart();
+  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = [];
   paths = null; slide = null; setArea(AREAS.start, []); endEvent();

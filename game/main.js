@@ -77,10 +77,8 @@ function update(dt) {
       if (cleanRun >= 5) unlock("streak5");
       if (cleanRun > 1) bannerText2 = cleanRun + " CLEAN IN A ROW";
     }
-    const got = prBank();
-    if (got > 0) curText = "+" + got + " " + PROG.cur;
     const bounty = SEC().bounty | 0;                 // heat BOUNTY: gems for the depot (data/areas.js heat[].gems)
-    if (bounty > 0 && ship) { gemPurse += bounty; statPower("heat bounty"); popup(ship.x, ship.y - 12, "BOUNTY +" + bounty + " GEMS"); sfx.gem(); }
+    if (bounty > 0 && ship) { earn(bounty, "bounty"); statPower("heat bounty"); popup(ship.x, ship.y - 12, "BOUNTY +" + bounty + " GEMS"); sfx.gem(); }
   }
   if (clearing && !paths && !depot) {
     clearTimer -= dt;

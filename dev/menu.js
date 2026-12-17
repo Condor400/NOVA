@@ -2,7 +2,7 @@
 /* NOVA dev: the developer menu
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
    CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
-   export for analysis: dev/runs.js), LOG and UNLOCK (shards, XP, fleet,
+   export for analysis: dev/runs.js), LOG and UNLOCK (vault gems, XP, fleet,
    charms, Armory, achievements). Backup, restore and erase are on the game's own
    PROFILE page (game/profile.js). Only buttons act. Loaded only by NOVA-dev.js. */
 
@@ -87,8 +87,8 @@ function devButtons() {
     third(y, 1, "MASTERY +1", devMasteryUp);
     third(y, 2, "FINISH CHAL", () => chalDone(0));
   } else if (tab === "UNLOCK") {                   // progress shortcuts (the old profile editor's cheats)
-    half(50, 0, "+1000 SHARDS", () => { prBankN += 1000; prSave(); });
-    half(50, 1, "+10000 SHARDS", () => { prBankN += 10000; prSave(); });
+    half(50, 0, "+100 VAULT GEMS", () => { prBankN += 100; prSave(); });
+    half(50, 1, "+1000 VAULT GEMS", () => { prBankN += 1000; prSave(); });
     half(71, 0, "+1000 XP", () => { prRankXP += 1000; prSave(); });
     half(71, 1, "+10000 XP", () => { prRankXP += 10000; prSave(); });
     half(92, 0, "BEST WAVE +10", () => { prBest += 10; prSave(); });
@@ -144,7 +144,7 @@ function devDrawTab(col) {
     mText((DEV.wave % BOSS.every === 0 ? "HARROW WAVE" : "") , W / 2, 84, "#ff9060", 1, "center");
     if (devInRun()) mText("NOW: WAVE " + wave + "   RAIDERS LEFT " + raidersLeft, W / 2, 136, "#888888", 1, "center");
     if (devInRun()) mText("A JUMP KEEPS YOUR SCORE AND SHIPS.", W / 2, 192, "#888888", 1, "center");
-    mText("DEV RUNS STILL SAVE SHARDS, XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
+    mText("DEV RUNS STILL SAVE GEMS, XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
   } else if (tab === "VIEW") {
     mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 120, "#888888", 1);
     mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 130, "#888888", 1);

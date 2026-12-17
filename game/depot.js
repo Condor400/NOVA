@@ -4,11 +4,12 @@
    when the wave before a boss is cleared, you go down to a SUPPLY DEPOT: a calm
    stop with a station. Fly into it to spend gems on SERVICES (always on sale)
    and this stop's random STOCK of upgrades and charms (AREAS.depot in
-   data/areas.js). LEAVE takes you up to the boss wave's three gates (game/paths.js). */
+   data/areas.js), and BANK gems into the vault (game/economy.js: b40, unbanked gems
+   are lost at game over). LEAVE takes you up to the boss wave's three gates (game/paths.js). */
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
 const DEPOT_SERVICES = DEPOT.items.filter(d => d.give), DEPOT_STOCK = DEPOT.items.filter(d => !d.give);
-let gemPurse = 0;              // gems held this run
+let gemPurse = 0;              // the PURSE: gems held this run, at risk until banked (game/economy.js)
 let runBuffs = {};             // depot items bought this run: { id: count }
 let depotPlate = false;        // BARRIER PLATE: a shield when the next sector starts
 let depot = null;              // the station, during a depot stop: { x, y, t, back, offer, px, py }
@@ -24,10 +25,7 @@ const depotServices = () => DEPOT_SERVICES.filter(depotFits);
 function depotMods(acc, buffs) {
   for (const id in buffs) if (DEPOT_ITEM[id] && DEPOT_ITEM[id].mods) addMods(acc, DEPOT_ITEM[id].mods, buffs[id] | 0, "depot " + id);
 }
-function gemGot() {
-  gemPurse++;
-  if (gemPurse === PILOT.hoard) medal("hoard");
-}
+function gemGot() { earn(1, "pickup"); }   // game/economy.js (the GEM HOARD medal is checked there)
 
 // ---------- the depot stop ----------
 // back: where to return to (the sector and its three gates); none = open new gates here
@@ -66,6 +64,7 @@ function stationHit(d, px, py) {
 // undock and leave: back up to the three gates you came from
 function depotLeave() {
   depotOpen = false; beep(660);
+  haulLeave(depot);                                  // no bank at this stop: the next bank pays more (game/economy.js)
   const back = depot.back;
   depot = null;
   if (back) { returnFromDepot(back); return; }
@@ -91,7 +90,7 @@ function depotBuy(it) {
   const why = depotBlock(it);
   if (why) { depotSay(why); beep(160, 0.1); return; }
   const c = depotCost(it);
-  gemPurse -= c; runBuffs[it.id] = (runBuffs[it.id] | 0) + 1;
+  pay({ gems: c, from: "purse" }, it.id); runBuffs[it.id] = (runBuffs[it.id] | 0) + 1;
   if (it.give === "life") lives = Math.min(lives + 1, MAX_LIVES);
   if (it.give === "charge") { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }   // b19: readies WARP too
   if (it.give === "orbiters") fillOrbiters();
@@ -103,6 +102,14 @@ function depotBuy(it) {
   depotSay(it.name + " FITTED"); beep(988, 0.08); beep(1318, 0.12);
 }
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
+// BANK: purse gems into the vault, times the haul multiplier (game/economy.js)
+function depotBank(n) {
+  n = Math.min(n, gemPurse);
+  if (n <= 0) { depotSay("NO GEMS TO BANK"); beep(160, 0.1); return; }
+  const mult = haulMult(), got = bank(n);
+  depotSay("BANKED " + n + (got !== n ? " -> " + got : "") + " GEMS. VAULT " + prBankN + (mult > 1 ? " (X" + Math.round(mult * 100) / 100 + ")" : ""));
+  beep(880, 0.06); beep(1175, 0.08); beep(1568, 0.1);
+}
 
 // ---------- this stop's STOCK: stockOffer rows from the stat items not yet maxed and
 // the charms (CFG.charms) not yet fitted, that suit this ship. Entries: { charm } or { item }.
@@ -143,7 +150,7 @@ function depotRestock() {
   const why = restockBlock();
   if (why) { depotSay(why === "NOTHING NEW" ? "NO OTHER STOCK TO SHOW" : why); beep(160, 0.1); return; }
   const c = restockCost();
-  gemPurse -= c; depot.restocks++;
+  pay({ gems: c, from: "purse" }, "restock"); depot.restocks++;
   depot.offer = stockOffer(depot.offer.map(stockKey));
   depotSeen = [...new Set([...depotSeen, ...depot.offer.map(stockKey)])];   // all of this stop's rows count as seen next stop
   if (depotSel >= 100) depotSel = -1;
@@ -162,7 +169,7 @@ function charmBuy(c) {
   const why = charmBlock(c);
   if (why) { depotSay(why === "SLOTS FULL" ? "CHARM SLOTS FULL (MORE AT HIGHER RANK)" : why.startsWith("RANK") ? "CHARMS UNLOCK AT PILOT RANK " + PR_CHARM_RANK : why); beep(160, 0.1); return; }
   const cost = charmCost(c);
-  gemPurse -= cost; prRun.charms.push(c.id);
+  pay({ gems: cost, from: "purse" }, "charm." + c.id); prRun.charms.push(c.id);
   statsDirty(); statPick("charm", c.name); statDepot("charm." + c.id, cost);
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }
   pilotEvent("spend", cost);
@@ -173,10 +180,13 @@ function charmBuy(c) {
 // depotSel: 0.. a service row, 100 + k a stock row, -1 nothing
 const DP_ROW = i => ({ x: 6, y: 38 + i * 18, w: 228, h: 17 });
 const DP_CHARM = k => ({ x: 6, y: 124 + k * 19, w: 228, h: 18 });
+const DP_BANK5 = { x: 140, y: 10, w: 40, h: 16 }, DP_BANKALL = { x: 182, y: 10, w: 51, h: 16 };   // in the title bar
 const DP_LEAVE = { x: 6, y: 230, w: 70, h: 18 }, DP_RESTOCK = { x: 82, y: 230, w: 76, h: 18 }, DP_BUY = { x: 164, y: 230, w: 70, h: 18 };
 const depotPick = () => { const sv = depotServices(); return depotSel >= 100 ? (depot.offer || [])[depotSel - 100] : sv[depotSel] ? { item: sv[depotSel] } : null; };
 function depotTap(q) {
   if (prIn(q, DP_LEAVE)) { depotLeave(); return; }
+  if (prIn(q, DP_BANK5)) { depotBank(5); return; }
+  if (prIn(q, DP_BANKALL)) { depotBank(gemPurse); return; }
   const p = depotPick();
   if (prIn(q, DP_RESTOCK)) { depotRestock(); return; }
   if (p && prIn(q, DP_BUY)) { if (p.charm) charmBuy(p.charm); else depotBuy(p.item); return; }
@@ -197,8 +207,14 @@ function drawDepotScreen() {
   ctx.fillStyle = "rgba(3,10,14,0.96)"; ctx.fillRect(2, 8, W - 4, 246);
   prBox(5, 8, 230, 20, "#06201f", "#2bb8a8");
   text("SUPPLY DEPOT", 12, 15, "#6ffff0");
-  text("GEMS " + gemPurse, 230, 15, "#6ffff0", 1, "right");
+  text("GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : ""), 136, 15, haulMult() > 1 ? "#ffd23a" : "#6ffff0", 1, "right");
+  const bk = gemPurse > 0;                           // BANK 5 / BANK ALL (b40)
+  prBox(DP_BANK5.x, DP_BANK5.y, DP_BANK5.w, DP_BANK5.h, bk ? "#1a2a10" : "#111116", bk ? "#b8ff6a" : "#444455");
+  text("BANK 5", DP_BANK5.x + DP_BANK5.w / 2, DP_BANK5.y + 5, bk ? "#b8ff6a" : "#777777", 1, "center");
+  prBox(DP_BANKALL.x, DP_BANKALL.y, DP_BANKALL.w, DP_BANKALL.h, bk ? "#1a2a10" : "#111116", bk ? "#b8ff6a" : "#444455");
+  text("BANK ALL", DP_BANKALL.x + DP_BANKALL.w / 2, DP_BANKALL.y + 5, bk ? "#b8ff6a" : "#777777", 1, "center");
   text("SERVICES", 8, 31, "#6ffff0");
+  text("VAULT " + prBankN + (bk ? "  BANK ALL: " + gemPurse + " -> " + bankValue(gemPurse) : ""), 232, 31, "#b8ff6a", 1, "right");
   depotServices().forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === i));
   // this stop's stock: stat items and charms at random, for the rest of the run
   const offer = depot.offer || [], slots = prSockets();

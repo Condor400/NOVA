@@ -1,12 +1,12 @@
 "use strict";
 /* NOVA: progress
-   Nova Shards, the Armory, Pilot Rank, saved progress, this run, the shop
-   screen and the Nova Fleet hangar. */
+   The vault (banked gems), the Armory, Pilot Rank, saved progress, this run,
+   the shop screen and the Nova Fleet hangar. Gems moving in and out go through
+   game/economy.js (earn, pay, bank). */
 
-// ---------- NOVA progression: Nova Shards, Armory, Pilot Rank ----------
+// ---------- NOVA progression: vault gems, Armory, Pilot Rank ----------
 const PROG = {
-  cur: ECO.currency, curIcon: "ore", curCol: PLAYER_COL, shop: ECO.shop, rankName: ECO.rankName, unit: ECO.unit,
-  div: ECO.pointsPerShard,                     // 1 Nova Shard per this many points, plus feats (ECO.feats)
+  cur: ECO.currency, curIcon: "gem", curCol: "#6ffff0", shop: ECO.shop, rankName: ECO.rankName, unit: ECO.unit,
   lvAt: null, lvCol: VIOLET, goY: 126,
   ach: { first: "salvage", max: "fullsalvage" },
   tracks: CFG.upgrades,
@@ -14,18 +14,20 @@ const PROG = {
   get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
   warp: ECO.warp,                              // warp start: needs this Pilot Rank and a best wave this high
 };
-const FEAT = ECO.feats;                        // Nova Shards for feats
+const FEAT = ECO.feats;                        // gems for feats (into the purse)
 
 // ---------- RPG progress ----------
-// Currency is earned in play only (score / PROG.div + feats) and banked at every
-// wave end and at game over. It buys shop ranks and charms on the title screen.
+// b40: gems are the currency. They are earned in play into the run's purse and only
+// kept once banked at a Supply Depot (game/economy.js); the vault buys Armory ranks
+// and Hangar frames.
 // Every kill's XP also fills a permanent rank, which unlocks charms, more
 // charm sockets, Armory tracks and warp starts. Abilities come with the ship. In a run, XP levels give
-// boon cards when ECO.levelUpBoonCards is on. Saves: arcade.<id>.bank / .shop / .rank.
+// boon cards when ECO.levelUpBoonCards is on. Saves: arcade.<id>.vault / .shop / .rank
+// (the old .bank key held Nova Shards: it is no longer read, no conversion).
 const PR_COST = CFG.upgradeCosts;
 const PR_RANK_BASE = ECO.rankBase, PR_RANK_STEP = ECO.rankStep;   // rank r needs BASE + STEP x r XP
 const PR_CHARM_RANK = ECO.charmRank, PR_SOCKET_RANKS = ECO.socketRanks;
-const PR_BANK_KEY = "arcade." + GAME_ID + ".bank", PR_SHOP_KEY = "arcade." + GAME_ID + ".shop", PR_RANK_KEY = "arcade." + GAME_ID + ".rank";
+const PR_BANK_KEY = "arcade." + GAME_ID + ".vault", PR_SHOP_KEY = "arcade." + GAME_ID + ".shop", PR_RANK_KEY = "arcade." + GAME_ID + ".rank";
 const PR_RARITY = CFG.rarity;
 if (typeof FONT === "object") {                       // two glyphs the shop needs
   FONT["%"] = FONT["%"] || "101001010100101";
@@ -59,15 +61,13 @@ const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y 
 // ----- saved progress -----
 let prBankN = 0, prShop = null, prRankXP = 0, prBest = 0;
 function prLoad() {
-  try { const n = Number(localStorage.getItem(PR_BANK_KEY)); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; } catch (e) { prBankN = 0; }
+  try { const v = JSON.parse(localStorage.getItem(PR_BANK_KEY) || "{}"), n = v && Number(v.gems); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; } catch (e) { prBankN = 0; }
   prShop = { r: {}, own: [], eq: [], s2: SHIPS[0].id, warp: 0 };   // older saves' ability picks (s1, s3) are dropped
-  let refund = false;
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
     if (s && typeof s === "object") {
       for (const t of PROG.tracks) {
         const had = ((s.r && s.r[t.id] != null) ? s.r[t.id] : (t.id === "focus" && s.r ? s.r.batt : 0)) | 0;
-        if (t.refund && had > t.max) { for (let k = t.max; k < Math.min(had, t.refund.length); k++) prBankN += t.refund[k]; refund = true; }
         prShop.r[t.id] = clamp(had, 0, t.max);
       }
       const ids = PROG.charms.map(c => c.id);
@@ -78,10 +78,9 @@ function prLoad() {
     }
   } catch (e) {}
   try { const r = JSON.parse(localStorage.getItem(PR_RANK_KEY) || "{}"); prRankXP = r && Number.isFinite(r.xp) ? Math.max(0, Math.floor(r.xp)) : 0; prBest = r && Number.isFinite(r.best) ? Math.max(0, r.best | 0) : 0; } catch (e) {}
-  if (refund) prSave();
 }
 function prSave() {
-  try { localStorage.setItem(PR_BANK_KEY, String(prBankN)); } catch (e) {}
+  try { localStorage.setItem(PR_BANK_KEY, JSON.stringify({ v: 1, gems: Math.floor(prBankN), scrap: 0 })); } catch (e) {}
   try { localStorage.setItem(PR_SHOP_KEY, JSON.stringify(prShop)); } catch (e) {}
   try { localStorage.setItem(PR_RANK_KEY, JSON.stringify({ xp: Math.floor(prRankXP), best: prBest })); } catch (e) {}
   if (typeof psSoon === "function") psSoon();
@@ -140,22 +139,11 @@ function prXP(n) {
     beep(1320, 0.08);
   }
 }
-const prFeat = n => { if (state !== "title") prRun.feat += n; };
-const prEarned = () => Math.max(0, Math.floor(Math.max(0, score - prRun.bonus) / PROG.div * (1 + S().shardBonus))) + prRun.feat;   // shardBonus: Shard Refinery
-// bank what this run has earned so far; returns how much was new
-function prBank() {
-  const d = prEarned() - prRun.banked;
-  if (d > 0) { prBankN += d; prRun.banked += d; }
-  if (PROG.ach) {
-    if (PROG.tracks.some(t => tr(t.id) > 0)) unlock(PROG.ach.first);
-    if (prAllMaxed()) unlock(PROG.ach.max);
-  }
-  prSave();
-  prLastGain = Math.max(0, d);
-  return Math.max(0, d);
-}
+// a feat pays gems into the purse (b40: were shards)
+const prFeat = n => { if (state !== "title") earn(n, "feat"); };
 function prWaveReached(w) { if (w > prBest) { prBest = w; prSave(); } }
-function prGameOver(w) { prWaveReached(w); prBank(); prLastGain = prRun.banked; statCoins(prRun.banked); }
+// game over: the purse is lost (b40, Connor: bank it or lose it). prLastGain = gems lost, for the screen.
+function prGameOver(w) { prWaveReached(w); prLastGain = losePurse("dead"); prSave(); }
 // the shop loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
@@ -237,15 +225,16 @@ const PR_T_SHOP = { x: 14, y: 139, w: 98, h: 16 }, PR_T_WARP = { x: 122, y: 241,
 const NOVA_T_LAUNCH = { x: 54, y: 105, w: 132, h: 24 };
 const prWarpOpenCount = () => PROG.warp.filter(prWarpOpen).length;
 function prSay(a, b, t = 1.6) { prMsg = a; prMsg2 = b || ""; prMsgT = t; }
-function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : t.cost ? t.cost[0] + t.cost[1] * r : (t.costs || PR_COST)[r]; }
+function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : t.cost ? Math.round(t.cost[0] + t.cost[1] * r) : (t.costs || PR_COST)[Math.min(r, (t.costs || PR_COST).length - 1)]; }
 const prTrackLocked = t => prRank() < (t.rank || 1);
 function prBuyTrack(i) {
   const t = PROG.tracks[i], r = tr(t.id);
   if (r >= t.max) { prSay("MAXED", t.name); beep(160, 0.1); return; }
   if (prTrackLocked(t)) { prSay("UNLOCKS AT RANK " + t.rank, t.desc); beep(160, 0.1); return; }
   const cost = prCost(t);
-  if (prBankN < cost) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + cost); beep(160, 0.1); return; }
-  prBankN -= cost; prShop.r[t.id] = r + 1; prSave(); statsDirty();
+  if (!pay({ gems: cost, from: "vault" }, "armory." + t.id)) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + cost); beep(160, 0.1); return; }
+  prShop.r[t.id] = r + 1; prSave(); statsDirty();
+  if (PROG.ach) { unlock(PROG.ach.first); if (prAllMaxed()) unlock(PROG.ach.max); }
   prSay(t.name + " RANK " + (r + 1), t.desc); beep(988, 0.08); beep(1318, 0.12);
 }
 // tapping a track only selects it; its own button (PR_ACT) buys it. Charms are sold at the Supply Depot now.
@@ -377,7 +366,7 @@ function prDraw(ready) {
   if (state === "play" || state === "dying") prDrawLv();
   if (prChoice) { prDrawCards(); return; }
   if (state === "title" && prShopOpen) { prDrawShop(); return; }
-  if (state === "gameover" && ready && prRun.banked > 0 && PROG.goY) text("+" + prRun.banked + " " + PROG.cur, W / 2, PROG.goY, PROG.curCol, 1, "center");
+  if (state === "gameover" && ready && PROG.goY) text(prLastGain > 0 ? prLastGain + " UNBANKED GEMS LOST" : "NOTHING LOST: BANK AT DEPOTS", W / 2, PROG.goY, prLastGain > 0 ? "#ff6b6b" : "#8ab8b4", 1, "center");
   if (state === "title" && ready) {
     prBox(PR_T_SHOP.x, PR_T_SHOP.y, PR_T_SHOP.w, PR_T_SHOP.h, "#0b1725", "#527087");
     prCurIcon(PR_T_SHOP.x + 4, PR_T_SHOP.y + 3);
@@ -390,17 +379,6 @@ function prDraw(ready) {
 }
 
 
-// Long Barrel (shot range) was taken out of the shop on 2026-12-08: give back what it cost, once per device
-(function refundLongBarrel() {
-  try {
-    if (localStorage.getItem("arcade." + GAME_ID + ".refund.barrel")) return;
-    const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}"), n = clamp((s && s.r && s.r.barrel) | 0, 0, 5);
-    localStorage.setItem("arcade." + GAME_ID + ".refund.barrel", "1");
-    if (!n) return;
-    for (let k = 0; k < n; k++) prBankN += PR_COST[k];
-    prSave();
-  } catch (e) {}
-})();
 
 // ---------- the Nova Fleet: frames to acquire and equip ----------
 let hangarOpen = false, hangSel = -1, hangLore = false;   // hangLore: the selected frame's LORE page is up
@@ -424,8 +402,8 @@ function hangarPick(i) {
   const h = SHIPS[i], own = shipOwned(h.id);
   if (!h || prShop.s2 === h.id) return;
   if (!own) {
-    if (prBankN < h.cost) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + h.cost); beep(160, 0.1); return; }
-    prBankN -= h.cost; prShop.own.push(h.id); beep(988, 0.08); beep(1318, 0.12);
+    if (!pay({ gems: h.cost, from: "vault" }, "ship." + h.id)) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + h.cost); beep(160, 0.1); return; }
+    prShop.own.push(h.id); beep(988, 0.08); beep(1318, 0.12);
   }
   prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " READY", h.lines.join(" "), 3); beep(1180);
 }
@@ -471,7 +449,7 @@ function drawHangar(p) {
     if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + 17, masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
     text(shipAbilityIds(h).map(id => abilityById(id).label).join("+").slice(0, 13), b.x + 56, b.y + 28, "#ffd27a");   // its two abilities
     text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 56, b.y + 35, hangarGrowCol(h), 1);
-    text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
+    text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " GEMS", b.x + 56, b.y + 43, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
   });
   // the selected (or active) frame's gun and orbiters: they come with the frame
   const hi = SHIPS[hangarShown()];
@@ -513,7 +491,7 @@ function drawHangarLore(p, h) {
   text(h.name, b.x + 58, b.y + 6, "#ffffff", 2);
   text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
   text(h.lines[0] || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
-  text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " SHARDS", b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
+  text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : String(h.cost) + " GEMS", b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : prBankN >= h.cost ? PROG.curCol : "#6b7280");
   const rt = shipRatings(h);                                 // FLIGHT+GUN rating: with your Armory now, and fully upgraded
   text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 58, b.y + 49, hangarGrowCol(h));
   text("RATING " + rt.now + " (MAX " + rt.max + ")", b.x + 118, b.y + 49, "#aab8ca");

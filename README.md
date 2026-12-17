@@ -29,7 +29,8 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/sound.js` | `playSound`, `sfx.<event>()` and per-ship sounds. |
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
-| `game/progress.js` | Nova Shards, Armory, Pilot Rank, saving, the shop screen and the Hangar. |
+| `game/progress.js` | The vault, Armory, Pilot Rank, saving, the shop screen and the Hangar. |
+| `game/economy.js` | Gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, raiders, elites, the boss framework and the Harrow (with its shield relays), the solar flare boss event, comets, Flitters. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
@@ -65,7 +66,7 @@ DEVELOPER menu tabs:
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
 - **RUNS:** lifetime totals and every recorded run (orange = cheats were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
-- **UNLOCK:** add shards, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
+- **UNLOCK:** add vault gems, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
 
 ## Menus
 
@@ -169,7 +170,7 @@ A run record holds:
 | `t`, `te`, `secs` | Start and end time, seconds flown. |
 | `end` | `dead` or `quit`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and shards before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data (it changes whenever config, enemies, levels, areas or pilot data change). |
+| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data (it changes whenever config, enemies, levels, areas or pilot data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |
@@ -185,5 +186,6 @@ A run record holds:
 | `dvis` | Supply Depot stops (trips through the bottom gate). |
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
-| `c`, `xp`, `xl`, `rk1` | Shards earned, XP earned, extra ships from score, pilot rank at the end. |
+| `c`, `xp`, `xl`, `rk1` | Gems banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
+| `gm` | Gems (b40): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
 

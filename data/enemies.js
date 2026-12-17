@@ -24,10 +24,10 @@ const ENEMY_DATA = {
   // sprite: <sprite>0 and <sprite>1 frames in sprites. hum: engine notes.
   // ===================================================================
   enemies: {
-    manta:   { name: "MANTA",   ai: "cruise", r: 7, speed: 40, points: 250,  xp: 3, feat: 1, hp: 1, fromWave: 1, weight: 2, group: true,
+    manta:   { name: "MANTA",   ai: "cruise", r: 7, speed: 40, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
                sprite: "manta", hum: [392, 311], humGap: 0.2, humRate: 5,
                fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 } },
-    needle:  { name: "NEEDLE",  ai: "cruise", r: 4, speed: 64, points: 1000, xp: 6, feat: 3, hp: 1, fromWave: 1, weight: 0,
+    needle:  { name: "NEEDLE",  ai: "cruise", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", hum: [1320, 990], humGap: 0.12, humRate: 8, achievement: "needle",
                fire: { gap: [0.7, 1.1], aim: "player", range: 100, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
                        // b10: before wave early.until it glows for tell s before each shot and its shots fly at x speed (not x1.4)
@@ -103,7 +103,8 @@ const ENEMY_DATA = {
     id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET TENDER ONCE, BUILT TO HAUL ORE BETWEEN THE BELTS. THE RAIDERS GUTTED IT, BOLTED ON GUNS AND A FLIGHT DECK, AND NOW IT LEADS THEIR RAIDS. IT NEVER COMES ALONE: ITS MANTA ESCORT FLIES IN BESIDE IT. ONE AIMED SHOT AT A TIME. PATIENT. RELENTLESS.",
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
     shotGap: [1.15, 0.8],                              // seconds between shots (calm, below half hp); was 1.5 / 1.1
-    w: 28, h: 12, points: 5000, gems: 3, feat: 500, xp: 30, enterDelay: 2.5, home: 40,
+    w: 28, h: 12, points: 5000, gems: 6, xp: 30,   // b40: gems 3 -> 6 (gems are the one currency; feat shards gone)
+    enterDelay: 2.5, home: 40,
     // it flies in from a random point on a random edge (no safe spot to camp) to its patrol near
     // the top: at least enterSpeed px/s, and fast enough to arrive within enterSecs
     enterSpeed: 110, enterSecs: 1.5,
@@ -143,7 +144,7 @@ const ENEMY_DATA = {
   // inhales, dragging your ship toward it, then spits a wider fan
   maw: {
     id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 24, hpStep: 7, w: 24, h: 14,   // hp was 18/6 (died in 10s, Dec 15 playtest); 22 -> 24 in b23
-    points: 6000, gems: 4, feat: 600, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
+    points: 6000, gems: 7, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
     // b3: faster fans (5 wide below half hp), inhales more often and pulls harder, wider spit
     shotGap: [1.35, 1.0], fan: 3, fanRage: 5, fanSpread: 0.22, shotSpeed: 1.0, lead: 0.35,   // was 1.7/1.25, speed 0.85
     inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100], spit: 7, spitSpread: 0.6,                // was 4, [55, 80], 5, 0.5; b23: every 3rd -> 4th, 2.2 -> 3 s
@@ -166,7 +167,7 @@ const ENEMY_DATA = {
   // it marks a line through your ship and dashes along it, firing pairs between dashes
   spindle: {
     id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 26, h: 8,
-    points: 7000, gems: 4, feat: 700, xp: 45, home: 34, streakSpeed: 420,
+    points: 7000, gems: 8, xp: 45, home: 34, streakSpeed: 420,
     // b3: quicker pairs that lead you, less warning, dashes every 2nd attack below half hp, and a
     // dash sheds shots up and down from its line (one pair every dropPx px)
     shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,                  // was 1.4/1.0, 0.28, speed 1

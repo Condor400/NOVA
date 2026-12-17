@@ -15,7 +15,7 @@ const MENU = {
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
-      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
+      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, haul: haulStops, buffs: runBuffs, plate: depotPlate };     // the sector's area and heat (game/paths.js)
     // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run
     // stats and lost the gate pick (b3 fix)
@@ -44,7 +44,7 @@ const MENU = {
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
     setArea(s.area && AREA[s.area] && !AREA[s.area].depot ? s.area : AREAS.start, Array.isArray(s.heat) ? s.heat : []);
-    gemPurse = Math.max(0, s.purse | 0); depotPlate = !!s.plate;
+    gemPurse = Math.max(0, s.purse | 0); haulStops = clamp(s.haul | 0, 0, 20); depotPlate = !!s.plate;
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
     statsDirty();
     spawnWave();
@@ -60,21 +60,23 @@ const MENU = {
   saveLine: s => "WAVE " + s.wave + "   SCORE " + String(s.score).padStart(6, "0"),
   howTo: [
     { title: "SHOP AND RANK", text: [
-      "#NOVA SHARDS",
-      "Everything you score earns Nova Shards: 1 for every 120 points, plus bonuses for clean waves, raider takedowns, no-thrust clears and gem collection. Shards are earned by playing.",
-      "It is saved at the end of every wave and at game over, so losing a ship never loses it.",
+      "#GEMS",
+      "Gems are NOVA's only currency. Gems you pick up in a mission (plus heat bounties, events, bosses and feats like clean waves) go into your PURSE, shown as GEMS on the HUD.",
+      "The purse is at risk: GAME OVER or quitting loses every gem in it. BANK gems at a SUPPLY DEPOT to move them into your VAULT, where they are safe for good.",
+      "HAUL BONUS: every depot you leave without banking adds 25% to your next bank, up to double. Banking any amount resets it, so bank early to play safe or hold out for a bigger haul.",
+      "Purse gems pay for depot services, stock and charms. Vault gems pay for the ARMORY and new frames in the HANGAR. Pilot Ranks and challenges pay gems straight into the vault.",
       "#NOVA ARMORY",
-      "Open FLEET on the title screen to acquire and equip Nova frames. Each frame carries its own built-in boons.",
+      "Open FLEET on the title screen to acquire frames with vault gems and equip them. Each frame carries its own built-in boons.",
       "Open NOVA ARMORY to improve your frame, weapons and systems. Tap an upgrade once to inspect it, then again to buy it. Abilities are not bought or picked: every frame in the HANGAR carries its own two.",
       "CHARMS are sold for gems at the SUPPLY DEPOT during a mission. They turn up at random in each stop's stock, and a charm lasts the rest of that mission. Each one costs more than the last. Your Pilot Rank sets how many you can fit: one slot at rank 4, two at rank 12, three at rank 20.",
       "#PILOT RANK",
       "Every piece you break fills your Pilot Rank, which never goes down. It unlocks depot charm slots (up to three), warp starts, and advanced abilities.",
       "WARP START begins a game at wave 6, 11 or 16 with bonus points. Each needs its rank and a best wave that high.",
-      "Ranks have names, from CADET to FLEET ADMIRAL, and each new rank pays Nova Shards. Open PILOT on the title screen to see your rank, challenges, ship mastery and medals.",
+      "Ranks have names, from CADET to FLEET ADMIRAL, and each new rank pays gems into your vault. Open PILOT on the title screen to see your rank, challenges, ship mastery and medals.",
       "#MEDALS",
       "Feats in a mission earn medals: multi-kills, kill streaks, long shots, clean and hot sectors, the Harrow and more. Bronze, silver, gold and platinum medals pay more points and XP the harder they are. The PILOT page lists every medal and how to earn it.",
       "#CHALLENGES AND MASTERY",
-      "You always have three challenges. Progress carries over between missions, and finishing one pays XP and shards and brings a new one.",
+      "You always have three challenges. Progress carries over between missions, and finishing one pays XP and vault gems and brings a new one.",
       "The XP you earn in a ship also levels that ship's MASTERY (shown as M1 to M10 in the Hangar). Each level adds a small perk to that ship only.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames.",
@@ -84,7 +86,7 @@ const MENU = {
     ] },
     { title: "HOW TO PLAY", text: [
       "#GOAL",
-      "Each sector sends raiders at you: reduce the RAIDERS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Now and then a broken meteor leaves a gem: every gem gives points and Nova Shards, and gems bring back orbiters you lost. Small pieces fly off the edge for good.",
+      "Each sector sends raiders at you: reduce the RAIDERS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Now and then a broken meteor leaves a gem: every gem gives points and goes in your purse (bank them at a depot), and gems bring back orbiters you lost. Small pieces fly off the edge for good.",
       "Big meteors split into two medium ones, medium into two small ones, and small ones crumble away.",
       "#CONTROLS",
       "NOVA fills the whole screen. The see-through stick and buttons float over the bottom of it.",
@@ -114,7 +116,7 @@ const MENU = {
       { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO TWO MEDIUM METEORS."] },
       { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO TWO SMALL METEORS."] },
       { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY, SOMETIMES LEAVING A GEM. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
-      { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal()), lines: ["RARE SALVAGE: POINTS AND NOVA SHARDS. WHILE YOUR SHIP IS MISSING AN ORBITER IT LOST THIS SECTOR, EVERY " + CFG.stats.gemOrbiter.base + " GEMS BRING ONE BACK. COMETS ALWAYS LEAVE ONE; METEORS AND RAIDERS SELDOM DO."] },
+      { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal()), lines: ["RARE SALVAGE: POINTS AND A GEM FOR YOUR PURSE. WHILE YOUR SHIP IS MISSING AN ORBITER IT LOST THIS SECTOR, EVERY " + CFG.stats.gemOrbiter.base + " GEMS BRING ONE BACK. COMETS ALWAYS LEAVE ONE; METEORS AND RAIDERS SELDOM DO."] },
     ] },
     { title: "RAIDERS", cards: [
       { name: "MANTA", boss: true, pts: String(ENEMIES.manta.points), art: () => [sprite("manta0", pal()), sprite("manta1", pal())], lines: ["A BIG ALIEN SHIP. CRUISES ACROSS AND FIRES SINGLE SHOTS IN RANDOM DIRECTIONS."] },
@@ -643,10 +645,10 @@ function drawMain(col) {
 }
 function mainPick(i) { const it = menuItemsForView()[i]; if (it) it[1](); }
 function menuReturnToTitle() {
-  // Bank earned salvage before leaving; do not record an abandoned run as a completed run.
+  // b40 (Connor): quitting loses the purse (unbanked gems), like a game over; the run is recorded as a quit.
   menuDropSave();
   if (state === "play" || state === "dying") {
-    try { prWaveReached(wave); prBank(); statCoins(prRun.banked); } catch (e) {}
+    try { prWaveReached(wave); losePurse("quit"); prSave(); } catch (e) {}
     statsEnd(score, "quit");                         // kept in the run history marked as a quit (for balancing)
   }
   prChoice = null; prShopOpen = false; paused = false;

@@ -190,6 +190,8 @@ let playStart = Date.now();                 // local run timing only
 // (orbiter kills: by their shots or by ramming something as they block it), with orbiter
 // kills by type (okt), orbiters lost by what hit them (olt: meteor/shot/flitter) and shields
 // broken by where the shield came from (sbs: ship/plate/orbiter). Boss rows carry the same four.
+// b40: gm = gems [earned into the purse, spent from the purse, banked into the vault (after haul
+// and Vault Interest), lost at game over/quit]; c = gems banked (it held Nova Shards before b40).
 // Every run also adds to lifetime totals in arcade.<game-id>.life (statLife), which
 // outlive the run list. Both ride along in the PROFILE backup (every arcade.<id>.* key).
 const RUNS_KEY = "arcade." + GAME_ID + ".runs";
@@ -213,7 +215,7 @@ function statVer() {
 }
 // fill in anything an older (or resumed) record is missing
 function statNorm(r) {
-  const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, x: {}, xs: {}, lo: [],
+  const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, gm: [0, 0, 0, 0], x: {}, xs: {}, lo: [],
     m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {} };
   for (const k in d) if (r[k] == null) r[k] = d[k];
@@ -325,7 +327,7 @@ function statsEnd(finalScore, end) {
     dc: r.dc, hits: r.hits, waves: r.wt, p: r.p, pu: r.pu, c: r.c, lo: r.lo, x: r.x || {}, xs: r.xs || {},
     m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xw: r.xw, xp, rk1: rk,
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
-    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs };
+    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, gm: (r.gm || [0, 0, 0, 0]).slice(0, 4) };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
     if (!Array.isArray(a)) a = [];
@@ -343,7 +345,7 @@ function statLifeLoad() {
   try { L = JSON.parse(localStorage.getItem(LIFE_KEY) || "null"); } catch (e) {}
   if (!L || typeof L !== "object" || Array.isArray(L)) L = {};
   const d = { v: 1, since: 0, runs: 0, quits: 0, devRuns: 0, secs: 0, score: 0, waves: 0, kills: 0, kt: {}, el: {}, dc: {}, pu: {}, ss: {},
-    reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, xp: 0, xl: 0, xw: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0,
+    reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, gm: [0, 0, 0, 0], xp: 0, xl: 0, xw: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0,
     orbKills: 0, orbLost: 0, shields: 0, lastLight: 0, orbKt: {}, orbLostBy: {}, shieldBy: {} };
   for (const k in d) if (L[k] == null) L[k] = d[k];
   return L;
@@ -356,6 +358,7 @@ function statLife(rec) {
   if (Object.keys(rec.dv || {}).length) L.devRuns++;     // still counted below: filter dev runs from the run list if needed
   L.secs += rec.secs; L.score += rec.s; L.waves += rec.w; L.reach += rec.r; L.kills += rec.k; L.xp += rec.xp | 0; L.shards += rec.c; L.xl += rec.xl | 0; L.xw = (L.xw | 0) + (rec.xw | 0);
   L.sf += rec.sf; L.sh += rec.sh; L.gd += rec.gd; L.gx += rec.gx;
+  if (rec.gm) { if (!Array.isArray(L.gm)) L.gm = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) L.gm[i] += rec.gm[i] | 0; }
   L.depotVisits += rec.dvis | 0;
   if (rec.fu) { L.fuelBurn = Math.round((L.fuelBurn + rec.fu[0]) * 10) / 10; L.fuelDrySecs = Math.round((L.fuelDrySecs + rec.fu[1]) * 10) / 10; L.fuelDry += rec.fu[2] | 0; }
   const ev = rec.ev || [0, 0, 0, 0];

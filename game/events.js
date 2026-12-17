@@ -599,7 +599,7 @@ const EV_TYPES = {
     },
     clear(v, E) {
       if (v.ph !== "fuse") return;
-      gemPurse += E.escapeGems; medal("outrun");
+      earn(E.escapeGems, "event"); medal("outrun");
       if (ship) popup(ship.x, ship.y - 12, "OUTRAN IT +" + E.escapeGems + " GEMS");
       sfx.gem();
     },
@@ -881,7 +881,7 @@ const EV_TYPES = {
       if (v.paid || v.st === "lost") return;
       v.paid = true; v.st = "safe";
       const perfect = v.hp >= E.hp, n = E.gems + (perfect ? E.perfectGems : 0);
-      gemPurse += n;
+      earn(n, "event");
       const at = ship && ship.alive ? ship : { x: clamp(v.x, 20, FW - 20), y: v.y };
       popup(at.x, at.y - 12, addScore(E.points, "event"));
       popup(at.x, at.y - 20, "CONVOY SAFE +" + n + " GEMS");
