@@ -4,9 +4,9 @@
    ---------------------------------------------------------------------
    MEDALS pop up mid-run for feats. Each tier pays bonus points (times
    the sector's multiplier) and XP. XP fills your PILOT RANK (named
-   below, with a shard reward at each new rank) and the MASTERY of the
+   below, with a gem reward at each new rank) and the MASTERY of the
    ship you fly. CHALLENGES are three standing goals that last across
-   runs and pay XP and shards. Game code: game/pilot.js.
+   runs and pay XP and gems (into the vault). Game code: game/pilot.js.
    ===================================================================== */
 const PILOT = {
   // ===================================================================
@@ -109,12 +109,12 @@ const PILOT = {
   hoard: 25,                          // gems held at once (b34: was 15; gems now wait 5 waves for a depot)
 
   // ===================================================================
-  // PILOT RANK NAMES: [from rank, name]. Every new rank pays shards.
+  // PILOT RANK NAMES: [from rank, name]. Every new rank pays gems into the vault.
   // (Rank XP needs are economy.rankBase / rankStep in config.js.)
   // ===================================================================
   rankNames: [[1, "CADET"], [3, "ENSIGN"], [5, "LIEUTENANT"], [8, "LT COMMANDER"], [11, "COMMANDER"], [14, "CAPTAIN"],
     [18, "COMMODORE"], [22, "REAR ADMIRAL"], [27, "VICE ADMIRAL"], [33, "ADMIRAL"], [40, "FLEET ADMIRAL"]],
-  rankReward: { base: 20, perRank: 5 },   // shards for reaching rank r: base + perRank x r
+  rankReward: { base: 3, perRank: 0.2 },   // vault gems for reaching rank r: base + perRank x r, rounded down (b40: were shards)
 
   // ===================================================================
   // CHALLENGES: three at a time, kept across runs. n: the goal at each
@@ -140,9 +140,9 @@ const PILOT = {
     { id: "flitters", text: "DOWN {n} FLITTERS", ev: "flitter", n: [20, 50, 100] },
   ],
   challengeTiers: [
-    { name: "I", xp: 150, shards: 40 },
-    { name: "II", xp: 400, shards: 100 },
-    { name: "III", xp: 900, shards: 220 },
+    { name: "I", xp: 150, gems: 5 },
+    { name: "II", xp: 400, gems: 10 },
+    { name: "III", xp: 900, gems: 20 },
   ],
   challengeTierByRank: [[15, [1, 2]], [6, [0, 1]], [1, [0, 0]]],   // [from rank, [lowest, highest] tier]
 

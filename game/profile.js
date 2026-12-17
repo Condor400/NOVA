@@ -98,7 +98,7 @@ const PROF_OPTS = [
   { id: "restore", label: "RESTORE", go: "PASTE A SAVE", title: true,
     text: "PASTE A BACKUP TO LOAD IT. IT REPLACES ALL THE PROGRESS ON THIS DEVICE, SO BACK UP FIRST IF YOU WANT TO KEEP IT." },
   { id: "erase", label: "ERASE", go: "ERASE EVERYTHING", title: true, red: true,
-    text: "WIPES SHARDS, FLEET, ARMORY, CHARMS, PILOT RANK, MEDALS, MASTERY, CHALLENGES, CODEX, SCORES, ACHIEVEMENTS, RUNS AND YOUR SAVED GAME. IT CAN'T BE UNDONE." },
+    text: "WIPES VAULT GEMS, FLEET, ARMORY, CHARMS, PILOT RANK, MEDALS, MASTERY, CHALLENGES, CODEX, SCORES, ACHIEVEMENTS, RUNS AND YOUR SAVED GAME. IT CAN'T BE UNDONE." },
 ];
 const PROF_RED = "#ff5a5a", PROF_VIOLET = "#a58cff";
 const PB = {
@@ -128,7 +128,7 @@ function profileDraw(col) {
   // the service record
   mText("SERVICE RECORD", 12, 80, col, 1);
   mg.fillStyle = mixHex(col, "#000000", 0.5); mg.fillRect(12, 86, 216, 1);
-  const left = [["NOVA SHARDS", prBankN, PROG.curCol || "#62eaff"], ["HIGH SCORE", hi], ["BEST WAVE", prBest],
+  const left = [["VAULT GEMS", prBankN, PROG.curCol || "#62eaff"], ["HIGH SCORE", hi], ["BEST WAVE", prBest],
     ["MEDALS", rec.medals], ["ACHIEVEMENTS", rec.ach + "/" + ACHIEVEMENTS.length]];
   const right = [["FLEET", rec.fleet + "/" + SHIPS.length], ["CHARM SLOTS", prSockets() + "/" + PR_SOCKET_RANKS.length],
     ["ARMORY", rec.armory + "/" + rec.armoryMax], ["CODEX", rec.codex + "/" + CODEX.length], ["MASTERED", rec.mastered + "/" + SHIPS.length]];

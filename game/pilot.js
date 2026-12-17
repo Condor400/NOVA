@@ -50,16 +50,16 @@ function codexSee(key) {
 
 // ---------- pilot rank ----------
 const rankTitle = (r = prRank()) => { let t = PILOT.rankNames[0][1]; for (const [from, name] of PILOT.rankNames) if (r >= from) t = name; return t; };
-const rankReward = r => PILOT.rankReward.base + PILOT.rankReward.perRank * r;
-// a new rank pays shards, once per rank
+const rankReward = r => Math.floor(PILOT.rankReward.base + PILOT.rankReward.perRank * r + 1e-6);
+// a new rank pays gems straight into the vault (b40: were shards), once per rank
 function pilotRankCheck() {
   const r = prRank();
   if (r <= pilot.seen) return;
   while (pilot.seen < r) {
     pilot.seen++;
     const n = rankReward(pilot.seen);
-    prBankN += n;
-    pilotToast({ kind: "rank", text: "RANK " + pilot.seen + " " + rankTitle(pilot.seen), sub: "+" + n + " SHARDS", col: VIOLET });
+    earn(n, "rank", "vault");
+    pilotToast({ kind: "rank", text: "RANK " + pilot.seen + " " + rankTitle(pilot.seen), sub: "+" + n + " GEMS TO THE VAULT", col: VIOLET });
     for (const u of prUnlocks()) if (u.rank === pilot.seen) { pilotToast({ kind: "unlock", text: "UNLOCKED", sub: u.text, col: "#ffd23a" }); pilot.news++; }
   }
   beep(988, 0.08); beep(1318, 0.14);
@@ -111,8 +111,8 @@ function chalDone(i) {
   const c = pilot.chal[i], T = PILOT.challengeTiers[c.tier];
   pilot.chal.splice(i, 1);
   pilot.chal.splice(i, 0, chalNew());
-  prBankN += T.shards; prRankXP += T.xp;
-  pilotToast({ kind: "chal", text: "CHALLENGE DONE", sub: "+" + T.xp + " XP +" + T.shards + " SHARDS", col: "#62eaff" });
+  earn(T.gems, "challenge", "vault"); prRankXP += T.xp;
+  pilotToast({ kind: "chal", text: "CHALLENGE DONE", sub: "+" + T.xp + " XP +" + T.gems + " GEMS TO THE VAULT", col: "#62eaff" });
   beep(1046, 0.08); beep(1568, 0.16);
   pilotRankCheck(); prSave(); pilotSave();
 }
@@ -339,7 +339,7 @@ function drawPilotRecord() {
   text("RANK " + r, 232, 52, "#ffffff", 1, "right");
   pilotBar(8, 66, 224, ri.into / ri.need, VIOLET);
   text(Math.floor(ri.into) + " / " + ri.need + " XP", 8, 72, "#9a98b8");
-  text("NEXT RANK +" + rankReward(r + 1) + " SHARDS", 232, 72, "#9a98b8", 1, "right");
+  text("NEXT RANK +" + rankReward(r + 1) + " GEMS", 232, 72, "#9a98b8", 1, "right");
   const nu = prNextUnlock();
   text(nu ? "UNLOCKS AT " + nu.rank + ": " + nu.text : "EVERY UNLOCK EARNED", 8, 81, "#6b7a90");
   text("CHALLENGES", 8, 93, "#c8c0d8");
@@ -350,7 +350,7 @@ function drawPilotRecord() {
     text(T.name, 230, y + 3, "#ffd23a", 1, "right");
     pilotBar(10, y + 11, 120, c.prog / g, "#62eaff");
     text(Math.min(Math.floor(c.prog), g) + "/" + g, 134, y + 10, "#9a98b8");
-    text("+" + T.xp + " XP +" + T.shards, 230, y + 12, PROG.curCol, 1, "right");
+    text("+" + T.xp + " XP +" + T.gems + " GEMS", 230, y + 12, PROG.curCol, 1, "right");
   });
   const h = hullNow(), lv = masteryLv(h.id), xp = masteryXP(h.id), max = lv >= masteryMax();
   text("SHIP MASTERY", 8, 174, "#c8c0d8");

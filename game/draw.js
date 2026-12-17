@@ -165,7 +165,7 @@ function drawHUD(p) {
   if (inGame) {
     const by = TOP + 3;
     if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 3, by - 1, "#888888");
-    if (gemPurse > 0) text("GEMS " + gemPurse, raidersLeft > 0 ? 7 + ("RAIDERS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
+    if (gemPurse > 0) text("GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : ""), raidersLeft > 0 ? 7 + ("RAIDERS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
       text(t, FW / 2, by - 1, area.col, 1, "center");

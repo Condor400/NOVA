@@ -17,10 +17,10 @@
      3. ships           the Hangar: each ship = sprite + sounds + cost + boons
      4. weapons         main gun and projectile types (+ how they look)
      5. abilities       the touchpad ability slot (Nova Pulse etc.)
-     6. upgrades        Armory tracks bought with Nova Shards
+     6. upgrades        Armory tracks bought with vault gems
         growth          how much each ship gains from the Armory and mastery
      7. charms          Armory modules (also stat modifiers)
-     9. economy         player, controls, points, Nova Shards, Pilot Rank
+     9. economy         player, controls, points, gems, Pilot Rank
     10. achievements
 
    HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 39,
+  balance: 40,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -102,7 +102,7 @@ const NOVA_CONFIG = {
     needleBonus:  { base: 0,    min: 0 },                       // extra points for a Needle
     shatterShards:{ base: 0,    min: 0, round: "round" },       // seeking sparks from each small meteor you break
     raiderDelay:  { base: 1,    min: 0.2 },                     // multiplier on the time between raider arrivals
-    shardBonus:   { base: 0,    min: 0 },                       // extra Nova Shards from score (0.1 = +10%; Shard Refinery)
+    bankBonus:    { base: 0,    min: 0 },                       // extra gems when you bank at a depot (0.1 = +10%; Vault Interest)
   },
 
   // ===================================================================
@@ -153,7 +153,7 @@ const NOVA_CONFIG = {
   // ===================================================================
   // 3. SHIPS (the Nova Fleet in the Hangar)
   // The first ship is the free starter. A ship is: its sprite (in
-  // sprites.js), cost in Nova Shards, which weapon it fires, its boons
+  // sprites.js), cost in vault gems (b40: until ships are rebuilt from salvage), which weapon it fires, its boons
   // { boonId: level }, its orbiters and its hull class.
   //   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
   //             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
@@ -182,34 +182,34 @@ const NOVA_CONFIG = {
       sprite: "ship_arrow", orbiters: ["attack1", "breaker1"], hull: "standard",
       mods: { turnRate: { pct: 0.12 } },                  // b8: snappier flips for the stock ship (Connor: clunky changing direction)
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
-    { id: "hull_dart", name: "COMET", cost: 8000, growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
+    { id: "hull_dart", name: "COMET", cost: 60, growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid", abilities: ["drive", "warp"],          // b29: Comet Drive (was Plasma Volley)
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
       sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light",
       lore: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT." },
-    { id: "hull_glider", name: "WRAITH", cost: 8000, growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
+    { id: "hull_glider", name: "WRAITH", cost: 60, growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
       weapon: "accelerator", abilities: ["lance", "storm"],
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
       sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",          // b4: shield drone taken off (was the strongest defence combo)
       lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER RAIDER CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
-    { id: "hull_wisp", name: "PULSE", cost: 10000, growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
+    { id: "hull_wisp", name: "PULSE", cost: 75, growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin", abilities: ["nova", "warp"],
       boons: { engine: 4, velocity: 4, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 2, novac: 2, chain: 2 },
       mods: { shotLife: { pct: -0.30 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light",
       lore: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION." },
-    { id: "hull_bulwark", name: "AEGIS", cost: 6000, growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
+    { id: "hull_bulwark", name: "AEGIS", cost: 45, growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
       weapon: "repeater", abilities: ["lance", "arc"],
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 2 },
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy",
       lore: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT." },
-    { id: "hull_hauler", name: "STARFORGE", cost: 7500, growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
+    { id: "hull_hauler", name: "STARFORGE", cost: 55, growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining", abilities: ["storm", "warp"],
       boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy",
-      lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND REFINE IT INTO NOVA SHARDS ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. RAIDERS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
+      lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. RAIDERS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
   ],
 
   // ===================================================================
@@ -397,7 +397,10 @@ const NOVA_CONFIG = {
   ],
 
   // ===================================================================
-  // 6. ARMORY UPGRADES (bought with Nova Shards, permanent)
+  // 6. ARMORY UPGRADES (bought with vault GEMS, permanent)
+  // b40 (Connor, Dec 17 2026): gems are the one currency, so prices are in gems,
+  // set for a good run reaching wave 15 (about 25-30 gems banked): a full Armory is
+  // about 570 gems, roughly 20 good runs. Ranks bought with shards keep their numbers.
   // mods are per rank, like boons. atRank adds a one-off bonus once that
   // rank is reached. Rank prices: costs (a list, rank 1, 2, 3...) or
   // cost [first, step] (rank r+1 costs first + step x r), else upgradeCosts.
@@ -410,27 +413,27 @@ const NOVA_CONFIG = {
   // player sees: Comet x0.8 = 6% ... Nova Prime x1.35 = 10.1%. Flat tracks unchanged.
   // ===================================================================
   upgrades: [
-    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [6000],   // b4: was 500 (spare ships are rare now)
-      refund: [150, 400, 900],                       // what the old 3-rank track cost: ranks above max are refunded
+    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [40],   // b40: was 6000 shards
       mods: { extraLives: { add: 1 } } },
-    { id: "coil",   name: "OVERDRIVE COILS", desc: "-0.5% TIME BETWEEN SHOTS",   max: 15, icon: "gap", cost: [200, 80],
+    { id: "coil",   name: "OVERDRIVE COILS", desc: "-0.5% TIME BETWEEN SHOTS",   max: 15, icon: "gap", cost: [1, 0.4],
       mods: { fireGap: { pct: -0.005 } } },
-    { id: "thrust", name: "ION THRUSTERS",   desc: "+0.5% THRUST AND TOP SPEED", max: 15, icon: "speed", cost: [200, 60],
+    { id: "thrust", name: "ION THRUSTERS",   desc: "+0.5% THRUST AND TOP SPEED", max: 15, icon: "speed", cost: [1, 0.4],
       mods: { thrust: { pct: 0.005 }, topSpeed: { pct: 0.005 } } },
-    { id: "fuel",   name: "FUEL CELLS",      desc: "+0.5% FUEL TANK AND REFILL", max: 15, icon: "plus", cost: [150, 50],
+    { id: "fuel",   name: "FUEL CELLS",      desc: "+0.5% FUEL TANK AND REFILL", max: 15, icon: "plus", cost: [1, 0.4],
       mods: { fuel: { pct: 0.005 }, fuelRegen: { pct: 0.005 } } },
-    { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova",
+    { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova", costs: [5, 8, 12, 18, 25],
       mods: { chargeNeed: { add: -3 } } },
-    { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova",
+    { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova", costs: [5, 8, 12, 18, 25],
       mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } } },   // b34: -6% -> -1.5% a rank (7.5% total)
-    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 0.5% FASTER", max: 15, icon: "orbit", cost: [200, 60],
+    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 0.5% FASTER", max: 15, icon: "orbit", cost: [1, 0.4],
       mods: { orbiterGap: { pct: -0.005 } } },
-    { id: "gyro",   name: "VECTOR GYROS",    desc: "+0.5% TURN RATE", max: 15, icon: "orbit", rank: 22, cost: [400, 100],
+    { id: "gyro",   name: "VECTOR GYROS",    desc: "+0.5% TURN RATE", max: 15, icon: "orbit", rank: 22, cost: [1, 0.4],
       mods: { turnRate: { pct: 0.005 } } },
-    { id: "aim",    name: "TARGETING ARRAY", desc: "+0.5% ORBITER RANGE", max: 15, icon: "beam", rank: 26, cost: [500, 120],
+    { id: "aim",    name: "TARGETING ARRAY", desc: "+0.5% ORBITER RANGE", max: 15, icon: "beam", rank: 26, cost: [1, 0.4],
       mods: { orbiterRange: { pct: 0.005 } } },
-    { id: "refine", name: "SHARD REFINERY",  desc: "+0.5% NOVA SHARDS FROM SCORE", max: 15, icon: "coin", rank: 30, cost: [600, 150],
-      mods: { shardBonus: { add: 0.005 } } },
+    // b40: replaces the Shard Refinery (shards are gone)
+    { id: "interest", name: "VAULT INTEREST", desc: "+1% GEMS WHEN YOU BANK", max: 10, icon: "coin", rank: 30, cost: [3, 0.5],
+      mods: { bankBonus: { add: 0.01 } } },
   ],
   // GROWTH (Dec 2026, Connor: Nova Prime starts average, ends the strongest, like its lore).
   // A ship's growth (ships[].growth) multiplies what its Armory upgrades and mastery
@@ -450,7 +453,7 @@ const NOVA_CONFIG = {
     cap: { thrust: 0.14, topSpeed: 0.14, fuel: 0.10, fuelRegen: 0.10, turnRate: 0.10, fireGap: -0.14, shotLife: 0.07 },
     rating: [["thrust", 1], ["topSpeed", 1], ["fuel", 1], ["fuelRegen", 1], ["turnRate", 1], ["drag", -1], ["gap", -1], ["range", 1]],
   },
-  upgradeCosts: [50, 120, 250, 450, 800, 1000, 1400, 2000, 2500, 3000],   // default costs for tracks without their own
+  upgradeCosts: [5, 8, 12, 18, 25, 30, 35, 40, 45, 50],   // default gem costs for tracks without their own
 
   // ===================================================================
   // 7. CHARMS: bought with GEMS at the Supply Depot, for one run (Dec 2026, Connor:
@@ -505,9 +508,14 @@ const NOVA_CONFIG = {
   // ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run
   charge: { start: 0, meteor: 1, raider: 3, flitter: 1, comet: 2, boss: 10 },
   economy: {
-    currency: "NOVA SHARDS", shop: "NOVA ARMORY", rankName: "PILOT RANK", unit: "SECTOR",
-    pointsPerShard: 120, shardsPerGem: 50,
-    feats: { clean: 3, needle: 3, manta: 1, still: 4, gems: 5, gemsCount: 20 },
+    // b40 (Connor, Dec 17 2026): GEMS are the one currency (Nova Shards are gone; score no longer pays).
+    // Gems you pick up sit in your PURSE and are lost at game over or if you quit; BANK them at a
+    // Supply Depot to move them to the VAULT, which is safe and pays the Armory and the Hangar.
+    // HAUL: each depot you leave without banking adds haulStep to the next bank's multiplier, up to haulMax.
+    currency: "GEMS", shop: "NOVA ARMORY", rankName: "PILOT RANK", unit: "SECTOR",
+    haulStep: 0.25, haulMax: 2,
+    // feats pay gems into the purse: a clean wave, a clear without thrust, and every gemsCount gems picked up in a run
+    feats: { clean: 1, still: 1, gems: 2, gemsCount: 20 },
     rankBase: 200, rankStep: 60,                       // Pilot Rank r needs rankBase + rankStep x r XP
     charmRank: 4, socketRanks: [4, 12, 20],               // charm slots for a run: 1 at rank 4, 2 at 12, 3 at 20 (Dec 2026: was up to 6)
     levelUpBoonCards: false,                           // true: run XP levels offer boon cards again (stack on the ship's boons)
