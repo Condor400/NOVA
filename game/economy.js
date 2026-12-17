@@ -106,7 +106,9 @@ const VENDORS = {
     open: null,                                  // you dock with the station (game/depot.js)
     offers: () => [
       ...depotServices().map(it => ({ id: it.id, label: it.name, desc: it.desc, price: { gems: depotCost(it), from: "purse" }, why: depotBlock(it), buy: () => depotBuy(it) })),
-      ...(depot ? depot.offer || [] : []).map(o => o.charm
+      ...(depot ? depot.offer || [] : []).map(o => o.part
+        ? { id: "broker." + o.part.ship + "." + o.part.part, label: brokerName(o), desc: "PARTS BROKER", price: { gems: brokerCost(), from: "purse" }, why: brokerBlock(o), buy: () => depotBroker(o) }
+        : o.charm
         ? { id: "charm." + o.charm.id, label: o.charm.name, desc: o.charm.desc, icon: o.charm.icon, price: { gems: charmCost(o.charm), from: "purse" }, why: charmBlock(o.charm), buy: () => charmBuy(o.charm) }
         : { id: o.item.id, label: o.item.name, desc: o.item.desc, price: { gems: depotCost(o.item), from: "purse" }, why: depotBlock(o.item), buy: () => depotBuy(o.item) }),
       { id: "bank", label: "BANK ALL", desc: "PURSE TO VAULT " + haulText(), price: { gems: 0, from: "purse" }, why: gemPurse > 0 || pursePart.length ? "" : "NOTHING TO BANK", buy: () => depotBank(gemPurse) },
@@ -222,6 +224,34 @@ function bankParts() {
   pursePart = [];
   if (out.length) { salvSave(); prSave(); econEvent("bankParts", { parts: out }); }
   return out;
+}
+// b42: the depot PARTS BROKER: a missing hull or engine, for the tracked frame if it needs one,
+// else any unbuilt frame. Returns { ship, part } or null when nothing qualifies.
+function brokerRoll() {
+  const need = id => blueprint(id).filter(p => p.src === "any" && !hasPart(id, p.id));
+  const open = salvShips().filter(h => !shipOwned(h.id) && need(h.id).length).map(h => h.id);
+  if (!open.length) return null;
+  const ship = salv.track && open.includes(salv.track) ? salv.track : pickOne(open);
+  return { ship, part: pickOne(need(ship)).id };
+}
+const brokerCost = () => SALVAGE.broker.gems | 0;
+const brokerName = o => { const P = salvPart(o.part.ship, o.part.part), H = SHIPS.find(h => h.id === o.part.ship); return (P ? P.name : o.part.part) + (H ? " (" + H.name + ")" : ""); };
+function brokerBlock(o) {
+  if (o.bought) return "BOUGHT";
+  if (shipOwned(o.part.ship) || hasPart(o.part.ship, o.part.part)) return "HAVE IT";
+  if (gemPurse < brokerCost()) return "NEED " + brokerCost() + " GEMS";
+  return "";
+}
+// bought parts skip the purse: straight onto the blueprint
+function brokerBuy(o) {
+  const why = brokerBlock(o);
+  if (why) return why;
+  const { ship, part } = o.part;
+  if (!pay({ gems: brokerCost(), from: "purse" }, "broker." + ship + "." + part)) return "NEED " + brokerCost() + " GEMS";
+  (salv.parts[ship] = salv.parts[ship] || []).push(part); o.bought = true;
+  crateLog.push(["broker", ship, part, 1]);
+  salvSave(); econEvent("broker", { ship, part });
+  return "";
 }
 // game over / quit: the parts in the purse are lost too. Returns how many.
 function loseParts() { const n = pursePart.length; pursePart = []; return n; }

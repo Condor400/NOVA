@@ -68,7 +68,7 @@ function update(dt) {
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !clearing) {
     clearing = true; clearTimer = 2; sfx.wave(); bannerText2 = ""; curText = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
-    if (evt && ship && SALVAGE.sources[evt.id]) dropCrates(evt.id, ship.x, ship.y - 30);   // b41: pulsar / supernova waves can pay a ship part
+    if (evt && ship && (SALVAGE.sources[evt.id] || {}).clear) dropCrates(evt.id, ship.x, ship.y - 30);   // b41: pulsar / supernova waves can pay a ship part (b42: only "clear" sources; derelicts paid twice)
     medalSectorClear();                              // sector medals and challenges (game/pilot.js)
     if (!achStat.thrust) { unlock("still"); prFeat(FEAT.still); }
     if (!waveLost) {                                 // a clean wave

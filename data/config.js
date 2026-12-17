@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   pixelScale: 2,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 41,
+  balance: 42,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -413,27 +413,29 @@ const NOVA_CONFIG = {
   // of 0.5% = 7.5%; on flight/gun stats the ship's growth scales that to what the
   // player sees: Comet x0.8 = 6% ... Nova Prime x1.35 = 10.1%. Flat tracks unchanged.
   // ===================================================================
+  // b42 (first gem export, B41: ~58 gems earned by wave 11, ~116 vault gems in 2 runs):
+  // prices up ~45% so the full Armory (~820 gems) takes about 15 good runs, not 10.
   upgrades: [
-    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [40],   // b40: was 6000 shards
+    { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [60],   // b40: was 6000 shards; b42: 40 -> 60
       mods: { extraLives: { add: 1 } } },
-    { id: "coil",   name: "OVERDRIVE COILS", desc: "-0.5% TIME BETWEEN SHOTS",   max: 15, icon: "gap", cost: [1, 0.4],
+    { id: "coil",   name: "OVERDRIVE COILS", desc: "-0.5% TIME BETWEEN SHOTS",   max: 15, icon: "gap", cost: [2, 0.5],
       mods: { fireGap: { pct: -0.005 } } },
-    { id: "thrust", name: "ION THRUSTERS",   desc: "+0.5% THRUST AND TOP SPEED", max: 15, icon: "speed", cost: [1, 0.4],
+    { id: "thrust", name: "ION THRUSTERS",   desc: "+0.5% THRUST AND TOP SPEED", max: 15, icon: "speed", cost: [2, 0.5],
       mods: { thrust: { pct: 0.005 }, topSpeed: { pct: 0.005 } } },
-    { id: "fuel",   name: "FUEL CELLS",      desc: "+0.5% FUEL TANK AND REFILL", max: 15, icon: "plus", cost: [1, 0.4],
+    { id: "fuel",   name: "FUEL CELLS",      desc: "+0.5% FUEL TANK AND REFILL", max: 15, icon: "plus", cost: [2, 0.5],
       mods: { fuel: { pct: 0.005 }, fuelRegen: { pct: 0.005 } } },
-    { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova", costs: [5, 8, 12, 18, 25],
+    { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova", costs: [8, 12, 18, 25, 35],
       mods: { chargeNeed: { add: -3 } } },
-    { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova", costs: [5, 8, 12, 18, 25],
+    { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova", costs: [8, 12, 18, 25, 35],
       mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } } },   // b34: -6% -> -1.5% a rank (7.5% total)
-    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 0.5% FASTER", max: 15, icon: "orbit", cost: [1, 0.4],
+    { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 0.5% FASTER", max: 15, icon: "orbit", cost: [2, 0.5],
       mods: { orbiterGap: { pct: -0.005 } } },
-    { id: "gyro",   name: "VECTOR GYROS",    desc: "+0.5% TURN RATE", max: 15, icon: "orbit", rank: 22, cost: [1, 0.4],
+    { id: "gyro",   name: "VECTOR GYROS",    desc: "+0.5% TURN RATE", max: 15, icon: "orbit", rank: 22, cost: [2, 0.5],
       mods: { turnRate: { pct: 0.005 } } },
-    { id: "aim",    name: "TARGETING ARRAY", desc: "+0.5% ORBITER RANGE", max: 15, icon: "beam", rank: 26, cost: [1, 0.4],
+    { id: "aim",    name: "TARGETING ARRAY", desc: "+0.5% ORBITER RANGE", max: 15, icon: "beam", rank: 26, cost: [2, 0.5],
       mods: { orbiterRange: { pct: 0.005 } } },
     // b40: replaces the Shard Refinery (shards are gone)
-    { id: "interest", name: "VAULT INTEREST", desc: "+1% GEMS WHEN YOU BANK", max: 10, icon: "coin", rank: 30, cost: [3, 0.5],
+    { id: "interest", name: "VAULT INTEREST", desc: "+1% GEMS WHEN YOU BANK", max: 10, icon: "coin", rank: 30, cost: [4, 0.6],
       mods: { bankBonus: { add: 0.01 } } },
   ],
   // GROWTH (Dec 2026, Connor: Nova Prime starts average, ends the strongest, like its lore).
