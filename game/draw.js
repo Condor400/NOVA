@@ -31,18 +31,55 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
     ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
   },
-  // NOVA BOLT: a pulsing violet glow round a cyan orb with a white core, sparks circling it, a fading tail
+  // NOVA BOLT: compact energy star. Its persistent afterimage is emitted by moveShots().
   nova(s, x, y, L, p) {
-    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, pulse = Math.floor(time * 20) % 2;
-    ctx.fillStyle = colorOf(L.trail, p);
-    for (let k = 3; k <= 7; k++) { ctx.globalAlpha = 1 - (k - 3) / 5; ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1); }
-    ctx.globalAlpha = pulse ? 0.45 : 0.3; ctx.fillStyle = colorOf(L.glow, p);
-    ctx.fillRect(x - 2, y - 1, 5, 3); ctx.fillRect(x - 1, y - 2, 3, 5);
-    ctx.globalAlpha = 1; ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
-    ctx.fillStyle = colorOf(L.core, p); ctx.fillRect(x, y, 1, 1);
-    const a = time * 16 + (s.l0 || 0) * 40;               // two sparks orbit the bolt
+    const phase = s.nvPhase || 0;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 9 + phase);
+    const a = time * 13 + phase;
+
+    // Additive, pixel-edged bloom. save/restore protects the rest of the canvas renderer.
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    ctx.globalAlpha = 0.13 + pulse * 0.07;
     ctx.fillStyle = colorOf(L.glow, p);
-    for (let k = 0; k < 2; k++) ctx.fillRect(Math.round(x + Math.cos(a + k * Math.PI) * 3), Math.round(y + Math.sin(a + k * Math.PI) * 3), 1, 1);
+    ctx.fillRect(x - 4, y - 3, 9, 7);
+    ctx.fillRect(x - 3, y - 4, 7, 9);
+
+    ctx.globalAlpha = 0.18 + pulse * 0.08;
+    ctx.fillRect(x - 3, y - 2, 7, 5);
+    ctx.fillRect(x - 2, y - 3, 5, 7);
+
+    // Cyan shell and bright inner energy.
+    ctx.globalAlpha = 0.72 + pulse * 0.12;
+    ctx.fillStyle = colorOf(L.mid, p);
+    ctx.fillRect(x - 2, y - 2, 5, 5);
+    ctx.fillRect(x - 3, y - 1, 7, 3);
+    ctx.fillRect(x - 1, y - 3, 3, 7);
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = colorOf(L.core, p);
+    ctx.fillRect(x - 1, y - 1, 3, 3);
+    ctx.fillRect(x, y, 1, 1);
+
+    // Two larger orbiting sparks, each with a short trailing electrical glint.
+    for (let k = 0; k < 2; k++) {
+      const ang = a + k * Math.PI;
+      const sx = x + Math.cos(ang) * 6.5;
+      const sy = y + Math.sin(ang) * 6.5;
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = colorOf(L.glow, p);
+      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 2, 2);
+
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = colorOf(L.mid, p);
+      ctx.fillRect(Math.round(x + Math.cos(ang - 0.42) * 6), Math.round(y + Math.sin(ang - 0.42) * 6), 1, 1);
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+    }
+    ctx.restore();
   },
   // OVERCHARGED RAIL: a long 2px beam with a soft blue sheath and a flickering white edge
   rail2(s, x, y, L, p) {
@@ -90,6 +127,19 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
   },
 };
+function drawNovaAfterimages() {
+  if (!novaAfterimages.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const q of novaAfterimages) {
+    const fade = Math.max(0, q.life / q.maxLife);
+    ctx.globalAlpha = fade * 0.78;
+    ctx.fillStyle = q.color;
+    const h = q.size >> 1;
+    ctx.fillRect(Math.round(q.x) - h, Math.round(q.y) - h + TOP, q.size, q.size);
+  }
+  ctx.restore();
+}
 function drawShot(s, p) {
   const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;
   draw(s, Math.round(s.x), Math.round(s.y) + TOP, L, p);
@@ -238,6 +288,7 @@ function draw() {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
   }
+  drawNovaAfterimages();
   for (const s of shots) drawShot(s, p);
   drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
   drawFlare();                                     // a solar flare in a boss fight (game/enemies.js)
