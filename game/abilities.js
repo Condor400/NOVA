@@ -1,3 +1,6 @@
+// Variables used by Scriptable.
+// These must be at the very top of the file. Do not edit.
+// icon-color: deep-brown; icon-glyph: sf:wand.and.stars;
 "use strict";
 /* NOVA: abilities
    Abilities (two buttons) and orbiters. */
@@ -69,7 +72,6 @@ function novaPullOne(o, size, v, dt) {
 }
 function updateNovaPull(dt) {
   const A = nova.A;
-  nova.x = ship.x; nova.y = ship.y;                 // the pull follows the ship
   const v = A.pullSpeed * Math.min(1, 0.3 + nova.t / 0.25), damp = Math.exp(-4 * dt);
   for (const r of rocks) if (novaPullOne(r, ROCK_SIZES[r.size] / 2, v, dt)) { r.vx *= damp; r.vy *= damp; }
   for (const e of raiders) if (raiderSafe(e)) novaPullOne(e, enemyRadius(e), v, dt);

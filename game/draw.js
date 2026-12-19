@@ -1,3 +1,6 @@
+// Variables used by Scriptable.
+// These must be at the very top of the file. Do not edit.
+// icon-color: purple; icon-glyph: sf:wand.and.stars;
 "use strict";
 /* NOVA: drawing
    Everything drawn on the game canvas, and the Home Screen icon. */
@@ -31,6 +34,7 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
     ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
   },
+  
   // NOVA BOLT: compact energy star. Its persistent afterimage is emitted by moveShots().
   nova(s, x, y, L, p) {
     if (!s.nvFx) {
@@ -78,6 +82,7 @@ const SHOT_STYLES = {
     }
     ctx.restore();
   },
+  
   // OVERCHARGED RAIL: a long 2px beam with a soft blue sheath and a flickering white edge
   rail2(s, x, y, L, p) {
     const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, n = L.len || 12, f = Math.floor(time * 30) % 2;
@@ -347,12 +352,37 @@ for (const s of seekers) {
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
     if (ship.thrust > 0 && !blink) {
       const bx = ship.x - Math.sin(ship.a) * 6, by = ship.y + Math.cos(ship.a) * 6;
+      const thrust = clamp(ship.thrust, 0, 1);
+      const pulse = 0.5 + 0.5 * Math.sin(time * 34);
       const flick = Math.floor(time * 34) % 2;
       const flame = PALETTE.colors.flame.map(c => colorOf(c, p));
-      for (let k = 0; k < 3; k++) {
-        const d = 2 + k * 2 + (flick && k === 2 ? 1 : 0);
-        const fx = Math.round(bx - Math.sin(ship.a) * d), fy = Math.round(by + Math.cos(ship.a) * d) + TOP;
-        ctx.fillStyle = flame[k]; ctx.fillRect(fx, fy, k === 0 ? 2 : 1, k === 0 ? 2 : 1);
+      const dx = -Math.sin(ship.a), dy = Math.cos(ship.a);
+      const px = Math.cos(ship.a), py = Math.sin(ship.a);
+      const length = 3 + Math.round(thrust * 4) + (flick && thrust > 0.7 ? 1 : 0);
+
+      // Broad, hot engine root, tucked just beneath the hull.
+      ctx.fillStyle = flame[0];
+      ctx.fillRect(Math.round(bx), Math.round(by) + TOP, 2, 2);
+
+      // A tapered pixel plume: white-hot near the nozzle, violet at the tip.
+      for (let k = 1; k <= length; k++) {
+        const spread = k < 3 ? 1 : k < 5 && pulse > 0.42 ? 1 : 0;
+        const fx = Math.round(bx + dx * (k + 1)), fy = Math.round(by + dy * (k + 1)) + TOP;
+        ctx.fillStyle = k < 3 ? flame[1] : flame[2];
+        ctx.fillRect(fx, fy, 1, 1);
+        if (spread) {
+          const side = k < 3 ? 1 : (flick ? 1 : -1);
+          ctx.fillRect(Math.round(fx + px * side), Math.round(fy + py * side), 1, 1);
+          if (k === 2 && thrust > 0.65)
+            ctx.fillRect(Math.round(fx - px * side), Math.round(fy - py * side), 1, 1);
+        }
+      }
+
+      // A small cyan edge flicker makes the exhaust feel energetic without adding glow blur.
+      if (thrust > 0.65 && flick) {
+        const d = length + 1;
+        ctx.fillStyle = flame[0];
+        ctx.fillRect(Math.round(bx + dx * d), Math.round(by + dy * d) + TOP, 1, 1);
       }
     }
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
@@ -443,11 +473,6 @@ for (const s of seekers) {
     const bc = (ENEMY_COL[boss.kind] || ENEMY_COL.boss)[0], lab = bossDef().short;
     ctx.fillStyle = boss.hp < boss.max / 2 ? "#ffffff" : bc; ctx.fillRect(bx, by, Math.round(bw * clamp(boss.hp / boss.max, 0, 1)), 3);
     text(lab, bx - 2 - lab.length * 4, by - 1, bc);   // hull bar label
-  }
-  // warp cooldown bar under the HUD
-  if (state === "play" && ship && warpTimer > 0) {
-    ctx.fillStyle = p.hud;
-    ctx.fillRect(FW / 2 - 15, TOP + 1, Math.round(30 * (1 - warpTimer / warpGap())), 1);
   }
 
   drawHUD(p);
