@@ -321,7 +321,7 @@ function startGame() {
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {};
-  paths = null; slide = null; setArea(AREAS.start, []); endEvent();
+  paths = null; slide = null; setArea(AREAS.start, []); endEvent(); chainReset();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run
