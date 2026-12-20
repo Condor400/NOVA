@@ -159,18 +159,29 @@ function updateShip(dt) {
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
 let gunSide = 1, gunCount = 0;                         // gunCount: shots fired toward the next charged bolt (NOVA CANNON)
 const gunChargedNext = w => !!(w && w.charged) && (overdrive > 0 || gunCount % w.charged.every === w.charged.every - 1);   // b38: a weapon cache makes every shot one
+// b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
+function edgeSecs(x, y, vx, vy) {
+  const tx = vx > 0 ? (FW - x) / vx : vx < 0 ? -x / vx : Infinity, ty = vy > 0 ? (PH - y) / vy : vy < 0 ? -y / vy : Infinity;
+  return Math.max(0, Math.min(tx, ty));
+}
+// a shot's life: a charged shot with toEdge (the Nova Bolt) always reaches the edge, then keeps what life it has left
+function shotLifeFor(C, life, x, y, vx, vy) {
+  return C && C.toEdge ? Math.max(life, edgeSecs(x, y, vx, vy)) : life;
+}
 function fire() {
   const s = ship, st = S(), w = gunWeapon();
   if (shots.filter(x => !x.o).length >= st.shots) return;
   fireTimer = st.fireGap * (w.gapMul || 1);
   const C = gunChargedNext(w) ? w.charged : null;   // NOVA CANNON: every Nth shot is a nova bolt
   if (w.charged) gunCount++;
-  const life = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1), n = Math.max(1, w.count || 1);
+  const life0 = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1), n = Math.max(1, w.count || 1);
   const side = w.alternate ? (gunSide = -gunSide) * w.alternate : 0;   // TWIN LASER: left and right of the nose in turn
   for (let i = 0; i < n; i++) {
     const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0), cx = Math.cos(a) * side, cy = Math.sin(a) * side;
-    shots.push({ x: wrapX(s.x + Math.sin(a) * 6 + cx), y: wrapY(s.y - Math.cos(a) * 6 + cy),
-      vx: s.vx + Math.sin(a) * spd, vy: s.vy - Math.cos(a) * spd, life, l0: life, look: (C && C.look) || w.look || "bolt",
+    const x0 = wrapX(s.x + Math.sin(a) * 6 + cx), y0 = wrapY(s.y - Math.cos(a) * 6 + cy), vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd;
+    const life = shotLifeFor(C, life0, x0, y0, vx, vy);
+    shots.push({ x: x0, y: y0,
+      vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
       dmg: st.damage + (C ? C.dmg | 0 : 0), nc: w.chargesAbility === false, g: 1,
       pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null,
       nvFx: C && C.name === "NOVA BOLT" ? 1 : 0,

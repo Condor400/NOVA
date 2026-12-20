@@ -55,7 +55,7 @@ const NOVA_CONFIG = {
   aim: { on: true, dotGap: 5, lineCol: "#ffffff", lineAlpha: 0.35, lockCol: "#ffffff", rockCol: "#8a8fa0" },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 48,
+  balance: 49,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -278,7 +278,7 @@ const NOVA_CONFIG = {
     // Same +1 damage, pierce 2, hit size; every 4th (Prime every 3rd) so the Nova Cannon stays the best.
     twin:        { name: "TWIN LASER",    tag: "CLOSE +1, 4TH: NOVA BOLT", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
                    closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser",
-                   charged: { every: 4, name: "NOVA BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
+                   charged: { every: 4, name: "NOVA BOLT", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
     // AEGIS: every 4th shot a FLAK SHELL: bursts on impact, breaking small meteors and hitting
     // raiders round it for 1 (the heavy bonus still applies to what it hits)
     // b27 (Connor: the large ships' guns reach farther, fire slower, slower bolts): range x1.4
@@ -293,7 +293,7 @@ const NOVA_CONFIG = {
 
     nova:        { name: "NOVA CANNON",   tag: "RAIL, EVERY 2ND: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
                    pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
-                   charged: { every: 2, name: "NOVA BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
+                   charged: { every: 2, name: "NOVA BOLT", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
                             seek: { range: 180, turn: 0.5 } } },
                             
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
@@ -314,6 +314,8 @@ const NOVA_CONFIG = {
   // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
   // b47 NOVA BOLT neutron-star look (game/draw.js, the "nova" shot style). Only real Nova Bolts
   // get it (the Hunter Bolt keeps the plain look). Each effect has its own on switch and knobs.
+  // b49 (Connor): charged.toEdge = the shot lives at least until it reaches the screen edge it is
+  // heading for, then keeps any shot life it still has left (it wraps like any shot).
   novaFx: {
     core:  { on: true, spin: 46,          // rad/s the bright spot runs around the 3x3 core
              flareRate: 0.9, flareFrac: 0.14 },  // magnetic flares: ~0.9 a second, lit 14% of the time (white center, violet shell)
