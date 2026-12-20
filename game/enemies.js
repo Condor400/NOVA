@@ -5,7 +5,7 @@
 // ---------- meteors ----------
 function makeRock(size, x, y, dirHint, iron) {
   const [lo, hi2] = ROCK_SPEED[size];
-  const a = dirHint != null ? dirHint + rnd(-0.9, 0.9) : Math.random() * Math.PI * 2;
+  const a = dirHint != null ? dirHint + rnd(-MET.aimSpread, MET.aimSpread) : Math.random() * Math.PI * 2;
   const v = rnd(lo, hi2) * SEC().rockSpeed;          // SWIFT ROCKS heat (data/areas.js)
   return { size, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, seed: (Math.random() * 6) | 0,
     spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: nova ? nova.id : 0,
@@ -41,9 +41,10 @@ const flitFlocks = w => { const f = FLIT.flocks.find(([from]) => w >= from); ret
 function edgeRock(size, iron) {
   let x, y, tries = 0;
   do {
-    if (Math.random() < 0.5) { x = Math.random() < 0.5 ? rnd(0, 20) : rnd(FW - 20, FW); y = rnd(0, PH); }
-    else { y = Math.random() < 0.5 ? rnd(0, 20) : rnd(PH - 20, PH); x = rnd(0, FW); }
-  } while (ship && wdist(x, y, ship.x, ship.y) < 70 && tries++ < 30);
+    const eb = MET.edgeBand;
+    if (Math.random() < 0.5) { x = Math.random() < 0.5 ? rnd(0, eb) : rnd(FW - eb, FW); y = rnd(0, PH); }
+    else { y = Math.random() < 0.5 ? rnd(0, eb) : rnd(PH - eb, PH); x = rnd(0, FW); }
+  } while (ship && wdist(x, y, ship.x, ship.y) < MET.shipClear && tries++ < 30);
   rocks.push(makeRock(size, wrapX(x), wrapY(y), null, iron));
 }
 const rockTarget = () => Math.round(bigRocks(wave) * crowdK() * SEC().rocks);   // the area and heat scale the field
@@ -56,7 +57,7 @@ function spawnWave(fresh) {
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
   for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
   raidersLeft = waveRaiders(wave); stackT = 0; rockTimer = MET.refill; formWave = rollFormationWave();
-  enemyTimer = Math.min(enemyDelay(), 1.5); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield; guardSrc = "ship";
+  enemyTimer = Math.min(enemyDelay(), RAID.firstDelayMax); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield; guardSrc = "ship";
   if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
@@ -69,7 +70,7 @@ function updateRockField(dt) {
   rockTimer -= dt;
   if (rockTimer > 0) return;
   rockTimer = MET.refill;
-  if (bigsOnField() < Math.ceil(rockTarget() / 2) && rocks.length < rockTarget() * 7) edgeRock(wave >= MET.xlFromWave && Math.random() < 0.25 ? XL : 0, wave >= IRON_WAVE && Math.random() < 0.3);
+  if (bigsOnField() < Math.ceil(rockTarget() * MET.thinShare) && rocks.length < rockTarget() * MET.maxPieces) edgeRock(wave >= MET.xlFromWave && Math.random() < MET.refillXL ? XL : 0, wave >= IRON_WAVE && Math.random() < MET.refillIron);
 }
 // break meteor i into its two pieces (or crumble a small one); returns the new pieces
 function breakRock(i, hitVX, hitVY) {
@@ -81,8 +82,8 @@ function breakRock(i, hitVX, hitVY) {
   explode(r.x, r.y, p.rockHi, 4 + (2 - t) * 3, 20 + Math.max(t, 0) * 10);
   if (t <= 0) sfx.big(); else if (t === 1) sfx.mid(); else sfx.small();
   if (r.size !== SMALL) {
-    const dir = Math.atan2(r.vy + (hitVY || 0) * 0.08, r.vx + (hitVX || 0) * 0.08);
-    for (let k = 0; k < 2; k++) { const c = makeRock(rockKid(r.size), r.x, r.y, dir + (k ? 0.8 : -0.8), r.iron); rocks.push(c); kids.push(c); }
+    const dir = Math.atan2(r.vy + (hitVY || 0) * MET.hitPush, r.vx + (hitVX || 0) * MET.hitPush);
+    for (let k = 0; k < 2; k++) { const c = makeRock(rockKid(r.size), r.x, r.y, dir + (k ? MET.splitAngle : -MET.splitAngle), r.iron); rocks.push(c); kids.push(c); }
   } else if (Math.random() < gemChance() * SEC().gems * breakGemMul) {
     gems.push({ x: r.x, y: r.y, vx: r.vx * 0.3, vy: r.vy * 0.3, life: gemLife() });
   }
@@ -90,14 +91,14 @@ function breakRock(i, hitVX, hitVY) {
 }
 // a big or XL meteor bursts straight into small pieces (a comet hit it): no points
 function shatterRock(i) {
-  const r = rocks[i], p = pal(), n = r.size === XL ? 8 : 4, a0 = rnd(0, Math.PI * 2);
+  const r = rocks[i], p = pal(), n = MET.shatterPieces[r.size === XL ? 1 : 0], a0 = rnd(0, Math.PI * 2);
   rocks.splice(i, 1);
   explode(r.x, r.y, p.rock, 30, 70); explode(r.x, r.y, p.rockHi, 14, 50);
   sfx.big();
   for (let k = 0; k < n; k++) {
     const a = a0 + k * Math.PI * 2 / n, d = ROCK_SIZES[r.size] / 4;
     const c = makeRock(SMALL, wrapX(r.x + Math.cos(a) * d), wrapY(r.y + Math.sin(a) * d), a, r.iron);
-    c.vx *= 1.25; c.vy *= 1.25; rocks.push(c);
+    c.vx *= MET.shatterSpeed; c.vy *= MET.shatterSpeed; rocks.push(c);
   }
 }
 // the player broke meteor i (with a shot, an orbiter, an ability or by ramming it): points, XP and charge
@@ -149,9 +150,9 @@ const RAIDER_AI = {
       if (e.grp) e.grp.t = time;
       T.turn -= dt;
       if (T.turn <= 0) {
-        T.turn = rnd(0.7, 1.6);
+        T.turn = rnd(RAID.turnGap[0], RAID.turnGap[1]);
         const sp = Math.abs(e.vx), choice = Math.random();
-        T.vy = choice < 0.33 ? -sp * 0.7 : choice < 0.66 ? sp * 0.7 : 0;
+        T.vy = choice < 0.33 ? -sp * RAID.turnSlant : choice < 0.66 ? sp * RAID.turnSlant : 0;
       }
     }
     e.vy = T.vy;
@@ -165,7 +166,7 @@ const RAIDER_AI = {
     // it steers at the ship straight across the field, not the short way round the wrap (that could point
     // it back out past the edge, where it stopped steering), and it hunts once it is old enough wherever it is
     if (!e.in && live) toShip = Math.atan2(ship.y - e.y, ship.x - e.x);
-    if ((raiderOn(e) || !e.in) && e.age > 1.2 && live) {
+    if ((raiderOn(e) || !e.in) && e.age > (R.huntAfter || 0) && live) {
       const cur = Math.atan2(e.vy, e.vx), d = Math.atan2(Math.sin(toShip - cur), Math.cos(toShip - cur));
       const a = cur + clamp(d, -R.chaseTurn * dt, R.chaseTurn * dt), sp = Math.hypot(e.vx, e.vy);
       const v = sp + clamp(R.chaseSpeed - sp, -R.chaseSpeed * dt, R.chaseSpeed * dt);   // eases up to its hunting speed
@@ -209,17 +210,17 @@ function raiderKind() {
 function spawnEnemy(kind) {
   if (!kind && formWave && !raiders.some(e => e.cmd) && spawnFormation()) return;   // one formation at a time
   kind = kind || raiderKind();
-  const R = raiderDef(kind), left = Math.random() < 0.5, spd = R.speed, y0 = rnd(30, PH - 30);
+  const R = raiderDef(kind), left = Math.random() < 0.5, spd = R.speed, y0 = rnd(RAID.spawnMargin, PH - RAID.spawnMargin);
   // group raiders (Mantas, Skimmers) may come as a group that flies in formation
   let n = 1;
   if (R.group) {
-    if (wave >= RAID.groupWave && Math.random() < RAID.groupChance) n = wave >= RAID.group3Wave && Math.random() < 0.5 ? 3 : 2;
+    if (wave >= RAID.groupWave && Math.random() < RAID.groupChance) n = wave >= RAID.group3Wave && Math.random() < RAID.group3Chance ? 3 : 2;
     n = Math.max(1, Math.min(n, raiderMax() - raiders.length));
   }
-  const grp = n > 1 ? { turn: rnd(0.8, 1.8), vy: 0, t: -1 } : null;
+  const grp = n > 1 ? { turn: rnd(0.8, 1.8), vy: 0, t: -1 } : null, GS = RAID.groupSpacing;
   for (let k = 0; k < n; k++)
-    raiders.push({ kind, x: (left ? -10 - k * 16 : FW + 10 + k * 16), y: wrapY(y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 16), vx: (left ? 1 : -1) * spd, vy: 0,
-      turn: rnd(0.8, 1.8), shoot: rnd(0.6, 1.2) + k * 0.4, age: -k * 16 / spd, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: R.hp || 1, flash: 0 });
+    raiders.push({ kind, x: (left ? -10 - k * GS : FW + 10 + k * GS), y: wrapY(y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * GS), vx: (left ? 1 : -1) * spd, vy: 0,
+      turn: rnd(0.8, 1.8), shoot: rnd(RAID.firstShot[0], RAID.firstShot[1]) + k * RAID.firstShotStep, age: -k * GS / spd, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: R.hp || 1, flash: 0 });
   if (n === 1 && Math.random() < eliteChance()) makeElite(raiders[raiders.length - 1]);
 }
 // ---------- raider formations (ENEMY_DATA.formation): a commander and its wing ----------
@@ -312,7 +313,7 @@ function raiderFire(e, R, toShip) {
 function updateEnemy(dt) {
   if (state === "play" && !clearing && raiders.length < raiderMax()) {
     enemyTimer -= dt;
-    if (enemyTimer <= 0) { spawnEnemy(); enemyTimer = enemyDelay() * (raiders.length > 1 ? 0.7 : 1); }
+    if (enemyTimer <= 0) { spawnEnemy(); enemyTimer = enemyDelay() * (raiders.length > 1 ? RAID.crowdedDelay : 1); }
   }
   const live = ship && ship.alive && state === "play";
   if (state === "play" && !clearing) stackT += dt;
@@ -394,7 +395,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
   if (byPlayer) stackT = 0;
   if (e.cmd) breakFormation(e, byPlayer);
   if (state === "play" && raidersLeft > 0) raidersLeft--;
-  if (enemyTimer > 1) enemyTimer = 1;
+  if (enemyTimer > RAID.killDelayMax) enemyTimer = RAID.killDelayMax;
 }
 const raiderCol = kind => (ENEMY_COL[kind] || ENEMY_COL.manta)[0];
 function killMine(m, byPlayer) {
@@ -423,7 +424,7 @@ const BOSS_AI = {
       b.x = side === 2 ? -out : side === 3 ? FW + out : rnd(FW * 0.15, FW * 0.85);
       b.y = side === 0 ? -out : side === 1 ? PH + out : rnd(PH * 0.1, PH * 0.6);
       const d = Math.hypot(at.x - b.x, at.y - b.y) || 1, H = b.def = harrowDef(b.turn);
-      Object.assign(b, { atk: 2.2, ph0: ph, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(H.enterSpeed, d / H.enterSecs) });
+      Object.assign(b, { atk: BOSS.firstAttack, ph0: ph, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(H.enterSpeed, d / H.enterSecs) });
       if (H.relays) Object.assign(b, { ang: 0, slots: Array(H.relays.n).fill(null), back: Array(H.relays.n).fill(0), gate: b.max * (1 - 1 / H.relays.phases) });
       spawnEscort(b);
     },
@@ -451,7 +452,7 @@ const BOSS_AI = {
       if (rage && !b.wing && H.rageWing) { b.wing = true; spawnEscort(b, H.rageWing); }   // half broken: it calls more Mantas
       if (b.step++ % H.flittersEvery === H.flittersEvery - 1) {
         const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
-        for (let k = 0; k < H.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, ph: rnd(0, 6), age: 0, dead: false, boss: true });
+        for (let k = 0; k < H.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * H.flitterSpeed, vy: Math.sin(a) * H.flitterSpeed, ph: rnd(0, 6), age: 0, dead: false, boss: true });
       }
       else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; bossShot(b, bossAim(b, spd, H.lead), spd); sfx.eshot(); }
     },
@@ -509,14 +510,14 @@ function relayDown(e) {
 // how fast its patrol phase runs: 0.5 (0.7 enraged), but with patrolMax / rageMax (first fight) never
 // faster than that share of the base ship's top speed (peak patrol speed = rate x half the patrol width)
 function harrowRate(H, rage) {
-  const rate = rage ? 0.7 : 0.5, cap = rage ? H.rageMax : H.patrolMax;
-  return cap ? Math.min(rate, cap * CFG.stats.topSpeed.base / Math.max(1, FW / 2 - 30)) : rate;
+  const rate = BOSS.patrolRate[rage ? 1 : 0], cap = rage ? H.rageMax : H.patrolMax;
+  return cap ? Math.min(rate, cap * CFG.stats.topSpeed.base / Math.max(1, FW / 2 - BOSS.patrolInset)) : rate;
 }
 // where the Harrow patrols at phase ph (near the top, clear of the touch controls)
-const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - 30), y: BOSS.home + Math.sin(ph * 2.6) * 10 });
+const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - BOSS.patrolInset), y: BOSS.home + Math.sin(ph * BOSS.bobRate) * BOSS.bob });
 // a boss shot: aimed, never held back by the raiders' shot limit
 function bossShot(b, a, spd) {
-  eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * 1.4, k: "boss" });
+  eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss" });
 }
 // the angle from a boss to your ship, leading it: lead 1 aims where you will be when the shot
 // arrives if you keep flying the same way, 0 aims at where you are now
@@ -610,7 +611,7 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
 function killBoss(chargeAbility = true) {
   const b = boss, D = bossDef(), n = Math.max(1, Math.floor(wave / BOSS.every)), pts = D.points * n;
   for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
-  for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + 3 });
+  for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + ENEMY_DATA.bossGemLife });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
   dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length, wave });   // b41: every boss drops salvage (data/salvage.js)
   prXP(D.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
@@ -743,16 +744,16 @@ function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer) {
 }
 // a comet on its way through: meteors, raiders, Flitters and the Harrow (the ship is in collide())
 function cometSmash(c) {
-  const i = hitRock(wrapX(c.x), wrapY(c.y), 3);
+  const SM = COMET.smash, i = hitRock(wrapX(c.x), wrapY(c.y), SM.rock);
   if (i >= 0) {
     const r = rocks[i];
     if (r.size === 0 || r.size === XL) { shatterRock(i); killComet(c, false, false, true); return; }
     breakRock(i, c.vx * 0.3, c.vy * 0.3);            // medium and small: it smashes through
   }
   for (const e of raiders.slice())
-    if (raiderSafe(e) && Math.hypot(wdx(e.x - c.x), wdy(e.y - c.y)) < enemyRadius(e) + 3) { cometBlast(e.x, wrapY(e.y), 0.7); killEnemy(e, false); }
-  for (const f of flitters) if (flitHit(f, c.x, c.y, 5)) killFlitter(f, false);
-  if (!c.bossHit && boss && boss.entered && bossRect(c.x, c.y, 3)) {   // it can't finish the Harrow off
+    if (raiderSafe(e) && Math.hypot(wdx(e.x - c.x), wdy(e.y - c.y)) < enemyRadius(e) + SM.raider) { cometBlast(e.x, wrapY(e.y), 0.7); killEnemy(e, false); }
+  for (const f of flitters) if (flitHit(f, c.x, c.y, SM.flitter)) killFlitter(f, false);
+  if (!c.bossHit && boss && boss.entered && bossRect(c.x, c.y, SM.boss)) {   // it can't finish the Harrow off
     c.bossHit = true; cometBlast(c.x, c.y, 0.8);
     hitBoss(Math.min(COMET.bossDamage, boss.hp - 1), c.x, c.y, false);
   }
@@ -766,7 +767,7 @@ function spawnFlock() {
   for (let t = 0; t < 12; t++) {                   // a spot on an edge, well away from the ship
     const side = (Math.random() * 4) | 0;
     ex = side === 0 ? 0 : side === 1 ? FW - 1 : rnd(0, FW); ey = side === 2 ? 0 : side === 3 ? PH - 1 : rnd(0, PH);
-    if (!ship || wdist(ex, ey, ship.x, ship.y) > 90) break;
+    if (!ship || wdist(ex, ey, ship.x, ship.y) > FLIT.shipClear) break;
   }
   for (let k = 0; k < n; k++) flitters.push({ x: wrapX(ex + rnd(-10, 10)), y: wrapY(ey + rnd(-10, 10)), vx: 0, vy: 0, ph: rnd(0, 6.3), age: 0 });
   sfx.flock();
@@ -779,9 +780,9 @@ function updateFlitters(dt) {
     let tx, ty;
     if (chase) { const dx = wdx(ship.x - f.x), dy = wdy(ship.y - f.y), d = Math.hypot(dx, dy) || 1; tx = dx / d; ty = dy / d; }
     else { tx = Math.cos(f.ph * 0.2); ty = Math.sin(f.ph * 0.2); }
-    const wob = Math.sin(f.ph) * 0.9;              // flutter from side to side
-    f.vx += ((tx - ty * wob) * sp - f.vx) * Math.min(1, dt * 2);
-    f.vy += ((ty + tx * wob) * sp - f.vy) * Math.min(1, dt * 2);
+    const wob = Math.sin(f.ph) * FLIT.wobble;              // flutter from side to side
+    f.vx += ((tx - ty * wob) * sp - f.vx) * Math.min(1, dt * FLIT.steer);
+    f.vy += ((ty + tx * wob) * sp - f.vy) * Math.min(1, dt * FLIT.steer);
     f.x = wrapX(f.x + f.vx * dt); f.y = wrapY(f.y + f.vy * dt);
   }
   flitters = flitters.filter(f => !f.dead);

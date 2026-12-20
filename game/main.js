@@ -38,8 +38,8 @@ function update(dt) {
     if (dieTimer <= 0) {
       if (lives <= 1) { lives = 0; gameOver(); return; }
       respawnWait += dt;
-      if (centerClear() || respawnWait > 3) {      // wait for a clear spot in the middle
-        lives--; ship = newShip(); shots = []; fireTimer = 0.2;
+      if (centerClear() || respawnWait > PLR.respawn.maxWait) {      // wait for a clear spot in the middle
+        lives--; ship = newShip(); shots = []; fireTimer = PLR.respawn.fireDelay;
         for (const f of flitters) explode(f.x, f.y, ENEMY_COL.flitter[0], 4, 20);
         flitters = [];                             // the flock scatters while you were gone
         state = "play";
@@ -66,7 +66,7 @@ function update(dt) {
   if (state !== "play") return;
 
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !clearing) {
-    clearing = true; clearTimer = 2; sfx.wave(); bannerText2 = ""; curText = "";
+    clearing = true; clearTimer = PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
     if (evt && ship && (SALVAGE.sources[evt.id] || {}).clear) dropCrates(evt.id, ship.x, ship.y - 30);   // b41: pulsar / supernova waves can pay a ship part (b42: only "clear" sources; derelicts paid twice)
     medalSectorClear();                              // sector medals and challenges (game/pilot.js)

@@ -525,7 +525,7 @@ function updateOrbiters(dt) {
     const c = orbStats(o);
     if (c.power && c.cooldown > 0 && ORBITER_POWERS[c.power]) {      // a class power, every cooldown seconds
       o.cd -= dt;
-      if (o.cd <= 0) o.cd = ORBITER_POWERS[c.power](o, c) ? orbCooldown(c) : 0.5;
+      if (o.cd <= 0) o.cd = ORBITER_POWERS[c.power](o, c) ? orbCooldown(c) : ORB.powerRetry;
     }
     if (!orbFires(c)) return;
     o.t -= dt;
@@ -540,8 +540,8 @@ function updateOrbiters(dt) {
       for (const e of raiders) { const d = wdist(p.x, p.y, e.x, e.y); if (raiderSafe(e) && d < bd) { bd = d; best = e; } }
       if (boss) { const d = wdist(p.x, p.y, boss.x, boss.y); if (d < bd) { bd = d; best = boss; } }
     }
-    if (!best) { o.t = 0.2; return; }
-    o.t = orbGap(c) * rnd(0.85, 1.15);
+    if (!best) { o.t = ORB.idleGap; return; }
+    o.t = orbGap(c) * rnd(1 - ORB.jitter, 1 + ORB.jitter);
     const a = Math.atan2(wdy(best.y - p.y), wdx(best.x - p.x)), spd = orbShotSpeed(c);
     shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: reach / spd + CFG.orbiterShot.lifePad, o: 1, look: CFG.orbiterShot.look });
     sfx.orbShot();

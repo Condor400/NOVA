@@ -68,13 +68,13 @@ function hitRock(x, y, pad, skip) {
 // A hit on the ship: Last Light periodically cancels one hit.
 function hurt(cause) {
   if (guardUp) {                                     // Bulwark: its shield takes the first hit each wave
-    guardUp = false; ship.inv = 1; statPower("bulwark shield"); statShieldBroken(guardSrc);
+    guardUp = false; ship.inv = PLR.shieldInvulnSecs; statPower("bulwark shield"); statShieldBroken(guardSrc);
     explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
     return;
   }
   const ll = S().lastLight;
   if (ll > 0 && lastLightTimer <= 0) {
-    lastUsed = true; lastLightTimer = ll; ship.inv = 1.5; statPower("last light"); statLastLight();
+    lastUsed = true; lastLightTimer = ll; ship.inv = PLR.lastLightInvulnSecs; statPower("last light"); statLastLight();
     explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky(); medal("secondwind");
     bannerText = "LAST LIGHT!"; bannerText2 = ""; bannerTimer = 1.2;
     return;
@@ -163,12 +163,12 @@ function collide() {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
       if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) explode(s.x, s.y, s.burst, 6, 45); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }
     }
-    const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < 6);
+    const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }
     if (evShot(s)) { s.life = 0; continue; }           // b38: a derelict's containers and hull (game/events.js)
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
     if (m) { killMine(m, true); s.life = 0; continue; }
-    for (const f of flitters) if (flitHit(f, s.x, s.y, 3.5)) { killFlitter(f, true, chg); s.life = 0; break; }
+    for (const f of flitters) if (flitHit(f, s.x, s.y, CFG.hits.flitterShot)) { killFlitter(f, true, chg); s.life = 0; break; }
   }
   statBy = ""; abCtx = null;
   let landed = 0;                                    // run stats: main-gun shots that hit something
@@ -224,7 +224,7 @@ function collide() {
   if (i >= 0) {
     const sz = rocks[i].size;
     if ((sz === 1 || sz === SMALL) && st.ramCooldown > 0 && ironTimer <= 0) {      // Kinetic plating recharges during combat
-      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = 0.8; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating");
+      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = PLR.platingInvulnSecs; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating");
       popup(ship.x, ship.y - 10, "KINETIC PLATING"); return;
     }
     scoreBreak(i, ship.vx, ship.vy, "ram"); return hurt(ROCK_NAMES[sz] + " meteor");
@@ -232,12 +232,12 @@ function collide() {
   const sr = shipR();
   const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
   if (e) { killEnemy(e, true); if (!raiderDef(e.kind).harmless) return hurt(e.kind); }   // a Spindle pylon just pops
-  if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr - 2)) return hurt(boss.kind);   // no ramming damage on its way in
-  const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < 4 + sr - 1);
+  if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr + CFG.hits.bossShip)) return hurt(boss.kind);   // no ramming damage on its way in
+  const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < CFG.hits.cometShip + sr - 1);
   if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
-  for (const f of flitters) if (flitHit(f, ship.x, ship.y, sr + 1)) { killFlitter(f, true); return hurt("flitter"); }
+  for (const f of flitters) if (flitHit(f, ship.x, ship.y, sr + CFG.hits.flitterShip)) { killFlitter(f, true); return hurt("flitter"); }
   for (const s of eshots) {
     if (wdist(ship.x, ship.y, s.x, s.y) < sr) { s.life = 0; return hurt(s.k === "boss" ? (boss ? boss.kind : "boss") + " shot" : "raider shot"); }
   }
@@ -313,7 +313,7 @@ function addScore(n, src) {
 // ---------- life & death ----------
 function killShip(cause) {
   statHit(cause);
-  ship.alive = false; state = "dying"; dieTimer = 1.6; respawnWait = 0;
+  ship.alive = false; state = "dying"; dieTimer = PLR.deathSecs; respawnWait = 0;
   waveLost = true; cleanRun = 0; medalShipLost();
   lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; overdrive = 0;
   explode(ship.x, ship.y, pal().pl, 30, 55);
@@ -321,9 +321,10 @@ function killShip(cause) {
   shipSfx("death");
 }
 function centerClear() {
-  for (const r of rocks) if (wdist(FW / 2, PH / 2, r.x, r.y) < 36 + ROCK_SIZES[r.size] / 2) return false;
-  for (const e of raiders) if (wdist(FW / 2, PH / 2, e.x, e.y) < 40) return false;
-  for (const m of mines) if (wdist(FW / 2, PH / 2, m.x, m.y) < 24) return false;
+  const RS = PLR.respawn;
+  for (const r of rocks) if (wdist(FW / 2, PH / 2, r.x, r.y) < RS.rockClear + ROCK_SIZES[r.size] / 2) return false;
+  for (const e of raiders) if (wdist(FW / 2, PH / 2, e.x, e.y) < RS.raiderClear) return false;
+  for (const m of mines) if (wdist(FW / 2, PH / 2, m.x, m.y) < RS.mineClear) return false;
   return true;
 }
 function startGame() {
@@ -353,7 +354,7 @@ function startGame() {
 function gameOver() {
   medalGameOver();
   prGameOver(wave);
-  state = "gameover"; goTimer = 1.5;
+  state = "gameover"; goTimer = PLR.gameOverSecs;
   isBest = score > 0 && score >= (scores[0] || 0);
   saveScore(score);
   statsEnd(score, "dead");

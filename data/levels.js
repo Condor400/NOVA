@@ -19,6 +19,13 @@ const LEVELS = {
     start: 4, max: 7, growEvery: 3,                    // big meteors on the field: 4, +1 every 3 waves, up to 7
     refill: 6,                                         // seconds between new big meteors while the field is thin
     xlFromWave: 3, xlEvery: 4, xlMax: 3,
+    // refill: a new one drifts in only while the big/XL meteors on the field are under thinShare of the
+    // wave's target and all pieces under maxPieces x the target; refillXL: chance it comes as XL (from xlFromWave)
+    thinShare: 0.5, maxPieces: 7, refillXL: 0.25, refillIron: 0.3,
+    edgeBand: 20, shipClear: 70,                       // new meteors appear within edgeBand px of an edge, shipClear px from your ship
+    aimSpread: 0.9,                                    // rad: a piece heads off within this of the way it was sent
+    splitAngle: 0.8, hitPush: 0.08,                    // rad between the two pieces; share of the shot's speed that pushes them
+    shatterPieces: [4, 8], shatterSpeed: 1.25,         // a comet bursts a big [0] / XL [1] meteor into this many smalls, this much faster
     ironFromWave: Infinity, ironHp: [3, 2, 1, 4], ironMult: 2,   // iron meteors: off (code kept for old saves)
   },
 
@@ -39,5 +46,12 @@ const LEVELS = {
     // a raider kill lets one more on screen than atOnce, up to stackMax more (a kill resets it). Never more
     // than the wave still needs.
     stackEvery: 6, stackMax: 3,
+    firstDelayMax: 1.5,                                // the first raider of a wave comes within this many seconds
+    crowdedDelay: 0.7,                                 // the next one comes this much sooner while 2+ are on screen
+    killDelayMax: 1,                                   // after a raider kill the next one comes within this many seconds
+    spawnMargin: 30,                                   // raiders enter at least this far (px) from the top and bottom
+    group3Chance: 0.5, groupSpacing: 16,               // from group3Wave a group is 3 strong this often; px between them
+    turnGap: [0.7, 1.6], turnSlant: 0.7,               // cruisers turn every 0.7-1.6 s, climbing/diving at 0.7 x their speed
+    firstShot: [0.6, 1.2], firstShotStep: 0.4,         // a new raider's first shot (each in a group waits firstShotStep more)
   },
 };
