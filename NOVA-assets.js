@@ -63,6 +63,17 @@ let html = fm.readString(src).split('src="../../').join('src="');
 html = html.replace(/<\/head>/i, () => inject + "\n</head>");   // a function, so "$" in the files is left alone
 fm.writeString(out, html);
 
+// NOVA-preview.html: the game for the ABILITIES tab's preview pane (NOVA.html with
+// dev/assets/preview.js first, and your custom abilities). It never saves progress.
+{
+  let pv = fm.readString(fm.joinPath(dir, "NOVA.html"));
+  pv = pv.replace(/<head>/i, () => '<head>\n<script src="dev/assets/preview.js"></script>');
+  const cdir = fm.joinPath(dir, "custom/abilities");
+  const custom = fm.isDirectory(cdir) ? fm.listContents(cdir).filter(n => n.endsWith(".js")).sort() : [];
+  if (custom.length) pv = pv.replace(/<\/body>/i, () => custom.map(n => '<script src="custom/abilities/' + n + '"></script>').join("\n") + "\n</body>");
+  fm.writeString(fm.joinPath(dir, "NOVA-preview.html"), pv);
+}
+
 // loadFile (not loadHTML) so the page can load the game's files by relative path.
 const web = new WebView();
 await web.loadFile(out);
