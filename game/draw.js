@@ -327,9 +327,9 @@ function drawHUD(p) {
   // second row, under the HUD: raiders left
   if (inGame) {
     const by = TOP + 3;
-    if (raidersLeft > 0) text("RAIDERS " + raidersLeft, 3, by - 1, "#888888");
+    if (raidersLeft > 0) text("ALIENS " + raidersLeft, 3, by - 1, "#888888");
     const gt = (gemPurse > 0 ? "GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : "") : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
-    if (gt) text(gt, raidersLeft > 0 ? 7 + ("RAIDERS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
+    if (gt) text(gt, raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
       text(t, FW / 2, by - 1, area.col, 1, "center");
@@ -379,7 +379,12 @@ function draw() {
     ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through; a broken wingman blinks
     ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(ey - img.height / 2) + TOP);
     ctx.globalAlpha = 1;
-    if (e.tell) pixRing(e.x, ey, enemyRadius(e) + 2 + (Math.floor(time * 16) % 2), "#ffffff", 12);   // an early Needle about to fire: a flashing white ring
+    if (!e.relay && !e.pylon && hivePulse > 0 && ea > 0.5) {   // b62: its core glows on the hive heartbeat
+      ctx.globalAlpha = hivePulse * 0.7; ctx.fillStyle = "#ffffff";
+      const cx = Math.round(e.x), cy = Math.round(ey) + TOP; ctx.fillRect(cx - 1, cy, 3, 1); ctx.fillRect(cx, cy - 1, 1, 3);
+      ctx.globalAlpha = 1;
+    }
+    if (e.tell) drawTell(e.x, ey, enemyRadius(e), e.tellK || 0);
   }
   for (const c of comets) {
     if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from
@@ -401,6 +406,8 @@ function draw() {
   }
   for (const f of flitters) {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
+    const w = swarmWarn(f.fl);                       // b62: about to hatch into a Drone: blinks faster and faster
+    if (w > 0 && Math.floor(time * (6 + w * 18)) % 2) { ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(f.x) - 1, Math.round(f.y) - 1 + TOP, 3, 3); continue; }
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
   }
   drawNovaAfterimages();
@@ -703,3 +710,13 @@ function drawCrate(g) {
   ctx.fillStyle = on ? "#ffffff" : "#ffd23a"; ctx.fillRect(x + 3, y + 3, 1, 1);
 }
 
+
+// b62 THE TELL (Connor: the Needle's glow was too easy to miss; deadly castes only): over k = 0..1 a red ring grows
+// from the alien's edge to about twice its size, flickering white three times, with a white-hot core
+function drawTell(x, y, r, k) {
+  const R = r + 2 + k * (r + 3), on = Math.floor(k * 6) % 2 === 0;
+  pixRing(x, y, R, on ? "#ff3048" : "#ffffff", Math.max(12, Math.round(R * 3)), 1, time * 2);
+  pixRing(x, y, R + 1, "#ff3048", Math.max(12, Math.round(R * 3)), 1, -time * 2);
+  ctx.fillStyle = on ? "#ffffff" : "#ff3048";
+  ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1 + TOP, 3, 3);
+}

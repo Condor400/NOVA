@@ -33,9 +33,10 @@ function pilotSave() { try { localStorage.setItem(PILOT_KEY, JSON.stringify(pilo
 // ---------- the Codex: lore for every boss, elite and area you have met ----------
 const CODEX = [
   ...ENEMY_DATA.bossOrder.map(k => ({ key: "boss." + k, kind: "BOSS", name: BOSS_TYPES[k].name, col: (ENEMY_COL[k] || ENEMY_COL.boss)[0], lore: BOSS_TYPES[k].lore })),
-  ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE RAIDER", name: a.name + " ELITE", col: a.col, lore: a.lore })),
+  { key: "vetch", kind: "ALIEN SPECIES", name: ENEMY_DATA.vetch.name, col: ENEMY_DATA.vetch.col, lore: ENEMY_DATA.vetch.lore },   // b62
+  ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE ALIEN", name: a.name + " ELITE", col: a.col, lore: a.lore })),
   ...AREAS.types.map(a => ({ key: "area." + a.id, kind: "AREA", name: a.name, col: a.col, lore: a.lore })),
-  { key: "formation", kind: "RAIDER FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
+  { key: "formation", kind: "ALIEN FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
   { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
   { key: "pylon", kind: "SPINDLE TETHER", name: "PYLON", col: ENEMY_COL.pylon[0], lore: ENEMIES.pylon.lore },
   { key: "flare", kind: "COSMIC EVENT", name: "SOLAR FLARE", col: "#ffb347", lore: ENEMY_DATA.flare.lore },

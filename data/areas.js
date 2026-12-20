@@ -50,23 +50,23 @@ const AREAS = {
   types: [
     { id: "field", name: "OPEN FIELD", short: "OPEN FIELD", col: "#62eaff", palette: 0, weight: 4,
       desc: "A NORMAL SECTOR", score: 1,
-      lore: "OPEN SPACE ON THE FLEET'S OLD PATROL ROUTES. DRIFTING ROCK, SCATTERED RAIDERS. THE CLOSEST THING TO QUIET THE FRONTIER HAS." },
+      lore: "OPEN SPACE ON THE FLEET'S OLD PATROL ROUTES. DRIFTING ROCK, SCATTERED ALIENS. THE CLOSEST THING TO QUIET THE FRONTIER HAS." },
     { id: "ore", name: "ORE BELT", short: "ORE BELT", col: "#ffcf5a", palette: "ore", weight: 3, fromWave: 2,
       desc: "DENSE ROCK, MORE GEMS", score: 1.1, rocks: 1.4, xl: 1, gems: 2.5,
       lore: "A BELT OF IRON-RICH ROCK THE FLEET ONCE MINED FOR HULL PLATE. CROWDED AND SLOW, BUT THE SMALL PIECES ARE THICK WITH GEMS." },
-    { id: "raid", name: "RAIDER LANE", short: "RAIDER LANE", col: "#ff63c8", palette: 1, weight: 3, fromWave: 2,
-      desc: "MORE RAIDERS, SOONER", score: 1.3, rocks: 0.75, raiders: 1.4, raiderDelay: 0.75, elites: 2,
-      lore: "THE RAIDERS' OWN SUPPLY ROUTE. FEWER ROCKS TO HIDE BEHIND, MORE SHIPS TO FIGHT, AND THEIR ELITES PATROL HERE." },
+    { id: "raid", name: "HIVE LANE", short: "HIVE LANE", col: "#ff63c8", palette: 1, weight: 3, fromWave: 2,
+      desc: "MORE ALIENS, SOONER", score: 1.3, rocks: 0.75, raiders: 1.4, raiderDelay: 0.75, elites: 2,
+      lore: "THE ALIENS' OWN SUPPLY ROUTE. FEWER ROCKS TO HIDE BEHIND, MORE SHIPS TO FIGHT, AND THEIR ELITES PATROL HERE." },
     { id: "comet", name: "COMET STORM", short: "COMET STORM", col: "#7fe0ff", palette: 2, weight: 2, fromWave: 3,
       desc: "COMETS STREAK THROUGH", score: 1.2, comets: 3,
       lore: "A SECTOR CROSSED BY A SHATTERED COMET'S TRAIL. FRAGMENTS STREAK THROUGH WITHOUT WARNING. SHOOT THEM FOR GEMS, OR STAY OUT OF THEIR WAY." },
     { id: "rift", name: "VOID RIFT", short: "VOID RIFT", col: "#c86cff", palette: "rift", weight: 1, fromWave: 5,
-      desc: "FEW ROCKS, FLITTER SWARMS", score: 1.25, rocks: 0.6, flitters: 2,
-      lore: "A TEAR WHERE THE STARS BEND WRONG. FLITTERS POUR OUT OF IT IN SWARMS. FLEET SURVEYS SAY SOMETHING LARGE FEEDS AT ITS EDGE." },
+      desc: "FEW ROCKS, LARVA SWARMS", score: 1.25, rocks: 0.6, flitters: 2,
+      lore: "A TEAR WHERE THE STARS BEND WRONG. LARVAE POUR OUT OF IT IN SWARMS. FLEET SURVEYS SAY SOMETHING LARGE FEEDS AT ITS EDGE." },
     // the depot is never one of the three sector gates: it has the bottom gate (gate.bottom)
     { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", palette: 0, depot: true,
       desc: "SPEND GEMS ON UPGRADES", score: 1,
-      lore: "AN AUTOMATED FLEET CACHE, STILL DRIFTING WHERE IT WAS LEFT. IT TRADES PARTS FOR GEMS, NO QUESTIONS ASKED. NO RAIDERS COME NEAR IT." },
+      lore: "AN AUTOMATED FLEET CACHE, STILL DRIFTING WHERE IT WAS LEFT. IT TRADES PARTS FOR GEMS, NO QUESTIONS ASKED. NO ALIENS COME NEAR IT." },
   ],
 
   // ===================================================================
@@ -140,9 +140,9 @@ const AREAS = {
     { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3, gems: 1 },
     { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3, fromWave: 3, gems: 1 },
     { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.35, gems: 2 },
-    { id: "rush", name: "RAIDER RUSH", bonus: 0.2, raiderDelay: 0.7, gems: 1 },
+    { id: "rush", name: "HIVE RUSH", bonus: 0.2, raiderDelay: 0.7, gems: 1 },
     { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3, gems: 1, gemDrop: 1.5 },
-    { id: "flock", name: "FLITTER FLOCK", bonus: 0.25, flitters: 1, fromWave: 4, gems: 1 },
+    { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1, fromWave: 4, gems: 1 },
     { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield", gems: 2 },
     { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply", gems: 2 },   // needs orbiters or a charge ability
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4, gems: 1, eliteGems: 1 },
@@ -198,11 +198,11 @@ const AREAS = {
       lens: { on: true, ring: 2.3,                 // x the horizon: where the light from straight behind it ends up
         reach: 0.6, maxR: 110,                     // bending fades to nothing at pull radius x reach (at most maxR px)
         rocks: true },                             // bend the meteors too (false: only stars and the haze)
-      lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT RAIDERS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE RAIDERS IN." },
+      lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
     // a spinning neutron star sweeps two beams round the field. The beams flicker on (warn s of
     // warning, then on s), then rest. Big and medium meteors block them (and crack after crackSecs).
     pulsar: { coreR: 5, spin: [0.5, 0.7], warn: 0.9, on: 2.4, off: [1.8, 2.6], first: 2.5, beamW: 3, crackSecs: 1.4,
-      lore: "A NEUTRON STAR SPINNING FASTER THAN ANY ENGINE. TWICE EACH TURN ITS BEAMS CUT THE SKY CLEAN. ROCK STOPS THEM FOR A MOMENT. RAIDERS CAUGHT IN THE LIGHT ARE GONE." },
+      lore: "A NEUTRON STAR SPINNING FASTER THAN ANY ENGINE. TWICE EACH TURN ITS BEAMS CUT THE SKY CLEAN. ROCK STOPS THEM FOR A MOMENT. ALIENS CAUGHT IN THE LIGHT ARE GONE." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // b39 (Connor: trick shots too hard): your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
@@ -253,6 +253,6 @@ const AREAS = {
       // b39 (Connor): your fire and rams hurt it, lightly: per hit, and never more than friendlyCap hp a second
       friendlyShot: 0.25, friendlyAbility: 0.5, ramFriendly: 0.5, friendlyCap: 0.5,
       gems: 4, perfectGems: 4, points: 2500, spill: 2,   // perfectGems: more if it takes no damage; spill: gems if it is lost
-      lore: "FLEET HAULERS STILL RUN SUPPLIES BETWEEN THE LAST OUTPOSTS. THE RAIDERS KNOW THE ROUTES. A HAULER THAT GETS THROUGH PAYS ITS ESCORT IN GEMS." },
+      lore: "FLEET HAULERS STILL RUN SUPPLIES BETWEEN THE LAST OUTPOSTS. THE ALIENS KNOW THE ROUTES. A HAULER THAT GETS THROUGH PAYS ITS ESCORT IN GEMS." },
   },
 };

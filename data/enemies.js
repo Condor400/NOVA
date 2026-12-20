@@ -24,26 +24,56 @@ const ENEMY_DATA = {
   // sprite: <sprite>0 and <sprite>1 frames in sprites. hum: engine notes.
   // ===================================================================
   enemies: {
-    manta:   { name: "MANTA",   ai: "cruise", r: 7, speed: 40, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
-               sprite: "manta", hum: [392, 311], humGap: 0.2, humRate: 5,
-               fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 } },
-    needle:  { name: "NEEDLE",  ai: "cruise", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
-               sprite: "needle", hum: [1320, 990], humGap: 0.12, humRate: 8, achievement: "needle",
+    // b62 THE VETCH (Connor, Dec 20 2026): every raider is now a caste of one alien hive species. Ids
+    // (manta, needle ...) stay for saves, stats and medals; names, sprites, colors and movement are new.
+    // move: the HIVE steering model (RAIDER_AI.hive in game/enemies.js). The alien steers its velocity
+    // toward a goal point at most `turn` rad/s and `accel` px/s/s, so every change is a curve:
+    //   band [min, max] px it keeps from your ship, circling you `orbit` rad ahead of where it is
+    //   wander: rad of smooth random drift on that goal (noise, never a repeating sine), wanderRate how fast it drifts
+    //   burst [x speed, [s min, max]] and glide [x speed, [s min, max]]: insect rhythm, dart then coast
+    //   weave {amp [rad], rate [rad/s]}: each alien picks its own and they drift (Weavers)
+    //   flock: Drones in a group hold together (coh) and match heading (ali); sep: px kept from other aliens
+    //   avoid: px of extra room it gives meteors; pincer: aliens of this kind circle you from opposite sides
+    //   relocate: px/s sidestep right after it fires (Stingers never shoot twice from one spot)
+    //   jink {chance, cool s, speed px/s, fromWave}: may sidestep a main-gun shot about to hit it.
+    //     Seeking shots (Nova Launcher, seeking guns) and abilities are never dodged.
+    // fire.tell: s of a big red ring before each shot (deadly castes only, every wave); common castes none.
+    manta:   { name: "DRONE",   ai: "hive", r: 7, speed: 40, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
+               sprite: "manta",
+               fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 },
+               move: { band: [70, 130], orbit: 0.55, wander: 0.9, wanderRate: 0.35, turn: 2.4, accel: 80, sep: 14, avoid: 12,
+                       burst: [1.7, [0.35, 0.6]], glide: [0.7, [0.8, 1.7]], flock: { coh: 0.7, ali: 0.5 },
+                       jink: { chance: 0.15, cool: 2.5, speed: 55, fromWave: 4 } } },
+    needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
+               sprite: "needle", achievement: "needle",
                fire: { gap: [0.7, 1.1], aim: "player", range: 100, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
-                       // b10: before wave early.until it glows for tell s before each shot and its shots fly at x speed (not x1.4)
-                       early: { until: 8, tell: 0.4, speed: 1.15 } } },
-    skimmer: { name: "SKIMMER", ai: "weave",  r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true, weave: 34,
-               sprite: "skimmer", hum: [784, 622], humGap: 0.2, humRate: 5,
+                       tell: 0.5,
+                       // b10: before wave early.until its shots fly at x speed (not x1.4)
+                       early: { until: 8, speed: 1.15 } },
+               move: { band: [68, 92], orbit: 0.35, wander: 0.6, wanderRate: 0.5, turn: 3.2, accel: 140, sep: 12, avoid: 10,
+                       burst: [1.6, [0.3, 0.5]], glide: [0.6, [0.5, 1.2]], relocate: 75,
+                       jink: { chance: 0.35, cool: 1.8, speed: 80, fromWave: 3 } } },
+    skimmer: { name: "WEAVER",  ai: "hive", r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true,
+               sprite: "skimmer",
                fire: { gap: [0.9, 1.3], aim: "player", range: 125, spread: 0.12, speed: 1.25,
-                       early: { until: 8, tell: 0.4, speed: 1.05 } } },
-    lancer:  { name: "LANCER",  ai: "lancer", huntAfter: 1.2, r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
-               sprite: "lancer", hum: [1046, 880], humGap: 0.2, humRate: 5,
-               // b14 (Connor: it missed its dash, then sat still; then "remove the lancer's dash"): it hunts you
-               // instead, steering straight at you at chaseSpeed px/s, turning chaseTurn rad/s, and rams
-               chaseSpeed: 72, chaseTurn: 2.0 },
-    layer:   { name: "WARDEN",  ai: "cruise", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
-               sprite: "layer", hum: [262, 233], humGap: 0.2, humRate: 5,
-               fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 } },
+                       early: { until: 8, speed: 1.05 } },
+               move: { band: [55, 105], orbit: 0.8, wander: 0.5, wanderRate: 0.4, turn: 3.0, accel: 120, sep: 12, avoid: 10,
+                       burst: [1.5, [0.3, 0.55]], glide: [0.75, [0.6, 1.4]], weave: { amp: [0.6, 1.1], rate: [2.2, 3.8] }, pincer: true,
+                       jink: { chance: 0.25, cool: 2.2, speed: 70, fromWave: 4 } } },
+    lancer:  { name: "RAVAGER", ai: "ravager", huntAfter: 1.2, r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
+               sprite: "lancer",
+               // b14 (Connor: "remove the lancer's dash"): it hunts you, steering at you at chaseSpeed px/s, turning
+               // chaseTurn rad/s, and rams. b62: it hunts in a rhythm (burst/glide), flanks with other Ravagers, and
+               // close in (lunge.range px) its mandibles open (tell s, red ring), then it LUNGES at lunge.speed for
+               // lunge.secs, turning only lunge.turn rad/s (dodge sideways), then waits lunge.cool s to lunge again
+               chaseSpeed: 72, chaseTurn: 2.0,
+               move: { burst: [1.35, [0.4, 0.7]], glide: [0.75, [0.6, 1.3]], weave: { amp: [0.25, 0.45], rate: [1.6, 2.6] }, pincer: true, flank: 40, avoid: 8,
+                       lunge: { range: 62, tell: 0.45, speed: 125, secs: 0.55, turn: 0.8, cool: [1.4, 2.2] } } },
+    layer:   { name: "OVERSEER", ai: "hive", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
+               sprite: "layer",
+               fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 },
+               move: { band: [100, 150], orbit: 0.4, wander: 0.7, wanderRate: 0.25, turn: 1.4, accel: 40, sep: 16, avoid: 14,
+                       burst: [1.4, [0.5, 0.9]], glide: [0.8, [1, 2]] } },
     // b18: the Harrow's shield relays (never spawned on their own: weight 0, BOSS.relays sets their hp)
     // b23: the Spindle's dash pylons (never spawned on their own; harmless: touching one pops it)
     pylon:   { name: "PYLON",   ai: "pylon",  r: 4, speed: 0, points: 100, xp: 1, hp: 1, weight: 0, noGem: true, bossOnly: true, harmless: true,
@@ -67,13 +97,13 @@ const ENEMY_DATA = {
     fromWave: 4, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 1,   // gems was 2 (b3: too many gems)
     affixes: [
       { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
-        lore: "A RAIDER WRAPPED IN A STOLEN FLEET BARRIER. THE RING SOAKS TWO HITS BEFORE THE HULL FEELS ANYTHING. CONCENTRATE FIRE." },
+        lore: "A VETCH GROWN A SECOND SHELL OF HARDENED LIGHT. THE RING SOAKS TWO HITS BEFORE THE BODY FEELS ANYTHING. CONCENTRATE FIRE." },
       { id: "swift", name: "SWIFT", col: "#b7ff62", speed: 1.6, fire: 0.75,
-        lore: "OVERCLOCKED ENGINES AND A HAIR-TRIGGER GUN. SWIFT RAIDERS BURN OUT WITHIN A YEAR, AND THEY KNOW IT. THEY FLY LIKE IT." },
+        lore: "THE HIVE FEEDS SOME OF ITS YOUNG TOO MUCH. SWIFT ONES MOVE AND SPIT FASTER THAN THEIR CASTE, AND BURN OUT WITHIN A SEASON. THEY FLY LIKE IT." },
       { id: "split", name: "SPLITTING", col: "#ff63c8", split: 2,
-        lore: "A CARRIER HULL PACKED WITH TWO MANTAS. BREAK THE SHELL AND THE PASSENGERS SCATTER, STILL ANGRY." },
+        lore: "A GRAVID VETCH CARRYING TWO DRONES UNDER ITS SHELL. CRACK IT AND THE YOUNG SCATTER, ALREADY HUNGRY." },
       { id: "cloak", name: "CLOAKED", col: "#a58cff", cloak: 46,
-        lore: "PHASE PLATING BENDS STARLIGHT AROUND THE HULL. YOU WILL SEE THE SHIMMER, THEN THE SHOT. IT SHOWS ITSELF UP CLOSE." },
+        lore: "ITS SHELL BENDS STARLIGHT LIKE OIL ON WATER. YOU WILL SEE THE SHIMMER, THEN THE SHOT. IT SHOWS ITSELF UP CLOSE." },
     ],
   },
   // ===================================================================
@@ -90,7 +120,7 @@ const ENEMY_DATA = {
   formation: {
     fromWave: 6, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [6, 2]],
     spacing: 13, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
-    lore: "RAIDER CELLS FLY BEHIND A COMMANDER WHO CALLS THE SHOTS. THE WINGMEN ARE CONSCRIPTS: TAKE THE COMMANDER DOWN AND THEY BREAK, FOR A FEW SECONDS AT LEAST.",
+    lore: "AN OVERSEER BINDS A WING OF DRONES TO ITS WILL AND FLIES THEM LIKE ONE BODY. KILL THE OVERSEER AND THE WING LOSES ITS MIND, FOR A FEW SECONDS AT LEAST.",
   },
   // ===================================================================
   // BOSSES: one comes every boss.every waves (5, 10, 15 ...), taking turns
@@ -98,6 +128,9 @@ const ENEMY_DATA = {
   // by the boss count. Each one's behavior: BOSS_AI in game/enemies.js
   // (the Harrow) and game/bosses.js (the others).
   // ===================================================================
+  // b62: the species itself (a CODEX entry, seen with the first alien)
+  vetch: { name: "THE VETCH", col: "#8f6ee0",
+    lore: "THE VETCH CAME THROUGH THE VOID RIFT BEHIND THE MAW, A HIVE THAT GROWS ITS SHIPS INSTEAD OF BUILDING THEM. EVERY ONE IS A BODY OF CHITIN AROUND ONE GLOWING CORE, AND EVERY CORE BEATS IN TIME WITH THE HIVE. THEY ATE THE RAIDER FLEETS AND NOW WEAR THEIR HULLS. WHEN A CORE FLARES RED, IT IS ABOUT TO KILL YOU." },
   bossOrder: ["harrow", "maw", "spindle"],
   bossShotLife: 1.4,                                   // every boss shot flies this many times as long as a raider shot (RAID.shotLife)
   bossGemLife: 3,                                      // a boss's gems last this many seconds longer than usual
@@ -109,7 +142,9 @@ const ENEMY_DATA = {
     enterDelay: 2.5, home: 40,
     // patrol: phase rate [calm, enraged] (see harrowRate), patrolInset px kept from the side edges, and a
     // bob of bob px up and down at bobRate x the patrol rate. firstAttack: s after it spawns to its first move.
-    patrolRate: [0.5, 0.7], patrolInset: 30, bob: 10, bobRate: 2.6, firstAttack: 2.2,
+    patrolRate: [0.5, 0.7], patrolInset: 50,
+    bob: 10, bobRate: 2.6, firstAttack: 2.2,
+    drift: [0.7, 0.8],                                 // b62: patrol speed x (drift[0] + drift[1] x noise -1..1): eases, stops, doubles back
     flitterSpeed: 20,                                  // px/s its Flitters are released at
     // it flies in from a random point on a random edge (no safe spot to camp) to its patrol near
     // the top: at least enterSpeed px/s, and fast enough to arrive within enterSecs
@@ -129,7 +164,10 @@ const ENEMY_DATA = {
     // phases: every 1/phases of its hull you break, it calls all its relays back (they fly out from the
     // hull over deploy s and can't be hit until out), so a strong ship can't skip them: the fight is
     // gated by relays, not by hp. Aim: ~30-45 s fights on fresh and maxed ships alike.
-    relays: { n: 3, hp: 3, r: 24, spin: 1.3, deploy: 3, respawn: 9, shield: [1, 0.4, 0.15, 0], slow: 0.15, phases: 4 },
+    // b62 (Connor: Nova Pulse / Warp popped every relay at once): the relays orbit wider (r 24 -> 46 px, squashed to
+    // squash x r up and down so they stay on screen), so one blast near the hull catches one or two, not all three.
+    // patrolInset 30 -> 50 keeps the wide ring on screen at the sides.
+    relays: { n: 3, hp: 3, r: 46, squash: 0.55, spin: 1.3, deploy: 3, respawn: 9, shield: [1, 0.4, 0.15, 0], slow: 0.15, phases: 4 },
     // b10 (Dec 16 2026, Connor on a fresh Nova Prime: first Harrow 0-3, "far faster than my ship, its shots
     // cover an area until one catches me"): its FIRST fight (wave 5) uses these instead. Later Harrows unchanged.
     //   patrolMax / rageMax: top patrol speed as a share of the base ship's top speed (CFG.stats.topSpeed)
@@ -212,16 +250,25 @@ const ENEMY_DATA = {
   // b18 cosmic event in boss fights: a SOLAR FLARE. first s after the boss arrives (then every gap s) the
   // sky glows from one edge for warn s, then a white flash stuns the boss for stun s: it holds still and
   // holds fire, and the Harrow's relays stop orbiting (easy to pick off). Helps a weak ship most.
-  flare: { first: [9, 13], gap: [16, 22], warn: 1.5, stun: 3,
+  // b62 (Connor: Nova Pulse + Warp + the flare stun made the Harrow too easy): rarer, first [9,13] gap [16,22] before
+  flare: { first: [16, 22], gap: [30, 40], warn: 1.5, stun: 3,
     lore: "THE STARS OUT HERE ARE RESTLESS. WHEN ONE EDGE OF THE SKY GLOWS, A FLARE IS COMING: ITS FLASH BLINDS THE BOSS FOR A FEW SECONDS, AND THE HARROW'S RELAYS FREEZE IN PLACE. STRIKE THEN." },
+  // b62 LARVAE (were Flitters; ids stay "flitter"): Vetch swarmlings in a tight clump (pack px between
+  // neighbours) that drifts on smooth noise. One hit pops a larva and it bursts every larva within popR px,
+  // so one shot clears most of a swarm. Harmless: your ship, orbiters and shield take nothing from them,
+  // flying through just pops them. Left alone matureSecs (flashing the last warnSecs), a swarm of at least
+  // matureMin turns into a Drone (the wave waits for it). A boss's larvae never mature.
   flitters: {
-    fromWave: 6, flock: 2, flockGrowEvery: 4, flockMax: 8,
+    fromWave: 6, flock: 3, flockGrowEvery: 4, flockMax: 8,
     flocks: [[12, 3], [8, 2], [6, 1]],                 // [from wave, flocks per wave]
     speed: 20, speedPerWave: 1, speedPerWaveMax: 25, points: 60,
     gap: [6, 12], gapExtra: 4, safeSecs: 0.6,
-    shipClear: 90,                                     // a flock enters at least this far (px) from your ship
-    steer: 2, wobble: 0.9,                             // how quickly they turn toward you; how much they flutter side to side
+    shipClear: 90,                                     // a swarm enters at least this far (px) from your ship
+    steer: 1.2, wobble: 0.8, wanderRate: 0.45,         // how quickly the swarm turns; how much it wanders
+    pack: 3.4, popR: 6.5, jiggle: 0.8,
+    matureSecs: 12, warnSecs: 2.5, matureMin: 3,
   },
+
   // allies: the drones that circle your ship
   // ===================================================================
   // ORBITERS: allied drones circling the ship. Each blocks one hit for you.

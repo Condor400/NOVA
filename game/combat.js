@@ -186,7 +186,7 @@ function collide() {
   }
   gems = gems.filter(g => g.life > 0);
 
-  // orbiters take a hit for you: a meteor, a raider shot or a Flitter that touches one destroys it
+  // orbiters take a hit for you: a meteor or an alien shot that touches one destroys it (larvae just pop)
   // (not during a Nova Pulse: the ship and its drones are covered until the blast is over)
   if (!novaShield()) for (let k = orbiters.length - 1; k >= 0; k--) {
     const p = orbPos(k);
@@ -195,10 +195,12 @@ function collide() {
     const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < ORB.hit.shot);
     if (s) { s.life = 0; loseOrbiter(k, p, "shot"); continue; }
     const f = flitters.find(f => flitHit(f, p.x, p.y, ORB.hit.flitter));
-    if (f) { statBy = "orb"; killFlitter(f, true); statBy = ""; loseOrbiter(k, p, "flitter"); }
+    if (f) { statBy = "orb"; killFlitter(f, true); statBy = ""; }   // b62 (Connor): larvae are harmless, a drone just pops them
   }
   eshots = eshots.filter(s => s.life > 0);
 
+  // b62 (Connor): ramming larvae does no harm to the ship, its orbiters or its shield: they just pop (the whole chain)
+  for (const f of flitters) if (flitHit(f, ship.x, ship.y, shipR() + CFG.hits.flitterShip)) killFlitter(f, true);
   if (ship.inv > 0 || paths || novaShield()) return;   // nothing hits you while the gates are open or a Nova Pulse is out
   // ship vs meteors, raider, Flitters, raider shots
   const i = hitRock(ship.x, ship.y, shipR() - 1);
@@ -218,7 +220,6 @@ function collide() {
   if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
-  for (const f of flitters) if (flitHit(f, ship.x, ship.y, sr + CFG.hits.flitterShip)) { killFlitter(f, true); return hurt("flitter"); }
   for (const s of eshots) {
     if (wdist(ship.x, ship.y, s.x, s.y) < sr) { s.life = 0; return hurt(s.k === "boss" ? (boss ? boss.kind : "boss") + " shot" : "raider shot"); }
   }

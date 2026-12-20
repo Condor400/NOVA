@@ -15,7 +15,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`: every sprite (16-bit style), menu icon and ability slot. |
 | `data/sounds.js` | `SOUNDS` (the sound FX library), `HULL_SOUNDS`, `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
-| `data/enemies.js` | `ENEMY_DATA`: raiders, elite affixes, the bosses (Harrow, Maw, Spindle) and their lore, comets, Flitters, orbiters. |
+| `data/enemies.js` | `ENEMY_DATA`: the Vetch alien castes (ids still `manta`, `needle` ...; each with a `move` steering profile), elite affixes, the bosses (Harrow, Maw, Spindle) and their lore, comets, larvae (`flitters`), orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
 | `data/pilot.js` | `PILOT`: medals and their tiers, rank names and rewards, challenges, ship mastery. |
 | `data/areas.js` | `AREAS`: sector paths, the areas behind each gate and the heat modifiers. |
@@ -34,7 +34,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/salvage.js` | Ship blueprints (5 named parts each), crate sources and favoured frames, scrap, fabricate and assembly prices. |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
-| `game/enemies.js` | Meteors, raiders, elites, the boss framework and the Harrow (with its shield relays), the solar flare boss event, comets, Flitters. |
+| `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework and the Harrow (with its shield relays), the solar flare boss event, comets, larva swarms. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Nova Bolt impact), tuned in `CFG.sigFx`. |

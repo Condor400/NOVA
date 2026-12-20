@@ -181,8 +181,10 @@ const SOUND_EVENTS = {
   crate: "evCrate", cache: "evCache", bump: "evBump", convoyHit: "evConvoyHit", convoyLost: "evConvoyLost", convoySafe: "evConvoySafe", horn: "evHorn",
 };
 
-// the two-note pulse that speeds up as the wave's raiders run out, and the raiders' engine hum
+// the hive's heartbeat: the two-note pulse that speeds up as the wave's aliens run out (b62: lower, each note
+// sliding down to slide x its pitch for a soft thump). The aliens' own engine hums are gone (they clashed).
+// hive: tellVol = the rising chirp when a deadly alien starts its tell; glowFade = how fast the cores dim after a beat
 const MUSIC = {
-  beat: { notes: [73, 65], dur: 0.1, wave: "triangle", vol: 0.16, base: 0.25, perRaider: 0.06, bossCounts: 3, min: 0.28, max: 0.9 },
-  raiderHumVol: 0.014,
+  beat: { notes: [65, 55], dur: 0.12, wave: "triangle", vol: 0.18, slide: 0.7, base: 0.25, perRaider: 0.06, bossCounts: 3, min: 0.28, max: 0.9 },
+  hive: { tellVol: 0.035, glowFade: 3.5 },
 };
