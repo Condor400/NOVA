@@ -365,11 +365,12 @@
   function syntaxError(text, pc) {
     try { new Function(pc.whole ? text : "return (" + text + "\n)"); return null; } catch (e) { return e.message; }
   }
-  let codeStatus = "";
+  let codeStatus = "", codeFor = null;
   function renderCode() {
-    const box = $("code"); box.innerHTML = "";
+    const box = $("codeTop"), body = $("codeBody"); box.innerHTML = ""; body.innerHTML = "";
     const a = current();
     if (!a) return;
+    if (codeFor !== a.id) { codeFor = a.id; codeStatus = ""; }
     const pcs = a.pieces || [];
     S.piece = S.piece || {};
     const pc = pcs.find(x => x.label === S.piece[a.id]) || pcs[0];
@@ -415,8 +416,58 @@
       setStatus("Saved NOVA/" + file + " (old copy in NOVA/backups). Relaunch NOVA to play it.");
       renderList(); renderCode();
     };
-    box.append(ta, bar);
+    bar.prepend(el("button", { textContent: "▶ PREVIEW", onclick: () => preview(a) }),
+                el("button", { textContent: $("pvBox").classList.contains("off") ? "SHOW PREVIEW" : "HIDE PREVIEW", onclick: e => { const off = $("pvBox").classList.toggle("off"); e.target.textContent = off ? "SHOW PREVIEW" : "HIDE PREVIEW"; } }));
+    body.append(ta, bar);
     if (!CAN_SAVE) setStatus("View only here: SAVE works when you open this with NOVA-assets.js in Scriptable.");
+  }
+
+  // ---------- the ability preview (dev/assets/preview.js runs the game in the frame) ----------
+  let pvReady = false, pvSent = "[]", pvQueued = null, pvEdited = false;
+  const pvStatus = (msg, bad) => { const s = $("pvStatus"); s.textContent = msg; s.classList.toggle("bad", !!bad); };
+  function pvLoad() {
+    const f = $("pv");
+    pvReady = false; pvSent = "[]";
+    f.src = f.dataset.src + (f.src ? "?" + Date.now() : "");
+    pvStatus("Loading the game...");
+  }
+  window.addEventListener("message", e => {
+    const m = e.data;
+    if (!m || !m.novaPreview || e.source !== $("pv").contentWindow) return;
+    if (m.novaPreview === "ready") { pvReady = true; pvStatus("Tap ▶ PREVIEW to fire the ability."); if (pvQueued) { const q = pvQueued; pvQueued = null; pvSend(q); } }
+    else if (m.novaPreview === "ok") pvStatus(m.msg + (pvEdited ? ", with your unsaved edits" : "") + ". Tap ▶ PREVIEW to replay.");
+    else pvStatus(m.msg, m.novaPreview === "error");
+  });
+  // the edits to send: every unsaved piece of this ability (a custom ability always sends its file)
+  function pvPatches(a) {
+    const out = [];
+    for (const pc of a.pieces || []) {
+      const d = drafts[a.id + "|" + pc.label];
+      if (pc.whole) { const t = d != null ? d : FILES[pc.file]; if (t) out.push({ kind: "file", text: t }); }
+      else if (d != null && pc.fn) out.push({ kind: "fn", text: d });
+      else if (d != null) out.push({ kind: "config", id: a.ability.id, text: d });
+    }
+    return out;
+  }
+  function pvSend(msg) {
+    const pj = JSON.stringify(msg.patches.filter(p => p.kind !== "file"));
+    if (pvSent !== "[]" && pj !== pvSent) { pvQueued = msg; pvLoad(); return; }   // edits were undone or changed: start from the files again
+    pvSent = pj;
+    $("pv").contentWindow.postMessage(msg, "*");
+    pvStatus("Firing...");
+  }
+  const pvPieceEdited = a => (a.pieces || []).some(pc => drafts[a.id + "|" + pc.label] != null);
+  function preview(a) {
+    $("pvBox").classList.remove("off");
+    const patches = pvPatches(a);
+    let id = a.ability ? a.ability.id : null;
+    if (!id) { const t = (patches.find(p => p.kind === "file") || {}).text || ""; id = (t.match(/id:\s*["']([^"']+)/) || [])[1]; }
+    for (const p of patches) { const err = syntaxError(p.text, { whole: p.kind !== "config" }); if (err) { pvStatus("Your edit has a syntax error, so nothing was previewed: " + err, true); return; } }
+    const msg = { novaPreview: "fire", id, patches };
+    pvEdited = patches.some(p => p.kind !== "file") || (pvPieceEdited(a));
+    if (!$("pv").src) { pvQueued = msg; pvLoad(); return; }
+    if (!pvReady) { pvQueued = msg; return; }
+    pvSend(msg);
   }
   function newAbility() {
     let n = 1;
@@ -429,7 +480,7 @@
     const a = assets.find(x => x.file === f);
     a.name = "MY ABILITY " + n;
     drafts[a.id + "|" + f.split("/").pop()] = text;
-    S.sel.ABILITIES = a.id; codeStatus = "New file, not saved yet. Edit it, then SAVE writes NOVA/" + f + ".";
+    S.sel.ABILITIES = a.id; codeFor = a.id; codeStatus = "New file, not saved yet. Edit it, then SAVE writes NOVA/" + f + ".";
     renderTabs(); renderList(); renderCode();
   }
 
@@ -533,7 +584,7 @@
     $("sounds").style.display = snd ? "block" : "none";
     $("code").style.display = ab ? "flex" : "none";
     renderTabs(); renderList();
-    if (ab) renderCode(); else { renderCtrl(); renderInfo(); }
+    if (ab) { renderCode(); if (!$("pv").src) pvLoad(); } else { renderCtrl(); renderInfo(); }
     if (snd) renderSounds();
     fitStage();
   }
