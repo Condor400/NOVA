@@ -127,13 +127,30 @@
   }));
 
   // shots: every look in CFG.looks, drawn by SHOT_STYLES in game/draw.js, flying
-  const lookUsers = {};
+  const lookUsers = {}, lookSpeed = {};        // lookSpeed: px/s of the first gun that uses it, on a base ship
+  const baseShot = (CFG.stats.shotSpeed || {}).base || 180;
   for (const [id, w] of Object.entries(WEAPONS)) {
-    if (w.look) (lookUsers[w.look] = lookUsers[w.look] || []).push(w.name || id);
-    if (w.charged && w.charged.look) (lookUsers[w.charged.look] = lookUsers[w.charged.look] || []).push((w.charged.name || "charged") + " (" + (w.name || id) + ")");
+    if (w.look) { (lookUsers[w.look] = lookUsers[w.look] || []).push(w.name || id); if (!lookSpeed[w.look]) lookSpeed[w.look] = baseShot * (w.speedMul || 1); }
+    if (w.charged && w.charged.look) {
+      (lookUsers[w.charged.look] = lookUsers[w.charged.look] || []).push((w.charged.name || "charged") + " (" + (w.name || id) + ")");
+      if (!lookSpeed[w.charged.look]) lookSpeed[w.charged.look] = baseShot * (w.speedMul || 1) * (w.charged.speedMul || 1);
+    }
+  }
+  if (CFG.shatterShot && CFG.shatterShot.look && !lookSpeed[CFG.shatterShot.look]) lookSpeed[CFG.shatterShot.look] = CFG.shatterShot.speed;
+  const orbSpeed = Object.values((ENEMY_DATA.orbiters || {}).classes || {}).map(o => o.shotSpeed).find(Boolean);
+  if (CFG.orbiterShot && CFG.orbiterShot.look && orbSpeed && !lookSpeed[CFG.orbiterShot.look]) lookSpeed[CFG.orbiterShot.look] = orbSpeed;
+  // a shot flying across a fw x fh field at v px/s; heading 0 = to the right, TURN steers it
+  function flyShot(look, p, t, fw, fh, heading, v) {
+    return drawInto(fw, fh, () => {
+      time = t;
+      const ang = heading / HEADINGS * TAU, dx = Math.cos(ang), dy = Math.sin(ang);
+      const L = Math.abs(dx) * fw + Math.abs(dy) * fh + 40, k = ((t * v) % L) - L / 2;   // from one edge to the other, then again
+      drawShot({ x: fw / 2 + dx * k, y: fh / 2 + dy * k, vx: dx * v, vy: dy * v, look, l0: 0.3, nvFx: look === "novaBolt" ? 1 : 0, nvPhase: 0 }, p);
+    });
   }
   if (typeof drawShot === "function") for (const [look, L] of Object.entries(LOOKS)) add({
     id: "shot:" + look, cat: "SHOTS", name: look.toUpperCase(), sub: "style " + L.style + "  ·  CFG.looks." + look, fps: 30, turn: "shot",
+    fly: look, gameSpeed: Math.round(lookSpeed[look] || baseShot),
     render: (p, st) => drawInto(32, 32, () => {
       time = st.t || 0;
       const a = (st.heading || 0) / HEADINGS * TAU, v = 220;   // heading 0 = flying up, like the ship's nose
@@ -143,7 +160,7 @@
     def: { rows: [Object.keys(L).filter(k => k !== "style" && k !== "len" && k !== "w").map((k, i) => String.fromCharCode(97 + i)).join("")],
            colors: Object.fromEntries(Object.entries(L).filter(([k]) => k !== "style" && k !== "len" && k !== "w").map(([k, v], i) => [String.fromCharCode(97 + i), v])),
            names: Object.keys(L).filter(k => k !== "style" && k !== "len" && k !== "w") },
-    info: [lookUsers[look] ? "used by " + lookUsers[look].join(", ") : "", L.len ? "length " + L.len + (L.w ? "  ·  width " + L.w : "") : ""].filter(Boolean),
+    info: [lookUsers[look] ? "used by " + lookUsers[look].join(", ") : "", "in game about " + Math.round(lookSpeed[look] || baseShot) + " px/s on a base ship (upgrades make it faster)", L.len ? "length " + L.len + (L.w ? "  ·  width " + L.w : "") : ""].filter(Boolean),
   });
 
   // abilities: the built-in ones (CFG.abilities) and your own (custom/abilities/*.js, from NOVA-assets.js)
@@ -189,6 +206,7 @@
   if (!CATS.includes(S.cat)) S.cat = "SHIPS";
   if (!PALETTES[S.pal]) S.pal = 0;
   const pal = () => PALETTES[S.pal] || PALETTES[0];
+  const shotSpeed = a => S.shotV || a.gameSpeed || 180;     // S.shotV 0 = the gun's own speed
   const inCat = c => assets.filter(a => a.cat === c);
   const current = () => { const l = inCat(S.cat); return l.find(a => a.id === S.sel[S.cat]) || l[0]; };
   const BGS = ["SPACE", "BLACK", "CHECKER", "GREY"];
@@ -256,6 +274,14 @@
           sg.fillText(String(i), (i % cols) * cw + 4 * d, Math.floor(i / cols) * ch + 12 * d);
         });
       } else {
+        if (a.fly) {                               // the shot flies across the stage at S.shotSpeed px/s (game px)
+          const z = Math.round((S.zoom || 4) * d), fw = Math.ceil(w / z), fh = Math.ceil(h / z);
+          const c = flyShot(a.fly, p, S.anim ? t : 0, fw, fh, ((S.turn % HEADINGS) + HEADINGS) % HEADINGS, shotSpeed(a));
+          blit(c, w / 2, h / 2, z, 0);
+          sg.fillStyle = "#7f93b3"; sg.font = Math.round(11 * d) + "px ui-monospace, Menlo, monospace"; sg.textAlign = "right";
+          sg.fillText("x" + Math.round(z / d) + "  ·  " + shotSpeed(a) + " px/s", w - 8 * d, h - 8 * d);
+          return;
+        }
         const c = a.render(p, stateNow(a, t));
         const z = S.zoom ? Math.round(S.zoom * d) : autoZoom(c, w, h);
         blit(c, w / 2, h / 2, z, freeRot);
@@ -524,7 +550,7 @@
     const a0 = current();
     for (const a of inCat(S.cat)) {
       let c; try { c = a.render(pal(), { heading: 0, t: 0, seed: S.seed }); } catch (e) { c = blank(1, 1); }
-      list.append(el("button", { className: "thumb" + (a === a0 ? " on" : ""), onclick: () => { S.sel[S.cat] = a.id; save(); renderAll(); } }, [thumbFor(c, 64), el("span", { textContent: a.name })]));
+      list.append(el("button", { className: "thumb" + (a === a0 ? " on" : ""), onclick: () => { S.sel[S.cat] = a.id; if (a.fly) S.shotV = 0; save(); renderAll(); } }, [thumbFor(c, 64), el("span", { textContent: a.name })]));
     }
   }
   function btn(label, on, act) { return el("button", { className: on ? "on" : "", textContent: label, onclick: () => { act(); save(); renderCtrl(); renderInfo(); } }); }
@@ -549,6 +575,11 @@
       btn("GRID", S.grid, () => { S.grid = !S.grid; }),
       btn("BG: " + BGS[S.bg], false, () => { S.bg = (S.bg + 1) % BGS.length; }),
       btn("PALETTE: " + palName(pal(), S.pal), false, () => { S.pal = (S.pal + 1) % PALETTES.length; renderList(); }));
+    if (a && a.fly && !S.sheet) box.append(el("span", { className: "sep" }), el("span", { className: "lab", textContent: "SPEED PX/S" }),
+      btn("−", false, () => { S.shotV = Math.max(10, shotSpeed(a) - (shotSpeed(a) > 200 ? 20 : 10)); }),
+      btn(String(shotSpeed(a)), false, () => {}),
+      btn("+", false, () => { S.shotV = Math.min(2000, shotSpeed(a) + (shotSpeed(a) >= 200 ? 20 : 10)); }),
+      btn("GAME " + a.gameSpeed, !S.shotV || S.shotV === a.gameSpeed, () => { S.shotV = 0; }));
     if (a && a.seeded) box.append(btn("NEW SHAPE (" + S.seed + ")", false, () => { S.seed = 1 + Math.floor(Math.random() * 999); renderList(); }));
   }
   function swatch(label, color) { const s = el("span", { className: "sw" }); s.append(el("i", { style: "background:" + color }), label); return s; }
