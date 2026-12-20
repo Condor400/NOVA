@@ -16,19 +16,24 @@
   window.addEventListener("error", e => post("error", (e.message || "error") + (e.lineno ? " (line " + e.lineno + ")" : "")));
 
   let on = false;
-  // keep the field empty and the ship parked, so only the ability's own effects show
+  // keep the field empty and the ship parked, so only the ability's own effects show.
+  // Each step on its own, so one that fails (a renamed game variable) doesn't stop the rest.
+  const STEPS = [
+    () => { if (mnu.open) menuClose(); },
+    () => { paused = false; }, () => { prChoice = null; }, () => { prShopOpen = false; },
+    () => { depotOpen = false; depot = null; }, () => { paths = null; }, () => { slide = null; }, () => { clearing = false; },
+    () => { rocks = []; }, () => { raiders = []; }, () => { flitters = []; }, () => { comets = []; }, () => { mines = []; },
+    () => { eshots = []; }, () => { gems = []; }, () => { boss = null; }, () => { flare = null; },
+    () => { evt = null; }, () => { wreck = null; }, () => { cometDue = false; },
+    () => { raidersLeft = 99; }, () => { bossT = 999; }, () => { cometTimer = 999; }, () => { enemyTimer = 999; },
+    () => { rockTimer = 999; }, () => { flitTimer = 999; }, () => { lives = 3; }, () => { bannerTimer = 0; },
+    () => { if (state !== "play" || !ship || !ship.alive) { if (state !== "play") startGame(); else { ship = newShip(); state = "play"; } } },
+    () => { ship.fuel = S().fuel; ship.dry = false; },
+    () => { if (!drive && !(ship.warping > 0) && !warpRequest) { ship.x = FW / 2; ship.y = PH / 2; ship.vx = 0; ship.vy = 0; } },
+  ];
+  const failed = new Set();
   function hold() {
-    try {
-      if (typeof mnu !== "undefined" && mnu.open) menuClose();
-      paused = false; prChoice = null; prShopOpen = false; depotOpen = false; depot = null; paths = null; slide = null; clearing = false;
-      rocks = []; raiders = []; flitters = []; comets = []; mines = []; eshots = []; gems = []; boss = null; flare = null;
-      evt = null; wreck = null; cometDue = false;
-      raidersLeft = 99; bossT = 999; cometTimer = 999; enemyTimer = 999; rockTimer = 999; flitTimer = 999;
-      lives = 3; bannerTimer = 0;
-      if (!ship || !ship.alive) { ship = newShip(); state = "play"; }
-      ship.fuel = S().fuel; ship.dry = false;
-      if (!drive && !(ship.warping > 0) && !warpRequest) { ship.x = FW / 2; ship.y = PH / 2; ship.vx = 0; ship.vy = 0; }
-    } catch (e) { post("error", "preview: " + e.message); on = false; }
+    STEPS.forEach((f, i) => { try { f(); } catch (e) { if (!failed.has(i)) { failed.add(i); console.warn("preview step " + i + ": " + e.message); } } });
   }
   window.addEventListener("load", () => {
     const orig = window.update;
@@ -36,6 +41,9 @@
     try { muted = true; } catch (e) {}
     // only the game screen: hide the touch controller and the menu layers
     for (const c of document.querySelectorAll("canvas")) if (c.id !== "c") c.style.display = "none";
+    on = true; hold();                              // an empty field from the start, not the title screen
+    const tick = () => { if (on) hold(); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
     post("ready");
   });
 
@@ -64,7 +72,6 @@
     try {
       const A = ABILITIES.find(a => a.id === m.id);
       if (!A) { post("error", "No ability '" + m.id + "' in the game" + (m.patches && m.patches.length ? "" : " (a new file needs its id set)")); return; }
-      if (state !== "play") { startGame(); }
       on = true; hold();
       const h = hullNow();
       h.abilities = [A.id];
