@@ -161,7 +161,11 @@ const RAIDER_AI = {
   // flies in, then hunts you: it steers straight at you (chaseSpeed px/s, turning chaseTurn rad/s) and
   // rams you. No dash and no gun (b14, Connor). It never leaves (b15).
   lancer(e, R, dt, toShip, live) {
-    if (raiderOn(e) && e.age > 1.2 && live) {
+    // b47 (Connor: a Lancer got stuck off screen on a black hole wave): until it has flown onto the screen
+    // it steers at the ship straight across the field, not the short way round the wrap (that could point
+    // it back out past the edge, where it stopped steering), and it hunts once it is old enough wherever it is
+    if (!e.in && live) toShip = Math.atan2(ship.y - e.y, ship.x - e.x);
+    if ((raiderOn(e) || !e.in) && e.age > 1.2 && live) {
       const cur = Math.atan2(e.vy, e.vx), d = Math.atan2(Math.sin(toShip - cur), Math.cos(toShip - cur));
       const a = cur + clamp(d, -R.chaseTurn * dt, R.chaseTurn * dt), sp = Math.hypot(e.vx, e.vy);
       const v = sp + clamp(R.chaseSpeed - sp, -R.chaseSpeed * dt, R.chaseSpeed * dt);   // eases up to its hunting speed
@@ -341,6 +345,10 @@ function updateEnemy(dt) {
     // once it has flown fully onto the screen it wraps round the edges like your ship (b15)
     if (!e.in && e.x > 0 && e.x < FW) e.in = true;
     if (e.in) e.x = wrapX(e.x);
+    // b47 watchdog: a raider stuck off screen this long is taken away (not a kill: the wave sends another),
+    // so a wave can never hang on one you can't reach
+    e.off = raiderOn(e) || e.boss || e.relay || e.pylon ? 0 : (e.off || 0) + dt;
+    if (e.off > (RAID.offscreenSecs || 8)) e.gone = true;
     if (e.flash > 0) e.flash -= dt;
     e.snd -= dt;
     if (e.snd <= 0 && raiderOn(e) && R.hum) {        // engine hum

@@ -753,7 +753,10 @@ const EV_TYPES = {
     update(v, E, dt, live) {
       if (v.wait > 0) { v.wait -= dt; return; }
       if (!live) v.vx *= 1 + dt * 2.5;              // the wave is won: it drifts off faster
-      v.x += v.vx * dt; v.blink += dt;
+      // b47 (Connor: a derelict never showed up on iPhone): it used to creep on at 13 px/s, so its containers
+      // took ~10 s to reach the screen; now it comes in at E.enterMul x speed until its whole hull is on screen
+      const entering = live && (v.dir > 0 ? v.x - v.w / 2 < 4 : v.x + v.w / 2 > FW - 4);
+      v.x += v.vx * dt * (entering ? (E.enterMul || 1) : 1); v.blink += dt;
       for (const c of v.crates) if (c.flash > 0) c.flash -= dt;
       if ((v.dir > 0 && v.x - v.w / 2 > FW + 2) || (v.dir < 0 && v.x + v.w / 2 < -2)) { v.done = true; return; }
       if (Math.random() < dt * 4) {                  // vapour leaking out of it

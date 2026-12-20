@@ -24,7 +24,7 @@ const AREAS = {
     labelGap: 6,                     // px between the gate and its label
     // the Supply Depot gate on the bottom edge, by the thumbs: it opens `delay` s after the
     // others and only a ship diving down at minSpeed px/s or more goes in (a drift won't)
-    bottom: { span: 48, reach: 10, delay: 0.8, minSpeed: 45, minGems: 1, alwaysGate: false },   // b34: off, the depot comes before each boss instead
+    bottom: { span: 48, reach: 10, delay: 0.8, minSpeed: 45, minGems: 1, alwaysGate: false },   // b34: off, the depot comes after each boss instead (b47)
   },
   slideSecs: 0.55,                   // the sector change: old area slides out, new one slides in
   safeSecs: 1.2,                     // can't be hit for this long when the new sector starts
@@ -71,9 +71,9 @@ const AREAS = {
 
   // ===================================================================
   // SUPPLY DEPOT: a calm stop (no wave) where you trade gems for help.
-  // b34 (Connor): it comes once every 5 waves, right before the boss fight:
-  // clearing the wave before a boss wave takes you straight down to it (no
-  // bottom gate any more), and LEAVE DEPOT brings you up to that boss wave's
+  // b34 (Connor): it comes once every 5 waves (b47: right AFTER the boss fight, it was before):
+  // clearing a boss wave takes you straight down to it (no
+  // bottom gate any more), and LEAVE DEPOT brings you up to the next wave's
   // three gates. Gems you collect are counted (GEMS on the HUD) and carried
   // between stops, so a stop has about 5 waves of gems to spend (~20 in the
   // Dec 16 export: ~4 a wave incl. heat bounties).
@@ -197,7 +197,7 @@ const AREAS = {
     // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
     // (Flitters), scrap, and one rare weapon-energy cache (abilities full + every shot a signature
     // shot for cacheSecs). Your ship bumps off the hull; it soaks up shots.
-    derelict: { speed: 13, w: 150, h: 34, delay: 1.5, crateHp: 2,
+    derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
       crates: ["gems", "gems", "gems", "gems", "drones", "drones", "salvage", "scrap", "cache"],   // b41: one SALVAGE crate (a ship part, data/salvage.js)
       gems: [3, 5], drones: 4, cacheSecs: 12, bump: 0.45,
       lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY THE CONTAINERS HOLD GEMS, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },

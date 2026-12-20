@@ -110,14 +110,14 @@ function gateRect(side) {
 }
 const GATE_DIR = { left: [-1, 0], top: [0, -1], right: [1, 0], bottom: [0, 1] };
 const DEPOT_AREA = AREAS.types.find(a => a.depot);
-// b34 (Connor): the Supply Depot comes once every 5 waves, right before the boss: when the wave
-// before a boss wave is cleared, the boss wave's gates are rolled and, a moment later, the ship
-// goes straight down to the depot (no bottom gate). LEAVE DEPOT brings it back up to those gates.
+// b34 (Connor): the Supply Depot comes once every 5 waves. b47 (Connor, Dec 20 2026: a reward for beating
+// the boss and its four waves, and boss parts can be banked right away): when a boss wave is cleared,
+// the next wave's gates are rolled and, a moment later, the ship goes straight down to the depot (no bottom gate). LEAVE DEPOT brings it back up to those gates.
 // The old bottom-gate code is kept (AREAS.gate.bottom, depotGate) but only used if alwaysGate is set.
 function depotGate() { return DEPOT_AREA && AREAS.gate.bottom.alwaysGate ? { side: "bottom", area: DEPOT_AREA, heat: [], depot: true } : null; }
 const depotGateOpen = P => P.t >= AREAS.gate.openSecs + AREAS.gate.bottom.delay;
 const depotGateLive = () => gemPurse >= AREAS.gate.bottom.minGems;    // no gems: the gate shows but stays shut
-const depotDue = () => !!DEPOT_AREA && isBossWave(wave + 1);         // the wave just cleared comes before a boss
+const depotDue = () => !!DEPOT_AREA && wave > 0 && isBossWave(wave);  // b47: the wave just cleared was a boss wave
 function openPaths() {
   paths = { t: 0, gates: rollGates(), crumble: AREAS.crumbleAfter, gap: AREAS.crumbleSecs / Math.max(1, rocks.length), depotGate: depotGate(), autoDepot: depotDue() };
   shots = []; eshots = [];

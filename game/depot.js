@@ -1,11 +1,11 @@
 "use strict";
 /* NOVA: Supply Depots and the gem purse
    Gems you collect in a run are counted (GEMS on the HUD). Once every 5 waves,
-   when the wave before a boss is cleared, you go down to a SUPPLY DEPOT: a calm
+   when a boss wave is cleared (b47; it was the wave before), you go down to a SUPPLY DEPOT: a calm
    stop with a station. Fly into it to spend gems on SERVICES (always on sale)
    and this stop's random STOCK of upgrades and charms (AREAS.depot in
    data/areas.js), and BANK gems into the vault (game/economy.js: b40, unbanked gems
-   are lost at game over). LEAVE takes you up to the boss wave's three gates (game/paths.js). */
+   are lost at game over). LEAVE takes you up to the next wave's three gates (game/paths.js). */
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
 const DEPOT_SERVICES = DEPOT.items.filter(d => d.give), DEPOT_STOCK = DEPOT.items.filter(d => !d.give);
