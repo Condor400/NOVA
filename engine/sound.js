@@ -6,8 +6,14 @@
    ===================================================================== */
 // play a sound from the library (SOUNDS) or a game event (SOUND_EVENTS), both in
 // data/sounds.js. pitch scales every frequency, volMul every volume.
+// The same sound started again within SOUND_REPEAT_GAP seconds is skipped: ten meteors breaking
+// in one frame play one crack, not ten stacked copies (louder, clipping, and ten times the voices).
+const SOUND_REPEAT_GAP = 0.03, soundLast = {};
 function playSound(name, pitch = 1, volMul = 1) {
   if (!actx || muted || !name) return;
+  const now = performance.now() / 1000;
+  if (now - (soundLast[name] ?? -1) < SOUND_REPEAT_GAP) return;
+  soundLast[name] = now;
   const notes = SOUNDS[name] || SOUNDS[SOUND_EVENTS[name]];
   if (!notes) { warnOnce("unknown sound '" + name + "'"); return; }
   playNotes(notes, pitch, volMul);

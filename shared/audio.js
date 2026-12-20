@@ -7,6 +7,22 @@
    call unlockAudio() from a touch handler.
    ===================================================================== */
 let actx = null, muted = false, noiseBuf = null;
+// Voice cap: at most AUDIO_MAX_VOICES notes sound at once (a game can set it lower or higher).
+// A big chain of explosions used to start dozens of oscillators together, which crackles on iOS.
+// When full, the note that ends soonest is faded out fast (5 ms) to make room for the new one.
+let AUDIO_MAX_VOICES = 16;
+let voices = [];                                 // { end, g, src } for every note still playing or waiting to
+function voiceTake(t, end, g, src) {
+  const now = actx.currentTime;
+  voices = voices.filter(v => v.end > now);
+  while (voices.length >= AUDIO_MAX_VOICES) {
+    let k = 0;
+    for (let i = 1; i < voices.length; i++) if (voices[i].end < voices[k].end) k = i;
+    const v = voices.splice(k, 1)[0];
+    try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, 0.005); v.src.stop(now + 0.03); } catch (e) {}
+  }
+  voices.push({ end, g, src });
+}
 try { muted = localStorage.getItem("arcade.muted") === "1"; } catch (e) {}
 function unlockAudio() {
   try {
@@ -24,6 +40,7 @@ function tone(freq, dur, type = "square", vol = 0.05, slideTo = null, delay = 0)
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(actx.destination);
+  voiceTake(t, t + dur + 0.02, g, o);
   o.start(t); o.stop(t + dur + 0.02);
 }
 function noise(dur, vol = 0.12, freq = 2000, delay = 0) {
@@ -39,6 +56,7 @@ function noise(dur, vol = 0.12, freq = 2000, delay = 0) {
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(f).connect(g).connect(actx.destination);
+  voiceTake(t, t + dur, g, src);
   src.start(t); src.stop(t + dur);
 }
 // play a list of notes together: { tone, dur, wave, vol, slide, at },
