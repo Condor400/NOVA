@@ -722,9 +722,9 @@ function drawAimGuide() {
   const A = CFG.aim;
   if (!A || !A.on || !ship || !ship.alive || state !== "play" || paths || depot || slide) return;
   const st = S(), w = gunWeapon(), C = gunChargedNext(w) ? w.charged : null;
-  const life = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1);
+  const life0 = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1);
   const sx = Math.sin(ship.a), sy = -Math.cos(ship.a), nx = ship.x + sx * 6, ny = ship.y + sy * 6;
-  const ux = ship.vx + sx * spd, uy = ship.vy + sy * spd, hit = aimGuideHit(nx, ny, ux, uy, life);
+  const ux = ship.vx + sx * spd, uy = ship.vy + sy * spd, life = shotLifeFor(C, life0, wrapX(nx), wrapY(ny), ux, uy), hit = aimGuideHit(nx, ny, ux, uy, life);
   const tEnd = hit ? hit.t : life, len = Math.hypot(ux, uy) * tEnd, n = Math.floor(len / A.dotGap);
   ctx.fillStyle = A.lineCol; ctx.globalAlpha = A.lineAlpha;
   for (let k = 1; k <= n; k++) {                 // dots, fading out toward the end of the range
