@@ -168,7 +168,7 @@ const RAIDER_AI = {
   hive(e, R, dt, toShip, live) {
     const M = R.move || {}, mv = hiveInit(e, M);
     let gx, gy;
-    if (!e.in) { gx = FW / 2; gy = e.y; }            // flying in: straight onto the field (not the short way round the wrap)
+    if (!e.in) { const v = e.ent === "top" || e.ent === "bottom"; gx = v ? e.x : FW / 2; gy = v ? PH / 2 : e.y; }   // flying in: straight onto the field (not the short way round the wrap)
     else if (live) {
       const dx = wdx(e.x - ship.x), dy = wdy(e.y - ship.y);
       const a = Math.atan2(dy, dx) + mv.side * (M.orbit || 0.5) + hiveNoise(mv, M) * (M.wander || 0);
@@ -350,19 +350,67 @@ function raiderKind() {
 function spawnEnemy(kind) {
   if (!kind && formWave && !raiders.some(e => e.cmd) && spawnFormation()) return;   // one formation at a time
   kind = kind || raiderKind();
-  const R = raiderDef(kind), left = Math.random() < 0.5, spd = R.speed, y0 = entryY(left);
+  const R = raiderDef(kind), spd = R.speed;
   if (state !== "title") codexSee("vetch");
-  // group raiders (Mantas, Skimmers) may come as a group that flies in formation
+  // group raiders (Drones, Weavers) may come as a group
   let n = 1;
   if (R.group) {
     if (wave >= RAID.groupWave && Math.random() < RAID.groupChance) n = wave >= RAID.group3Wave && Math.random() < RAID.group3Chance ? 3 : 2;
     n = Math.max(1, Math.min(n, raiderMax() - raiders.length));
   }
   const grp = n > 1 ? { turn: rnd(0.8, 1.8), vy: 0, t: -1 } : null, GS = RAID.groupSpacing;
-  for (let k = 0; k < n; k++)
-    raiders.push({ kind, x: (left ? -10 - k * GS : FW + 10 + k * GS), y: wrapY(y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * GS), vx: (left ? 1 : -1) * spd, vy: 0,
-      turn: rnd(0.8, 1.8), shoot: rnd(RAID.firstShot[0], RAID.firstShot[1]) + k * RAID.firstShotStep, age: -k * GS / spd, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: R.hp || 1, flash: 0 });
+  // b63 (Connor: you could guard one side, since your shots wrap to the other): aliens come in from all four
+  // edges, and a group may split up and come from different edges at once (RAID.entry)
+  const EN = RAID.entry || {}, split = n > 1 && Math.random() < (EN.splitGroup || 0);
+  let P = entrySpot(), used = [P.side];
+  for (let k = 0; k < n; k++) {
+    if (k && split) { P = entrySpot(used); used.push(P.side); }
+    const o = split ? 0 : k, side = (o % 2 ? 1 : -1) * Math.ceil(o / 2) * GS;
+    // side-edge entries trail off screen behind the first; top/bottom ones spread along the edge (never past it: y wraps)
+    const x = P.horiz ? P.x - P.dx * o * GS : wrapX(P.x + side), y = P.horiz ? wrapY(P.y + side) : P.y;
+    const e = { kind, x, y, vx: P.dx * spd, vy: P.dy * spd, ent: P.side,
+      turn: rnd(0.8, 1.8), shoot: rnd(RAID.firstShot[0], RAID.firstShot[1]) + k * RAID.firstShotStep, age: P.horiz ? -o * GS / spd : 0, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp, hp: R.hp || 1, flash: 0 };
+    growShell(e, R);
+    raiders.push(e);
+  }
   if (n === 1 && Math.random() < eliteChance()) makeElite(raiders[raiders.length - 1]);
+}
+// b63 SHELLS (Connor: slower aliens can take more than one hit): def.shell {hits, fromWave} adds chitin plates
+// that soak hits before the body (after an elite's shield). e.shell = plates it was born with.
+function growShell(e, R) {
+  const SH = R.shell;
+  if (!SH || state === "title" || wave < (SH.fromWave || 1)) return;
+  e.shell = SH.hits; e.hp += SH.hits;
+}
+const shellLeft = e => e.shell ? clamp(e.hp - (raiderDef(e.kind).hp || 1), 0, e.shell) : 0;
+// b63: where an alien flies in. Sides are picked by RAID.entry.sides weights (x the edge's length); the axis your
+// ship faces (its shots wrap across that one) is picked less (guarded). `not`: sides to avoid (a split group).
+// Returns { side, x, y, dx, dy (unit, inward), horiz }.
+function entrySpot(not = []) {
+  const EN = RAID.entry || { sides: { left: 1, right: 1 } }, W = EN.sides;
+  const faceX = ship && ship.alive ? Math.abs(Math.sin(ship.a)) : 0.5;   // 1: nose points left/right
+  const g = EN.guarded == null ? 1 : EN.guarded;
+  const wt = { left: W.left * PH, right: W.right * PH, top: W.top * FW, bottom: W.bottom * FW };
+  if (state !== "title") { wt.left *= faceX > 0.7 ? g : 1; wt.right *= faceX > 0.7 ? g : 1; wt.top *= faceX < 0.3 ? g : 1; wt.bottom *= faceX < 0.3 ? g : 1; }
+  for (const k of not) if (Object.values(wt).some((v, i) => v > 0 && Object.keys(wt)[i] !== k)) wt[k] = 0;
+  let r = Math.random() * Object.values(wt).reduce((a, b) => a + (b || 0), 0), side = "left";
+  for (const k in wt) { r -= wt[k] || 0; if (r < 0) { side = k; break; } }
+  if (side === "left" || side === "right") {
+    const left = side === "left";
+    return { side, horiz: true, x: left ? -10 : FW + 10, y: entryY(left), dx: left ? 1 : -1, dy: 0 };
+  }
+  const top = side === "top", y = top ? 0.5 : PH - 0.5, inset = top ? RAID.spawnMargin : FW * (EN.bottomInset || 0);   // the bottom corners hold the touch controls
+  let best = rnd(inset, FW - inset), room = -1;
+  for (let t = 0; t < 12; t++) {                   // clear of meteors, and never right on top of (or under) your ship
+    const x = rnd(inset, FW - inset);
+    let m = 999;
+    for (const rk of rocks) m = Math.min(m, wdist(x, y, rk.x, rk.y) - ROCK_SIZES[rk.size] / 2);
+    const sc = ship && ship.alive ? wdist(x, y, ship.x, ship.y) : 999;
+    m = Math.min(m, sc - (EN.shipClear || 0) + (RAID.entryClear || 30));
+    if (m > (RAID.entryClear || 30)) { best = x; break; }
+    if (m > room) { room = m; best = x; }
+  }
+  return { side, horiz: false, x: best, y, dx: 0, dy: top ? 1 : -1 };
 }
 // ---------- raider formations (ENEMY_DATA.formation): a commander and its wing ----------
 const FORM = ENEMY_DATA.formation;
@@ -375,7 +423,7 @@ function spawnFormation() {
   const L = raiderDef(FORM.leader), left = Math.random() < 0.5, dir = left ? 1 : -1, y0 = entryY(left, 40, 60), back = FORM.spacing * Math.ceil(n / 2);
   const lead = { kind: FORM.leader, x: left ? -10 - back : FW + 10 + back, y: y0, vx: dir * L.speed, vy: 0, turn: rnd(1.2, 2), shoot: rnd(1, 1.6), age: 0, dash: 0, aim: 0,
     leave: false, snd: 0, grp: null, hp: L.hp || 1, flash: 0, cmd: true, hd: left ? 0 : Math.PI };
-  raiders.push(lead);
+  growShell(lead, L); raiders.push(lead);
   makeElite(lead, FORM.affixes[Math.floor(Math.random() * FORM.affixes.length)]);
   codexSee("formation");
   const W = raiderDef(FORM.wing);
@@ -383,6 +431,7 @@ function spawnFormation() {
     const rank = Math.ceil(k / 2), side = k % 2 ? 1 : -1, ox = -dir * rank * FORM.spacing, oy = side * rank * FORM.spacing * 0.8;
     raiders.push({ kind: FORM.wing, x: lead.x + ox, y: wrapY(y0 + oy), vx: lead.vx, vy: 0, turn: rnd(0.8, 1.8), shoot: rnd(1.2, 2.2) + k * 0.3, age: 0, dash: 0, aim: 0,
       leave: false, snd: k * 0.1, grp: null, hp: W.hp || 1, flash: 0, lead, ox, oy });
+    growShell(raiders[raiders.length - 1], W);
   }
   return true;
 }
@@ -516,6 +565,11 @@ function updateEnemy(dt) {
     if (e.off > (RAID.offscreenSecs || 8)) e.gone = true;
     if (e.flash > 0) e.flash -= dt;
     if (e.jinked > 0) e.jinked -= dt;
+    if (e.shell) {                                 // b63: a plate cracked off: chitin chips fly
+      const sl = shellLeft(e);
+      if (e.shl != null && sl < e.shl) { const SC = ENEMY_DATA.shellCol || ["#cbb8ff", "#6a54a8"]; explode(e.x, wrapY(e.y), SC[0], 8, 40); explode(e.x, wrapY(e.y), SC[1], 6, 25); sfx.chip(); }
+      e.shl = sl;
+    }
   }
   hiveBeat(dt);
   raiders = raiders.filter(e => !e.gone && (e.in || !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12))));   // one that never got on screen is dropped
@@ -985,6 +1039,7 @@ function matureSwarm(fl) {
   const m = raiderDef("manta"), a = rnd(0, Math.PI * 2);
   raiders.push({ kind: "manta", x: fl.x, y: fl.y, vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed, turn: 1, shoot: rnd(1.2, 1.8), age: 0,
     dash: 0, aim: 0, leave: false, snd: 0, grp: null, hp: m.hp || 1, flash: 0, in: true });
+  growShell(raiders[raiders.length - 1], m);
   raidersLeft++;
   explode(fl.x, fl.y, ENEMY_COL.manta[0], 14, 40); explode(fl.x, fl.y, "#ffffff", 6, 24);
   popup(fl.x, fl.y - 8, "HATCHED!"); sfx.flock();

@@ -53,9 +53,16 @@ const LEVELS = {
     firstDelayMax: 1.5,                                // the first raider of a wave comes within this many seconds
     crowdedDelay: 0.7,                                 // the next one comes this much sooner while 2+ are on screen
     killDelayMax: 1,                                   // after a raider kill the next one comes within this many seconds
-    spawnMargin: 30,                                   // raiders enter at least this far (px) from the top and bottom
+    spawnMargin: 30,                                   // raiders enter at least this far (px) from the top and bottom (side edges) / corners (top edge)
+    // b63 (Connor: you could guard one side, since your shots wrap to the other): aliens enter from all four edges.
+    //   sides: weight per edge (x the edge's length, so a wide screen sends more from the top and bottom)
+    //   guarded: x weight for the two edges your ship's nose points along (its shots wrap across them)
+    //   splitGroup: chance a group splits up and each comes in from a different edge
+    //   shipClear: px a top/bottom entry keeps from your ship; bottomInset: share of the width kept clear at each
+    //   bottom corner (the touch controls sit there)
+    entry: { sides: { left: 1, right: 1, top: 1, bottom: 1 }, guarded: 0.45, splitGroup: 0.5, shipClear: 80, bottomInset: 0.24 },
     entryClear: 30,                                    // b62: an alien picks a height to fly in at with no meteor this close (px)
-    group3Chance: 0.5, groupSpacing: 16,               // from group3Wave a group is 3 strong this often; px between them
+    group3Chance: 0.5, groupSpacing: 30,               // from group3Wave a group is 3 strong this often; px between them (b63: 16 -> 30, Connor: tight groups died to one shot)
     turnGap: [0.7, 1.6], turnSlant: 0.7,               // cruisers turn every 0.7-1.6 s, climbing/diving at 0.7 x their speed
     firstShot: [0.6, 1.2], firstShotStep: 0.4,         // a new raider's first shot (each in a group waits firstShotStep more)
   },

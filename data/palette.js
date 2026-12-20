@@ -13,6 +13,9 @@ const PALETTE = {
   colors: {
     player: "#62eaff",                                 // NOVA cyan: ship accents, shots, sparks, orbiters
     violet: "#a58cff",
+    // b63 (Connor: gems should be one color everywhere and stand out): hot magenta, the one color nothing
+    // else on the field uses (aliens are green/amber/white, shots cyan, meteors grey)
+    gem: "#ff4fd8",
     // [main, dark, hi, deep] for each hostile (16-bit sprites shade with all four)
     enemy: {
       // b62 the Vetch: these are each caste's CORE color (the shell is shared, VETCH_KEYS in sprites.js).
@@ -34,13 +37,15 @@ const PALETTE = {
 
   // sector palettes: each area in data/areas.js uses one (by index, or by name). Meteors shade between rockHi, rock,
   // rockLo and crater (the in-between tones are mixed from these).
+  // b63 (Connor: aliens blended into the meteors): every meteor is dark grey now, each area only a faint tint.
+  // gem: one hot magenta in every area (PALETTE.colors.gem names it for code that has no palette)
   palettes: [
-    { rock:"#38536b", rockHi:"#8cb9d4", rockLo:"#172b42", crater:"#0b1727", pl:"#e8faff", plHi:"#55eaff", star:"#648cff", gem:"#6ffff0", hud:"#62eaff", flit:"#b58aff", manta:"#9a8cff" },
-    { rock:"#493f72", rockHi:"#a99bdf", rockLo:"#211b3d", crater:"#100d25", pl:"#f0eaff", plHi:"#a58cff", gem:"#70f5ff", hud:"#b69aff", flit:"#ff79d8", manta:"#c28aff" },
-    { rock:"#315d68", rockHi:"#83d2d0", rockLo:"#15333e", crater:"#091e29", pl:"#eaffff", plHi:"#6fffe0", gem:"#9dfff2", hud:"#72f4e8", flit:"#72cfff", manta:"#68dfff" },
+    { rock:"#4a4d53", rockHi:"#8d9198", rockLo:"#26282d", crater:"#121316", pl:"#e8faff", plHi:"#55eaff", star:"#648cff", gem:"#ff4fd8", hud:"#62eaff", flit:"#b58aff", manta:"#9a8cff" },
+    { rock:"#4b4a52", rockHi:"#8f8d97", rockLo:"#27262c", crater:"#121216", pl:"#f0eaff", plHi:"#a58cff", gem:"#ff4fd8", hud:"#b69aff", flit:"#ff79d8", manta:"#c28aff" },
+    { rock:"#484e50", rockHi:"#8a9294", rockLo:"#25292b", crater:"#111415", pl:"#eaffff", plHi:"#6fffe0", gem:"#ff4fd8", hud:"#72f4e8", flit:"#72cfff", manta:"#68dfff" },
     // area palettes (data/areas.js picks them by name)
-    { name: "ore", rock:"#6b5233", rockHi:"#e0b878", rockLo:"#3a2816", crater:"#1e1209", pl:"#fff6e8", plHi:"#ffcf5a", star:"#c89a5a", gem:"#6ffff0", hud:"#ffcf5a", flit:"#ff9a6a", manta:"#ffb05a" },
-    { name: "rift", rock:"#3d2a5a", rockHi:"#b48ce8", rockLo:"#1c1030", crater:"#0c0618", pl:"#f6eaff", plHi:"#c86cff", star:"#8a5ad8", gem:"#ff9dfa", hud:"#d28cff", flit:"#ff79d8", manta:"#e08aff" },
+    { name: "ore", rock:"#524d47", rockHi:"#958d82", rockLo:"#2b2824", crater:"#151311", pl:"#fff6e8", plHi:"#ffcf5a", star:"#c89a5a", gem:"#ff4fd8", hud:"#ffcf5a", flit:"#ff9a6a", manta:"#ffb05a" },
+    { name: "rift", rock:"#4a4850", rockHi:"#8e8b96", rockLo:"#26252b", crater:"#121115", pl:"#f6eaff", plHi:"#c86cff", star:"#8a5ad8", gem:"#ff4fd8", hud:"#d28cff", flit:"#ff79d8", manta:"#e08aff" },
   ],
 
   // the letters in every ship sprite (SPRITES, ship_*), light to dark

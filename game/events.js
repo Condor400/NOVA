@@ -281,15 +281,39 @@ const EV_TYPES = {
         if (g.d < v.h + 2) { eat(c.x, c.y, "#7fe0ff", 3); killComet(c, false, false, false); }
       }
     },
-    // b55: a slow drift across the field, weaving a little, turning back off the edge margins
+    // b55: a drift across the field, weaving a little. b63 (Connor): quicker, and it wraps round the edges like
+    // everything else (E.driftWrap; false: it turns back off the edge margins as before)
     drift(v, E, dt) {
       const m = E.driftMargin, sp = Math.hypot(v.vx, v.vy) || 1, a = Math.atan2(v.vy, v.vx) + Math.sin(v.t * 0.5 + v.wob) * E.driftWobble * dt;
       v.vx = Math.cos(a) * sp; v.vy = Math.sin(a) * sp;
       const k = v.won ? v.fade : 1;
       v.x += v.vx * k * dt; v.y += v.vy * k * dt;
+      v.trip = (v.trip || 0) + sp * k * dt;            // b63: how far it has travelled (its disc brightens as it goes)
+      if (E.driftWrap) { v.x = wrapX(v.x); v.y = wrapY(v.y); return; }
       if (v.x < FW * m) v.vx = Math.abs(v.vx); else if (v.x > FW * (1 - m)) v.vx = -Math.abs(v.vx);
       if (v.y < PH * m) v.vy = Math.abs(v.vy); else if (v.y > PH * (1 - m)) v.vy = -Math.abs(v.vy);
     },
+    // b63 (Connor): it starts almost invisible (only the lensing gives it away) and its disc, jets and glow
+    // brighten as it travels and eats: 0..1
+    glow(v, E) {
+      const G = E.glow;
+      if (!G) return 1;
+      return clamp(G.start + (v.t || 0) * G.perSec + (v.trip || 0) * G.perPx + v.ate * G.perMeal, 0, 1);
+    },
+    // b63: near an edge it is drawn again on the far side too (it wraps), so it slides off one edge onto the other
+    wrapped(v, fn) {
+      const x0 = v.x, y0 = v.y, m = v.R;
+      for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {
+        const x = x0 + ox, y = y0 + oy;
+        if (x < -m || x > FW + m || y < -m || y > PH + m) continue;
+        v.x = x; v.y = y; this.gp = !!(ox || oy); fn();
+      }
+      v.x = x0; v.y = y0; this.gp = false;
+    },
+    ring(...a) { if (!this.gp) pixRing(...a); },     // pixRing wraps on its own: once is enough
+    back(v, E) { this.wrapped(v, () => this.backAt(v, E)); },
+    front(v, E) { this.wrapped(v, () => this.frontAt(v, E)); },
+    warp(v, E) { this.wrapped(v, () => this.warpAt(v, E)); },
     // b55 (Connor): the ship's pull, as a gravity assist. Diving in, the pull can take you past top speed
     // (ship.over is how far, player.js lets you keep it); heading out it only brakes you by outPull, so you leave fast.
     sling(v, E, g, dt) {
@@ -317,7 +341,7 @@ const EV_TYPES = {
     // b55: gravitational lensing, done on the pixels already drawn under it (stars, haze and maybe meteors):
     // each pixel within reach shows the light from r - ring^2 / r toward the hole (a point lens), eased to
     // no bend at the edge; inside the ring it shows what is on the far side.
-    warp(v, E) {
+    warpAt(v, E) {
       const L = E.lens;
       if (!L || !L.on) return;
       const R = Math.round(Math.min(v.R * L.reach, L.maxR)), cx = v.x, cy = v.y + TOP;
@@ -357,8 +381,9 @@ const EV_TYPES = {
       sfx.swallow();
     },
     // the accretion disk: motes orbit on a tilted ellipse; back = the half behind the hole
-    disk(v, front) {
-      const ct = Math.cos(v.tilt), st = Math.sin(v.tilt), flat = 0.36, a = v.fade;
+    disk(v, front, gl = 1) {
+      const ct = Math.cos(v.tilt), st = Math.sin(v.tilt), flat = 0.36, a = v.fade * gl;
+      if (a <= 0.01) return;
       ctx.globalCompositeOperation = "lighter";
       for (const m of v.motes) {
         const s = Math.sin(m.a);
@@ -373,19 +398,19 @@ const EV_TYPES = {
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
-    back(v, E) {
-      const x = v.x, y = v.y + TOP, a = v.fade;
+    backAt(v, E) {
+      const x = v.x, y = v.y + TOP, gl = this.glow(v, E), a = v.fade * gl;
       // the pull: a deep violet haze over its reach
       evGlow(x, y, v.R * 0.7, [[0, "rgba(140,70,220,0.30)"], [0.35, "rgba(80,30,150,0.14)"], [1, "rgba(20,0,40,0)"]], a);
       // gravitational lensing: two shimmering Einstein rings (b55: fainter, the real lens in warp() does the bending)
       const lr = E.lens && E.lens.on ? 0.4 : 1;
       ctx.globalAlpha = a * lr * (0.3 + 0.12 * Math.sin(time * 3));
-      pixRing(v.x, v.y, v.h * 2.6, "#cfe0ff", 48, 1, time * 0.25);
-      ctx.globalAlpha = a * lr * 0.16; pixRing(v.x, v.y, v.h * 4.2, "#a58cff", 60, 1, -time * 0.15);
+      this.ring(v.x, v.y, v.h * 2.6, "#cfe0ff", 48, 1, time * 0.25);
+      ctx.globalAlpha = a * lr * 0.16; this.ring(v.x, v.y, v.h * 4.2, "#a58cff", 60, 1, -time * 0.15);
       ctx.globalAlpha = 1;
       // relativistic jets out of the poles, flickering
       const jx = -Math.sin(v.tilt), jy = Math.cos(v.tilt), L = v.R * 0.42;
-      for (const sgn of [1, -1]) {
+      if (a > 0.01) for (const sgn of [1, -1]) {
         const fl = 0.6 + 0.4 * Math.sin(time * 23 + sgn);
         evLine(x, y, x + jx * L * sgn, y + jy * L * sgn, 5, "#6a3cff", a * 0.18 * fl);
         evLine(x, y, x + jx * L * 0.8 * sgn, y + jy * L * 0.8 * sgn, 2, "#b9a8ff", a * 0.4 * fl);
@@ -393,25 +418,29 @@ const EV_TYPES = {
       }
       // two spiral arms falling in
       ctx.globalCompositeOperation = "lighter";
-      for (let arm = 0; arm < 2; arm++) for (let j = 0; j < 26; j++) {
+      if (a > 0.01) for (let arm = 0; arm < 2; arm++) for (let j = 0; j < 26; j++) {
         const rr = v.h * (1.2 + j * 0.32), an = v.dir * time * 1.6 + arm * Math.PI + j * 0.42 * v.dir;
         ctx.globalAlpha = a * 0.5 * (1 - j / 26);
         ctx.fillStyle = j < 8 ? "#ffcf7a" : j < 16 ? "#ff7a3a" : "#9a4aff";
         ctx.fillRect(Math.round(v.x + Math.cos(an) * rr), Math.round(v.y + Math.sin(an) * rr * 0.8) + TOP, 1, 1);
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-      this.disk(v, false);
+      this.disk(v, false, gl);
     },
-    front(v) {
-      const x = v.x, y = v.y + TOP, h = v.h, a = v.fade;
-      // the photon ring: hot light hugging the horizon
-      evGlow(x, y, h + 6, [[0, "rgba(255,190,90,0)"], [h / (h + 6) * 0.92, "rgba(255,200,110,0.0)"], [h / (h + 6), "rgba(255,236,190,0.95)"], [1, "rgba(255,120,40,0)"]], a, true);
-      ctx.globalAlpha = a; ctx.fillStyle = "#000000";
-      ctx.beginPath(); ctx.arc(x, y, h, 0, Math.PI * 2); ctx.fill();
-      pixRing(v.x, v.y, h + 0.5, Math.floor(time * 12) % 2 ? "#fff3c4" : "#ffb347", Math.round(h * 7), 1, time * 2);
+    frontAt(v, E) {
+      const x = v.x, y = v.y + TOP, h = v.h, gl = this.glow(v, E), a = v.fade * gl, sh = h * (E.shadow || 1);
+      // b63 (Connor): beyond the horizon it is completely black: a solid shadow (shadow x the horizon), drawn at
+      // full strength from the start, so it blots out the stars and lensed light behind it
+      ctx.globalAlpha = v.fade; ctx.fillStyle = "#000000";
+      ctx.beginPath(); ctx.arc(x, y, sh, 0, Math.PI * 2); ctx.fill();
+      // the photon ring: hot light hugging the shadow (dim until it has travelled and fed)
+      evGlow(x, y, sh + 6, [[0, "rgba(255,190,90,0)"], [sh / (sh + 6) * 0.92, "rgba(255,200,110,0.0)"], [sh / (sh + 6), "rgba(255,236,190,0.95)"], [1, "rgba(255,120,40,0)"]], a, true);
+      ctx.globalAlpha = v.fade; ctx.fillStyle = "#000000";
+      ctx.beginPath(); ctx.arc(x, y, sh - 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = a; this.ring(v.x, v.y, sh + 0.5, Math.floor(time * 12) % 2 ? "#fff3c4" : "#ffb347", Math.round(sh * 7), 1, time * 2);
       ctx.globalAlpha = 1;
-      this.disk(v, true);
-      if (v.gulp > 0) { ctx.globalAlpha = a * v.gulp / 0.35; pixRing(v.x, v.y, h + 12 * v.gulp / 0.35, "#ffffff", 30); ctx.globalAlpha = 1; }
+      this.disk(v, true, gl);
+      if (v.gulp > 0) { ctx.globalAlpha = v.fade * Math.max(0.5, gl) * v.gulp / 0.35; this.ring(v.x, v.y, sh + 12 * v.gulp / 0.35, "#ffffff", 30); ctx.globalAlpha = 1; }
     },
   },
 

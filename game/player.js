@@ -145,6 +145,10 @@ function steer(dt) {
   s.thrust = thrust;
   if (thrust > 0) achStat.thrust = 1;
   if (PHYS.on) physicsMove(s, st, thrust, dt);   // b57: mass, engine power and c (CFG.physics)
+  if (PHYS.on && s.over > 0) {                 // b63: a slingshot never carries you past top speed + its allowance
+    const sp = Math.hypot(s.vx, s.vy), cap = st.topSpeed + s.over;
+    if (sp > cap) { s.vx *= cap / sp; s.vy *= cap / sp; }
+  }
   if (thrust > 0) {
     if (!PHYS.on) {
       s.vx += Math.sin(s.a) * st.thrust * thrust * dt;
