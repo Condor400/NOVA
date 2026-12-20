@@ -137,7 +137,7 @@
     render: (p, st) => drawInto(32, 32, () => {
       time = st.t || 0;
       const a = (st.heading || 0) / HEADINGS * TAU, v = 220;   // heading 0 = flying up, like the ship's nose
-      drawShot({ x: 16, y: 16, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, look, l0: 0.3 }, p);
+      drawShot({ x: 16, y: 16, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, look, l0: 0.3, nvFx: look === "novaBolt" ? 1 : 0, nvPhase: 0 }, p);   // b47: the Nova Bolt look (the Hunter Bolt draws it plain)
     }),
     sheet: Array.from({ length: 8 }, (_, i) => ({ t: i / 30 })),
     def: { rows: [Object.keys(L).filter(k => k !== "style" && k !== "len" && k !== "w").map((k, i) => String.fromCharCode(97 + i)).join("")],

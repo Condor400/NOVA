@@ -50,39 +50,9 @@ const SHOT_STYLES = {
       for (let k = 0; k < 2; k++) ctx.fillRect(Math.round(x + Math.cos(a + k * Math.PI) * 3), Math.round(y + Math.sin(a + k * Math.PI) * 3), 1, 1);
       return;
     }
-    const phase = s.nvPhase || 0;
-    const pulse = 0.5 + 0.5 * Math.sin(time * 8 + phase);
-
-    // Neutron-star point: the entire head stays within a crisp 3x3 pixel footprint.
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-
-    // Restrained violet edge, no bloom extending beyond the tiny core.
-    ctx.globalAlpha = 0.16 + pulse * 0.07;
-    ctx.fillStyle = colorOf(L.glow, p);
-    ctx.fillRect(x - 1, y - 1, 3, 3);
-
-    // Cyan shell and a single white-hot center pixel.
-    ctx.globalAlpha = 0.78 + pulse * 0.12;
-    ctx.fillStyle = colorOf(L.mid, p);
-    ctx.fillRect(x - 1, y - 1, 3, 3);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = colorOf(L.core, p);
-    ctx.fillRect(x, y, 1, 1);
-
-    // Tiny magnetic glints flicker inside the 3x3 head, never enlarging its silhouette.
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle = colorOf(L.glow, p);
-    if (Math.floor(time * 18 + phase) % 2) {
-      ctx.fillRect(x - 1, y, 1, 1);
-      ctx.fillRect(x + 1, y, 1, 1);
-    } else {
-      ctx.fillRect(x, y - 1, 1, 1);
-      ctx.fillRect(x, y + 1, 1, 1);
-    }
-    ctx.restore();
+    drawNovaStar(s, x, y, L, p);
   },
-  
+
   // OVERCHARGED RAIL: a long 2px beam with a soft blue sheath and a flickering white edge
   rail2(s, x, y, L, p) {
     const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, n = L.len || 12, f = Math.floor(time * 30) % 2;
@@ -129,16 +99,154 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 2, 2);
   },
 };
+// ---------- b47 NOVA BOLT: a tiny neutron star (tuning: CFG.novaFx) ----------
+// Drawn in layers, each with its own switch: jets + helix behind, the spinning 3x3 core on top,
+// and a lens that redraws the stars and particles near a bolt where they'd appear bent around it
+// (no pixel capture: only the few points inside lens.radius are moved).
+const NFX = CFG.novaFx || {};
+const NV_CYAN = "#62eaff", NV_VIOLET = "#a070ff", NV_DEEP = "#6a4cff";
+let novaLenses = [];                                // this frame's Nova Bolts (set in draw())
+function novaFlaring(s) {                           // a magnetic flare: a short burst every so often, per bolt
+  const C = NFX.core;
+  if (!C || !C.on) return false;
+  const ph = s.nvPhase || 0, t = time * C.flareRate + ph * 0.37;
+  const cycle = Math.floor(t), f = t - cycle;
+  return Math.sin(cycle * 12.9898 + ph * 78.233) > 0.2 && f < C.flareFrac * 2;   // skip some cycles so it isn't a metronome
+}
+function drawNovaStar(s, x, y, L, p) {
+  const sp = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / sp, dy = s.vy / sp, px = -dy, py = dx;
+  const ph = s.nvPhase || 0, flare = novaFlaring(s);
+  const core = colorOf(L.core, p), mid = colorOf(L.mid, p), glow = colorOf(L.glow, p), deep = colorOf(L.trail, p);
+  const dot = (ax, ay, col, a) => { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(ax), Math.round(ay), 1, 1); };
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+
+  const J = NFX.jets;
+  if (J && J.on) {                                  // bipolar jets: a long rear jet, a short bright forward spit
+    const beat = 0.5 + 0.5 * Math.sin(time * J.pulse + ph);
+    const rear = Math.round(J.rear * (0.8 + 0.25 * beat) * (flare ? 1.2 : 1));
+    for (let k = 2; k <= rear; k++) {
+      const f = k / rear, w = Math.random() < J.jitter * f ? (Math.random() < 0.5 ? -1 : 1) : 0;   // ragged toward the tip
+      const col = k === 2 ? mid : k === 3 ? core : f < 0.55 ? mid : f < 0.8 ? glow : deep;
+      dot(x - dx * k + px * w, y - dy * k + py * w, col, J.alpha * (1 - f * 0.8) * (0.7 + 0.3 * beat));
+      if (k <= 4 && Math.random() < 0.5) dot(x - dx * k - px * w, y - dy * k - py * w, glow, J.alpha * 0.35);   // a little width near the root
+    }
+    const front = Math.round(J.front * (0.7 + 0.4 * (1 - beat)) * (flare ? 1.3 : 1));
+    for (let k = 2; k <= front; k++) {
+      const f = k / front, w = Math.random() < J.jitter * 0.6 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+      dot(x + dx * k + px * w, y + dy * k + py * w, flare && k === 2 ? core : k === front ? glow : mid, J.alpha * (1 - f * 0.5));
+    }
+  }
+
+  const H = NFX.helix;
+  if (H && H.on) {                                  // two strands winding around the travel axis: near side bright, far side dim violet
+    for (let k = 2; k <= H.len; k++) {
+      const taper = 1 - (k - 2) / (H.len + 2);
+      for (let st = 0; st < 2; st++) {
+        const a = k * H.twist - time * H.spin + ph + st * Math.PI, near = Math.cos(a);
+        const off = Math.sin(a) * H.amp * (0.6 + 0.4 * taper);
+        dot(x - dx * k + px * off, y - dy * k + py * off, near > 0.3 ? (near > 0.85 ? core : mid) : glow,
+            H.alpha * taper * (near > 0 ? 0.55 + 0.45 * near : 0.25));
+      }
+    }
+  }
+
+  const C = NFX.core;                               // the 3x3 core: a white center, four pixels chasing round it
+  if (C && C.on) {
+    const a = time * C.spin + ph, q = Math.floor(a / (Math.PI / 2));
+    const O = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    ctx.globalAlpha = flare ? 0.55 : 0.4; ctx.fillStyle = flare ? glow : mid; ctx.fillRect(x - 1, y - 1, 3, 3);   // faint fill so it reads as one body
+    for (let i = 0; i < 4; i++) {
+      const b = 0.5 + 0.5 * Math.cos(a - i * Math.PI / 2);
+      const col = flare ? (b > 0.8 ? core : glow) : (i + q) % 2 ? glow : mid;
+      dot(x + O[i][0], y + O[i][1], b > 0.92 && !flare ? core : col, 0.5 + 0.5 * b);
+    }
+    const da = a + Math.PI / 4, dg = Math.round(Math.cos(da)) || 1, dh = Math.round(Math.sin(da)) || 1;   // the "B" diagonals, turning
+    dot(x + dg, y + dh, flare ? core : glow, flare ? 0.7 : 0.45);
+    dot(x - dg, y - dh, glow, flare ? 0.6 : 0.3);
+    dot(x, y, core, 1);
+    if (flare) dot(x, y, core, 1);                  // doubled under "lighter": white-hot
+  } else {
+    ctx.globalAlpha = 1; ctx.fillStyle = mid; ctx.fillRect(x - 1, y - 1, 3, 3); dot(x, y, core, 1);
+  }
+
+  const Ls = NFX.lens;
+  if (Ls && Ls.on) {                                // the lens itself: a faint ring and arcs of bent light sliding round it
+    if (Ls.halo > 0) {
+      ctx.globalAlpha = Ls.halo * (flare ? 1.6 : 1); ctx.fillStyle = NV_DEEP;
+      for (let i = 0; i < 20; i++) {
+        const t = i / 20 * Math.PI * 2 + time * 2 + ph;
+        if ((i + Math.floor(time * 20)) % 3 === 0) continue;
+        const r = novaRingR(s, t);
+        ctx.fillRect(Math.round(x + Math.cos(t) * r), Math.round(y + Math.sin(t) * r), 1, 1);
+      }
+    }
+    if (Ls.glints > 0) for (let g = 0; g < 2; g++) {
+      const t0 = time * (g ? -5 : 4) + ph * (g + 1);
+      for (let k = -1; k <= 1; k++) {
+        const t = t0 + k * 0.32, r = novaRingR(s, t) + 1;
+        dot(x + Math.cos(t) * r, y + Math.sin(t) * r, k ? NV_CYAN : "#ffffff", Ls.glints * (k ? 0.5 : 1) * (0.6 + 0.4 * Math.sin(time * 9 + g * 3)));
+      }
+    }
+  }
+  ctx.restore();
+}
+// the Einstein ring radius of a bolt toward angle t: wobbles a little (asymmetric) and swells in a flare
+function novaRingR(s, t) {
+  const Ls = NFX.lens, ph = s.nvPhase || 0;
+  return Ls.ring * (1 + Ls.asym * Math.sin(2 * t + time * Ls.asymRate + ph) * (0.6 + 0.4 * Math.sin(time * 1.7 + ph))) * (novaFlaring(s) ? 1.25 : 1);
+}
+// where a point (field coords) appears through the nearest lens. str scales the bend (1 = stars).
+// Point-lens images: the main one pushed out to r' = (r + sqrt(r^2 + 4E^2)) / 2, a faint one on the far
+// side at (sqrt(r^2 + 4E^2) - r) / 2, both eased off to nothing at lens.radius.
+const NV_IMG = { x: 0, y: 0, mx: 0, my: 0, ma: 0, tx: 0, ty: 0, arc: 0 };
+function novaLensAt(x, y, str) {
+  const Ls = NFX.lens, R = Ls.radius;
+  let best = null, bx = 0, by = 0, br = R;
+  for (const s of novaLenses) {
+    const ex = wdx(x - s.x), ey = wdy(y - s.y);
+    if (ex > R || ex < -R || ey > R || ey < -R) continue;
+    const r = Math.hypot(ex, ey);
+    if (r < br) { br = r; best = s; bx = ex; by = ey; }
+  }
+  if (!best) return null;
+  const r = Math.max(0.01, br), ux = bx / r, uy = by / r, t = Math.atan2(uy, ux);
+  const E = novaRingR(best, t) * str, root = Math.sqrt(r * r + 4 * E * E);
+  const f = 1 - r / R, ease = f * f * (3 - 2 * f);
+  const rOut = r + ((r + root) / 2 - r) * ease, rIn = (root - r) / 2;
+  NV_IMG.x = best.x + ux * rOut; NV_IMG.y = best.y + uy * rOut;
+  NV_IMG.mx = best.x - ux * rIn; NV_IMG.my = best.y - uy * rIn;
+  NV_IMG.ma = Ls.minor * ease * Math.min(1, E / r);
+  NV_IMG.tx = -uy; NV_IMG.ty = ux;                 // tangent: the smear runs round the ring
+  NV_IMG.arc = Math.min(Ls.arc, Math.round((rOut / r - 1) * ease * 2));
+  return NV_IMG;
+}
+// a 1px star or particle drawn through the lens (main image + its tangential smear + the faint far image)
+function drawLensed(x, y, col, str, alpha = 1) {
+  const I = novaLensAt(x, y, str);
+  ctx.fillStyle = col;
+  if (!I) { ctx.globalAlpha = alpha; ctx.fillRect(Math.round(x), Math.round(y) + TOP, 1, 1); ctx.globalAlpha = 1; return; }
+  ctx.globalAlpha = alpha;
+  ctx.fillRect(Math.round(wrapX(I.x)), Math.round(wrapY(I.y)) + TOP, 1, 1);
+  for (let k = 1; k <= I.arc; k++) {
+    ctx.globalAlpha = alpha * (1 - k / (I.arc + 1)) * 0.8;
+    ctx.fillRect(Math.round(wrapX(I.x + I.tx * k)), Math.round(wrapY(I.y + I.ty * k)) + TOP, 1, 1);
+    ctx.fillRect(Math.round(wrapX(I.x - I.tx * k)), Math.round(wrapY(I.y - I.ty * k)) + TOP, 1, 1);
+  }
+  if (I.ma > 0.04) { ctx.globalAlpha = alpha * I.ma; ctx.fillRect(Math.round(wrapX(I.mx)), Math.round(wrapY(I.my)) + TOP, 1, 1); }
+  ctx.globalAlpha = 1;
+}
 function drawNovaAfterimages() {
   if (!novaAfterimages.length) return;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
+  const lensTrail = novaLenses.length && NFX.lens.trail > 0;
   for (const q of novaAfterimages) {
     const fade = Math.max(0, q.life / q.maxLife);
     ctx.globalAlpha = fade * 0.78;
     ctx.fillStyle = q.color;
-    const h = q.size >> 1;
-    ctx.fillRect(Math.round(q.x) - h, Math.round(q.y) - h + TOP, q.size, q.size);
+    const h = q.size >> 1, I = lensTrail ? novaLensAt(q.x, q.y, NFX.lens.trail) : null;   // b47: bent a little near a bolt
+    ctx.fillRect(Math.round(I ? wrapX(I.x) : q.x) - h, Math.round(I ? wrapY(I.y) : q.y) - h + TOP, q.size, q.size);
   }
   ctx.restore();
 }
@@ -182,10 +290,11 @@ function drawLayer(starList, rockList, p, ox, oy) {
     if (ox >= FW || ox <= -FW || oy >= PH || oy <= -PH) return;
     ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip(); ctx.translate(ox, oy);
   }
-  const starCol = p.star || STAR_COLOR;
+  const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length;   // b47: stars near a Nova Bolt bend round it
   for (const s of starList) {
     const on = Math.sin(time * 2 + s.tw) > -0.6;
     if (!on) continue;
+    if (lens) { drawLensed(s.x, s.y, s.b ? "#ffffff" : starCol, 1); continue; }
     ctx.fillStyle = s.b ? "#ffffff" : starCol;
     ctx.fillRect(s.x, s.y + TOP, 1, 1);
   }
@@ -230,6 +339,8 @@ function drawHUD(p) {
 function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
+  novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
+  if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
   drawEventBack();                                 // b38: a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
@@ -454,6 +565,7 @@ for (const s of seekers) {
     const f = r.t / r.life;
     ctx.globalAlpha = 1 - f; pixRing(r.x, r.y, 3 + f * r.r, f < 0.4 ? "#ffffff" : "#7fe0ff", 28); ctx.globalAlpha = 1;
   }
+  const lensParts = novaLenses.length && NFX.lens.particles > 0;
   for (const q of particles) {
     if (q.tw != null) {                          // a twinkling sparkle: blinks, and shows a little cross while fresh
       if (Math.floor(time * 24 + q.tw) % 3 === 0) continue;
@@ -462,6 +574,7 @@ for (const s of seekers) {
       if (q.life > 0.45 && Math.floor(time * 12 + q.tw) % 2) { ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); }
       continue;
     }
+    if (lensParts) { drawLensed(q.x, q.y, q.color, NFX.lens.particles); continue; }   // b47: bent near a Nova Bolt
     ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1);
   }
   for (const q of popups) if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
