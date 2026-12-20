@@ -94,7 +94,7 @@ function rollEvent(g, next, all) {
   const row = AREAS.eventRoll.find(([w]) => next >= w);
   if (!row || Math.random() >= row[1]) return;
   const taken = new Set(all.flatMap(o => o.heat.filter(h => h.event).map(h => h.event)));
-  const pool = AREAS.heat.filter(h => h.event && !taken.has(h.event) && (h.fromWave || 1) <= next && AREAS.events[h.event]);
+  const pool = AREAS.heat.filter(h => h.event && !h.random && !taken.has(h.event) && (h.fromWave || 1) <= next && AREAS.events[h.event]);
   if (pool.length) g.heat.push(weightedPick(pool, h => h.weight || 1));
 }
 

@@ -326,7 +326,7 @@ function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = PLR.deathSecs; respawnWait = 0;
   waveLost = true; cleanRun = 0; medalShipLost();
-  lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; customFx = []; overdrive = 0;
+  lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; customFx = []; overdrive = 0; evBoosts = {}; statsDirty();
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
   shipSfx("death");

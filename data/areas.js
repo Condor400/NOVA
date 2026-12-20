@@ -152,7 +152,9 @@ const AREAS = {
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0.3, fromWave: 4, gems: 2, weight: 3 },
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 3, gems: 1, weight: 3 },
     { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 6, gems: 2, weight: 2 },
-    { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3 },
+    // b56 (Connor: picked the derelict every time): no longer a gate event. It turns up at random on any
+    // normal wave (AREAS.events.derelict.roll) beside whatever the gate carried. This row stays for the Codex.
+    { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3, random: true },
     { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 4, weight: 3 },
   ],
 
@@ -219,11 +221,30 @@ const AREAS = {
       warn: 6, speed: 150, escapeGems: 3,
       lore: "A STAR AT THE END OF ITS LIFE, SWELLING AND SHUDDERING. WHEN IT GOES, THE SHOCKWAVE CROSSES A WHOLE SECTOR IN SECONDS. ONLY THE SHADOW OF A BIG ROCK IS SAFE." },
     // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
-    // (Flitters), scrap, and one rare weapon-energy cache (abilities full + every shot a signature
-    // shot for cacheSecs). Your ship bumps off the hull; it soaks up shots.
+    // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
+    // b56 (Connor): a RANDOM ENCOUNTER on any normal wave (never a boss wave), not a gate event.
+    //   roll: [from wave, chance per wave], first row that fits. arrive: [min, max] s into the wave before it comes in.
+    //   droneCol: Flitters only ever come out of PURPLE containers, and purple containers always hold them.
+    //   caches: how many upgrade caches a wreck carries (different ones), picked by weight from CACHES below.
     derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
-      crates: ["gems", "gems", "gems", "gems", "drones", "drones", "salvage", "scrap", "cache"],   // b41: one SALVAGE crate (a ship part, data/salvage.js)
+      roll: [[12, 0.35], [6, 0.3], [3, 0.25]], arrive: [3, 12], warnSecs: 3,
+      crates: ["gems", "gems", "gems", "drones", "drones", "salvage", "scrap", "cache", "cache"],   // b41: one SALVAGE crate (a ship part, data/salvage.js)
+      crateCols: ["#d0802c", "#2c9fd0", "#c84040", "#c8b02c", "#4caf5c"], droneCol: "#9a4ae8",
       gems: [3, 5], drones: 4, cacheSecs: 12, bump: 0.45,
+      // UPGRADE CACHES (b56, Connor: more upgrades like the signature-shot one). Timed ones last secs and stack
+      // with everything else (mods = stat mods while it lasts, like depot items). weapon = the old b38 cache.
+      //   overdrive: every main-gun shot is the signature shot   charge: abilities full + warp ready
+      //   shield: shield up now   orbiters: lost orbiters come back
+      caches: 2,
+      cacheTypes: {
+        weapon:  { name: "WEAPON CACHE", desc: "SIGNATURE SHOTS", secs: 12, weight: 3, col: "#ffd23a", overdrive: true, charge: true },
+        rapid:   { name: "RAPID CYCLER", desc: "FIRE RATE UP", secs: 12, weight: 3, col: "#ff8a3a", mods: { fireGap: { mul: 0.6 }, shots: { add: 1 } } },
+        heavy:   { name: "HEAVY ROUNDS", desc: "+1 DAMAGE, PIERCING", secs: 12, weight: 3, col: "#ff4a6a", mods: { damage: { add: 1 }, pierce: { add: 1 } } },
+        scope:   { name: "LONG SCOPE", desc: "SHOT RANGE AND SPEED UP", secs: 15, weight: 2, col: "#7fe0ff", mods: { shotLife: { mul: 1.5 }, shotSpeed: { mul: 1.25 } } },
+        burner:  { name: "AFTERBURNER", desc: "THRUST AND TOP SPEED UP", secs: 12, weight: 2, col: "#ffe08a", mods: { thrust: { mul: 1.4 }, topSpeed: { mul: 1.3 }, fuelRegen: { mul: 2 } } },
+        barrier: { name: "BARRIER CELL", desc: "SHIELD UP, ORBITERS BACK", weight: 2, col: "#6aa8ff", shield: true, orbiters: true },
+        charge:  { name: "POWER CELL", desc: "ABILITIES FULL, WARP READY", weight: 2, col: "#b8ff6a", charge: true },
+      },
       lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY THE CONTAINERS HOLD GEMS, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },
     // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),
     // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for gems + points.

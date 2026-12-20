@@ -18,45 +18,67 @@
    lights use the "lighter" blend so they add up like real light. */
 
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
+let wreck = null;            // b56: a DERELICT FREIGHTER adrift, a random encounter that runs beside the gate's event
 let overdrive = 0;           // a weapon-energy cache: every main-gun shot is the signature shot for this many s
 const EV_FADE = 1;           // s to fade out after the wave is won
 
 // ---------- running an event ----------
-function startEvent() {
-  evt = null; overdrive = 0;
-  if (state === "title") return;
-  const h = areaHeat.find(x => x.event), T = h && EV_TYPES[h.event], E = h && AREAS.events[h.event];
-  if (!T || !E) return;
-  evt = { id: h.event, E, T, name: h.name, t: 0, fade: 1, won: false };
-  T.start(evt, E);
-  codexSee("event." + h.event);
-  statPower("event " + h.event);
+function evMake(id, name) {
+  const T = EV_TYPES[id], E = AREAS.events[id];
+  if (!T || !E) return null;
+  const v = { id, E, T, name, t: 0, fade: 1, won: false };
+  T.start(v, E);
+  return v;
 }
-function endEvent() { evt = null; overdrive = 0; }
-function updateEvent(dt) {
-  if (overdrive > 0) overdrive = Math.max(0, overdrive - dt);
-  const v = evt;
-  if (!v) return;
+function startEvent() {
+  evt = null; wreck = null; overdrive = 0; evBoosts = {}; statsDirty();
+  if (state === "title") return;
+  const h = areaHeat.find(x => x.event);
+  if (h && h.random) wreck = evMake(h.event, h.name);   // an older save's gate that still carried a derelict
+  else if (h) evt = evMake(h.event, h.name);
+  if (evt) { codexSee("event." + h.event); statPower("event " + h.event); }
+  if (!wreck) wreck = rollWreck();
+}
+// b56 (Connor): a derelict can drift in on any normal wave, never on a boss wave
+function rollWreck() {
+  const E = AREAS.events.derelict, row = E && E.roll && E.roll.find(([w]) => wave >= w);
+  if (!row || isBossWave(wave) || Math.random() >= row[1]) return null;
+  const v = evMake("derelict", "DERELICT FREIGHTER");
+  if (v) v.wait = rnd(E.arrive[0], E.arrive[1]);
+  return v;
+}
+function endEvent() { evt = null; wreck = null; overdrive = 0; evBoosts = {}; statsDirty(); }
+// one running event's frame; false once it has faded out (or a wreck never arrived before the wave was won)
+function tickEvent(v, dt) {
   v.t += dt;
   if (clearing && !v.won) { v.won = true; if (v.T.clear) v.T.clear(v, v.E); }
-  if (v.won) { v.fade -= dt / EV_FADE; if (v.fade <= 0) { evt = null; return; } }
+  if (v.won && v.wait > 0) return false;
+  if (v.won) { v.fade -= dt / EV_FADE; if (v.fade <= 0) return false; }
   v.T.update(v, v.E, dt, !v.won);
+  return true;
 }
-const evDrawOk = () => evt && (state === "play" || state === "dying") && !slide;
-function drawEventBack() { if (evDrawOk() && evt.T.back) evt.T.back(evt, evt.E); }
+function updateEvent(dt) {
+  if (overdrive > 0) overdrive = Math.max(0, overdrive - dt);
+  for (const id in evBoosts) if ((evBoosts[id].t -= dt) <= 0) { delete evBoosts[id]; statsDirty(); }
+  if (evt && !tickEvent(evt, dt)) evt = null;
+  if (wreck && !tickEvent(wreck, dt)) wreck = null;
+}
+const evRuns = () => evt && wreck ? [wreck, evt] : evt ? [evt] : wreck ? [wreck] : [];
+const evDrawOk = () => (state === "play" || state === "dying") && !slide;
+function drawEventBack() { if (evDrawOk()) for (const v of evRuns()) if (v.T.back) v.T.back(v, v.E); }
 // b55: bend what is already drawn (the black hole's lens). stage = "stars" (before the meteors) or "rocks" (after them)
 function drawEventWarp(stage) {
-  if (!evDrawOk() || !evt.T.warp) return;
+  if (!evt || !evDrawOk() || !evt.T.warp) return;
   const L = evt.E.lens;
   if (L && (stage === "rocks") === !!L.rocks) evt.T.warp(evt, evt.E);
 }
 function drawEventFront() {
-  if (evDrawOk()) { if (evt.T.front) evt.T.front(evt, evt.E); if (evt.T.hud) evt.T.hud(evt, evt.E); }
-  if (overdrive > 0 && ship && ship.alive && state === "play") drawOverdrive();
+  if (evDrawOk()) for (const v of evRuns()) { if (v.T.front) v.T.front(v, v.E); if (v.T.hud) v.T.hud(v, v.E); }
+  if (ship && ship.alive && state === "play") drawBoosts();
 }
 // hooks for game/combat.js and game/enemies.js
-const evShot = s => !!(evt && evt.T.shot && evt.T.shot(evt, evt.E, s));
-const evEshot = s => !!(evt && evt.T.eshot && evt.T.eshot(evt, evt.E, s));
+const evShot = s => evRuns().some(v => v.T.shot && v.T.shot(v, v.E, s));
+const evEshot = s => evRuns().some(v => v.T.eshot && v.T.eshot(v, v.E, s));
 
 // ---------- shared helpers ----------
 const evShort = () => Math.min(FW, PH);
@@ -136,15 +158,34 @@ function gemBurst(x, y, n, spd = 30) {
     gems.push({ x: wrapX(x + rnd(-2, 2)), y: wrapY(y + rnd(-2, 2)), vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: gemLife() }); }
 }
 
-// ---------- the weapon-energy cache: every shot is the signature shot ----------
-function drawOverdrive() {
-  const k = Math.min(1, overdrive / 2), fl = Math.floor(time * 16) % 2;
-  evGlow(ship.x, ship.y + TOP, 13, [[0, "rgba(255,220,90,0.45)"], [0.6, "rgba(255,150,40,0.15)"], [1, "rgba(255,120,0,0)"]], k, true);
-  pixRing(ship.x, ship.y, 9 + fl, fl ? "#ffe680" : "#ffffff", 14, 1, time * 7);
-  const bw = 30, bx = Math.round(FW / 2 - bw / 2), by = TOP + 15;
-  ctx.fillStyle = "#3a2a10"; ctx.fillRect(bx, by, bw, 2);
-  ctx.fillStyle = fl ? "#ffffff" : "#ffd23a"; ctx.fillRect(bx, by, Math.round(bw * overdrive / ((evt && evt.E.cacheSecs) || AREAS.events.derelict.cacheSecs)), 2);
-  text("OVERDRIVE", FW / 2, by + 3, "#ffd23a", 1, "center");
+// ---------- upgrade caches from a derelict (b56): timed boosts, each with a bar under the top HUD ----------
+function grantCache(id, x, y) {
+  const D = AREAS.events.derelict, C = D.cacheTypes[id];
+  if (!C) return;
+  if (C.overdrive) overdrive = C.secs || D.cacheSecs;
+  if (C.mods && C.secs) { evBoosts[id] = { t: C.secs, max: C.secs }; statsDirty(); }
+  if (C.charge) { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }
+  if (C.shield && ship && !guardUp) { guardUp = true; guardSrc = "ship"; }
+  if (C.orbiters) fillOrbiters();
+  spark(x, y, C.col, 30, 90, 0.8, true); spark(x, y, "#ffffff", 12, 60);
+  bannerText = C.name + "!"; bannerText2 = C.desc + (C.secs ? " FOR " + C.secs + "S" : ""); bannerTimer = 2;
+  sfx.cache(); statPower("cache " + id);
+}
+function drawBoosts() {
+  const D = AREAS.events.derelict, CT = D.cacheTypes, fl = Math.floor(time * 16) % 2, bars = [];
+  if (overdrive > 0) bars.push({ name: "OVERDRIVE", col: "#ffd23a", k: overdrive / (CT.weapon.secs || D.cacheSecs), t: overdrive });
+  for (const id in evBoosts) bars.push({ name: CT[id].name, col: CT[id].col, k: evBoosts[id].t / evBoosts[id].max, t: evBoosts[id].t });
+  if (!bars.length) return;
+  if (overdrive > 0) {
+    evGlow(ship.x, ship.y + TOP, 13, [[0, "rgba(255,220,90,0.45)"], [0.6, "rgba(255,150,40,0.15)"], [1, "rgba(255,120,0,0)"]], Math.min(1, overdrive / 2), true);
+    pixRing(ship.x, ship.y, 9 + fl, fl ? "#ffe680" : "#ffffff", 14, 1, time * 7);
+  } else pixRing(ship.x, ship.y, 9, bars[0].col, 10, 1, time * 4);
+  bars.forEach((b, i) => {
+    const bw = 30, bx = Math.round(FW / 2 - bw / 2), by = TOP + 15 + i * 11, late = b.t < 2 && fl;
+    ctx.fillStyle = "#1a1a24"; ctx.fillRect(bx, by, bw, 2);
+    ctx.fillStyle = late ? "#ffffff" : b.col; ctx.fillRect(bx, by, Math.round(bw * clamp(b.k, 0, 1)), 2);
+    text(b.name, FW / 2, by + 3, b.col, 1, "center");
+  });
 }
 
 // =====================================================================
@@ -797,15 +838,18 @@ const EV_TYPES = {
       v.x = v.dir > 0 ? -v.w / 2 - 2 : FW + v.w / 2 + 2; v.y = rnd(PH * 0.36, PH * 0.56); v.vx = E.speed * v.dir;
       v.img = this.paint(v);
       const kinds = E.crates.slice().sort(() => Math.random() - 0.5);
+      // b56: the wreck's upgrade caches, all different, picked by weight
+      const pool = Object.keys(E.cacheTypes), caches = [];
+      for (let k = kinds.filter(x => x === "cache").length; k > 0 && pool.length; k--) caches.push(pool.splice(pool.indexOf(weightedPick(pool, id => E.cacheTypes[id].weight || 1)), 1)[0]);
       // containers sit in racks along the spine: a row on top, a row underneath (image x, in px from the stern)
       const slots = [[18, 0], [30, 0], [42, 0], [90, 0], [102, 0], [24, 1], [38, 1], [96, 1], [108, 1], [54, 1]];
       v.crates = kinds.map((k, i) => {
         const [ix, row] = slots[i % slots.length], ox = ix - v.w / 2;
-        return { kind: k, ox: v.dir > 0 ? ox : -ox - 10, oy: row ? v.h / 2 - 10 : -v.h / 2 + 4,
-          hp: E.crateHp, open: false, flash: 0, col: pickN(["#d0802c", "#2c9fd0", "#c84040", "#c8b02c", "#4caf5c", "#9a6ad0"]) };
+        return { kind: k, cache: k === "cache" ? caches.pop() : null, ox: v.dir > 0 ? ox : -ox - 10, oy: row ? v.h / 2 - 10 : -v.h / 2 + 4,
+          hp: E.crateHp, open: false, flash: 0, col: k === "drones" ? E.droneCol : pickN(E.crateCols) };   // b56: purple = drones, always and only
       });
-      v.opened = 0; v.done = false; v.blink = 0;
-      bannerText2 = "SHOOT THE CONTAINERS OPEN";
+      v.crates = v.crates.filter(c => c.kind !== "cache" || c.cache);
+      v.opened = 0; v.done = false; v.blink = 0; v.told = false;
     },
     // the wreck, painted once (stern on the left, bow on the right; mirrored when it flies left):
     // dead engines, a long spine with cargo racks, a section torn open to the ribs, the bridge at the bow
@@ -852,6 +896,10 @@ const EV_TYPES = {
     crateAt(v, c) { return { x: v.x + c.ox, y: v.y + c.oy, w: 10, h: 6 }; },
     update(v, E, dt, live) {
       if (v.wait > 0) { v.wait -= dt; return; }
+      if (!v.told) {                                 // b56: it arrives (a random encounter, so say so now)
+        v.told = true; codexSee("event.derelict"); statPower("event derelict");
+        if (live) { bannerText = "DERELICT ADRIFT"; bannerText2 = "SHOOT THE CONTAINERS OPEN"; bannerTimer = 1.8; sfx.horn(); }
+      }
       if (!live) v.vx *= 1 + dt * 2.5;              // the wave is won: it drifts off faster
       // b47 (Connor: a derelict never showed up on iPhone): it used to creep on at 13 px/s, so its containers
       // took ~10 s to reach the screen; now it comes in at E.enterMul x speed until its whole hull is on screen
@@ -891,12 +939,7 @@ const EV_TYPES = {
       else if (c.kind === "drones") {               // the bad crates: hostile drones pour out
         for (let k = 0; k < E.drones; k++) flitters.push({ x: wrapX(x + rnd(-4, 4)), y: wrapY(y + rnd(-4, 4)), vx: rnd(-30, 30), vy: rnd(-30, 30), ph: rnd(0, 6.3), age: 0 });
         spark(x, y, "#ff3a5a", 14, 60); popup(x, y - 6, "DRONES!"); sfx.flock();
-      } else if (c.kind === "cache") {              // the prize: abilities full, and every shot a signature shot
-        overdrive = E.cacheSecs; slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0;
-        spark(x, y, "#ffd23a", 30, 90, 0.8, true); spark(x, y, "#ffffff", 12, 60);
-        bannerText = "WEAPON CACHE!"; bannerText2 = "SIGNATURE SHOTS FOR " + E.cacheSecs + "S"; bannerTimer = 2;
-        sfx.cache(); statPower("weapon cache");
-      }
+      } else if (c.kind === "cache") grantCache(c.cache, x, y);   // b56: one of several upgrade caches (AREAS.events.derelict.cacheTypes)
       if (v.opened >= v.crates.length) medal("salvage", x, y - 10);
     },
     shot(v, E, s) {
@@ -939,13 +982,13 @@ const EV_TYPES = {
         ctx.fillStyle = "#000000"; ctx.globalAlpha = a * 0.35; ctx.fillRect(bx, by + b.h - 1, b.w, 1); ctx.fillRect(bx + 3, by, 1, b.h); ctx.globalAlpha = a;
         ctx.fillStyle = "#ffffff"; ctx.globalAlpha = a * 0.5; ctx.fillRect(bx, by, b.w, 1); ctx.globalAlpha = a;
         ctx.fillStyle = "#ffffff"; ctx.globalAlpha = a * 0.25; ctx.fillRect(bx + 1, by + 2, 2, 1); ctx.globalAlpha = a;   // a label
-        if (c.hp < (evt ? evt.E.crateHp : 2)) { ctx.fillStyle = "#000000"; ctx.fillRect(bx + 6, by + 1, 1, 2); ctx.fillRect(bx + 7, by + 3, 1, 1); }   // dented
+        if (c.hp < v.E.crateHp) { ctx.fillStyle = "#000000"; ctx.fillRect(bx + 6, by + 1, 1, 2); ctx.fillRect(bx + 7, by + 3, 1, 1); }   // dented
       }
       ctx.globalAlpha = 1;
     },
-    hud(v) {
+    hud(v, E) {
       if (v.wait > 0 && !v.won) {                    // where it will come in
-        if (Math.floor(time * 6) % 2) return;
+        if (v.wait > (E.warnSecs || 3) || Math.floor(time * 6) % 2) return;   // b56: only in the last few s before it comes
         const ax = v.dir > 0 ? 3 : FW - 4, ay = Math.round(v.y) + TOP;
         ctx.fillStyle = "#c8ccd8";
         for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
