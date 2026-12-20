@@ -15,12 +15,14 @@ const PALETTE = {
     violet: "#a58cff",
     // [main, dark, hi, deep] for each hostile (16-bit sprites shade with all four)
     enemy: {
-      manta:   ["#ff63c8", "#a52d86", "#ffb8e8", "#561248"],
-      needle:  ["#b7ff62", "#548d26", "#e8ffbc", "#24420e"],
-      skimmer: ["#5dffbf", "#228c70", "#c4ffe9", "#0d4438"],
-      lancer:  ["#6d91ff", "#334eaa", "#c2d2ff", "#18245e"],
-      layer:   ["#d5e5f5", "#71869c", "#ffffff", "#36425a"],
-      flitter: ["#d28cff", "#7445b0", "#f2d8ff", "#382064"],
+      // b62 the Vetch: these are each caste's CORE color (the shell is shared, VETCH_KEYS in sprites.js).
+      // Shooters green, the rammer amber, the commander white. Red is kept for the deadly tell ring only.
+      manta:   ["#5dff8a", "#1f9a48", "#c8ffd8", "#0c4420"],
+      needle:  ["#eaff5a", "#8a9a1e", "#faffc8", "#3a420a"],
+      skimmer: ["#a8ff4a", "#5a9a1e", "#e4ffc0", "#244408"],
+      lancer:  ["#ffb03a", "#a8601a", "#ffe0a8", "#4a2808"],
+      layer:   ["#f4f0ff", "#a89ad8", "#ffffff", "#3a2e6a"],
+      flitter: ["#9dffb0", "#3aa858", "#e0ffe8", "#14441e"],
       boss:    ["#ff557c", "#a52649", "#ffb4c6", "#561026"],
       maw:     ["#ff7a3a", "#a8401a", "#ffc8a0", "#561a08"],
       spindle: ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],

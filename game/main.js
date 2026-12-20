@@ -93,14 +93,16 @@ function update(dt) {
   if (paths) updatePaths(dt);
   if (depot) updateDepot(dt);
 
-  // two-note pulse that speeds up as the wave's raiders run out
+  // the hive's heartbeat (b62): a low two-note pulse that speeds up as the wave's aliens run out; every alien core glows on it
   if (raidersLeft > 0 || boss) {
     beatTimer -= dt;
     if (beatTimer <= 0) {
       const B = MUSIC.beat;
       beatTimer = clamp(B.base + (boss ? B.bossCounts : raidersLeft) * B.perRaider, B.min, B.max);
       beatFlip = !beatFlip;
-      tone(B.notes[beatFlip ? 0 : 1], B.dur, B.wave, B.vol);
+      const f = B.notes[beatFlip ? 0 : 1];
+      tone(f, B.dur, B.wave, B.vol, B.slide ? f * B.slide : null);
+      if (!beatFlip) hivePulse = 1;
     }
   }
 }

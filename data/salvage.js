@@ -36,7 +36,7 @@ const SALVAGE = {
                  proto: { ship: "hull_harbinger", after: 15, chance: 0.25, core: 0.5 } },
     maw:       { name: "THE MAW",     ship: "hull_bulwark", crates: 1, loopCrates: 1 },
     spindle:   { name: "THE SPINDLE", ship: "hull_dart",    crates: 1, loopCrates: 1 },
-    elite:     { name: "ELITE RAIDERS", ship: "hull_glider", chance: 0.03 },
+    elite:     { name: "ELITE ALIENS", ship: "hull_glider", chance: 0.03 },
     convoy:    { name: "CONVOYS",     ship: "hull_hauler",  crates: 1, perfect: true },
     derelict:  { name: "DERELICTS",   ship: "hull_hauler",  crates: 1 },      // its first SCRAP container
     // clear: drops when the event's wave is cleared (b42: chance 0.5 -> 0.35 after the first export)

@@ -17,6 +17,9 @@
      H enemy hi  A enemy main  B enemy dark  D enemy deep  W white  K black
    ===================================================================== */
 const ENEMY_KEYS = id => ({ H: "enemy." + id + ".hi", A: "enemy." + id, B: "enemy." + id + ".dark", D: "enemy." + id + ".deep", W: "#ffffff", K: "#000000" });
+// b62 the Vetch castes: one shared chitin shell (H rim, A shell, B shadow, D deep) and a core in the caste's color
+// (C core, c core shadow, W white-hot center); the caste colors are PALETTE.colors.enemy.<id>
+const VETCH_KEYS = id => ({ H: "#d6c8ff", A: "#8c6cdc", B: "#58429e", D: "#2f2262", C: "enemy." + id, c: "enemy." + id + ".dark", W: "#ffffff", K: "#140c2c" });
 
 const SPRITES = {
 
@@ -191,82 +194,82 @@ const SPRITES = {
     ".BAWBD.",
     "..BBDD.",
     "B.....D" ], colors: ENEMY_KEYS("relay") },
-  manta0: { rows: [
-    "......HHAA......",
-    "....HAABBBAB....",
-    ".HHAAAWKKWAABBD.",
-    "HAA.AABBBBBB.BBD",
-    "A....AB..BD....D",
-    ".......DD......." ], colors: ENEMY_KEYS("manta") },
+  manta0: { rows: [   // DRONE (b62 Vetch: chitin shell, one glowing core)
+    "H..............D",
+    "HA....HHAB....BD",
+    ".HAA.HACCAB.ABD.",
+    "..HAAACWWCABBD..",
+    "....ABcCCcBD....",
+    ".....D.BB.D....." ], colors: VETCH_KEYS("manta") },
   manta1: { rows: [
-    "H.....HHAA.....D",
-    "HA..HAABBBAB..BD",
-    ".HHAAAWKKWAABBD.",
-    "....AABBBBBB....",
-    ".....AB..BD.....",
-    "......D..D......" ], colors: ENEMY_KEYS("manta") },
-  needle0: { rows: [
+    "......HHAB......",
+    "....HHACCABB....",
+    ".HHAAACWWCABBBD.",
+    "HAA.ABcCCcBD.BBD",
+    "A....DB..BD....D",
+    "......D..D......" ], colors: VETCH_KEYS("manta") },
+  needle0: { rows: [   // STINGER
     "...HA...",
-    "..HWWB..",
-    "HAAWKBBD",
-    "..AWWB..",
-    "...BD..." ], colors: ENEMY_KEYS("needle") },
+    "H.HCWB.D",
+    "AAACCBBD",
+    "..BccD..",
+    "...DD..." ], colors: VETCH_KEYS("needle") },
   needle1: { rows: [
     "...HA...",
-    "H.HWWB.D",
-    ".AAWKBB.",
-    "A.AWWB.D",
-    "...BD..." ], colors: ENEMY_KEYS("needle") },
-  skimmer0: { rows: [
-    "...HHAA...",
-    ".HAKWWKBB.",
-    "HAAAAAABBD",
-    ".D.D..D.D." ], colors: ENEMY_KEYS("skimmer") },
+    ".HACWBD.",
+    "HAACCBBD",
+    "..BccD..",
+    "..D..D.." ], colors: VETCH_KEYS("needle") },
+  skimmer0: { rows: [   // WEAVER
+    "HH..HA..BD",
+    "HAAHCWABBD",
+    ".AABCcBBD.",
+    "..D....D.." ], colors: VETCH_KEYS("skimmer") },
   skimmer1: { rows: [
-    "...HHAA...",
-    ".HAWWKKBB.",
-    "HAAAAAABBD",
-    "D.D.DD.D.D" ], colors: ENEMY_KEYS("skimmer") },
-  lancer0: { rows: [               // points right; the game flips it
-    "H......",
-    "HAA....",
-    "AWWAAB.",
-    "AWWABBD",
-    "BBD....",
-    "D......" ], colors: ENEMY_KEYS("lancer") },
+    "....HA....",
+    "HHAHCWABDD",
+    "AAABCcBBBD",
+    "D.D....D.D" ], colors: VETCH_KEYS("skimmer") },
+  lancer0: { rows: [   // RAVAGER: points right; the game flips it
+    "HHA....",
+    ".HAAAHA",
+    "HAcWCAB",
+    "ABcCCBD",
+    ".BBBBDB",
+    "BDD...." ], colors: VETCH_KEYS("lancer") },
   lancer1: { rows: [
-    "H......",
-    "HAAW...",
-    "AWWAAB.",
-    "AWWABBD",
-    "BBDW...",
-    "D......" ], colors: ENEMY_KEYS("lancer") },
-  layer0: { rows: [                // WARDEN
-    "..HHHAAA..",
-    ".HABBBBBD.",
-    "HAKAAAAKBD",
-    "HAAAAABBBD",
-    "AABBBBBDDD",
+    "HHA...H",
+    ".HAAA..",
+    "HAcWCAB",
+    "ABcCCBD",
+    ".BBBB..",
+    "BDD...D" ], colors: VETCH_KEYS("lancer") },
+  layer0: { rows: [   // OVERSEER
+    "..H.HA.B..",
+    ".HAHAABDB.",
+    "HAACWWCABD",
+    "HABcCCcBBD",
+    ".ABBBBBBD.",
     ".B.D..D.D.",
-    ".....W...." ], colors: ENEMY_KEYS("layer") },
+    "....DD...." ], colors: VETCH_KEYS("layer") },
   layer1: { rows: [
-    "..HHHAAA..",
-    ".HABBBBBD.",
-    "HAAKAAKABD",
-    "HAAAAABBBD",
-    "AABBBBBDDD",
-    "B.D....D.D",
-    "....W....." ], colors: ENEMY_KEYS("layer") },
-  flit0: { rows: [                 // Flitter
-    "HA.AB",
-    "AWKWB",
-    ".AKB.",
-    "..D.." ], colors: ENEMY_KEYS("flitter") },
+    "..H.HA.B..",
+    ".HAHAABDB.",
+    "HAACWWCABD",
+    "HABcCCcBBD",
+    ".ABBBBBBD.",
+    "B..D..D..D",
+    "...D..D..." ], colors: VETCH_KEYS("layer") },
+  flit0: { rows: [   // LARVA
+    ".HAB.",
+    "HCWCB",
+    "ABcBD",
+    ".D.D." ], colors: VETCH_KEYS("flitter") },
   flit1: { rows: [
-    ".....",
-    "HAKAB",
-    "AWKWB",
-    "A...D" ], colors: ENEMY_KEYS("flitter") },
+    ".HAB.",
+    "HCWCB",
+    "ABcBD",
+    "D...D" ], colors: VETCH_KEYS("flitter") },
 
   // ---------------- the Harrow (boss, 28x12) ----------------
   harrow0: { rows: [

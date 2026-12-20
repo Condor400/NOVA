@@ -51,7 +51,7 @@ const NOVA_CONFIG = {
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 57,
+  balance: 62,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -149,7 +149,7 @@ const NOVA_CONFIG = {
       mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } } },
     { id: "chain",   name: "FRACTURE CHAIN",  lines: ["BIG METEORS MAY", "BREAK TWICE"], max: 8, rar: 1, rank: 6, icon: "pierce",
       mods: { chainChance: { add: 0.075 } } },
-    { id: "bounty",  name: "RAIDER CONTRACT", lines: ["RAIDERS +25%", "+5% GEM DROP"], max: 6, rar: 1, rank: 6, icon: "coin",
+    { id: "bounty",  name: "BOUNTY CONTRACT", lines: ["ALIENS +25%", "+5% GEM DROP"], max: 6, rar: 1, rank: 6, icon: "coin",
       mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 0.05 } } },
   ],
 
@@ -197,7 +197,7 @@ const NOVA_CONFIG = {
       weapon: "accelerator", abilities: ["lance", "storm"],
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
       sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",
-      lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER RAIDER CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
+      lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER BOUNTY CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
     
      { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin", abilities: ["nova", "warp"],
@@ -218,7 +218,7 @@ const NOVA_CONFIG = {
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },   // b48: barrel 1 -> 3
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy",
-      lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. RAIDERS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
+      lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. ALIENS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
     
         // b43: the first PROTOTYPE (salvage phase 4). Never sold or fabricated whole: its HARROW CORE
        // drops only from the Harrow after wave 15 (data/salvage.js). Reverse-engineered from the
@@ -439,7 +439,7 @@ const NOVA_CONFIG = {
      
     { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", sound: "novaPull", stat: "nova ring",
       desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",
-      help: "YOUR FRAME DRAGS NEARBY METEORS AND RAIDERS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS RAIDERS. THE HARROW CANNOT BE PULLED.", 
+      help: "YOUR FRAME DRAGS NEARBY METEORS AND ALIENS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS ALIENS. THE HARROW CANNOT BE PULLED.", 
       // pull (b4: radius was 110; the blast radius stays): everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
       // pullSpeed px/s and held just outside the orbiter ring (+ holdGap px), so nothing touches you.
       pullRadius: 60, pullSecs: 0.25, pullSpeed: 180, holdGap: 4,
@@ -451,7 +451,7 @@ const NOVA_CONFIG = {
     // safest spot, as before. The mini nova is a blast only (no pull): radius/secs/push/bossDamage.
     { id: "warp", type: "warp", name: "PHASE WARP", label: "WARP", icon: "warp", stat: "warp",
       desc: "JUMP BESIDE AN ENEMY AND BURST A MINI NOVA",
-      help: "YOUR FRAME PHASE-SKIPS RIGHT NEXT TO AN ENEMY, PICKING THE CLEAREST SPOT, AND LANDS WITH A SMALL NOVA BLAST THAT BREAKS METEORS AND DESTROYS RAIDERS CLOSE BY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN.",
+      help: "YOUR FRAME PHASE-SKIPS RIGHT NEXT TO AN ENEMY, PICKING THE CLEAREST SPOT, AND LANDS WITH A SMALL NOVA BLAST THAT BREAKS METEORS AND DESTROYS ALIENS CLOSE BY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN.",
       cooldown: 21,                                   // seconds; no charges (the ship's "boost" sound plays). b23: 15 -> 21 (used 211 times vs Nova's 142 in 12 b22 runs)
       landGap: 16, radius: 52, secs: 0.35, push: 40, bossDamage: 2, blastSound: "novaPulse" },
     // b29 (Connor: Nova Pulse and Warp outclassed the rest): Storm, Lance and Arc now also guard
@@ -463,7 +463,7 @@ const NOVA_CONFIG = {
     // the boss (bossHits per storm), then meteors. Raiders take weapon power per shard.
     { id: "storm", type: "seekers", name: "SHARD STORM", label: "STORM", icon: "split", sound: "shardStorm", stat: "shard storm",
       desc: "A SHARD SCREEN BLOCKS SHOTS, THEN HUNTS ENEMIES",
-      help: "TEN ENERGY SHARDS CIRCLE YOUR FRAME AND BURN UP RAIDER SHOTS THAT REACH THEM, THEN LAUNCH AND HUNT RAIDERS FIRST (SHIELD RELAYS AND PYLONS BEFORE ANYTHING), THEN THE BOSS, THEN METEORS.",
+      help: "TEN ENERGY SHARDS CIRCLE YOUR FRAME AND BURN UP ALIEN SHOTS THAT REACH THEM, THEN LAUNCH AND HUNT ALIENS FIRST (SHIELD RELAYS AND PYLONS BEFORE ANYTHING), THEN THE BOSS, THEN METEORS.",
       count: 12, guardSecs: 2.5, guardGap: 5, guardSpin: 4, blockR: 5,
       speed: 230, life: 2.4, stagger: 0.18, homing: 7, bossDamage: 2,
       bossHits: 3 },                                  // at most this many shards of one storm hurt a boss
@@ -474,7 +474,7 @@ const NOVA_CONFIG = {
     // A boss takes weapon power + bossBonus on at most bossHits ticks. Raider shots on the beam burn up.
     { id: "lance", type: "beam", name: "PHOTON LANCE", label: "LANCE", icon: "beam", sound: "photonLance", stat: "photon lance",
       desc: "A LONG SWEEPING BEAM THAT BURNS SHOTS AWAY",
-      help: "A PIERCING BEAM LOCKS ONTO A TARGET AND FOLLOWS IT FOR A MOMENT, STRIKING EVERYTHING ON ITS LINE AND BURNING UP RAIDER SHOTS THAT CROSS IT. IT GOES FOR SHIELD RELAYS, PYLONS AND THE MAW'S METEOR FIRST. WITH NOTHING IN RANGE IT DOES NOT FIRE.",
+      help: "A PIERCING BEAM LOCKS ONTO A TARGET AND FOLLOWS IT FOR A MOMENT, STRIKING EVERYTHING ON ITS LINE AND BURNING UP ALIEN SHOTS THAT CROSS IT. IT GOES FOR SHIELD RELAYS, PYLONS AND THE MAW'S METEOR FIRST. WITH NOTHING IN RANGE IT DOES NOT FIRE.",
       aimRadius: 180, range: 230, secs: 1.4, tick: 0.14, turn: 5, width: 2, bossBonus: 1, bossHits: 3 },
      
     // arc: an ARC FIELD for secs: raider shots that come within radius px are zapped, and every gap s
@@ -483,7 +483,7 @@ const NOVA_CONFIG = {
     // break one size, a boss takes bossDamage (at most bossHits per field). shield: raises the ship's shield.
     { id: "arc", type: "arc", name: "ARC DISCHARGE", label: "ARC", icon: "arc", sound: "arcDischarge", stat: "arc discharge",
       desc: "A SHIELDING FIELD ZAPS SHOTS AND CHAINS LIGHTNING",
-      help: "AN ARC FIELD WRAPS YOUR FRAME FOR A FEW SECONDS AND RAISES YOUR SHIELD. RAIDER SHOTS THAT ENTER IT ARE ZAPPED, AND LIGHTNING KEEPS LEAPING FROM YOU THROUGH UP TO FOUR TARGETS, SHIELD RELAYS AND PYLONS FIRST.",
+      help: "AN ARC FIELD WRAPS YOUR FRAME FOR A FEW SECONDS AND RAISES YOUR SHIELD. ALIEN SHOTS THAT ENTER IT ARE ZAPPED, AND LIGHTNING KEEPS LEAPING FROM YOU THROUGH UP TO FOUR TARGETS, SHIELD RELAYS AND PYLONS FIRST.",
       secs: 4.5, radius: 60, gap: 0.5, aimRadius: 110, jumpRadius: 72, links: 4, life: 0.25, bossDamage: 1, bossHits: 4, shield: true },
      
     // drive (b29, replaces Plasma Volley on the Comet): for secs the ship can't be hit and flies
@@ -493,7 +493,7 @@ const NOVA_CONFIG = {
     // rammed into its mouth. safeAfter: cover when it ends.
     { id: "drive", type: "ram", name: "COMET DRIVE", label: "DRIVE", icon: "comet", sound: "cometDrive", stat: "comet drive",
       desc: "BURN THROUGH THE FIELD LIKE A COMET, UNHARMED",
-      help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, RAIDERS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS.",
+      help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, ALIENS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS.",
       speed: 270, secs: 1.4, radius: 10, dmg: 4, push: 70, bossDamage: 4, safeAfter: 0.4,
       // b29b (Connor: out of control after it, sporadic turns near the end): the stick turns it at
       // turnMul x the normal rate, it burns no fuel, and its last exitSecs ease down to top speed
@@ -682,7 +682,7 @@ const NOVA_CONFIG = {
     { id: "bronze", name: "ROCK HOPPER", score: 10000, desc: "SCORE 10,000" },
     { id: "silver", name: "ROCK BREAKER", score: 40000, desc: "SCORE 40,000" },
     { id: "gold", name: "STAR SWEEPER", score: 100000, desc: "SCORE 100,000" },
-    { id: "needle", name: "NEEDLE POINT", desc: "DOWN A NEEDLE RAIDER" },
+    { id: "needle", name: "NEEDLE POINT", desc: "DOWN A STINGER" },
     { id: "gems", name: "GEM HOARDER", desc: "COLLECT 20 GEMS IN ONE GAME" },
     { id: "still", name: "SITTING DUCK", desc: "CLEAR A WAVE WITHOUT THRUSTING" },
     { id: "warps", name: "WARP JUNKIE", desc: "WARP 10 TIMES IN ONE GAME" },

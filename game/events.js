@@ -937,8 +937,8 @@ const EV_TYPES = {
       else if (c.kind === "scrap") { gemBurst(x, y, 1, 20); popup(x, y - 6, "SCRAP"); }
       else if (c.kind === "salvage") { dropCrates("derelict", x, y); popup(x, y - 6, "SALVAGE!"); }   // b41: a ship part (data/salvage.js)
       else if (c.kind === "drones") {               // the bad crates: hostile drones pour out
-        for (let k = 0; k < E.drones; k++) flitters.push({ x: wrapX(x + rnd(-4, 4)), y: wrapY(y + rnd(-4, 4)), vx: rnd(-30, 30), vy: rnd(-30, 30), ph: rnd(0, 6.3), age: 0 });
-        spark(x, y, "#ff3a5a", 14, 60); popup(x, y - 6, "DRONES!"); sfx.flock();
+        makeSwarm(x, y, E.drones, rnd(-30, 30), rnd(-30, 30));   // b62: a Vetch larva swarm was nesting in it
+        spark(x, y, "#ff3a5a", 14, 60); popup(x, y - 6, "LARVAE!"); sfx.flock();
       } else if (c.kind === "cache") grantCache(c.cache, x, y);   // b56: one of several upgrade caches (AREAS.events.derelict.cacheTypes)
       if (v.opened >= v.crates.length) medal("salvage", x, y - 10);
     },

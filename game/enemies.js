@@ -37,13 +37,16 @@ function chipRock(i) {
   return true;
 }
 const flitFlocks = w => { const f = FLIT.flocks.find(([from]) => w >= from); return f ? f[1] + Math.floor(crowdK() - 1) : 0; };
-// one meteor along the edges, away from the ship
-function edgeRock(size, iron) {
+// b62 (Connor: meteors spawned around the edges and the aliens flew straight into them): the aliens come in at the
+// left and right edges, so meteors keep out of those lanes. A new wave's field is scattered over the middle
+// (MET.spawn.field), and refills drift in from the top and bottom bands only. Always away from the ship.
+function edgeRock(size, iron, field) {
+  const L = MET.spawn || {}, lane = L.laneClear || 0, eb = MET.edgeBand;
   let x, y, tries = 0;
   do {
-    const eb = MET.edgeBand;
-    if (Math.random() < 0.5) { x = Math.random() < 0.5 ? rnd(0, eb) : rnd(FW - eb, FW); y = rnd(0, PH); }
-    else { y = Math.random() < 0.5 ? rnd(0, eb) : rnd(PH - eb, PH); x = rnd(0, FW); }
+    if (field) { x = rnd(lane, FW - lane); y = rnd(0, PH); }
+    else if (L.sides === false || Math.random() < 0.85) { y = Math.random() < 0.5 ? rnd(0, eb) : rnd(PH - eb, PH); x = rnd(lane, FW - lane); }
+    else { x = Math.random() < 0.5 ? rnd(0, eb) : rnd(FW - eb, FW); y = rnd(0, PH); }
   } while (ship && wdist(x, y, ship.x, ship.y) < MET.shipClear && tries++ < 30);
   rocks.push(makeRock(size, wrapX(x), wrapY(y), null, iron));
 }
@@ -55,13 +58,13 @@ function spawnWave(fresh) {
   if (fresh !== false) rocks = [];               // a new game (or the title screen) starts with a fresh field
   const n = rockTarget(), nIron = Math.round(ironRocks(wave) * crowdK());
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
-  for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL);
+  for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL, (MET.spawn || {}).field);
   raidersLeft = waveRaiders(wave); stackT = 0; rockTimer = MET.refill; formWave = rollFormationWave();
   enemyTimer = Math.min(enemyDelay(), RAID.firstDelayMax); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield; guardSrc = "ship";
   if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
-  bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " RAIDERS" : ""; bannerTimer = 1.6;
+  bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
   startEvent();                                    // b38: the sector's event, if its gate carried one (game/events.js)
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
@@ -159,6 +162,64 @@ const RAIDER_AI = {
     return true;                                   // true: fires with its def.fire
   },
   weave(e, R, dt) { return RAIDER_AI.cruise(e, R, dt); },
+  // b62 THE VETCH HIVE (ENEMY_DATA.enemies[].move): steers toward a goal point that circles your ship inside its
+  // range band and drifts on smooth noise; darts and glides; flocks, flanks and gives meteors room; may jink
+  // a shot. Turn rate and acceleration are capped, so every move is a curve and none repeats.
+  hive(e, R, dt, toShip, live) {
+    const M = R.move || {}, mv = hiveInit(e, M);
+    let gx, gy;
+    if (!e.in) { gx = FW / 2; gy = e.y; }            // flying in: straight onto the field (not the short way round the wrap)
+    else if (live) {
+      const dx = wdx(e.x - ship.x), dy = wdy(e.y - ship.y);
+      const a = Math.atan2(dy, dx) + mv.side * (M.orbit || 0.5) + hiveNoise(mv, M) * (M.wander || 0);
+      gx = ship.x + Math.cos(a) * mv.band; gy = ship.y + Math.sin(a) * mv.band;
+    } else { const a = Math.atan2(e.vy, e.vx) + hiveNoise(mv, M) * 1.5; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; }
+    let ux = e.in ? wdx(gx - e.x) : gx - e.x, uy = wdy(gy - e.y);   // flying in: straight across, never round the wrap
+    const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
+    if (M.weave) {                                  // its own weave, width and rhythm drifting over time
+      const w = Math.sin(mv.wph) * mv.wamp * (0.75 + 0.25 * Math.sin(e.age * 0.37 + mv.p[2]));
+      mv.wph += dt * mv.wrate; const c = Math.cos(w), s = Math.sin(w); [ux, uy] = [ux * c - uy * s, ux * s + uy * c];
+    }
+    [ux, uy] = hiveSteer(e, M, ux, uy);
+    const sp = R.speed * hiveRhythm(mv, M, dt) * (d < 18 ? 0.6 + d / 45 : 1);
+    hiveMove(e, M, ux * sp, uy * sp, dt);
+    if (e.fired) { e.fired = false; if (M.relocate && live) { const s = Math.random() < 0.5 ? 1 : -1; e.vx += -Math.sin(toShip) * s * M.relocate; e.vy += Math.cos(toShip) * s * M.relocate; } }
+    hiveJink(e, R, M, mv, dt);
+    e.x += e.vx * dt; e.y = wrapY(e.y + e.vy * dt);
+    return true;
+  },
+  // b62 RAVAGER: hunts you like the Lancer did (b14: no dash), but in a burst/glide rhythm with a drifting weave,
+  // flanking if another Ravager is up; close in it opens its mandibles (tell), then LUNGES, turning slowly
+  ravager(e, R, dt, toShip, live) {
+    const M = R.move || {}, L = M.lunge, mv = hiveInit(e, M);
+    if (!e.in && live) toShip = Math.atan2(ship.y - e.y, ship.x - e.x);
+    e.tell = false;
+    if ((raiderOn(e) || !e.in) && e.age > (R.huntAfter || 0) && live) {
+      const dist = wdist(e.x, e.y, ship.x, ship.y);
+      let want = toShip;
+      if (M.flank && mv.side && dist > 80) {         // pincer: aim beside you until close
+        const fx = ship.x - Math.sin(toShip) * mv.side * M.flank, fy = ship.y + Math.cos(toShip) * mv.side * M.flank;
+        want = Math.atan2(wdy(fy - e.y), wdx(fx - e.x));
+      }
+      if (mv.lcool > 0) mv.lcool -= dt;
+      if (L && mv.lunge > 0) {                       // lunging: fast, barely turning
+        mv.lunge -= dt; if (mv.lunge <= 0) mv.lcool = rnd(L.cool[0], L.cool[1]);
+        hiveTurn(e, want, L.turn, L.speed, L.speed * 6, dt);
+      } else if (L && mv.ltell > 0) {                // mandibles open: slows down, aims, red ring
+        mv.ltell -= dt; e.tell = true; e.tellK = 1 - mv.ltell / L.tell;
+        hiveTurn(e, toShip, R.chaseTurn * 1.5, R.chaseSpeed * 0.45, 200, dt);
+        if (mv.ltell <= 0) { mv.lunge = L.secs; e.vx = Math.cos(toShip) * L.speed; e.vy = Math.sin(toShip) * L.speed; }
+      } else {
+        if (L && mv.lcool <= 0 && dist < L.range && raiderOn(e)) { mv.ltell = L.tell; tellSound(); }
+        if (M.weave) { want += Math.sin(mv.wph) * mv.wamp; mv.wph += dt * mv.wrate; }
+        hiveTurn(e, want, R.chaseTurn, R.chaseSpeed * hiveRhythm(mv, M, dt), R.chaseSpeed * 2, dt);
+      }
+      const [ax, ay] = hiveSteer(e, M, 0, 0);          // meteors and other aliens nudge it aside
+      e.vx += ax * 60 * dt; e.vy += ay * 60 * dt;
+    }
+    e.x += e.vx * dt; e.y = wrapY(e.y + e.vy * dt);
+    return false;
+  },
   // flies in, then hunts you: it steers straight at you (chaseSpeed px/s, turning chaseTurn rad/s) and
   // rams you. No dash and no gun (b14, Connor). It never leaves (b15).
   lancer(e, R, dt, toShip, live) {
@@ -183,7 +244,7 @@ const RAIDER_AI = {
     const RL = b.def.relays, out = clamp(1 - e.deploy / RL.deploy, 0, 1);
     if (e.deploy > 0) e.deploy -= dt;
     const a = b.ang + e.slot * Math.PI * 2 / RL.n, r = RL.r * (0.2 + 0.8 * out);
-    e.x = b.x + Math.cos(a) * r; e.y = b.y + Math.sin(a) * r * 0.8; e.vx = -Math.sin(a); e.vy = 0; e.in = true;
+    e.x = b.x + Math.cos(a) * r; e.y = b.y + Math.sin(a) * r * (RL.squash || 0.8); e.vx = -Math.sin(a); e.vy = 0; e.in = true;
     return false;
   },
   // b23: a Spindle pylon sits where the dash left it (game/bosses.js); gone with the Spindle
@@ -193,6 +254,85 @@ const RAIDER_AI = {
   },
 };
 const raiderDef = kind => ENEMIES[kind] || ENEMIES.manta;
+// ---------- b62 the Vetch hive: shared steering helpers ----------
+function hiveInit(e, M) {
+  if (e.mv) return e.mv;
+  const w = M.weave, mv = e.mv = { band: M.band ? rnd(M.band[0], M.band[1]) : 0, side: Math.random() < 0.5 ? -1 : 1,
+    f: [rnd(0.6, 1.1), rnd(1.3, 2.1)], p: [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)], t: rnd(0, 50),
+    burst: false, bt: rnd(0.2, 1), jc: rnd(0.5, 1.5), lcool: 0.5, ltell: 0, lunge: 0,
+    wph: rnd(0, 6.3), wamp: w ? rnd(w.amp[0], w.amp[1]) : 0, wrate: w ? rnd(w.rate[0], w.rate[1]) : 0 };
+  if (M.pincer) {                                  // circle (or flank) you from the side its kin aren't on
+    let n = 0; for (const o of raiders) if (o !== e && o.kind === e.kind && o.mv) n += o.mv.side;
+    if (n) mv.side = n > 0 ? -1 : 1;
+  }
+  if (e.grp) { e.grp.side = e.grp.side || mv.side; mv.side = e.grp.side; }   // a flock circles one way
+  return mv;
+}
+// smooth random drift in -1..1: two sines at unrelated speeds, so it never repeats
+const hiveNoise = (mv, M) => { const t = mv.t + (M.wanderRate || 0.4) * time * 3; return Math.sin(t * mv.f[0] + mv.p[0]) * 0.6 + Math.sin(t * mv.f[1] + mv.p[1]) * 0.4; };
+// burst and glide: returns this moment's speed factor
+function hiveRhythm(mv, M, dt) {
+  if (!M.burst) return 1;
+  mv.bt -= dt;
+  if (mv.bt <= 0) { mv.burst = !mv.burst; const B = mv.burst ? M.burst[1] : M.glide[1]; mv.bt = rnd(B[0], B[1]); }
+  return mv.burst ? M.burst[0] : M.glide[0];
+}
+// adds room from meteors and other aliens (and a flock's pull) to a wanted heading (ux, uy)
+function hiveSteer(e, M, ux, uy) {
+  let ax = 0, ay = 0;
+  const look = M.avoid || 0;
+  if (look && e.in) for (const r of rocks) {
+    const room = ROCK_SIZES[r.size] / 2 + enemyRadius(e) + look, dx = wdx(e.x - r.x), dy = wdy(e.y - r.y), d = Math.hypot(dx, dy);
+    if (d < room && d > 0.01) { const k = (room - d) / room * 2.2; ax += dx / d * k; ay += dy / d * k; }
+  }
+  const sep = M.sep || 0;
+  let cx = 0, cy = 0, hx = 0, hy = 0, n = 0;
+  for (const o of raiders) {
+    if (o === e || o.relay || o.pylon) continue;
+    const dx = wdx(e.x - o.x), dy = wdy(e.y - o.y), d = Math.hypot(dx, dy);
+    if (sep && d < sep && d > 0.01) { const k = (sep - d) / sep; ax += dx / d * k; ay += dy / d * k; }
+    if (M.flock && e.grp && o.grp === e.grp) { cx += dx; cy += dy; hx += o.vx; hy += o.vy; n++; }
+  }
+  if (n) {                                         // flock: toward the middle of its group, matching heading
+    const cd = Math.hypot(cx, cy) || 1, hd = Math.hypot(hx, hy) || 1;
+    ax += -cx / cd * M.flock.coh * Math.min(1, cd / n / 30); ay += -cy / cd * M.flock.coh * Math.min(1, cd / n / 30);
+    ax += hx / hd * M.flock.ali * 0.5; ay += hy / hd * M.flock.ali * 0.5;
+  }
+  if (!ux && !uy) return [ax, ay];
+  const vx = ux + ax, vy = uy + ay, l = Math.hypot(vx, vy) || 1;
+  return [vx / l, vy / l];
+}
+// turn the velocity toward (wx, wy) at most M.turn rad/s, and change speed at most M.accel px/s/s
+function hiveMove(e, M, wx, wy, dt) {
+  hiveTurn(e, Math.atan2(wy, wx), M.turn || 2.5, Math.hypot(wx, wy), M.accel || 90, dt);
+}
+function hiveTurn(e, want, turn, speed, accel, dt) {
+  const sp = Math.hypot(e.vx, e.vy), cur = sp > 0.01 ? Math.atan2(e.vy, e.vx) : want;
+  const a = cur + clamp(Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), -turn * dt, turn * dt);
+  const v = sp + clamp(speed - sp, -accel * dt, accel * dt);
+  e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v;
+}
+// a main-gun shot about to hit: maybe sidestep it (never seeking shots or abilities)
+function hiveJink(e, R, M, mv, dt) {
+  const J = M.jink;
+  if (!J || !e.in || state !== "play" || wave < J.fromWave) return;
+  if (mv.jc > 0) { mv.jc -= dt; return; }
+  const r = enemyRadius(e) + 3;
+  for (const s of shots) {
+    if (!s.g || (s.c && s.c.seek) || (s.w && s.w.seek) || s.life <= 0) continue;
+    const dx = wdx(e.x - s.x), dy = wdy(e.y - s.y), v2 = s.vx * s.vx + s.vy * s.vy;
+    if (dx * dx + dy * dy > 45 * 45 || !v2) continue;
+    const t = (dx * s.vx + dy * s.vy) / v2;
+    if (t <= 0 || t > 0.3) continue;
+    const mx = dx - s.vx * t, my = dy - s.vy * t, md = Math.hypot(mx, my);
+    if (md > r) continue;
+    if (Math.random() < J.chance) {                // sidestep away from the shot's line
+      const v = Math.sqrt(v2), px = md > 0.1 ? mx / md : -s.vy / v, py = md > 0.1 ? my / md : s.vx / v;
+      e.vx += px * J.speed; e.vy += py * J.speed; mv.jc = J.cool; e.jinked = 0.25;
+    } else mv.jc = J.cool * 0.4;                    // it saw this one coming and didn't react: no second roll right away
+    return;
+  }
+}
 let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
 const stackExtra = () => Math.min(RAID.stackMax || 0, Math.floor(stackT / (RAID.stackEvery || 1e9)));
 const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1) + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
@@ -210,7 +350,8 @@ function raiderKind() {
 function spawnEnemy(kind) {
   if (!kind && formWave && !raiders.some(e => e.cmd) && spawnFormation()) return;   // one formation at a time
   kind = kind || raiderKind();
-  const R = raiderDef(kind), left = Math.random() < 0.5, spd = R.speed, y0 = rnd(RAID.spawnMargin, PH - RAID.spawnMargin);
+  const R = raiderDef(kind), left = Math.random() < 0.5, spd = R.speed, y0 = entryY(left);
+  if (state !== "title") codexSee("vetch");
   // group raiders (Mantas, Skimmers) may come as a group that flies in formation
   let n = 1;
   if (R.group) {
@@ -231,9 +372,9 @@ function spawnFormation() {
   const want = (FORM.wings.find(([w]) => wave >= w) || [0, 0])[1];
   const n = Math.min(want, raiderMax() - raiders.length - 1, raidersLeft - raiders.length - 1);
   if (n < 1) return false;
-  const L = raiderDef(FORM.leader), left = Math.random() < 0.5, dir = left ? 1 : -1, y0 = rnd(40, PH - 60), back = FORM.spacing * Math.ceil(n / 2);
+  const L = raiderDef(FORM.leader), left = Math.random() < 0.5, dir = left ? 1 : -1, y0 = entryY(left, 40, 60), back = FORM.spacing * Math.ceil(n / 2);
   const lead = { kind: FORM.leader, x: left ? -10 - back : FW + 10 + back, y: y0, vx: dir * L.speed, vy: 0, turn: rnd(1.2, 2), shoot: rnd(1, 1.6), age: 0, dash: 0, aim: 0,
-    leave: false, snd: 0, grp: null, hp: L.hp || 1, flash: 0, cmd: true };
+    leave: false, snd: 0, grp: null, hp: L.hp || 1, flash: 0, cmd: true, hd: left ? 0 : Math.PI };
   raiders.push(lead);
   makeElite(lead, FORM.affixes[Math.floor(Math.random() * FORM.affixes.length)]);
   codexSee("formation");
@@ -248,8 +389,10 @@ function spawnFormation() {
 // a wingman holds its spot behind the commander; false once the commander is gone
 function formFly(e) {
   if (!raiders.includes(e.lead)) { e.lead = null; return false; }
-  const L = e.lead;
-  e.x = L.x + e.ox; e.y = wrapY(L.y + e.oy); e.vx = L.vx; e.vy = L.vy;
+  const L = e.lead, h = L.hd || 0, back = Math.abs(e.ox), c = Math.cos(h), s = Math.sin(h);   // b62: the V turns with its Overseer
+  e.x = L.x - c * back - s * e.oy; e.y = wrapY(L.y - s * back + c * e.oy); e.vx = L.vx; e.vy = L.vy;
+  if (!e.in && L.in) e.in = true;
+  if (e.in) e.x = wrapX(e.x);
   return true;
 }
 // the commander is down: its wing breaks (no fire for a while, slower) and you get a bonus
@@ -297,12 +440,27 @@ function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none whi
   sfx.eshot();
   eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife, k: e.kind });
 }
-// def.fire.early (Needles): before wave early.until its shots are slower and it glows before firing
+// def.fire.early: before wave early.until its shots are slower
 const fireEarly = F => F.early && wave < F.early.until && state !== "title";
+// b62 (Connor: the Needle's glow was hard to see; only deadly castes get one): fire.tell = s of the red ring, every wave
+const tellSecs = F => state === "title" ? 0 : F.tell || 0;
+function tellSound() { if (state === "play") tone(520, 0.14, "triangle", MUSIC.hive.tellVol, 1300); }
+// a lane to fly in on: a height at the left/right edge with no meteor in the way (Connor: they flew into meteors)
+function entryY(left, top = RAID.spawnMargin, bottom = RAID.spawnMargin) {
+  let best = rnd(top, PH - bottom), room = -1;
+  for (let t = 0; t < 10; t++) {
+    const y = rnd(top, PH - bottom), x = left ? 0 : FW;
+    let m = 999;
+    for (const r of rocks) m = Math.min(m, wdist(x, y, r.x, r.y) - ROCK_SIZES[r.size] / 2);
+    if (m > (RAID.entryClear || 30)) return y;
+    if (m > room) { room = m; best = y; }
+  }
+  return best;
+}
 // a raider's gun (def.fire): aim "player" (with a spread that can tighten) or "random"
 function raiderFire(e, R, toShip) {
   const F = R.fire || {};
-  e.shoot = rnd(F.gap[0], F.gap[1]) * fireSlow();
+  e.shoot = rnd(F.gap[0], F.gap[1]) * fireSlow(); e.fired = true;
   const spd = RAID.shotSpeed * (fireEarly(F) ? F.early.speed : F.speed || 1);
   if (F.aim === "player") {
     let err = F.spread || 0;
@@ -325,20 +483,26 @@ function updateEnemy(dt) {
     const ai = RAIDER_AI[R.ai] || RAIDER_AI.cruise;
     const fires = e.lead && formFly(e) ? true : ai(e, R, dt, toShip, live);   // a wingman flies in formation
     if (e.broken > 0) { e.broken -= dt; e.shoot = Math.max(e.shoot, 0.2); }    // a broken wing holds its fire
-    e.tell = false;
+    if (R.ai !== "ravager") e.tell = false;
+    if (e.cmd) {                                   // b62: its wing's V turns with it, smoothly
+      const h = Math.atan2(e.vy, e.vx), d = Math.atan2(Math.sin(h - (e.hd || 0)), Math.cos(h - (e.hd || 0)));
+      e.hd = (e.hd || 0) + clamp(d, -1.5 * dt, 1.5 * dt);
+    }
     if (fires && R.fire && R.fire.gap) {
       e.shoot -= dt;
-      // the tell (early Needles): it glows just before it fires, only once you are in its range
-      if (live && fireEarly(R.fire) && e.shoot <= R.fire.early.tell && raiderOn(e) && !(e.broken > 0) &&
+      // the tell (deadly castes, fire.tell): a red ring grows just before it fires, only once you are in its range
+      const TS = tellSecs(R.fire);
+      if (live && TS && e.shoot <= TS && raiderOn(e) && !(e.broken > 0) &&
         (!R.fire.range || wdist(e.x, e.y, ship.x, ship.y) <= R.fire.range)) {
         e.tell = true;
-        if (!e.told) { e.told = true; e.shoot = Math.max(e.shoot, R.fire.early.tell); }   // always the full tell before the shot
+        if (!e.told) { e.told = true; e.shoot = Math.max(e.shoot, TS); tellSound(); }   // always the full tell before the shot
+        e.tellK = 1 - e.shoot / TS;
       }
       const cvA = e.shoot <= 0 && raiderOn(e) ? evConvoyAim(e, R) : null;   // b38 CONVOY AMBUSH: some shots go at the hauler
       if (cvA != null) { raiderFire(e, R, cvA); e.told = false; }
       else if (e.shoot <= 0 && live && raiderOn(e)) {
         if (R.fire.range && wdist(e.x, e.y, ship.x, ship.y) > R.fire.range) { e.shoot = 0.1; e.told = false; }   // out of range: hold fire, look again soon (and show the full tell again)
-        else if (!R.fire.early || e.told || !fireEarly(R.fire)) { raiderFire(e, R, toShip); e.told = false; }
+        else if (e.told || !tellSecs(R.fire)) { raiderFire(e, R, toShip); e.told = false; }
         else e.shoot = 0.01;                         // came into range right at the trigger: show the tell first
       }
     }
@@ -351,17 +515,17 @@ function updateEnemy(dt) {
     e.off = raiderOn(e) || e.boss || e.relay || e.pylon ? 0 : (e.off || 0) + dt;
     if (e.off > (RAID.offscreenSecs || 8)) e.gone = true;
     if (e.flash > 0) e.flash -= dt;
-    e.snd -= dt;
-    if (e.snd <= 0 && raiderOn(e) && R.hum) {        // engine hum
-      e.snd = R.humGap || 0.2;
-      const hi = Math.floor(e.age * (R.humRate || 5)) % 2;
-      tone(R.hum[hi ? 0 : 1], 0.1, "square", MUSIC.raiderHumVol);
-    }
+    if (e.jinked > 0) e.jinked -= dt;
   }
+  hiveBeat(dt);
   raiders = raiders.filter(e => !e.gone && (e.in || !((e.vx > 0 && e.x > FW + 12) || (e.vx < 0 && e.x < -12))));   // one that never got on screen is dropped
   for (const m of mines) m.t += dt;
   mines = mines.filter(m => m.t < MINE_LIFE);
 }
+// b62 THE HIVE HEARTBEAT (Connor: the raiders' engine hums clashed; he wants one low, synced heartbeat): the hums
+// are gone and the wave's two-note pulse (game/main.js, MUSIC.beat) is the hive's heartbeat. Every core glows on it.
+let hivePulse = 0;
+function hiveBeat(dt) { hivePulse = Math.max(0, hivePulse - dt * MUSIC.hive.glowFade); }
 function killEnemy(e, byPlayer, chargeAbility = true) {
   const p = pal(), R = raiderDef(e.kind), st = S();
   explode(e.x, e.y, raiderCol(e.kind, p), 22, 60);
@@ -435,7 +599,10 @@ const BOSS_AI = {
         if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; b.grace = BOSS.contactGrace || 0; deployRelays(b); }
         else { b.x += dx / d * step; b.y += dy / d * step; }
       } else {                                       // patrol along its edge (smoothly from where it arrived)
-        b.ph += dt * harrowRate(H, rage) * relaySlow(b);
+        // b62 (Connor: boss movement too easy to predict): its patrol speed drifts on smooth noise, now and then
+        // easing to a stop and doubling back, instead of sweeping side to side at one pace
+        const drift = (BOSS.drift || [1, 0]), nz = Math.sin(time * 0.83 + b.ph0 * 3) * 0.6 + Math.sin(time * 0.31 + 1.3) * 0.4;
+        b.ph += dt * harrowRate(H, rage) * relaySlow(b) * (drift[0] + drift[1] * nz);
         const at = bossPatrol(b.ph); b.x = at.x; b.y = at.y;
       }
       if (b.slots && b.entered) {                    // its relays orbit; left fully open too long, it calls them back
@@ -452,7 +619,7 @@ const BOSS_AI = {
       if (rage && !b.wing && H.rageWing) { b.wing = true; spawnEscort(b, H.rageWing); }   // half broken: it calls more Mantas
       if (b.step++ % H.flittersEvery === H.flittersEvery - 1) {
         const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
-        for (let k = 0; k < H.flitters; k++) flitters.push({ x: b.x + Math.cos(a) * 6 + rnd(-6, 6), y: b.y + Math.sin(a) * 6 + rnd(-4, 4), vx: Math.cos(a) * H.flitterSpeed, vy: Math.sin(a) * H.flitterSpeed, ph: rnd(0, 6), age: 0, dead: false, boss: true });
+        makeSwarm(b.x + Math.cos(a) * 8, b.y + Math.sin(a) * 8, Math.max(H.flitters, 3), Math.cos(a) * H.flitterSpeed, Math.sin(a) * H.flitterSpeed, true);   // b62: a small larva swarm
       }
       else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; bossShot(b, bossAim(b, spd, H.lead), spd); sfx.eshot(); }
     },
@@ -514,7 +681,8 @@ function harrowRate(H, rage) {
   return cap ? Math.min(rate, cap * CFG.stats.topSpeed.base / Math.max(1, FW / 2 - BOSS.patrolInset)) : rate;
 }
 // where the Harrow patrols at phase ph (near the top, clear of the touch controls)
-const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - BOSS.patrolInset), y: BOSS.home + Math.sin(ph * BOSS.bobRate) * BOSS.bob });
+// b62: the bob mixes two unrelated sines, so it never settles into one rhythm
+const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - BOSS.patrolInset), y: BOSS.home + (Math.sin(ph * BOSS.bobRate) * 0.6 + Math.sin(ph * BOSS.bobRate * 0.43 + 1.7) * 0.4) * BOSS.bob });
 // a boss shot: aimed, never held back by the raiders' shot limit
 function bossShot(b, a, spd) {
   eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss" });
@@ -761,6 +929,16 @@ function cometSmash(c) {
 
 // ---------- Flitters (tiny one-hit moths of light, in flocks) ----------
 const FLIT_SAFE = FLIT.safeSecs;    // seconds after entering before a Flitter can hit or be hit (fairness rule)
+// b62 LARVAE: a swarm is one clump (f.fl, shared) that drifts on noise; each larva holds its own spot in the
+// clump (ox, oy: a packed spiral) with a little jiggle, so one shot lands in the middle of it
+function makeSwarm(x, y, n, vx = 0, vy = 0, bossOwned = false) {
+  const fl = { x, y, vx, vy, age: 0, ph: rnd(0, 6.3), f: [rnd(0.6, 1.1), rnd(1.3, 2.1)], boss: bossOwned };
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.4, r = FLIT.pack * Math.sqrt(k);
+    flitters.push({ x: wrapX(x + Math.cos(a) * r), y: wrapY(y + Math.sin(a) * r), vx, vy, ph: rnd(0, 6.3), age: 0, fl, ox: Math.cos(a) * r, oy: Math.sin(a) * r, boss: bossOwned });
+  }
+  return fl;
+}
 function spawnFlock() {
   const n = Math.min(FLIT.flockMax, FLIT.flock + Math.max(0, Math.floor((wave - FLIT.fromWave) / FLIT.flockGrowEvery)));
   let ex = 0, ey = 0;
@@ -769,21 +947,29 @@ function spawnFlock() {
     ex = side === 0 ? 0 : side === 1 ? FW - 1 : rnd(0, FW); ey = side === 2 ? 0 : side === 3 ? PH - 1 : rnd(0, PH);
     if (!ship || wdist(ex, ey, ship.x, ship.y) > FLIT.shipClear) break;
   }
-  for (let k = 0; k < n; k++) flitters.push({ x: wrapX(ex + rnd(-10, 10)), y: wrapY(ey + rnd(-10, 10)), vx: 0, vy: 0, ph: rnd(0, 6.3), age: 0 });
+  makeSwarm(ex, ey, n);
   sfx.flock();
 }
 function updateFlitters(dt) {
   const sp = FLIT.speed + Math.min(FLIT.speedPerWaveMax, wave * FLIT.speedPerWave);
-  const chase = ship && ship.alive && ship.warping <= 0 && state === "play";
+  const swarms = new Set();
+  for (const f of flitters) if (!f.dead && f.fl) swarms.add(f.fl);
+  for (const fl of swarms) {                       // each swarm drifts as one, on smooth noise toward the field's middle-ish
+    fl.age += dt;
+    const t = time * FLIT.wanderRate * 3 + fl.ph, nz = Math.sin(t * fl.f[0]) * 0.6 + Math.sin(t * fl.f[1] + 2) * 0.4;
+    const home = Math.atan2(wdy(PH / 2 - fl.y), wdx(FW / 2 - fl.x)), a = home + nz * 2.2 * FLIT.wobble;
+    fl.vx += (Math.cos(a) * sp - fl.vx) * Math.min(1, dt * FLIT.steer);
+    fl.vy += (Math.sin(a) * sp - fl.vy) * Math.min(1, dt * FLIT.steer);
+    fl.x = wrapX(fl.x + fl.vx * dt); fl.y = wrapY(fl.y + fl.vy * dt);
+    if (!fl.boss && state === "play" && !clearing && fl.age > FLIT.matureSecs) matureSwarm(fl);
+  }
   for (const f of flitters) {
     f.age += dt; f.ph += dt * 5;
-    let tx, ty;
-    if (chase) { const dx = wdx(ship.x - f.x), dy = wdy(ship.y - f.y), d = Math.hypot(dx, dy) || 1; tx = dx / d; ty = dy / d; }
-    else { tx = Math.cos(f.ph * 0.2); ty = Math.sin(f.ph * 0.2); }
-    const wob = Math.sin(f.ph) * FLIT.wobble;              // flutter from side to side
-    f.vx += ((tx - ty * wob) * sp - f.vx) * Math.min(1, dt * FLIT.steer);
-    f.vy += ((ty + tx * wob) * sp - f.vy) * Math.min(1, dt * FLIT.steer);
-    f.x = wrapX(f.x + f.vx * dt); f.y = wrapY(f.y + f.vy * dt);
+    if (f.fl) {                                    // hold its spot in the clump, jiggling a little
+      const j = FLIT.jiggle;
+      f.vx = f.fl.vx; f.vy = f.fl.vy;
+      f.x = wrapX(f.fl.x + f.ox + Math.sin(f.ph) * j); f.y = wrapY(f.fl.y + f.oy + Math.cos(f.ph * 1.3) * j);
+    } else { f.x = wrapX(f.x + f.vx * dt); f.y = wrapY(f.y + f.vy * dt); }
   }
   flitters = flitters.filter(f => !f.dead);
   if (state === "play" && !clearing && flitQ > 0) {
@@ -791,11 +977,27 @@ function updateFlitters(dt) {
     if (flitTimer <= 0) { flitQ--; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]) + FLIT.gapExtra; spawnFlock(); }
   }
 }
+// a swarm left alone too long: big enough, it becomes a Drone (the wave waits for it); too small, it just fades
+function matureSwarm(fl) {
+  const kids = flitters.filter(f => !f.dead && f.fl === fl);
+  for (const f of kids) { f.dead = true; explode(f.x, f.y, ENEMY_COL.flitter[0], 3, 14); }
+  if (kids.length < FLIT.matureMin || !ENEMIES.manta) return;
+  const m = raiderDef("manta"), a = rnd(0, Math.PI * 2);
+  raiders.push({ kind: "manta", x: fl.x, y: fl.y, vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed, turn: 1, shoot: rnd(1.2, 1.8), age: 0,
+    dash: 0, aim: 0, leave: false, snd: 0, grp: null, hp: m.hp || 1, flash: 0, in: true });
+  raidersLeft++;
+  explode(fl.x, fl.y, ENEMY_COL.manta[0], 14, 40); explode(fl.x, fl.y, "#ffffff", 6, 24);
+  popup(fl.x, fl.y - 8, "HATCHED!"); sfx.flock();
+}
+// how close a swarm is to maturing: 0..1 over its last warnSecs (draw.js flashes it)
+const swarmWarn = fl => fl && !fl.boss ? clamp((fl.age - (FLIT.matureSecs - FLIT.warnSecs)) / FLIT.warnSecs, 0, 1) : 0;
+// a larva pops, and bursts every larva of its swarm within popR px of it (and so on down the chain)
 function killFlitter(f, byPlayer, chargeAbility = true) {
   if (f.dead) return;
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
   if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts, "flitter"); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(f.x, f.y); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
+  for (const o of flitters) if (!o.dead && o.fl && o.fl === f.fl && wdist(o.x, o.y, f.x, f.y) < FLIT.popR) killFlitter(o, byPlayer, chargeAbility);
 }
 // The boss is down or the wave is over (weapons are off): what is still flying fades out with a
 // soft pop. No points, gems, charge or kill in the run stats. bossOnly: just what a boss sent out.

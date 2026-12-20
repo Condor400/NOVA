@@ -23,6 +23,10 @@ const LEVELS = {
     // wave's target and all pieces under maxPieces x the target; refillXL: chance it comes as XL (from xlFromWave)
     thinShare: 0.5, maxPieces: 7, refillXL: 0.25, refillIron: 0.3,
     edgeBand: 20, shipClear: 70,                       // new meteors appear within edgeBand px of an edge, shipClear px from your ship
+    // b62 (Connor: aliens kept flying into meteors at the edges): field: a new wave scatters its meteors over the
+    // field (true) instead of along the edges; laneClear: px kept clear at the left and right edges, where the aliens
+    // fly in; sides: refills may still (rarely) drift in at the sides (false: top and bottom only)
+    spawn: { field: true, laneClear: 34, sides: false },
     aimSpread: 0.9,                                    // rad: a piece heads off within this of the way it was sent
     splitAngle: 0.8, hitPush: 0.08,                    // rad between the two pieces; share of the shot's speed that pushes them
     shatterPieces: [4, 8], shatterSpeed: 1.25,         // a comet bursts a big [0] / XL [1] meteor into this many smalls, this much faster
@@ -50,6 +54,7 @@ const LEVELS = {
     crowdedDelay: 0.7,                                 // the next one comes this much sooner while 2+ are on screen
     killDelayMax: 1,                                   // after a raider kill the next one comes within this many seconds
     spawnMargin: 30,                                   // raiders enter at least this far (px) from the top and bottom
+    entryClear: 30,                                    // b62: an alien picks a height to fly in at with no meteor this close (px)
     group3Chance: 0.5, groupSpacing: 16,               // from group3Wave a group is 3 strong this often; px between them
     turnGap: [0.7, 1.6], turnSlant: 0.7,               // cruisers turn every 0.7-1.6 s, climbing/diving at 0.7 x their speed
     firstShot: [0.6, 1.2], firstShotStep: 0.4,         // a new raider's first shot (each in a group waits firstShotStep more)
