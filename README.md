@@ -196,9 +196,13 @@ A run record holds:
 
 ## Asset viewer
 
-Run `NOVA-assets.js` in Scriptable (next to `NOVA.js`). It opens `dev/assets/viewer.html`, which loads `data/`, `shared/pixels.js`, `shared/audio.js`, `engine/` drawing and sound code and the shot styles in `game/draw.js`, so it always shows the art as it is in the files right now. New sprites show up by themselves (`ship_*` under SHIPS, `<name>0`/`<name>1` pairs under ENEMIES or BOSSES, `orbiter_*` under ORBITERS, the rest under PICKUPS; every `NOVA_CONFIG.looks` entry under SHOTS).
+Run `NOVA-assets.js` in Scriptable (next to `NOVA.js`). It opens `dev/assets/viewer.html`, which loads `data/`, `shared/pixels.js`, `shared/audio.js`, `engine/` drawing and sound code and the shot styles in `game/draw.js`, so it always shows the art as it is in the files right now. New sprites show up by themselves (`ship_*` under SHIPS, `<name>0`/`<name>1` pairs under ENEMIES or BOSSES, the alphas drawn in code (the Gyre saucer, `game/alphas.js`) under BOSSES, `orbiter_*` under ORBITERS, the rest under PICKUPS; every `NOVA_CONFIG.looks` entry under SHOTS).
 
 Tabs: SHIPS, ENEMIES, BOSSES, ORBITERS, PICKUPS, METEORS, SHOTS, ABILITIES, ICONS, PALETTES, SOUNDS. Pinch to zoom, drag sideways to turn (ships turn through the game's 32 headings). ANIMATE plays frames (ships spin, meteors roll; shots fly across the stage at SPEED PX/S, GAME = the gun's own speed), SHEET shows every frame or heading at once, PALETTE tints with each sector palette, and the info panel lists every color and plays the asset's sounds. Each launch writes `NOVA-assets.html` (gitignored); edit `dev/assets/`, not that file. `dev/assets/` is a folder, so `NOVA-dev.js` does not load it into the game.
+
+### Sounds: the SOUND MAKER
+
+The top of the SOUNDS tab (`dev/assets/soundmaker.js`) builds a sound out of notes in the same format as `data/sounds.js`: TONE (pitch, slide to, length, volume, start at, wave), NOISE (length, brightness, volume, start at) and ARP (a run of notes, note gap, bend). START FROM makes a random sound of a kind (laser, blast, pickup, hit, power up, zap, blip, warp, random), MUTATE nudges every number, and the timeline shows the notes (time across, pitch up). Set TAP A SOUND BELOW TO: EDIT IT HERE to load any sound in the tab into the maker. SAVE keeps it in MY SOUNDS on this device, COPY CODE copies the line for `SOUNDS`, and ADD TO GAME (Scriptable only) writes it into `data/sounds.js`: it replaces the sound of the same name, or adds it in a "my sounds" section at the end of `SOUNDS` (the old file goes to `NOVA/backups/`). A new sound plays in the game once something uses its name (a weapon's `sound`, `HULL_SOUNDS`, `SOUND_EVENTS`).
 
 ### Abilities: see, edit and save the code
 
