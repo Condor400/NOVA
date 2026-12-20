@@ -36,7 +36,7 @@ const ENEMY_DATA = {
                sprite: "skimmer", hum: [784, 622], humGap: 0.2, humRate: 5,
                fire: { gap: [0.9, 1.3], aim: "player", range: 125, spread: 0.12, speed: 1.25,
                        early: { until: 8, tell: 0.4, speed: 1.05 } } },
-    lancer:  { name: "LANCER",  ai: "lancer", r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
+    lancer:  { name: "LANCER",  ai: "lancer", huntAfter: 1.2, r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
                sprite: "lancer", hum: [1046, 880], humGap: 0.2, humRate: 5,
                // b14 (Connor: it missed its dash, then sat still; then "remove the lancer's dash"): it hunts you
                // instead, steering straight at you at chaseSpeed px/s, turning chaseTurn rad/s, and rams
@@ -99,12 +99,18 @@ const ENEMY_DATA = {
   // (the Harrow) and game/bosses.js (the others).
   // ===================================================================
   bossOrder: ["harrow", "maw", "spindle"],
+  bossShotLife: 1.4,                                   // every boss shot flies this many times as long as a raider shot (RAID.shotLife)
+  bossGemLife: 3,                                      // a boss's gems last this many seconds longer than usual
   boss: {
     id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET TENDER ONCE, BUILT TO HAUL ORE BETWEEN THE BELTS. THE RAIDERS GUTTED IT, BOLTED ON GUNS AND A FLIGHT DECK, AND NOW IT LEADS THEIR RAIDS. IT NEVER COMES ALONE: ITS MANTA ESCORT FLIES IN BESIDE IT. ONE AIMED SHOT AT A TIME. PATIENT. RELENTLESS.",
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
     shotGap: [1.15, 0.8],                              // seconds between shots (calm, below half hp); was 1.5 / 1.1
     w: 28, h: 12, points: 5000, gems: 6, xp: 30,   // b40: gems 3 -> 6 (gems are the one currency; feat shards gone)
     enterDelay: 2.5, home: 40,
+    // patrol: phase rate [calm, enraged] (see harrowRate), patrolInset px kept from the side edges, and a
+    // bob of bob px up and down at bobRate x the patrol rate. firstAttack: s after it spawns to its first move.
+    patrolRate: [0.5, 0.7], patrolInset: 30, bob: 10, bobRate: 2.6, firstAttack: 2.2,
+    flitterSpeed: 20,                                  // px/s its Flitters are released at
     // it flies in from a random point on a random edge (no safe spot to camp) to its patrol near
     // the top: at least enterSpeed px/s, and fast enough to arrive within enterSecs
     enterSpeed: 110, enterSecs: 1.5,
@@ -201,6 +207,7 @@ const ENEMY_DATA = {
     oreChance: 0.3,                                    // ore-rich: glowing trail, blue sparks, more gems
     gems: 1, oreGems: 2,                               // gems it leaves when it is destroyed (always)
     bossDamage: 4,                                     // hits it does to the Harrow on the way through
+    smash: { rock: 3, raider: 3, flitter: 5, boss: 3 }, // px of reach it smashes through (added to each one's size)
   },
   // b18 cosmic event in boss fights: a SOLAR FLARE. first s after the boss arrives (then every gap s) the
   // sky glows from one edge for warn s, then a white flash stuns the boss for stun s: it holds still and
@@ -212,6 +219,8 @@ const ENEMY_DATA = {
     flocks: [[12, 3], [8, 2], [6, 1]],                 // [from wave, flocks per wave]
     speed: 20, speedPerWave: 1, speedPerWaveMax: 25, points: 60,
     gap: [6, 12], gapExtra: 4, safeSecs: 0.6,
+    shipClear: 90,                                     // a flock enters at least this far (px) from your ship
+    steer: 2, wobble: 0.9,                             // how quickly they turn toward you; how much they flutter side to side
   },
   // allies: the drones that circle your ship
   // ===================================================================
@@ -232,6 +241,7 @@ const ENEMY_DATA = {
   // entry to ORBITER_POWERS (game/abilities.js).
   // ===================================================================
   orbiters: { max: 4, radius: 13, spin: 1.1,
+    jitter: 0.15, idleGap: 0.2, powerRetry: 0.5,                       // fire gap varies +/-15%; s to look again with no target / when a power had nothing to do
     hit: { rock: 0, shot: 2, flitter: 2 },                             // b4: smaller hitboxes (were rock pad 2, shot/flitter 3)
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
     classes: {

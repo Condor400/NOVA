@@ -101,8 +101,8 @@ function steer(dt) {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       const step = st.turnRate * CTL.stickTurnRatio * dt * (drive ? drive.A.turnMul || 1 : 1);   // b29b: Comet Drive turns slower
       s.a += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
-      if (len > STICK_THRUST && Math.abs(diff) < 1.2)
-        thrust = Math.max(thrust, clamp((len - STICK_THRUST) / (STICK_FULL - STICK_THRUST), 0.35, 1));
+      if (len > STICK_THRUST && Math.abs(diff) < CTL.thrustAngle)
+        thrust = Math.max(thrust, clamp((len - STICK_THRUST) / (STICK_FULL - STICK_THRUST), CTL.minThrust, 1));
     }
   }
   s.a = Math.atan2(Math.sin(s.a), Math.cos(s.a));

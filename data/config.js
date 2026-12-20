@@ -23,7 +23,7 @@
      6. upgrades        Armory tracks bought with vault gems
         growth          how much each ship gains from the Armory and mastery
      7. charms          Armory modules (also stat modifiers)
-     9. economy         player, controls, points, gems, Pilot Rank
+     9. economy         player (lives, invuln, respawn), controls, hits, points, gems, Pilot Rank
     10. achievements
 
    HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
@@ -540,10 +540,31 @@ const NOVA_CONFIG = {
     startLives: 2, maxLives: 6, extraLifeEvery: 0,        // extraLifeEvery: score per extra ship, 0 = none
     invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes
     warpInvulnSecs: 1,                               // can't be hit for this long after a WARP jump lands
+    // seconds you can't be hit after something saves you from a hit
+    shieldInvulnSecs: 1,                             // a shield took it (ship shield, Barrier Plate, shield orbiter)
+    lastLightInvulnSecs: 1.5,                        // LAST LIGHT cancelled it
+    platingInvulnSecs: 0.8,                          // KINETIC PLATING rammed a meteor
+    deathSecs: 1.6,                                  // after your ship blows up, before the next one (or game over)
+    gameOverSecs: 1.5,                               // the game over screen ignores taps this long
+    waveClearSecs: 2,                                // the pause after a wave is won
+    // the next ship waits (up to maxWait s) for the middle of the screen to be clear: no meteor edge
+    // within rockClear px, no raider within raiderClear px. fireDelay: s before it can shoot.
+    respawn: { rockClear: 36, raiderClear: 40, mineClear: 24, maxWait: 3, fireDelay: 0.2 },
+  },
+  // hit sizes (px) beyond the usual ones: how close a shot or your ship must get.
+  // Your ship's own size is its sprite (shipR); these are added to it.
+  hits: {
+    cometShot: 6,                                    // a shot this close to a comet destroys it
+    cometShip: 4,                                    // added to your ship's radius (minus 1) for a comet hit
+    flitterShot: 3.5,                                // a shot this close to a Flitter downs it
+    flitterShip: 1,                                  // added to your ship's radius for a Flitter hit
+    bossShip: -2,                                    // added to your ship's radius against a boss hull (negative = forgiving)
   },
   controls: {
     stickTurnRatio: 6 / 4.3,           // the stick turns the ship this many times its turnRate stat
     stickDead: 16, stickThrust: 22, stickFull: 34, stickMax: 38, sensitivity: 0.77,
+    thrustAngle: 1.2,                  // rad: the stick only thrusts once the nose is within this of where it points
+    minThrust: 0.35,                   // the least throttle a stick push past stickThrust gives (0-1)
   },
    
   // FUEL: throttle above `cruise` burns the tank (stats fuel and fuelRegen);
