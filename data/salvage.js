@@ -1,7 +1,7 @@
 "use strict";
 /* =====================================================================
    NOVA: SALVAGE (b41, Connor, Dec 17 2026)
-   Ships are no longer bought. Every frame but NOVA PRIME is rebuilt from
+   Ships are no longer bought. Every frame but the SPARROW starter is rebuilt from
    named parts found in SALVAGE CRATES during missions.
    - A crate holds one part. It rides in your PURSE with your gems (at risk:
      game over or quitting loses it) until you BANK at a Supply Depot.
@@ -18,7 +18,7 @@ const SALVAGE = {
   trackShare: 0.5,        // share of "any" parts that go to the tracked frame
   scrap: { any: 4, affinity: 8, core: 15 },                         // scrap for a part you already have
   fabricate: { any: { scrap: 16, gems: 25 }, affinity: { scrap: 40, gems: 60 } },   // a "core" part can't be fabricated
-  assemble: { FLEET: 30, PROTOTYPE: 60 },                 // vault gems to finish a frame
+  assemble: { FLEET: 30, PROTOTYPE: 60, FLAGSHIP: 100 },                 // vault gems to finish a frame
   // b42: the depot PARTS BROKER. About one stop in three, a row in the stock sells a missing
   // hull or engine (never a gun or signature part) for the tracked frame, else another
   // unbuilt one, for purse gems. Banked on the spot: it can't be lost. Once per stop.
@@ -32,10 +32,14 @@ const SALVAGE = {
     // proto (b43): after wave `after`, a `chance` of one more crate holding a missing PROTOTYPE part:
     // its core (core share) else its gun or a signature part. A prototype's hull and engine join the
     // "any" pool only once its core is banked.
+    // b69: proto may be a list; NOVA PRIME's parts come from every boss after wave 20.
     harrow:    { name: "THE HARROW",  ship: "hull_glider",  crates: 1, loopCrates: 1,
-                 proto: { ship: "hull_harbinger", after: 15, chance: 0.25, core: 0.5 } },
-    maw:       { name: "THE MAW",     ship: "hull_bulwark", crates: 1, loopCrates: 1 },
-    spindle:   { name: "THE SPINDLE", ship: "hull_dart",    crates: 1, loopCrates: 1 },
+                 proto: [{ ship: "hull_harbinger", after: 15, chance: 0.25, core: 0.5 },
+                         { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 }] },
+    maw:       { name: "THE MAW",     ship: "hull_bulwark", crates: 1, loopCrates: 1,
+                 proto: { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 } },
+    spindle:   { name: "THE SPINDLE", ship: "hull_dart",    crates: 1, loopCrates: 1,
+                 proto: { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 } },
     elite:     { name: "ELITE ALIENS", ship: "hull_glider", chance: 0.03 },
     convoy:    { name: "CONVOYS",     ship: "hull_hauler",  crates: 1, perfect: true },
     derelict:  { name: "DERELICTS",   ship: "hull_hauler",  crates: 1 },      // its first SCRAP container
@@ -85,5 +89,15 @@ const SALVAGE = {
       { id: "relay",  name: "RELAY ARRAY",     src: "affinity", icon: "web" },
       { id: "vanes",  name: "PHASE VANES",     src: "affinity", icon: "wing" },
       { id: "core",   name: "HARROW CORE",     src: "core", icon: "nova" } ] },
+    // b69 (Connor): NOVA PRIME, the FLAGSHIP: 6 parts and none can be fabricated (noFab). Its core and
+    // its gun + signature parts drop from any boss after wave 20; hull and engine join the crate pool
+    // once the core is banked (like a prototype).
+    hull_arrow: { from: "ANY BOSS AFTER WAVE 20", noFab: true, parts: [
+      { id: "hull",   name: "PRIME FRAME",     src: "any", icon: "shield" },
+      { id: "engine", name: "FLAGSHIP DRIVE",  src: "any", icon: "speed" },
+      { id: "gun",    name: "NOVA CANNON",     src: "affinity", icon: "nova" },
+      { id: "bridge", name: "COMMAND BRIDGE",  src: "affinity", icon: "eye" },
+      { id: "beacon", name: "FLEET BEACON",    src: "affinity", icon: "ring" },
+      { id: "core",   name: "PRIME NOVA CORE", src: "core", icon: "nova" } ] },
   },
 };

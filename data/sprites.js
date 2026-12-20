@@ -24,6 +24,18 @@ const VETCH_KEYS = id => ({ H: "#d6c8ff", A: "#8c6cdc", B: "#58429e", D: "#2f226
 const SPRITES = {
 
   // ---------------- the Nova Fleet (nose up; 11x11, the heavy Aegis and Starforge 13x13) ----------------
+  ship_sparrow: { rows: [  // SPARROW (b69): the plain starter fighter, a simple delta with one gun
+    ".....W.....",
+    ".....A.....",
+    "....WAD....",
+    "....AGD....",
+    "...WAGMD...",
+    "..WAMMMMD..",
+    ".WAMMcMMMD.",
+    "WAMMDEDMMDK",
+    "AMK.KEK.KDK",
+    ".K...E...K.",
+    "..........." ] },
   ship_arrow: { rows: [    // NOVA PRIME: flagship, rail barrel on the nose, nova core
     ".....W.....",
     ".....C.....",
