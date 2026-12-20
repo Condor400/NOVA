@@ -54,12 +54,12 @@ const NOVA_CONFIG = {
   // pixelScale when the game's window matches it (checked again whenever the
   // screen changes, so folding or unfolding switches between them).
   // Matched by the window's SHORT side in points: the Duo inner display
-  // reports 669 (its screen.width/height values are unreliable), the 11"
-  // iPad 834, an iPhone or the Duo's outer screen about 400-440.
-  // Sharp values on a 3x screen are multiples of 1/3. 4/3 gives a field of
-  // about 650 x 501 game px in landscape, the same height as 1.65 on the
-  // 11" iPad (723 x 505); the Duo screen is a little narrower.
-  pixelScaleDuo: 4 / 3,
+  // reports 669 (its screen.width/height values are unreliable), Connor's
+  // iPad 922 (window 1373 x 922), an iPhone or the Duo's outer screen about 400-440.
+  // 1.2 gives the Duo (window 867 x 669) a landscape field of about 722 x 557
+  // game px, the same height as 1.65 on the iPad (832 x 558); the Duo screen
+  // is narrower. (Perfectly sharp values at 3x are multiples of 1/3.)
+  pixelScaleDuo: 1.2,
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
