@@ -50,12 +50,13 @@ const NOVA_CONFIG = {
   // ===================================================================
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
-  // b48 AIM GUIDE (Connor): a faint dotted line along the next shot's path to its range, and corner
-  // brackets on what a shot fired now would hit (game/draw.js drawAimGuide). on: false hides it.
-  aim: { on: true, dotGap: 5, lineCol: "#ffffff", lineAlpha: 0.35, lockCol: "#ffffff", rockCol: "#8a8fa0" },
+  // b50 AIM MARKS (Connor): a pip where your normal shot runs out, and a small box ahead of each moving
+  // raider showing where to point the nose so a normal shot hits it (primary gun only, never the
+  // signature shot; game/draw.js drawAimGuide). on: false hides them. minLead: no box closer than this (px) to the raider.
+  aim: { on: true, pipCol: "#ffffff", pipAlpha: 0.6, leadCol: "#ffffff", leadAlpha: 0.7, minLead: 3 },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 49,
+  balance: 50,
 
   // ===================================================================
   // 1. BASE SHIP STATS

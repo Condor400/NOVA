@@ -402,7 +402,7 @@ function draw() {
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
   }
   drawNovaAfterimages();
-  drawAimGuide();                                  // b48: tracer line to gun range + bracket on what a shot now would hit
+  drawAimGuide();                                  // b50: range pip + lead marks (primary gun only)
   for (const s of shots) drawShot(s, p);
   drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
   drawFlare();                                     // a solar flare in a boss fight (game/enemies.js)
@@ -699,47 +699,40 @@ function drawCrate(g) {
   ctx.fillStyle = on ? "#ffffff" : "#ffd23a"; ctx.fillRect(x + 3, y + 3, 1, 1);
 }
 
-// b48 AIM GUIDE (Connor, Dec 20 2026: aiming is hard on slow guns; he aimed by strafing with his shots as
-// tracers). A faint dotted line runs from the nose along the path the NEXT shot would take (ship speed
-// included, out to its range), and stops at the first thing it would hit, which gets corner brackets
-// (white: a raider, Flitter, comet or boss; dim: a meteor). The hit test leads moving targets, so the
-// bracket means "fire now and it lands". Tuning in NOVA_CONFIG.aim.
-function aimGuideHit(nx, ny, ux, uy, life) {
-  let best = null;
-  const test = (o, vx, vy, r, kind) => {
-    const dx = wdx(nx - o.x), dy = wdy(ny - wrapY(o.y)), wx = ux - vx, wy = uy - vy, w2 = wx * wx + wy * wy || 1;
-    const t = clamp(-(dx * wx + dy * wy) / w2, 0, life), mx = dx + wx * t, my = dy + wy * t;
-    if (mx * mx + my * my <= r * r && (!best || t < best.t)) best = { t, o, r, kind };
-  };
-  for (const e of raiders) if (raiderOn(e) && !e.relay && !e.pylon) test(e, e.vx || 0, e.vy || 0, enemyRadius(e) + 1, "foe");
-  for (const f of flitters) if (!f.dead) test(f, f.vx || 0, f.vy || 0, 3, "foe");
-  for (const c of comets) if (!(c.warn > 0)) test(c, c.vx || 0, c.vy || 0, 4, "foe");
-  if (boss && boss.entered && !boss.ghost) test(boss, 0, 0, bossDef().h / 2 + 1, "foe");
-  for (const r of rocks) test(r, r.vx || 0, r.vy || 0, ROCK_SIZES[r.size] / 2, "rock");
-  return best;
+// b50 AIM MARKS (Connor, Dec 20 2026: the b48 tracer line + brackets went; he picked a range pip + lead
+// markers instead, from the PRIMARY gun only, never the signature shot). A pip sits where your normal
+// shot runs out (your drift included), and each moving raider in range gets a small mark where to point
+// the nose so a normal shot fired now meets it. Tuning in NOVA_CONFIG.aim.
+const aimGun = () => { const st = S(), w = gunWeapon(); return { spd: st.shotSpeed * (w.speedMul || 1), life: st.shotLife * (w.lifeMul || 1) }; };
+// where to aim at o (moving vx, vy) with a shot of speed spd fired from (nx, ny) by a ship moving (svx, svy):
+// the time t > 0 where |D + Vr t| = spd t (D = o - nose, Vr = o's velocity - the ship's), or null
+function aimLead(nx, ny, svx, svy, o, vx, vy, spd) {
+  const dx = wdx(o.x - nx), dy = wdy(wrapY(o.y) - ny), rx = vx - svx, ry = vy - svy;
+  const a = rx * rx + ry * ry - spd * spd, b = 2 * (dx * rx + dy * ry), c = dx * dx + dy * dy;
+  let t;
+  if (Math.abs(a) < 1e-6) t = b < 0 ? -c / b : -1;
+  else { const disc = b * b - 4 * a * c; if (disc < 0) return null; const q = Math.sqrt(disc), t1 = (-b - q) / (2 * a), t2 = (-b + q) / (2 * a); t = Math.min(t1, t2) > 0 ? Math.min(t1, t2) : Math.max(t1, t2); }
+  return t > 0 ? { t, x: nx + dx + rx * t, y: ny + dy + ry * t } : null;
 }
 function drawAimGuide() {
   const A = CFG.aim;
   if (!A || !A.on || !ship || !ship.alive || state !== "play" || paths || depot || slide) return;
-  const st = S(), w = gunWeapon(), C = gunChargedNext(w) ? w.charged : null;
-  const life0 = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1);
-  const sx = Math.sin(ship.a), sy = -Math.cos(ship.a), nx = ship.x + sx * 6, ny = ship.y + sy * 6;
-  const ux = ship.vx + sx * spd, uy = ship.vy + sy * spd, life = shotLifeFor(C, life0, wrapX(nx), wrapY(ny), ux, uy), hit = aimGuideHit(nx, ny, ux, uy, life);
-  const tEnd = hit ? hit.t : life, len = Math.hypot(ux, uy) * tEnd, n = Math.floor(len / A.dotGap);
-  ctx.fillStyle = A.lineCol; ctx.globalAlpha = A.lineAlpha;
-  for (let k = 1; k <= n; k++) {                 // dots, fading out toward the end of the range
-    const t = k * A.dotGap / Math.max(1, Math.hypot(ux, uy));
-    if (!hit) ctx.globalAlpha = A.lineAlpha * (1 - 0.6 * t / life);
-    ctx.fillRect(Math.round(wrapX(nx + ux * t)), Math.round(wrapY(ny + uy * t)) + TOP, 1, 1);
-  }
-  ctx.globalAlpha = 1;
-  if (!hit) { const t = life; ctx.fillStyle = A.lineCol; ctx.globalAlpha = A.lineAlpha; ctx.fillRect(Math.round(wrapX(nx + ux * t)) - 1, Math.round(wrapY(ny + uy * t)) + TOP, 3, 1); ctx.globalAlpha = 1; return; }
-  const o = hit.o, x = Math.round(o.x), y = Math.round(wrapY(o.y)) + TOP, r = Math.ceil(hit.r) + 2, L = 2;
-  ctx.fillStyle = hit.kind === "foe" ? A.lockCol : A.rockCol;
-  if (hit.kind === "foe" && Math.floor(time * 6) % 2) ctx.globalAlpha = 0.75;
-  for (const [cx, cy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const px = x + cx * r, py = y + cy * r;
-    ctx.fillRect(cx < 0 ? px : px - L, py, L + 1, 1); ctx.fillRect(px, cy < 0 ? py : py - L, 1, L + 1);
-  }
+  const G = aimGun(), sx = Math.sin(ship.a), sy = -Math.cos(ship.a), nx = ship.x + sx * 6, ny = ship.y + sy * 6;
+  // 1. range pip: the end of a normal shot's flight
+  const px = Math.round(wrapX(nx + (ship.vx + sx * G.spd) * G.life)), py = Math.round(wrapY(ny + (ship.vy + sy * G.spd) * G.life)) + TOP;
+  ctx.globalAlpha = A.pipAlpha; ctx.fillStyle = A.pipCol;
+  ctx.fillRect(px - 1, py, 3, 1); ctx.fillRect(px, py - 1, 1, 3);
+  // 4. lead marks on moving raiders (and the boss) a normal shot can reach
+  ctx.globalAlpha = A.leadAlpha; ctx.fillStyle = A.leadCol;
+  const mark = (o, vx, vy) => {
+    const L = aimLead(nx, ny, ship.vx, ship.vy, o, vx, vy, G.spd);
+    if (!L || L.t > G.life) return;
+    const ox = wdx(L.x - o.x), oy = wdy(L.y - wrapY(o.y));
+    if (ox * ox + oy * oy < A.minLead * A.minLead) return;          // barely moving: aim at it, no mark needed
+    const x = Math.round(wrapX(L.x)), y = Math.round(wrapY(L.y)) + TOP;
+    ctx.fillRect(x - 1, y - 1, 3, 1); ctx.fillRect(x - 1, y + 1, 3, 1); ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1);   // a hollow 3x3 box
+  };
+  for (const e of raiders) if (raiderOn(e) && !e.relay && !e.pylon) mark(e, e.vx || 0, e.vy || 0);
+  if (boss && boss.entered && !boss.ghost && boss.vx != null) mark(boss, boss.vx, boss.vy || 0);
   ctx.globalAlpha = 1;
 }
