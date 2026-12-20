@@ -152,10 +152,13 @@ const ENEMY_DATA = {
   //   and of pulsar beams (beamAvoid px of room); a live beam that catches it does pulsarDmg once per pulsarCool s
   // ===================================================================
   alphas: { fromWave: 3, every: 5, at: 3, delay: [3, 5],
-    gyre: { name: "THE GYRE", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 12, hpStep: 3, r: 9, points: 4000, gems: 5, xp: 25,
-      top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
+    // b66 (Connor's playtest: "more mini, less boss"; no ramming until very low hp): smaller (r 9 -> 6), hp 12/+3 -> 6/+2,
+    // 2-shot runs (3 below half hp), fewer points/gems, no boss bar or fanfare. It only rams once its hp is under
+    // ramBelow x max; before that it veers off inside keepOff px and contact does nothing.
+    gyre: { name: "THE GYRE", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 6, hpStep: 2, r: 6, points: 2000, gems: 3, xp: 15,
+      top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45, ramBelow: 0.2, keepOff: 40,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
-      burst: 3, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
+      burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
       lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. IT KNOWS YOUR TRICKS: ABILITIES NEVER CATCH IT." } },

@@ -21,12 +21,13 @@ function spawnGyre() {
   gyre = { x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * G.top * 0.8, vy: P.dy * G.top * 0.8, hp, max: hp, t: 0, st: "in", stT: 0,
     spin: 0, flash: 0, cool: rnd(G.firstRun[0], G.firstRun[1]), pcool: 0, in: !P.horiz, rage: false, touched: false, n: 0, ft: 0, visit: n };
   codexSee("alpha.gyre");
-  bannerText = G.name; bannerText2 = "GET INSIDE ITS TURN"; bannerTimer = 2; sfx.boss();
+  bannerText = G.name; bannerText2 = ""; bannerTimer = 1.2; sfx.comet();   // b66 (Connor: more mini, less boss): a short call-out, no boss fanfare
 }
 function updateAlpha(dt) {
   if (alphaT > 0 && state === "play" && !clearing) { alphaT -= dt; if (alphaT <= 0) spawnGyre(); }
   if (gyre) updateGyre(gyre, dt);
 }
+const gyreRams = g => g.hp <= g.max * ALPHA.gyre.ramBelow;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function updateGyre(g, dt) {
   const G = ALPHA.gyre, live = ship && ship.alive && state === "play";
@@ -46,7 +47,10 @@ function updateGyre(g, dt) {
     want = head + 0.8; thrust = 0.6;
   } else if (g.st === "stalk") {                         // work round behind you (where your nose isn't)
     const bx = ship.x - Math.sin(ship.a) * G.behind + ship.vx * G.leadSecs, by = ship.y + Math.cos(ship.a) * G.behind + ship.vy * G.leadSecs;
-    want = d < G.closeIn ? toShip : Math.atan2(wdy(by - g.y), wdx(bx - g.x));
+    // b66 (Connor): it doesn't ram you until it is nearly dead (hp under ramBelow x its max); until then it keeps keepOff px
+    if (gyreRams(g)) want = d < G.closeIn ? toShip : Math.atan2(wdy(by - g.y), wdx(bx - g.x));
+    else if (d < G.keepOff) want = toShip + Math.PI + clamp(angTo(toShip + Math.PI, head), -1.2, 1.2);   // veer away, keeping its sense of turn
+    else want = Math.atan2(wdy(by - g.y), wdx(bx - g.x));
     if (g.cool <= 0 && d < G.range && Math.abs(angTo(head, toShip)) < G.lineUp) {   // lined up: the tell
       g.st = "tell"; g.stT = G.tell; tellSound();
     }
@@ -79,8 +83,8 @@ function updateGyre(g, dt) {
   g.x += g.vx * dt; g.y += g.vy * dt;
   if (!g.in && g.x > 0 && g.x < FW && g.y > 0 && g.y < PH) g.in = true;
   if (g.in) { g.x = wrapX(g.x); g.y = wrapY(g.y); }
-  // ramming you hurts (it shrugs it off and bounces clear)
-  if (live && g.in && g.t > G.enterSecs && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, ship.x, ship.y) < G.r + shipR() - 1) {
+  // ramming you hurts (it shrugs it off and bounces clear), but only once it is desperate (b66)
+  if (live && g.in && gyreRams(g) && g.t > G.enterSecs && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, ship.x, ship.y) < G.r + shipR() - 1) {
     const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x));
     g.vx = Math.cos(a) * sp; g.vy = Math.sin(a) * sp;
     hurt("gyre");
@@ -138,7 +142,7 @@ function killGyre(g, chg = true) {
   popup(g.x, g.y - 8, addScore(pts, "alpha")); statKill("gyre"); statPower("gyre down"); prXP(G.xp);
   if (chg) chargeSlot1(CFG.charge.boss);
   if (!g.touched) medal("gyre", g.x, g.y);
-  bannerText = "GYRE DOWN!"; bannerText2 = ""; bannerTimer = 1.6; sfx.bossDown();
+  popup(g.x, g.y - 16, "GYRE DOWN"); sfx.big();   // b66: a kill callout, not a boss banner
   gyre = null;
 }
 // a hit on your ship while the Gyre flies spoils its medal
@@ -153,11 +157,12 @@ function drawGyre() {
     gyreBody(g, G, x, y);
   }
   if (g.st === "tell") drawTell(g.x, g.y, G.r, 1 - g.stT / G.tell);
-  if (state === "title") return;
-  const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;   // its hull bar, like a boss's (no boss flies on an alpha wave)
-  ctx.fillStyle = "#333333"; ctx.fillRect(bx, by, bw, 3);
-  ctx.fillStyle = g.rage ? "#ffffff" : G.col[0]; ctx.fillRect(bx, by, Math.round(bw * clamp(g.hp / g.max, 0, 1)), 3);
-  text("GYRE", bx - 18, by - 1, G.col[0]);
+  // b66 (Connor: more mini, less boss): no boss hull bar; a small one under it while it is hurt
+  if (g.hp < g.max && state !== "title") {
+    const w = 14, x = Math.round(g.x - w / 2), y = Math.round(g.y + G.r * 0.45 + 4) + TOP;
+    ctx.fillStyle = "#333333"; ctx.fillRect(x, y, w, 1);
+    ctx.fillStyle = gyreRams(g) ? "#ff3048" : G.col[0]; ctx.fillRect(x, y, Math.round(w * clamp(g.hp / g.max, 0, 1)), 1);
+  }
 }
 // the saucer: a chitin disc seen at a tilt, a ring of glowing cores spinning round its rim, a dome on top
 function gyreBody(g, G, x, y) {
@@ -167,7 +172,7 @@ function gyreBody(g, G, x, y) {
   ctx.fillStyle = hit ? "#ffffff" : "#cbb8ff";                  // its light rim (dark art vanishes in space)
   for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; ctx.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), 1, 1); }
   ctx.fillStyle = hit ? "#ffffff" : "#6a54a8";                  // the dome
-  ctx.fillRect(cx - 3, cy - ry - 1, 7, 2); ctx.fillRect(cx - 2, cy - ry - 2, 5, 1);
+  ctx.fillRect(cx - 2, cy - ry - 1, 5, 2); ctx.fillRect(cx - 1, cy - ry - 2, 3, 1);
   ctx.fillStyle = hivePulse > 0.3 ? "#ffffff" : C[2]; ctx.fillRect(cx - 1, cy - ry - 1, 3, 1);
   const n = G.cores, tell = g.st === "tell", on = Math.floor(time * 16) % 2;
   for (let k = 0; k < n; k++) {                                 // rim cores, the near half bright
