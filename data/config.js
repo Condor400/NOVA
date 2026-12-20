@@ -55,9 +55,10 @@ const NOVA_CONFIG = {
   // changes, so folding or unfolding switches between them).
   // iPhone Duo inner display: 7.6" OLED, 1878 x 2670 device pixels, 430 ppi.
   // An iPhone has 3 device pixels per point, so the sharp values are
-  // multiples of 1/3 (1.6667 = 5 device px per game pixel, 2 = 6).
-  // 5/3 makes a game pixel about the same physical size as 1.65 on the iPad.
-  pixelScaleDuo: 5 / 3,
+  // multiples of 1/3 (1.3333 = 4 device px per game pixel, 1.6667 = 5).
+  // 1.24 gives the same playable area as 1.65 on an 11" iPad (sprites ~25%
+  // smaller); 5/3 would make sprites the same physical size instead.
+  pixelScaleDuo: 1.24,
   duoScreen: { w: 1878, h: 2670 },     // device pixels, either orientation
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
