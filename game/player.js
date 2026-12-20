@@ -88,6 +88,35 @@ function fuelThrottle(s, want, dt, st) {
   return thr;
 }
 const fuelFrac = () => ship && ship.alive ? clamp(ship.fuel / S().fuel, 0, 1) : 1;
+// ---------- ship physics (b57, CFG.physics; see the notes there) ----------
+const PHYS = CFG.physics;
+const shipMass = () => { const h = hullNow(); return h.mass || PHYS.mass[h.hull] || 1; };
+// the engine power that just holds topSpeed against (thrusting) drag: P = D(top) x top
+const shipPower = st => { const k = st.drag / CFG.stats.drag.base, v = st.topSpeed; return (PHYS.dragLin + PHYS.dragQuad * v) * k * v * v; };
+// One step on relativistic momentum p = γmv: drag along the drift, engine force along the nose
+// (at most power / speed while it pushes along the drift), then back to velocity v = p / sqrt(m² + p²/c²),
+// which can never reach c. Other code (black hole, wormholes, knockback) still just sets vx/vy.
+function physicsMove(s, st, thrust, dt) {
+  const c = PHYS.c, m = shipMass(), vmax = c * 0.995;
+  let sp = Math.hypot(s.vx, s.vy);
+  if (sp > vmax) { s.vx *= vmax / sp; s.vy *= vmax / sp; sp = vmax; }
+  const g = 1 / Math.sqrt(1 - sp * sp / (c * c));
+  let px = g * m * s.vx, py = g * m * s.vy;
+  if (sp > 0) {
+    const k = st.drag / CFG.stats.drag.base * (thrust > 0 ? 1 : 1 + st.coastBrake)     // coastBrake: coast to a stop sooner
+      * (s.over > 0 && sp > st.topSpeed ? s.overDrag : 1);                              // b55: a slingshot's boost carries
+    const dp = Math.min(g * m * sp, (PHYS.dragLin + PHYS.dragQuad * sp) * k * sp * dt);   // a force, same on any mass; never drags you backwards
+    px -= s.vx / sp * dp; py -= s.vy / sp * dp;
+  }
+  if (thrust > 0) {
+    const hx = Math.sin(s.a), hy = -Math.cos(s.a), along = s.vx * hx + s.vy * hy;
+    let F = st.thrust * thrust;
+    if (along > 0) F = Math.min(F, shipPower(st) / along);    // P = F·v: only pushing along the drift costs power
+    px += hx * F * dt; py += hy * F * dt;
+  }
+  const n = Math.sqrt(m * m + (px * px + py * py) / (c * c));
+  s.vx = px / n; s.vy = py / n;
+}
 function steer(dt) {
   const s = ship;
   let thrust = 0;
@@ -116,9 +145,12 @@ function steer(dt) {
   thrust = fuelThrottle(s, thrust, dt, st);    // the fuel tank may hold the throttle back
   s.thrust = thrust;
   if (thrust > 0) achStat.thrust = 1;
+  if (PHYS.on) physicsMove(s, st, thrust, dt);   // b57: mass, engine power and c (CFG.physics)
   if (thrust > 0) {
-    s.vx += Math.sin(s.a) * st.thrust * thrust * dt;
-    s.vy -= Math.cos(s.a) * st.thrust * thrust * dt;
+    if (!PHYS.on) {
+      s.vx += Math.sin(s.a) * st.thrust * thrust * dt;
+      s.vy -= Math.cos(s.a) * st.thrust * thrust * dt;
+    }
     thrustSnd -= dt;
     if (thrustSnd <= 0) { thrustSnd = 0.07; shipSfx("thrust", null, 1, thrust); }
     if (Math.random() < 0.6) {
@@ -127,12 +159,14 @@ function steer(dt) {
         life: 0.12 + Math.random() * 0.12, color: Math.random() < 0.5 ? PLAYER_COL : "#ffffff" });
     }
   }
-  const sp = Math.hypot(s.vx, s.vy);
-  const top = st.topSpeed + (s.over || 0);    // b55: s.over = speed a black hole's slingshot lets you carry past top speed
-  if (sp > top) { s.vx *= top / sp; s.vy *= top / sp; }
-  const fast = s.over > 0 && sp > st.topSpeed;
-  const k = Math.exp(-st.drag * (thrust > 0 ? 1 : 1 + st.coastBrake) * (fast ? s.overDrag : 1) * dt);   // coastBrake: coast to a stop sooner
-  s.vx *= k; s.vy *= k;
+  if (!PHYS.on) {                              // the old model: hard cap at top speed, flat drag
+    const sp = Math.hypot(s.vx, s.vy);
+    const top = st.topSpeed + (s.over || 0);    // b55: s.over = speed a black hole's slingshot lets you carry past top speed
+    if (sp > top) { s.vx *= top / sp; s.vy *= top / sp; }
+    const fast = s.over > 0 && sp > st.topSpeed;
+    const k = Math.exp(-st.drag * (thrust > 0 ? 1 : 1 + st.coastBrake) * (fast ? s.overDrag : 1) * dt);   // coastBrake: coast to a stop sooner
+    s.vx *= k; s.vy *= k;
+  }
   if (s.over > 0) {                            // it shrinks as you slow, and wears off once out of the pull
     if (s.overHold > 0) s.overHold -= dt;
     s.over = Math.max(0, Math.min(s.over, Math.hypot(s.vx, s.vy) - st.topSpeed) - (s.overHold > 0 ? 0 : s.overDecay * dt));

@@ -51,7 +51,7 @@ const NOVA_CONFIG = {
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 56,
+  balance: 57,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -631,6 +631,28 @@ const NOVA_CONFIG = {
   // Braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
   // only 1 - brakeSave as much at a dead-on 180, less saving at an angle (b8).
   fuel: { cruise: 0.5, trickle: 0.35, delay: 0.2, restart: 0.4, low: 0.25, brakeSave: 0.5, brakeMinSpeed: 10 },
+  // b57 SHIP PHYSICS (Connor's thrust overhaul, light version). on: false = the old model (thrust
+  // stat as px/s², hard cap at topSpeed, flat drag). on: true:
+  //   * MASS: acceleration = force / mass. The thrust stat is the engine force (px/s² on a mass-1 ship),
+  //     so thrust boons, Armory and growth raise the launch punch; mass is per hull below (or ships[].mass).
+  //     Thrust is instant: full force the frame you push, zero the frame you let go, momentum kept.
+  //   * POWER (P = F·v): no speed wall. Push along your drift and the engine gives at most power / speed,
+  //     so thrust fades as you speed up. Power is worked out from the topSpeed stat (just enough to hold
+  //     top speed against drag), so speed boons and Armory still set where you top out.
+  //     Braking and sideways thrust are never power-limited (flip-and-burn stays full strength).
+  //   * DRAG = dragLin·v + dragQuad·v² (px/s² at base drag stat; the drag stat scales both, the glide
+  //     boon still lowers it, coastBrake still adds to it when coasting). Mostly quadratic, so low-speed
+  //     moves stay snappy and only top-end speed bleeds off. Drag doesn't depend on mass, so heavy
+  //     ships glide further and light ships stop sooner.
+  //   * c: a speed of light in px/s. Relativistic momentum (p = γmv), so it is barely felt at normal
+  //     speeds (γ 1.03 at 125 px/s) and only bites on black hole slingshots and wormhole boosts.
+  //     Fuel is the energy store: burn and brake costs are unchanged.
+  physics: {
+    on: true,
+    c: 500,
+    dragLin: 0.15, dragQuad: 0.007,
+    mass: { light: 0.9, standard: 1, heavy: 1.2 },   // by ships[].hull; ships[].mass overrides
+  },
   // flying fast pays more: [fraction of your top speed, points multiplier], fastest first
   speedBonus: [[0.8, 2], [0.6, 1.5]],
   // ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run
