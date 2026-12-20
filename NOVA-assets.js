@@ -9,8 +9,12 @@
 //   Scriptable/NOVA/dev/assets/          the viewer (viewer.html, viewer.js, stubs.js)
 //   Scriptable/NOVA/data, shared, engine, game   as for NOVA.js
 // Each launch writes NOVA/NOVA-assets.html from dev/assets/viewer.html (with
-// "../../" taken out of its paths, so they work from the NOVA folder).
+// "../../" taken out of its paths, so they work from the NOVA folder, and the
+// text of the ability files added so the ABILITIES tab can show and edit them).
 // Don't edit that file (it is rebuilt every time); edit dev/assets/.
+// SAVE in the ABILITIES tab writes the file here in iCloud Drive, after copying
+// the old version to NOVA/backups/. Only data/, game/, engine/ and
+// custom/abilities/ .js files can be written.
 const fm = FileManager.iCloud();
 const dir = fm.joinPath(fm.documentsDirectory(), "NOVA");
 const src = fm.joinPath(dir, "dev/assets/viewer.html");
@@ -43,9 +47,55 @@ await downloadAll(dir);
 if (!fm.fileExists(src)) {
   throw new Error("NOVA/dev/assets/viewer.html not found. Copy the dev/assets folder into NOVA/dev.");
 }
-fm.writeString(out, fm.readString(src).split('src="../../').join('src="'));
+// the files the ABILITIES tab shows and edits
+const files = {};
+for (const f of ["data/config.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
+  const p = fm.joinPath(dir, f);
+  if (fm.fileExists(p)) files[f] = fm.readString(p);
+}
+for (const folder of ["custom/abilities", "custom/examples"]) {
+  const d = fm.joinPath(dir, folder);
+  if (!fm.isDirectory(d)) continue;
+  for (const n of fm.listContents(d).filter(n => n.endsWith(".js")).sort()) files[folder + "/" + n] = fm.readString(fm.joinPath(d, n));
+}
+const inject = "<script>window.NOVA_FILES = " + JSON.stringify(files).replace(/<\//g, "<\\/") + "; window.NOVA_CAN_SAVE = true;</script>";
+let html = fm.readString(src).split('src="../../').join('src="');
+html = html.replace(/<\/head>/i, () => inject + "\n</head>");   // a function, so "$" in the files is left alone
+fm.writeString(out, html);
 
 // loadFile (not loadHTML) so the page can load the game's files by relative path.
 const web = new WebView();
 await web.loadFile(out);
-await web.present(true);
+let open = true;
+const shown = web.present(true).then(() => { open = false; return null; });
+
+// Saving: the page holds each SAVE until this asks for it (novaWaitSave), then this writes the file.
+const WRITABLE = /^(data|game|engine|custom\/abilities)\/[A-Za-z0-9_.\-]+\.js$/;
+function stamp() { const d = new Date(), z = n => String(n).padStart(2, "0"); return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
+while (open) {
+  let req = null;
+  try { req = await Promise.race([shown, web.evaluateJavaScript("novaWaitSave(completion)", true)]); }
+  catch (e) { if (!open) break; await new Promise(r => Timer.schedule(500, false, r)); continue; }
+  if (!req) break;
+  let reply;
+  try {
+    const { id, path, text } = JSON.parse(req);
+    if (!WRITABLE.test(path) || path.includes("..")) throw new Error("can't write " + path);
+    const target = fm.joinPath(dir, path);
+    if (fm.fileExists(target)) {
+      const bdir = fm.joinPath(dir, "backups");
+      if (!fm.isDirectory(bdir)) fm.createDirectory(bdir, true);
+      fm.writeString(fm.joinPath(bdir, path.split("/").join("_").replace(/\.js$/, "") + "." + stamp() + ".js"), fm.readString(target));
+    } else {
+      const parent = target.slice(0, target.lastIndexOf("/"));
+      if (!fm.isDirectory(parent)) fm.createDirectory(parent, true);
+    }
+    fm.writeString(target, text);
+    reply = { id, ok: true };
+  } catch (e) {
+    let id = null; try { id = JSON.parse(req).id; } catch (x) {}
+    reply = { id, ok: false, msg: String(e.message || e) };
+  }
+  try { await web.evaluateJavaScript("novaSaved(" + JSON.stringify(reply) + ")"); } catch (e) {}
+}
+Script.complete();

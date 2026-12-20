@@ -52,7 +52,7 @@
   // each: { id, name, cat, sub, render(p, st) -> canvas, sheet: [st...], fps, turn: "ship"|"free",
   //         def (sprite rows, for colors), info: [lines], sounds: [[label, name]] }
   // st: { t (s), heading (0..31), flip, frame }
-  const CATS = ["SHIPS", "ENEMIES", "BOSSES", "ORBITERS", "PICKUPS", "METEORS", "SHOTS", "ICONS", "PALETTES", "SOUNDS"];
+  const CATS = ["SHIPS", "ENEMIES", "BOSSES", "ORBITERS", "PICKUPS", "METEORS", "SHOTS", "ABILITIES", "ICONS", "PALETTES", "SOUNDS"];
   const assets = [];
   const add = a => assets.push(Object.assign({ sheet: [{}], fps: 0, turn: "free", info: [], sounds: [] }, a));
 
@@ -146,14 +146,41 @@
     info: [lookUsers[look] ? "used by " + lookUsers[look].join(", ") : "", L.len ? "length " + L.len + (L.w ? "  ·  width " + L.w : "") : ""].filter(Boolean),
   });
 
-  // menu icons and ability slot art
+  // abilities: the built-in ones (CFG.abilities) and your own (custom/abilities/*.js, from NOVA-assets.js)
+  const FILES = window.NOVA_FILES || {}, CAN_SAVE = !!window.NOVA_CAN_SAVE;
+  const artCanvas = rows => iconCanvas(rows && rows.length ? rows : ["......."], { W: "#ffffff", C: PLAYER_COL });
+  // the game functions behind each built-in type (game/abilities.js, game/player.js, game/draw.js)
+  const TYPE_CODE = {
+    pulse: ["useNova", "novaPullOne", "updateNovaPull", "updateNova", "novaBlast", "novaRingR", "novaLensAt", "drawLensed"],
+    seekers: ["useStorm", "stormPickTarget", "launchShard", "shardStrike", "updateSeekers"],
+    beam: ["useLance", "lanceTarget", "lanceOn", "lanceStrike", "updateLance"],
+    arc: ["useArc", "arcNext", "arcChain", "updateArcField"],
+    ram: ["useDrive", "updateDrive"],
+    warp: ["doWarp", "warpBeside", "warpClear", "startMiniNova", "updateMiniNovas"],
+    custom: ["addAbility", "useCustom", "updateCustomFx", "drawCustomFx"],
+  };
+  const SHARED_CODE = ["useSlot", "abilityReady", "abHitRaider", "slotInfo"];
+  for (const A of CFG.abilities || []) add({
+    id: "abil:" + A.id, cat: "ABILITIES", name: A.name, sub: "type " + A.type + "  ·  data/config.js", ability: A,
+    render: () => artCanvas(ABILITY_ART[A.id]),
+    pieces: [{ label: "SETTINGS", file: "data/config.js", find: t => findConfig(t, A.id) }]
+      .concat((TYPE_CODE[A.type] || []).concat(SHARED_CODE).map(fn => ({ label: fn + "()", fn }))),
+  });
+  for (const f of Object.keys(FILES).filter(f => f.startsWith("custom/abilities/"))) addCustom(f);
+  function addCustom(f, draft) {
+    const txt = draft || FILES[f] || "", art = (txt.match(/art:\s*\[([^\]]*)\]/) || [])[1];
+    const rows = art ? (art.match(/"[^"]*"|'[^']*'/g) || []).map(q => q.slice(1, -1)) : [];
+    const name = (txt.match(/name:\s*["']([^"']+)/) || [])[1] || f.split("/").pop();
+    const a = { id: "abil:" + f, cat: "ABILITIES", name, sub: "your ability  ·  " + f, file: f,
+      render: () => artCanvas(rows), pieces: [{ label: f.split("/").pop(), file: f, whole: true }] };
+    const i = assets.findIndex(x => x.id === a.id);
+    if (i >= 0) assets[i] = Object.assign({}, assets[i], a); else add(a);
+  }
+
+  // menu icons (the ability button art is under ABILITIES)
   for (const [k, rows] of Object.entries(ICONS)) add({
     id: "icon:" + k, cat: "ICONS", name: k.toUpperCase(), sub: "ICONS." + k + "  ·  " + rows[0].length + " x " + rows.length + "  ·  # = button color, w = white",
     render: p => iconCanvas(rows, { "#": p.hud || PLAYER_COL, w: "#ffffff" }),
-  });
-  for (const [k, rows] of Object.entries(ABILITY_ART)) add({
-    id: "abil:" + k, cat: "ICONS", name: "ABILITY: " + k.toUpperCase(), sub: "ABILITY_ART." + k + "  ·  W = white, C = accent",
-    render: () => iconCanvas(rows, { W: "#ffffff", C: PLAYER_COL }),
   });
 
   // ---------- state ----------
@@ -212,7 +239,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const a = current(), w = stage.width, h = stage.height, t = (now - t0) / 1000;
-    if (!a || S.cat === "SOUNDS" || !w) return;
+    if (!a || S.cat === "SOUNDS" || S.cat === "ABILITIES" || !w) return;
     drawBg(w, h);
     const p = pal(), d = window.devicePixelRatio || 1;
     const freeRot = a.turn === "free" ? (S.turn % HEADINGS) / HEADINGS * TAU : 0;
@@ -280,6 +307,130 @@
     section("GAME EVENTS", Object.entries(SOUND_EVENTS).map(([ev, n]) => soundBtn(ev + ": " + n, n)));
     section("RAIDER ENGINE HUMS", Object.entries(ENEMY_DATA.enemies || {}).filter(([, e]) => e.hum).map(([, e]) => soundBtn(e.name, { hum: e.hum })));
     section("EVERY SOUND IN THE LIBRARY (" + Object.keys(SOUNDS).length + ")", Object.keys(SOUNDS).map(n => soundBtn(n, n)));
+  }
+
+
+  // ---------- ABILITIES: see, edit and save the code ----------
+  // finds code in a file's text: { start, end } or null. Skips strings and comments when matching braces.
+  function skipTo(t, i, open, close) {          // t[i] === open; returns the index just past its match
+    let depth = 0;
+    for (; i < t.length; i++) {
+      const c = t[i];
+      if (c === '"' || c === "'" || c === "`") { const q = c; for (i++; i < t.length && t[i] !== q; i++) if (t[i] === "\\") i++; continue; }
+      if (c === "/" && t[i + 1] === "/") { i = t.indexOf("\n", i); if (i < 0) return -1; continue; }
+      if (c === "/" && t[i + 1] === "*") { i = t.indexOf("*/", i + 2) + 1; if (i <= 0) return -1; continue; }
+      if (c === open) depth++;
+      else if (c === close && --depth === 0) return i + 1;
+    }
+    return -1;
+  }
+  function findFunction(t, name) {
+    const m = new RegExp("(^|\\n)function " + name + "\\s*\\(").exec(t);
+    if (!m) return null;
+    const start = m.index + m[1].length, paren = t.indexOf("(", start), after = skipTo(t, paren, "(", ")");
+    const brace = after > 0 ? t.indexOf("{", after) : -1, end = brace > 0 ? skipTo(t, brace, "{", "}") : -1;
+    return end > 0 ? { start, end } : null;
+  }
+  function findConfig(t, id) {
+    const sec = t.indexOf("\n  abilities: [");
+    if (sec < 0) return null;
+    const re = new RegExp("\\{\\s*id:\\s*[\"']" + id + "[\"']", "g");
+    re.lastIndex = sec;
+    const m = re.exec(t);
+    if (!m) return null;
+    const end = skipTo(t, m.index, "{", "}");
+    return end > 0 ? { start: m.index, end } : null;
+  }
+  const CODE_FILES = ["game/abilities.js", "game/player.js", "game/draw.js", "game/combat.js"];
+  // where a piece is now: { file, start, end, text } (or { text, readOnly } when the file isn't here)
+  function locate(pc) {
+    if (pc.whole) return FILES[pc.file] != null ? { file: pc.file, start: 0, end: FILES[pc.file].length, text: FILES[pc.file] } : null;
+    if (pc.fn) for (const f of CODE_FILES) { if (FILES[f] == null) continue; const r = findFunction(FILES[f], pc.fn); if (r) return Object.assign({ file: f, text: FILES[f].slice(r.start, r.end) }, r); }
+    if (pc.file && FILES[pc.file] != null) { const r = pc.find(FILES[pc.file]); if (r) return Object.assign({ file: pc.file, text: FILES[pc.file].slice(r.start, r.end) }, r); }
+    return null;
+  }
+  const drafts = {};                           // unsaved edits, by ability + piece
+  let saveQ = [], saveWaiter = null, saveId = 0;
+  const pending = {};
+  // NOVA-assets.js calls this and waits; a SAVE hands it the file
+  window.novaWaitSave = cb => { if (saveQ.length) cb(JSON.stringify(saveQ.shift())); else saveWaiter = cb; };
+  window.novaSaved = r => { const p = pending[r.id]; delete pending[r.id]; if (p) p(r); };
+  function saveFile(path, text) {
+    return new Promise(res => {
+      const req = { id: ++saveId, path, text };
+      pending[req.id] = res;
+      if (saveWaiter) { const w = saveWaiter; saveWaiter = null; w(JSON.stringify(req)); } else saveQ.push(req);
+    });
+  }
+  function syntaxError(text, pc) {
+    try { new Function(pc.whole ? text : "return (" + text + "\n)"); return null; } catch (e) { return e.message; }
+  }
+  let codeStatus = "";
+  function renderCode() {
+    const box = $("code"); box.innerHTML = "";
+    const a = current();
+    if (!a) return;
+    const pcs = a.pieces || [];
+    S.piece = S.piece || {};
+    const pc = pcs.find(x => x.label === S.piece[a.id]) || pcs[0];
+    const head = el("div", { className: "codeHead" });
+    head.append(el("h2", { textContent: a.name }));
+    const A = a.ability;
+    head.append(el("div", { className: "sub", textContent: a.sub + (A && A.desc ? "  ·  " + A.desc : "") }));
+    const ships = SHIPS.filter(h => (h.abilities || []).includes(A ? A.id : "")).map(h => h.name);
+    if (A) head.append(el("div", { className: "sub", textContent: ships.length ? "on " + ships.join(", ") : "no ship carries it" }));
+    const row = el("div", { className: "pieces" });
+    for (const x of pcs) row.append(el("button", { className: x === pc ? "on" : "", textContent: x.label + (drafts[a.id + "|" + x.label] != null ? " •" : ""), onclick: () => { S.piece[a.id] = x.label; codeStatus = ""; save(); renderCode(); } }));
+    row.append(el("button", { textContent: "+ NEW ABILITY", onclick: newAbility }));
+    head.append(row);
+    box.append(head);
+    if (!pc) return;
+    const loc = locate(pc), key = a.id + "|" + pc.label;
+    const ta = el("textarea", { spellcheck: false, autocapitalize: "off", autocomplete: "off", wrap: "off" });
+    ta.setAttribute("autocorrect", "off");
+    ta.value = drafts[key] != null ? drafts[key] : loc ? loc.text : (pc.fn ? "// " + pc.fn + "() isn't in the files this viewer was given." : "// Open the viewer with NOVA-assets.js in Scriptable to see and edit this code.");
+    ta.readOnly = !loc && !pc.whole;
+    const bar = el("div", { className: "codeBar" });
+    const status = el("span", { className: "lab", textContent: codeStatus || (loc ? "NOVA/" + loc.file + (pc.whole ? "" : "  ·  line " + (FILES[loc.file].slice(0, loc.start).split("\n").length)) : "") });
+    const changed = () => drafts[key] != null && (!loc || drafts[key] !== loc.text);
+    const saveBtn = el("button", { textContent: "SAVE", disabled: !CAN_SAVE });
+    const undoBtn = el("button", { textContent: "UNDO CHANGES" });
+    const setStatus = (msg, bad) => { codeStatus = msg; status.textContent = msg; status.style.color = bad ? "#ff8080" : ""; };
+    ta.oninput = () => { drafts[key] = ta.value; };
+    ta.onkeydown = e => { if (e.key === "Tab") { e.preventDefault(); const p = ta.selectionStart; ta.setRangeText("  ", p, ta.selectionEnd, "end"); drafts[key] = ta.value; } };
+    undoBtn.onclick = () => { delete drafts[key]; codeStatus = ""; renderCode(); renderList(); };
+    bar.append(el("button", { textContent: "CHECK", onclick: () => { const err = syntaxError(ta.value, pc); setStatus(err ? "Syntax error: " + err : "No syntax errors.", !!err); } }), undoBtn, saveBtn, status);
+    saveBtn.onclick = async () => {
+      if (!changed()) { setStatus("Nothing changed."); return; }
+      const err = syntaxError(ta.value, pc);
+      if (err) { setStatus("Not saved. Syntax error: " + err, true); return; }
+      const file = loc ? loc.file : pc.file, old = FILES[file] || "";
+      if (loc && old.slice(loc.start, loc.end) !== loc.text) { setStatus("Not saved: the file changed. Undo and try again.", true); return; }
+      const text = loc ? old.slice(0, loc.start) + ta.value + old.slice(loc.end) : ta.value;
+      setStatus("Saving...");
+      const r = await saveFile(file, text);
+      if (!r.ok) { setStatus("Not saved: " + r.msg, true); return; }
+      FILES[file] = text; delete drafts[key];
+      if (pc.whole) addCustom(file);
+      setStatus("Saved NOVA/" + file + " (old copy in NOVA/backups). Relaunch NOVA to play it.");
+      renderList(); renderCode();
+    };
+    box.append(ta, bar);
+    if (!CAN_SAVE) setStatus("View only here: SAVE works when you open this with NOVA-assets.js in Scriptable.");
+  }
+  function newAbility() {
+    let n = 1;
+    while (FILES["custom/abilities/my-ability-" + n + ".js"] != null || assets.some(a => a.file === "custom/abilities/my-ability-" + n + ".js")) n++;
+    const f = "custom/abilities/my-ability-" + n + ".js";
+    const tpl = FILES["custom/examples/echo-pulse.js"] || 'addAbility({\n  id: "mine", name: "MY ABILITY", label: "MINE", cooldown: 10, ships: [], slot: 1,\n  art: ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."],\n  use(A) {\n    if (!ship || !ship.alive) return false;\n    startMiniNova({ id: A.id, radius: 60, secs: 0.4, push: 40, bossDamage: 1 }, ship.x, ship.y);\n  },\n});\n';
+    const text = tpl.replace(/id:\s*"echo"/, 'id: "mine' + n + '"').replace(/name:\s*"ECHO PULSE"/, 'name: "MY ABILITY ' + n + '"').replace(/label:\s*"ECHO"/, 'label: "MINE' + n + '"');
+    FILES[f] = "";                              // not on disk yet: SAVE writes it
+    addCustom(f, text);
+    const a = assets.find(x => x.file === f);
+    a.name = "MY ABILITY " + n;
+    drafts[a.id + "|" + f.split("/").pop()] = text;
+    S.sel.ABILITIES = a.id; codeStatus = "New file, not saved yet. Edit it, then SAVE writes NOVA/" + f + ".";
+    renderTabs(); renderList(); renderCode();
   }
 
   // ---------- the page ----------
@@ -376,11 +527,13 @@
     if (a.sounds.length) box.append(el("div", {}, a.sounds.map(([l, n]) => soundBtn(l, n))));
   }
   function renderAll() {
-    const snd = S.cat === "SOUNDS";
+    const snd = S.cat === "SOUNDS", ab = S.cat === "ABILITIES";
     $("list").style.display = snd ? "none" : "";
-    $("view").style.display = snd ? "none" : "";
+    $("view").style.display = snd || ab ? "none" : "";
     $("sounds").style.display = snd ? "block" : "none";
-    renderTabs(); renderList(); renderCtrl(); renderInfo();
+    $("code").style.display = ab ? "flex" : "none";
+    renderTabs(); renderList();
+    if (ab) renderCode(); else { renderCtrl(); renderInfo(); }
     if (snd) renderSounds();
     fitStage();
   }
