@@ -63,7 +63,7 @@ const NOVA_CONFIG = {
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 71,
+  balance: 72,
 
   // ===================================================================
   // 1. BASE SHIP STATS
