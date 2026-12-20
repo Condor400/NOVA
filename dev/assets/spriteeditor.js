@@ -10,13 +10,16 @@
      them) replaced in place, comments kept; a new one goes in a "my sprites"
      section at the end of SPRITES. The old file is backed up first.
    - USE ON SHIP (ship_* sprites) sets that ship's sprite in data/config.js.
-   Colors are the letters of the sprite's colors map (ship sprites with no map
-   use PALETTE.shipColors). Tokens work as in the game: "#rrggbb", "player",
+   Colors are the letters of the sprite's colors map. Ship sprites with no map
+   use the fleet's colors (PALETTE.shipColors in data/palette.js): on those, a
+   color change or + FLEET COLOR goes to the fleet, for every such ship, and
+   ADD TO GAME writes it into data/palette.js too; THIS SHIP ONLY gives the
+   ship a map of its own instead. Tokens work as in the game: "#rrggbb", "player",
    "violet", "pal.<key>", "enemy.<id>[.hi|.dark|.deep]".
    viewer.js calls novaSpriteEditor.mount() when the tab opens. */
 window.novaSpriteEditor = (function () {
   const DRAFT = "nova.dev.spriteeditor", MINE = "nova.dev.mysprites";
-  const FILE = "data/sprites.js", CONFIG = "data/config.js";
+  const FILE = "data/sprites.js", CONFIG = "data/config.js", PAL_FILE = "data/palette.js", FLEET = "nova.dev.fleetcolors";
   const HEADER = "  // ---------------- my sprites (made in the asset viewer's SPRITE EDITOR) ----------------";
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   const EDIT_KEY = "__spriteEditor";              // the draft's name in SPRITES while it is drawn
@@ -33,6 +36,12 @@ window.novaSpriteEditor = (function () {
   let api = null, root = null, tool = "pen", mirror = false, letter = "A", status = "", armed = "", newForm = false;
   let undo = [], redo = [], shipTarget = "", onion = true;
   const keep = () => store(DRAFT, ed);
+  // the fleet's ship colors with your unsaved changes (null = none)
+  let fleet = load(FLEET, null);
+  const fleetNow = () => fleet || PALETTE.shipColors;
+  const fleetDirty = () => !!fleet && JSON.stringify(fleet) !== JSON.stringify(PALETTE.shipColors);
+  const keepFleet = () => { if (fleet && !fleetDirty()) fleet = null; store(FLEET, fleet); };
+  if (fleet && !fleetDirty()) keepFleet();
 
   // ---------- reading sprites ----------
   // the pairs (<name>0 + <name>1) and singles in SPRITES, for the picker
@@ -62,14 +71,16 @@ window.novaSpriteEditor = (function () {
     pickLetter(); keep(); build();
     return true;
   }
-  const colorsNow = () => ed.colors || PALETTE.shipColors;
+  const colorsNow = () => ed.colors || fleetNow();
+  const onFleet = () => !ed.colors;            // a ship sprite on the fleet's colors
   const isShip = () => ed.key.startsWith("ship_");
   const W = () => ed.frames[0][0].length, H = () => ed.frames[0].length;
   function pickLetter() { const c = colorsNow(); if (!(letter in c)) letter = Object.keys(c)[0] || "A"; }
 
   // ---------- editing ----------
-  function snap() { undo.push(JSON.stringify({ frames: ed.frames, colors: ed.colors, colorsDirty: ed.colorsDirty })); if (undo.length > 80) undo.shift(); redo = []; }
-  function restore(s) { const o = JSON.parse(s); ed.frames = o.frames; ed.colors = o.colors; ed.colorsDirty = o.colorsDirty; if (ed.f >= ed.frames.length) ed.f = 0; }
+  const state = () => JSON.stringify({ frames: ed.frames, colors: ed.colors, colorsDirty: ed.colorsDirty, fleet });
+  function snap() { undo.push(state()); if (undo.length > 80) undo.shift(); redo = []; }
+  function restore(s) { const o = JSON.parse(s); ed.frames = o.frames; ed.colors = o.colors; ed.colorsDirty = o.colorsDirty; fleet = o.fleet; keepFleet(); if (ed.f >= ed.frames.length) ed.f = 0; }
   function changed() { armed = ""; keep(); refresh(); }
   const rowsNow = () => ed.frames[ed.f];
   function setPx(x, y, ch) {
@@ -126,22 +137,59 @@ window.novaSpriteEditor = (function () {
     });
     changed(); build();
   }
-  function setColor(k, tok) {
-    snap();
-    if (!ed.colors) ed.colors = copy(PALETTE.shipColors);   // a ship's own colors, starting from the fleet's
-    ed.colors[k] = tok; ed.colorsDirty = true;
-    changed();
+  // a color change goes to the sprite's own map, or to the fleet's colors for a ship on them
+  function setColor(k, tok, noSnap) {
+    if (!noSnap) snap();
+    if (onFleet()) { fleet = fleet || copy(PALETTE.shipColors); fleet[k] = tok; keepFleet(); }
+    else { ed.colors[k] = tok; ed.colorsDirty = true; }
+    armed = ""; keep();
   }
   function addColor() {
     const c = colorsNow(), k = LETTERS.split("").find(l => !(l in c));
     if (!k) return say("Every letter is used.");
-    setColor(k, "#ff00ff"); letter = k; build();
+    setColor(k, "#ff00ff"); letter = k; changed(); build();
+    if (onFleet()) say("Fleet color " + k + " added. Pick its color, paint with it, then ADD TO GAME puts it in data/palette.js for every ship.");
   }
+  // fleet-colored ship sprites (in the game, plus the one open) that paint with letter k
+  const fleetUsers = k => Object.keys(SPRITES).filter(n => n.startsWith("ship_") && !SPRITES[n].colors && n !== ed.key && SPRITES[n].rows.some(r => r.includes(k)));
   function dropColor(k) {
     if (ed.frames.some(rows => rows.some(r => r.includes(k)))) return say("Letter " + k + " is still painted. Paint over it first (FILL helps).");
+    if (onFleet()) { const u = fleetUsers(k); if (u.length) return say("Fleet color " + k + " is used by " + u.join(", ") + ", so it stays."); }
     snap();
-    if (!ed.colors) ed.colors = copy(PALETTE.shipColors);
-    delete ed.colors[k]; ed.colorsDirty = true; pickLetter(); changed(); build();
+    if (onFleet()) { fleet = fleet || copy(PALETTE.shipColors); delete fleet[k]; keepFleet(); }
+    else { delete ed.colors[k]; ed.colorsDirty = true; }
+    pickLetter(); changed(); build();
+  }
+  // a ship's own colors (a copy of the fleet's), or back to the fleet's
+  function ownColors() { snap(); ed.colors = copy(fleetNow()); ed.colorsDirty = true; changed(); build(); say(ed.key + " has its own colors now: color changes stay on this ship."); }
+  function backToFleet() {
+    const used = new Set(ed.frames.flat().join("").replace(/\./g, "")), miss = [...used].filter(k => !(k in fleetNow()));
+    if (miss.length) return say("The fleet has no color " + miss.join(", ") + ". Paint over it, or add it as a FLEET COLOR first.");
+    snap(); ed.colors = null; ed.colorsDirty = true; pickLetter(); changed(); build(); say(ed.key + " uses the fleet's colors again.");
+  }
+  // data/palette.js with the fleet's colors changed: values in place (comments kept), new letters at the end
+  function fleetFileText(t) {
+    const s = t.indexOf("shipColors:");
+    if (s < 0) return null;
+    const open = t.indexOf("{", s), close = matchClose(t, open);
+    if (close < 0) return null;
+    let body = t.slice(open + 1, close);
+    const old = PALETTE.shipColors, now = fleetNow();
+    const line = k => new RegExp("(^|\\n)([ \\t]*)" + k + "\\s*:\\s*(\"[^\"]*\"|'[^']*')([ \\t]*,)?[^\\n]*");
+    for (const k of Object.keys(old)) {
+      const re = line(k);
+      if (!re.test(body)) return null;
+      if (!(k in now)) body = body.replace(re, "");
+      else if (now[k] !== old[k]) body = body.replace(re, (m, nl, ind, v) => m.replace(v, q(now[k])));
+    }
+    const add = Object.keys(now).filter(k => !(k in old));
+    if (add.length) {
+      const cut = body.lastIndexOf("\n");      // before the closing brace's line
+      const ind = (/\n([ \t]*)\S/.exec(body) || [, "    "])[1];
+      body = body.slice(0, cut).replace(/("[^"]*"|'[^']*')([ \t]*)(\/\/[^\n]*)?$/, (m, v, sp, c) => v + "," + sp + (c || ""))
+        + add.map(k => "\n" + ind + keyText(k) + ": " + q(now[k]) + ",        // added in the SPRITE EDITOR").join("") + body.slice(cut);
+    }
+    return t.slice(0, open + 1) + body + t.slice(close);
   }
 
   // ---------- making a new sprite ----------
@@ -245,7 +293,11 @@ window.novaSpriteEditor = (function () {
     const delta = rowsText.length - (last + 1 - first);
     const close2 = e.close + delta, open2 = e.open;
     const body2 = out.slice(open2, close2 + 1), cm = /(^|[\s,{])colors\s*:\s*/.exec(body2);
-    if (!colors) return out;
+    if (!colors) {                           // back on the fleet's colors: take the map out
+      if (!cm) return out;
+      const from = open2 + cm.index + cm[1].length, ve = valueEnd(out, open2 + cm.index + cm[0].length);
+      return out.slice(0, from).replace(/,\s*$/, "") + (out[ve] === "}" ? " " : "") + out.slice(ve);
+    }
     if (cm) {
       const vs = open2 + cm.index + cm[0].length, ve = valueEnd(out, vs);
       return out.slice(0, vs) + colorsCode(colors) + out.slice(ve);
@@ -282,17 +334,36 @@ window.novaSpriteEditor = (function () {
     const r = nextFileText();
     if (r.err) return say(r.err);
     try { new Function(r.text); } catch (e) { return say("That would break data/sprites.js (" + e.message + "). Nothing was saved."); }
-    if (armed !== "add") { armed = "add"; status = (r.replaced ? "Tap again to replace " : "Tap again to add ") + names().join(" and ") + " in data/sprites.js (the old file is backed up)."; return refresh(); }
+    let palText = null;
+    if (fleetDirty()) {
+      const pt = (api.FILES || {})[PAL_FILE];
+      if (pt == null) return say("data/palette.js wasn't passed in. Relaunch NOVA-assets.js.");
+      palText = fleetFileText(pt);
+      if (palText == null) return say("Couldn't find every fleet color in shipColors in data/palette.js. Nothing was saved.");
+      try { new Function(palText); } catch (e) { return say("That would break data/palette.js (" + e.message + "). Nothing was saved."); }
+    }
+    if (armed !== "add") { armed = "add"; status = (r.replaced ? "Tap again to replace " : "Tap again to add ") + names().join(" and ") + " in data/sprites.js" + (palText ? " and save the fleet colors in data/palette.js" : "") + " (the old files are backed up)."; return refresh(); }
     armed = "";
     say("Saving...");
-    api.saveFile(FILE, r.text).then(res => {
+    const palSaved = palText ? api.saveFile(PAL_FILE, palText) : Promise.resolve({ ok: true });
+    palSaved.then(pres => {
+      if (!pres.ok) return say("Couldn't save data/palette.js: " + pres.msg + ". Nothing else was saved.");
+      if (palText) {
+        api.FILES[PAL_FILE] = palText;
+        const sc = PALETTE.shipColors, now = copy(fleet);
+        for (const k of Object.keys(sc)) delete sc[k];
+        Object.assign(sc, now); fleet = null; keepFleet();
+      }
+      return api.saveFile(FILE, r.text);
+    }).then(res => {
+      if (!res) return;
       if (!res.ok) return say("Couldn't save: " + res.msg);
       api.FILES[FILE] = r.text;
       names().forEach((n, i) => { SPRITES[n] = ed.colors ? { rows: ed.frames[i].slice(), colors: copy(ed.colors) } : { rows: ed.frames[i].slice() }; });
       ed.isNew = false; ed.colorsDirty = false; keep();
       if (typeof spriteCache !== "undefined") spriteCache.clear();
       if (api.changed) api.changed();
-      say("Saved in data/sprites.js. Relaunch NOVA to see it in the game." + (r.replaced ? "" : isShip() ? " Use USE ON SHIP to fly it." : " To put it in the game, ask Claude (or set a sprite name in data/)."));
+      say("Saved in data/sprites.js" + (palText ? " (fleet colors in data/palette.js)" : "") + ". Relaunch NOVA to see it in the game." + (r.replaced ? "" : isShip() ? " Use USE ON SHIP to fly it." : " To put it in the game, ask Claude (or set a sprite name in data/)."));
       build();
     });
   }
@@ -380,14 +451,14 @@ window.novaSpriteEditor = (function () {
     let imgs;
     try {
       if (isShip()) {
-        SPRITES[EDIT_KEY] = ed.colors ? { rows: ed.frames[0], colors: ed.colors } : { rows: ed.frames[0] };
+        SPRITES[EDIT_KEY] = { rows: ed.frames[0], colors: colorsNow() };
         if (!SHIPS.includes(editHull)) SHIPS.push(editHull);
         spriteCache.clear();
         const head = Math.floor(t * 6) % HEADINGS;
         imgs = [shipSprite(p, 0, editHull.id), shipSprite(p, head / HEADINGS * TAU, editHull.id)];
       } else {
         const fr = ed.pair ? Math.floor(t * 4) % 2 : ed.f;
-        SPRITES[EDIT_KEY] = { rows: ed.frames[fr], colors: ed.colors || PALETTE.shipColors };
+        SPRITES[EDIT_KEY] = { rows: ed.frames[fr], colors: colorsNow() };
         spriteCache.clear();
         imgs = [sprite(EDIT_KEY, p, false), sprite(EDIT_KEY, p, true)];
       }
@@ -444,7 +515,7 @@ window.novaSpriteEditor = (function () {
     root.append(el("div", { className: "row" }, [el("span", { className: "lab", textContent: "SPRITE" }), sel,
       b("+ NEW", () => { newForm = !newForm; build(); }, newForm ? "on" : ""),
       b("REVERT", () => { if (ed.isNew) return say("A new sprite has nothing to go back to."); snap(); const g = fromGame(ed.key, ed.pair); ed.frames = g.frames; ed.colors = g.colors; ed.colorsDirty = false; pickLetter(); changed(); build(); say("Back to the art in data/sprites.js (UNDO brings your edit back)."); }),
-      el("span", { className: "lab", textContent: W() + " x " + H() + (ed.pair ? "  ·  2 frames" : "") + (ed.colors ? "" : "  ·  fleet ship colors") })]));
+      el("span", { className: "lab", textContent: W() + " x " + H() + (ed.pair ? "  ·  2 frames" : "") + (ed.colors ? "" : "  ·  fleet colors") })]));
     if (newForm) {
       const nm = el("input", { type: "text", className: "seName", placeholder: "name", autocapitalize: "off", autocorrect: "off", spellcheck: false });
       const kinds = [["ship", "SHIP (square, turns)"], ["enemy", "ENEMY (2 frames)"], ["single", "OTHER (pickup, orbiter, HUD)"]];
@@ -466,8 +537,8 @@ window.novaSpriteEditor = (function () {
       el("div", { className: "lab", textContent: "TOOL" }),
       el("div", { className: "seRow" }, [["pen", "✎ PEN"], ["erase", "ERASE"], ["fill", "FILL"], ["pick", "PICK"]].map(([k, l]) => b(l, () => { tool = k; build(); }, tool === k ? "on" : ""))),
       el("div", { className: "seRow" }, [b("MIRROR ↔", () => { mirror = !mirror; build(); }, mirror ? "on" : ""),
-        b("UNDO", () => { if (!undo.length) return; redo.push(JSON.stringify({ frames: ed.frames, colors: ed.colors, colorsDirty: ed.colorsDirty })); restore(undo.pop()); pickLetter(); changed(); build(); }),
-        b("REDO", () => { if (!redo.length) return; undo.push(JSON.stringify({ frames: ed.frames, colors: ed.colors, colorsDirty: ed.colorsDirty })); restore(redo.pop()); pickLetter(); changed(); build(); })]),
+        b("UNDO", () => { if (!undo.length) return; redo.push(state()); restore(undo.pop()); pickLetter(); changed(); build(); }),
+        b("REDO", () => { if (!redo.length) return; undo.push(state()); restore(redo.pop()); pickLetter(); changed(); build(); })]),
       el("div", { className: "lab", textContent: "MOVE ART" }),
       el("div", { className: "seRow" }, [b("←", () => shift(-1, 0)), b("↑", () => shift(0, -1)), b("↓", () => shift(0, 1)), b("→", () => shift(1, 0)),
         b("FLIP ↔", () => flipArt(true)), b("FLIP ↕", () => flipArt(false))]),
@@ -480,25 +551,47 @@ window.novaSpriteEditor = (function () {
         b("COPY TO FRAME " + (1 - ed.f), () => { snap(); ed.frames[1 - ed.f] = rowsNow().slice(); changed(); }),
         b("GHOST", () => { onion = !onion; build(); }, onion ? "on" : "")]));
 
-    // colors: tap one to paint with it; its token (or a color picker) changes it everywhere in this sprite
+    // colors: tap one to paint with it; its token, the color picker or the R G B sliders change it everywhere.
+    // While a color is being changed nothing is rebuilt, only updated in place (a rebuild closed the iPad's color picker).
     const cols = colorsNow(), sw = el("div", { className: "seSw" });
     for (const k of Object.keys(cols)) {
-      const c = colorOf(cols[k], pal());
       sw.append(el("button", { className: "seColor" + (letter === k && tool !== "erase" ? " on" : ""), onclick: () => { letter = k; if (tool === "erase" || tool === "pick") tool = "pen"; build(); } },
-        [el("i", { style: "background:" + c }), el("span", { textContent: k })]));
+        [el("i", { style: "background:" + colorOf(cols[k], pal()) }), el("span", { textContent: k })]));
+      sw.lastChild.dataset.k = k;
     }
-    sw.append(b("+ COLOR", addColor));
+    sw.append(b(onFleet() ? "+ FLEET COLOR" : "+ COLOR", addColor));
+    const hexOf = tok => { const h = colorOf(tok, pal()); return /^#[0-9a-fA-F]{6}$/.test(h || "") ? h.toLowerCase() : "#ffffff"; };
     const tokIn = el("input", { type: "text", className: "seTok", value: cols[letter] || "", autocapitalize: "off", autocorrect: "off", spellcheck: false });
-    tokIn.onchange = () => { const v = tokIn.value.trim(); if (v) { setColor(letter, v); build(); } };
-    const hex = colorOf(cols[letter], pal());
-    const picker = el("input", { type: "color", className: "seHex", value: /^#[0-9a-fA-F]{6}$/.test(hex || "") ? hex : "#ffffff" });
-    picker.oninput = () => { setColor(letter, picker.value); tokIn.value = picker.value; drawGrid(grid); };
-    picker.onchange = () => build();
+    const picker = el("input", { type: "color", className: "seHex", value: hexOf(cols[letter]) });
+    const sliders = [0, 1, 2].map(() => el("input", { type: "range", min: 0, max: 255, step: 1, className: "seRgb" }));
+    const sliderVals = sliders.map(() => el("span", { className: "seRgbVal" }));
+    let busy = false;                           // one undo step per drag, not per tick
+    const live = (tok, from) => {
+      if (!busy) { snap(); busy = true; }
+      setColor(letter, tok, true);
+      const h = hexOf(tok);
+      const btnI = sw.querySelector('[data-k="' + letter + '"] i'); if (btnI) btnI.style.background = colorOf(tok, pal());
+      if (from !== tokIn) tokIn.value = tok;
+      if (from !== picker) picker.value = h;
+      if (from !== sliders) sliders.forEach((sl, i) => { sl.value = parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); });
+      sliders.forEach((sl, i) => { sliderVals[i].textContent = sl.value; });
+      refresh();
+    };
+    const done = () => { busy = false; };
+    sliders.forEach((sl, i) => { sl.value = parseInt(hexOf(cols[letter]).slice(1 + i * 2, 3 + i * 2), 16); sliderVals[i].textContent = sl.value; });
+    tokIn.onchange = () => { const v = tokIn.value.trim(); if (v) { live(v, tokIn); done(); } };
+    picker.oninput = () => live(picker.value, picker);
+    picker.onchange = () => { live(picker.value, picker); done(); };
+    const toHex = () => "#" + sliders.map(sl => (+sl.value).toString(16).padStart(2, "0")).join("");
+    sliders.forEach(sl => { sl.oninput = () => live(toHex(), sliders); sl.onchange = done; });
+    const fleetNote = !isShip() ? "" : onFleet() ? " (the fleet's: a change here changes every ship on fleet colors)" : " (this ship's own)";
     const colorBox = el("div", { className: "seCols" }, [
-      el("div", { className: "lab", textContent: "COLORS" + (ed.colors ? "" : " (the fleet's ship colors; changing one gives this ship its own)") }), sw,
+      el("div", { className: "lab", textContent: "COLORS" + fleetNote }), sw,
       el("div", { className: "seRow" }, [el("span", { className: "lab", textContent: letter + " =" }), tokIn, picker, b("✕ " + letter, () => dropColor(letter))]),
+      el("div", { className: "seRgbBox" }, ["R", "G", "B"].map((c, i) => el("div", { className: "seRgbRow" }, [el("span", { className: "lab", textContent: c }), sliders[i], sliderVals[i]]))),
       el("div", { className: "sub", textContent: "#rrggbb, player, violet, pal.gem (follows the sector palette), enemy.manta.dark ..." }),
-    ]);
+    ].concat(isShip() ? [el("div", { className: "seRow" }, [onFleet() ? b("THIS SHIP ONLY: OWN COLORS", ownColors) : b("BACK TO FLEET COLORS", backToFleet)]
+      .concat(fleetDirty() ? [el("span", { className: "lab", textContent: "fleet colors changed, not saved yet" }), b("UNDO FLEET CHANGES", () => { snap(); fleet = null; keepFleet(); pickLetter(); changed(); build(); })] : []))] : []));
     const pv = el("canvas", { className: "sePv" });
     const side = el("div", { className: "seSide" }, [tools, colorBox, el("div", { className: "seRow" }, [el("span", { className: "lab", textContent: "IN THE GAME" }),
       b("PALETTE: " + palName(), () => { if (api.nextPal) api.nextPal(); build(); })]), pv]);
