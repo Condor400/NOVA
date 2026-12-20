@@ -51,7 +51,7 @@ const NOVA_CONFIG = {
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 53,
+  balance: 54,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -259,7 +259,9 @@ const NOVA_CONFIG = {
     //               every, look, sound, speedMul/lifeMul (x the gun's), dmg (+ vs raiders/bosses),
     //               pierceHits, pad (px added to its hit size), burst (impact flash color),
     //               name (shown in the Hangar), and overrides of the gun's crumble / gemMul,
-    //               splash (px: small meteors in it break, raiders in it take 1 damage),
+    //               splash (px: small meteors in it break, raiders in it take 1 damage; b54, Connor: AOE on
+    //               Flak Shell 18, Overcharged Rail 10, Core Drill 12, change the numbers to resize; a piercing shot
+    //               splashes at every hit and flies on),
     //               fx (its trail + impact explosion: a block in sigFx below)
     // b22 (Connor: "every other weapon should be almost as good as" the Nova Cannon): every gun
     // has a signature shot now. The Nova Bolt stays the best all-round one.
@@ -272,7 +274,7 @@ const NOVA_CONFIG = {
     // WRAITH: every 3rd shot an OVERCHARGED RAIL: +1 damage and flies through 3 kills (normal shots 1)
     accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, 3RD: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5, seek: { range: 120, turn: 2.2 },
                    pierceHits: 1, look: "rail", sound: "particleAccelerator",
-                   charged: { every: 3, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, burst: "#62eaff" } },
+                   charged: { every: 3, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, splash: 10, burst: "#62eaff" } },
     // PULSE: every 4th shot a NOVA BOLT
     // Same +1 damage, pierce 2, hit size; every 4th (Prime every 3rd) so the Nova Cannon stays the best.
     twin:        { name: "TWIN LASER",    tag: "CLOSE +1, 4TH: NOVA BOLT", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
@@ -315,7 +317,7 @@ const NOVA_CONFIG = {
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: every 4th shot a CORE DRILL: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
-                   charged: { every: 4, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
+                   charged: { every: 4, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, splash: 12, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
   },
    
   // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"

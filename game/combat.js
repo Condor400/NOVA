@@ -111,9 +111,12 @@ function gunBonus(W, flew, heavy) {
   if (!W) return 0;
   return (W.closeDmg && flew < W.closeSecs ? W.closeDmg : 0) + (W.heavyDmg && heavy ? W.heavyDmg : 0);
 }
-// a FLAK SHELL bursts: small meteors within r break, raiders within r (except the one it hit) take 1 damage
-function splashAt(x, y, r, chg, skip) {
-  if (!sigOn("flakShell")) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
+// a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): small meteors
+// within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look
+function splashAt(x, y, r, chg, skip, T) {
+  const fx = T && T.fx || "flakShell";
+  if (fx !== "flakShell") { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
+  else if (!sigOn("flakShell")) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
   for (let i = rocks.length - 1; i >= 0; i--) {
     const k = rocks[i];
     if (k && k.size === SMALL && !k.iron && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0, chg ? "shot" : "nocharge");
@@ -144,7 +147,7 @@ function collide() {
       if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
       breakGemMul = 1;
       if (s.burst) sigBoom(s);   // signature shot impact: its own explosion (game/sigfx.js)
-      if (T && T.splash) { splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }   // FLAK SHELL
+      if (T && T.splash) { splashAt(s.x, s.y, T.splash, chg, null, T); if (!(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
       if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
@@ -154,7 +157,12 @@ function collide() {
       const flew = s.l0 ? s.l0 - s.life : 0;
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
       if (s.burst) sigBoom(s);  // signature shot impact
-      if (T && T.splash) { s.life = 0; splashAt(s.x, s.y, T.splash, chg, e); if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); } else killEnemy(e, true, chg); continue; }
+      if (T && T.splash) {                             // splash; b54: a piercing shot that kills flies on
+        splashAt(s.x, s.y, T.splash, chg, e, T);
+        if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
+        if (s.pr > 0) s.pr--; else s.life = 0;
+        killEnemy(e, true, chg); continue;
+      }
       if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
       if (s.l0 && !s.o && !s.ab && s.life <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
       if (s.thru) medal("portal", e.x, e.y);           // b38: it came out of a wormhole
@@ -163,7 +171,7 @@ function collide() {
     }
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg, null, T); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }
