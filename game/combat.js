@@ -61,7 +61,7 @@ function collectGem(g) {
   if (g.crate) {                                     // b41: a salvage crate: a ship part for the purse (game/economy.js)
     g.life = 0; g.got = 1;
     const name = carryPart(g.crate);
-    bannerText = "SALVAGE: " + name; bannerText2 = g.crate.proto ? "PROTOTYPE PART! BANK IT AT A DEPOT" : "BANK IT AT A SUPPLY DEPOT"; bannerTimer = g.crate.proto ? 3 : 2;
+    bannerText = "SALVAGE: " + name; bannerText2 = g.crate.proto === 2 ? "FLAGSHIP PART! BANK IT AT A DEPOT" : g.crate.proto ? "PROTOTYPE PART! BANK IT AT A DEPOT" : "BANK IT AT A SUPPLY DEPOT"; bannerTimer = g.crate.proto ? 3 : 2;
     explode(g.x, g.y, "#ffd23a", 14, 40); sfx.crate(); statPower("salvage crate");
     return;
   }
