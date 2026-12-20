@@ -202,6 +202,8 @@ const RAIDER_AI = {
       const band = SW ? (mv.sband = mv.sband || rnd(SW.band[0], SW.band[1])) : mv.band;
       gx = ship.x + Math.cos(a) * band; gy = ship.y + Math.sin(a) * band;
       if (SW) { gx += wdx(swarm.x - e.x) * SW.coh; gy += wdy(swarm.y - e.y) * SW.coh; }   // b70: the swarm packs together
+      if (M.pack) { const P = packMiddle(e); if (P) { gx += wdx(P.x - gx) * M.pack; gy += wdy(P.y - gy) * M.pack; } }   // b71: a Mender stays near the pack
+      if (e.rg > 0) { const G = regroupGoal(e, mv, dx, dy); gx = G.x; gy = G.y; }   // b71: wounded: pull back first
     } else { const a = Math.atan2(e.vy, e.vx) + hiveNoise(mv, M) * 1.5; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; }
     let ux = e.in ? wdx(gx - e.x) : gx - e.x, uy = wdy(gy - e.y);   // flying in: straight across, never round the wrap
     const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
@@ -212,7 +214,7 @@ const RAIDER_AI = {
     [ux, uy] = hiveSteer(e, M, ux, uy);
     // b70: a Drone flock darts and glides as one (flock.sync: the group shares one rhythm)
     const rh = M.flock && M.flock.sync && e.grp ? (e.grp.rh = e.grp.rh || { burst: false, bt: rnd(0.2, 1) }) : mv;
-    const sp = R.speed * hiveRhythm(rh, M, dt) * (SW ? SW.speed : 1) * (d < 18 ? 0.6 + d / 45 : 1);
+    const sp = R.speed * hiveRhythm(rh, M, dt) * (SW ? SW.speed : 1) * (e.rg > 0 ? REGROUP.speed : 1) * (d < 18 ? 0.6 + d / 45 : 1);
     hiveMove(e, M, ux * sp, uy * sp, dt);
     if (e.fired) { e.fired = false; if (M.relocate && live) { const s = Math.random() < 0.5 ? 1 : -1; e.vx += -Math.sin(toShip) * s * M.relocate; e.vy += Math.cos(toShip) * s * M.relocate; } }
     hiveJink(e, R, M, mv, dt);
@@ -233,15 +235,24 @@ const RAIDER_AI = {
         want = Math.atan2(wdy(fy - e.y), wdx(fx - e.x));
       }
       if (mv.lcool > 0) mv.lcool -= dt;
-      if (L && mv.lunge > 0) {                       // lunging: fast, barely turning
+      const FT = L && L.feint;
+      if (mv.peel > 0) {                             // b71: a feint: mandibles shut, it peels off sideways, then comes back
+        mv.peel -= dt;
+        hiveTurn(e, toShip + mv.side * 1.9, R.chaseTurn * 1.6, R.chaseSpeed * 1.25, R.chaseSpeed * 4, dt);
+      } else if (L && mv.lunge > 0) {                // lunging: fast, barely turning
         mv.lunge -= dt; if (mv.lunge <= 0) mv.lcool = rnd(L.cool[0], L.cool[1]);
         hiveTurn(e, want, L.turn, L.speed, L.speed * 6, dt);
       } else if (L && mv.ltell > 0) {                // mandibles open: slows down, aims, red ring
         mv.ltell -= dt; e.tell = true; e.tellK = 1 - mv.ltell / L.tell;
         hiveTurn(e, toShip, R.chaseTurn * 1.5, R.chaseSpeed * 0.45, 200, dt);
-        if (mv.ltell <= 0) { mv.lunge = L.secs; e.vx = Math.cos(toShip) * L.speed; e.vy = Math.sin(toShip) * L.speed; }
+        if (mv.feint && e.tellK >= FT.at) {          // the bluff: it was never going to commit
+          mv.feint = false; mv.ltell = 0; e.tell = false; mv.peel = FT.peel; mv.lcool = FT.cool; mv.bluffed = true;
+        } else if (mv.ltell <= 0) { mv.lunge = L.secs; mv.bluffed = false; e.vx = Math.cos(toShip) * L.speed; e.vy = Math.sin(toShip) * L.speed; }
       } else {
-        if (L && mv.lcool <= 0 && dist < L.range && raiderOn(e)) { mv.ltell = L.tell; tellSound(); }
+        if (L && mv.lcool <= 0 && dist < L.range && raiderOn(e)) {
+          mv.ltell = L.tell; tellSound();
+          mv.feint = !!FT && !mv.bluffed && state !== "title" && wave >= FT.fromWave && Math.random() < FT.chance;   // never two bluffs in a row
+        }
         if (M.weave) { want += Math.sin(mv.wph) * mv.wamp; mv.wph += dt * mv.wrate; }
         hiveTurn(e, want, R.chaseTurn, R.chaseSpeed * hiveRhythm(mv, M, dt), R.chaseSpeed * 2, dt);
       }
@@ -365,6 +376,50 @@ function hiveJink(e, R, M, mv, dt) {
     return;
   }
 }
+// ---------- b71 REGROUP and MENDERS ----------
+const REGROUP = ENEMY_DATA.regroup || { castes: [] };
+// the middle of the other aliens (not Menders, relays or pylons), or null
+function packMiddle(e) {
+  let cx = 0, cy = 0, n = 0;
+  for (const o of raiders) if (o !== e && o.in && !o.relay && !o.pylon && !raiderDef(o.kind).mend) { cx += wdx(o.x - e.x); cy += wdy(o.y - e.y); n++; }
+  return n ? { x: wrapX(e.x + cx / n), y: wrapY(e.y + cy / n) } : null;
+}
+// a hit that it lived through (hp went down): pull back for a moment
+function regroupCheck(e, R, dt) {
+  if (e.rg > 0) e.rg -= dt;
+  if (e.rgCool > 0) e.rgCool -= dt;
+  const was = e.hpSeen; e.hpSeen = e.hp;
+  if (was == null || e.hp >= was || e.hp <= 0 || e.lead || e.cmd || state !== "play" || wave < REGROUP.fromWave || !REGROUP.castes.includes(e.kind) || e.rgCool > 0) return;
+  e.rg = REGROUP.secs; e.rgCool = REGROUP.cool;
+}
+// where a wounded alien heads: the nearest Mender, else the pack's middle, else away from you
+function regroupGoal(e, mv, dx, dy) {
+  let best = null, bd = 1e9;
+  for (const o of raiders) if (o !== e && raiderDef(o.kind).mend) { const d = wdist(o.x, o.y, e.x, e.y); if (d < bd) { bd = d; best = o; } }
+  if (!best) { const P = packMiddle(e); if (P && wdist(P.x, P.y, ship.x, ship.y) > 60) best = P; }
+  if (best) return { x: best.x, y: best.y };
+  const d = Math.hypot(dx, dy) || 1, far = (mv.band || 100) * REGROUP.away;
+  return { x: ship.x + dx / d * far, y: ship.y + dy / d * far };
+}
+// how much an alien has lost that a Mender can grow back
+const mendNeed = o => (o.hp0 || o.hp) - o.hp;
+function mendTick(e, R, dt) {
+  const MD = R.mend;
+  if (e.mendT > 0) e.mendT -= dt;
+  if (e.mendCool == null) e.mendCool = rnd(MD.first[0], MD.first[1]);
+  if ((e.mendCool -= dt) > 0 || !e.in || state !== "play") return;
+  let best = null, need = 0;
+  for (const o of raiders) {
+    if (o === e || o.relay || o.pylon || o.hp <= 0 || !o.in) continue;
+    const n = mendNeed(o);
+    if (n > need && wdist(o.x, o.y, e.x, e.y) < MD.range) { need = n; best = o; }
+  }
+  e.mendCool = best ? MD.every : 0.4;
+  if (!best) return;
+  best.hp++; best.hpSeen = best.hp; best.shl = shellLeft(best);   // its plate grows back quietly (no crack fx)
+  e.mendTo = best; e.mendT = MD.beam;
+  spark(best.x, wrapY(best.y), ENEMY_COL.mender[0], 8, 25, 0.4); tone(880, 0.08, "sine", 0.025, 1320);
+}
 // ---------- b70 STINGER SWARM (move.swarm): 3 or more Stingers in range pack up and circle you as one ----------
 let swarm = null;                                  // { side, x, y, vt (s to the next volley), n }
 const swarmCache = new Map();
@@ -415,7 +470,7 @@ function spawnEnemy(kind) {
   if (!kind && formWave && !raiders.some(e => e.cmd) && spawnFormation()) return;   // one formation at a time
   kind = kind || raiderKind();
   const R = raiderDef(kind), spd = R.speed;
-  if (state !== "title") codexSee("vetch");
+  if (state !== "title") { codexSee("vetch"); if (ENEMIES[kind].lore && !ENEMIES[kind].bossOnly) codexSee("caste." + kind); }   // b71: new castes get a Codex page
   // group raiders (Drones, Weavers) may come as a group
   let n = 1;
   if (R.group) {
@@ -494,15 +549,23 @@ function spawnFormation() {
   for (let k = 1; k <= n; k++) {
     const rank = Math.ceil(k / 2), side = k % 2 ? 1 : -1, ox = -dir * rank * FORM.spacing, oy = side * rank * FORM.spacing * 0.8;
     raiders.push({ kind: FORM.wing, x: lead.x + ox, y: wrapY(y0 + oy), vx: lead.vx, vy: 0, turn: rnd(0.8, 1.8), shoot: rnd(1.2, 2.2) + k * 0.3, age: 0, dash: 0, aim: 0,
-      leave: false, snd: k * 0.1, grp: null, hp: W.hp || 1, flash: 0, lead, ox, oy });
+      leave: false, snd: k * 0.1, grp: null, hp: W.hp || 1, flash: 0, lead, ox, oy, slot: k, slots: n });
     growShell(raiders[raiders.length - 1], W);
   }
   return true;
 }
 // a wingman holds its spot behind the commander; false once the commander is gone
-function formFly(e) {
+function formFly(e, dt) {
   if (!raiders.includes(e.lead)) { e.lead = null; return false; }
-  const L = e.lead, h = L.hd || 0, back = Math.abs(e.ox), c = Math.cos(h), s = Math.sin(h);   // b62: the V turns with its Overseer
+  const L = e.lead, SC = FORM.screen;
+  if (SC && L.sd != null && L.in && e.in) {        // b71 SCREEN: its slot on an arc between the Overseer and you
+    const a = L.sd + (e.slot - (e.slots + 1) / 2) * SC.spread, tx = L.x + Math.cos(a) * SC.r, ty = L.y + Math.sin(a) * SC.r;
+    const k = Math.min(1, dt * SC.ease), px = e.x, py = e.y;
+    e.x = wrapX(e.x + wdx(tx - e.x) * k); e.y = wrapY(e.y + wdy(ty - e.y) * k);
+    e.vx = dt > 0 ? wdx(e.x - px) / dt : L.vx; e.vy = dt > 0 ? wdy(e.y - py) / dt : L.vy;
+    return true;
+  }
+  const h = L.hd || 0, back = Math.abs(e.ox), c = Math.cos(h), s = Math.sin(h);   // b62: the V turns with its Overseer
   e.x = L.x - c * back - s * e.oy; e.y = wrapY(L.y - s * back + c * e.oy); e.vx = L.vx; e.vy = L.vy;
   if (!e.in && L.in) e.in = true;
   if (e.in) e.x = wrapX(e.x);
@@ -595,12 +658,19 @@ function updateEnemy(dt) {
     const R = raiderDef(e.kind);
     const toShip = live ? Math.atan2(wdy(ship.y - e.y), wdx(ship.x - e.x)) : 0;
     const ai = RAIDER_AI[R.ai] || RAIDER_AI.cruise;
-    const fires = e.lead && formFly(e) ? true : ai(e, R, dt, toShip, live);   // a wingman flies in formation
+    if (e.hp0 == null) e.hp0 = e.hp;               // b71: what it was born with (a Mender never mends past it)
+    regroupCheck(e, R, dt);                        // b71: hit and still alive? pull back to the pack for a moment
+    const fires = e.lead && formFly(e, dt) ? true : ai(e, R, dt, toShip, live);   // a wingman flies in formation
+    if (R.mend) mendTick(e, R, dt);                // b71: a Mender threads its tendril into the wounded
     if (e.broken > 0) { e.broken -= dt; e.shoot = Math.max(e.shoot, 0.2); }    // a broken wing holds its fire
     if (R.ai !== "ravager") e.tell = false;
     if (e.cmd) {                                   // b62: its wing's V turns with it, smoothly
       const h = Math.atan2(e.vy, e.vx), d = Math.atan2(Math.sin(h - (e.hd || 0)), Math.cos(h - (e.hd || 0)));
       e.hd = (e.hd || 0) + clamp(d, -1.5 * dt, 1.5 * dt);
+      if (FORM.screen && live) {                   // b71: the arc its wing screens on swings toward you, smoothly
+        const sd = e.sd == null ? toShip : e.sd;
+        e.sd = sd + clamp(Math.atan2(Math.sin(toShip - sd), Math.cos(toShip - sd)), -FORM.screen.turn * dt, FORM.screen.turn * dt);
+      }
     }
     if (fires && R.fire && R.fire.gap) {
       e.shoot -= dt;

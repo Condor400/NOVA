@@ -399,6 +399,14 @@ function draw() {
     }
     if (e.tell) drawTell(e.x, ey, enemyRadius(e), e.tellK || 0);
   }
+  for (const e of raiders) if (e.mendT > 0 && e.mendTo && raiders.includes(e.mendTo)) {   // b71: a Mender's tendril into the one it mends
+    const o = e.mendTo, dx = wdx(o.x - e.x), dy = wdy(o.y - e.y), n = Math.max(2, Math.round(Math.hypot(dx, dy) / 2)), MC = ENEMY_COL.mender;
+    for (let k = 0; k <= n; k++) {
+      const f = k / n, w = Math.sin(f * Math.PI) * Math.sin(time * 18 + f * 9) * 2.5, l = Math.hypot(dx, dy) || 1;
+      ctx.fillStyle = (k + Math.floor(time * 20)) % 3 ? MC[0] : "#ffffff";
+      ctx.fillRect(Math.round(wrapX(e.x + dx * f - dy / l * w)), Math.round(wrapY(e.y + dy * f + dx / l * w)) + TOP, 1, 1);
+    }
+  }
   drawAlpha();                                     // b65/b70: the alpha mini boss (game/alphas.js)
   for (const c of comets) {
     if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from
