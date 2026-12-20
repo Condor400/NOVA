@@ -441,7 +441,7 @@ const EV_TYPES = {
     },
     charge(s, E) {
       s.thru = 1; s.home = 1; s.dmg = (s.dmg || 1) + E.boltDmg; s.pr = Math.max(s.pr | 0, E.boltPierce); s.pad = Math.max(s.pad || 0, 1.5);
-      s.look = "novaBolt"; s.burst = "#d58cff"; s.life = Math.max(s.life, E.boltLife); s.l0 = 0;
+      s.look = "novaBolt"; s.burst = "#d58cff"; s.fx = null; s.life = Math.max(s.life, E.boltLife); s.l0 = 0;
       const sp = Math.hypot(s.vx, s.vy) || 1; s.vx *= E.boltSpeed / sp; s.vy *= E.boltSpeed / sp;
       sfx.portal();
     },

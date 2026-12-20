@@ -37,6 +37,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/enemies.js` | Meteors, raiders, elites, the boss framework and the Harrow (with its shield relays), the solar flare boss event, comets, Flitters. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
+| `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Nova Bolt impact), tuned in `CFG.sigFx`. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
 | `game/bosses.js` | The Maw and the Spindle (`BOSS_AI` entries); the Harrow is in `game/enemies.js`. |
 | `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |

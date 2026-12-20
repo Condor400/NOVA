@@ -262,7 +262,8 @@ const NOVA_CONFIG = {
     //               every, look, sound, speedMul/lifeMul (x the gun's), dmg (+ vs raiders/bosses),
     //               pierceHits, pad (px added to its hit size), burst (impact flash color),
     //               name (shown in the Hangar), and overrides of the gun's crumble / gemMul,
-    //               splash (px: small meteors in it break, raiders in it take 1 damage)
+    //               splash (px: small meteors in it break, raiders in it take 1 damage),
+    //               fx (its trail + impact explosion: a block in sigFx below)
     // b22 (Connor: "every other weapon should be almost as good as" the Nova Cannon): every gun
     // has a signature shot now. The Nova Bolt stays the best all-round one.
     blaster:     { name: "BLASTER",       tag: "BALANCED ALL-ROUNDER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1,
@@ -270,23 +271,23 @@ const NOVA_CONFIG = {
     // COMET: every 6th shot a HOT ROUND, a long white-hot streak: much faster, +1 damage, bigger hit
     rapid:       { name: "RAPID BLASTER", tag: "6TH SHOT: HOT ROUND", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
                    look: "needle", sound: "rapidBlaster",
-                   charged: { every: 6, name: "HOT ROUND", look: "hotRound", sound: "hotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
+                   charged: { every: 6, name: "HOT ROUND", fx: "hotRound", look: "hotRound", sound: "hotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
     // WRAITH: every 3rd shot an OVERCHARGED RAIL: +1 damage and flies through 3 kills (normal shots 1)
     accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, 3RD: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5,
                    pierceHits: 1, look: "rail", sound: "particleAccelerator",
-                   charged: { every: 3, name: "OVERCHARGED RAIL", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, burst: "#62eaff" } },
+                   charged: { every: 3, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, burst: "#62eaff" } },
     // PULSE: every 4th shot a NOVA BOLT
     // Same +1 damage, pierce 2, hit size; every 4th (Prime every 3rd) so the Nova Cannon stays the best.
     twin:        { name: "TWIN LASER",    tag: "CLOSE +1, 4TH: NOVA BOLT", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
                    closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser",
-                   charged: { every: 4, name: "NOVA BOLT", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
+                   charged: { every: 4, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
     // AEGIS: every 4th shot a FLAK SHELL: bursts on impact, breaking small meteors and hitting
     // raiders round it for 1 (the heavy bonus still applies to what it hits)
     // b27 (Connor: the large ships' guns reach farther, fire slower, slower bolts): range x1.4
     // (0.75 x 1.75 = 1.31, was 0.85 x 1.1 = 0.94), gap 1.3 -> 1.45
     repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45,   // b48 lifeMul 1.75 -> 2.1
                    heavyDmg: 1, look: "slug", sound: "heavyRepeater",
-                   charged: { every: 4, name: "FLAK SHELL", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
+                   charged: { every: 4, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
     // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
     // Blaster, and every 4th shot is a NOVA BOLT: bigger, faster, +1 damage on raiders and
     // bosses, flies through one kill. About Blaster strength on a fresh ship; Prime's growth
@@ -294,7 +295,7 @@ const NOVA_CONFIG = {
 
     nova:        { name: "NOVA CANNON",   tag: "RAIL, EVERY 2ND: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
                    pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
-                   charged: { every: 2, name: "NOVA BOLT", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
+                   charged: { every: 2, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
                             seek: { range: 180, turn: 0.5 } } },
                             
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
@@ -308,7 +309,7 @@ const NOVA_CONFIG = {
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: every 4th shot a CORE DRILL: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
-                   charged: { every: 4, name: "CORE DRILL", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
+                   charged: { every: 4, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
   },
    
   // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
@@ -329,6 +330,52 @@ const NOVA_CONFIG = {
              asym: 0.22, asymRate: 3,      // wobble of the ring's shape, and how fast it turns
              particles: 0.7, trail: 0.3,   // lens strength on explosion particles and on the bolts' own afterimage
              halo: 0.18, glints: 0.5 },    // faint violet ring at the Einstein radius, and arcs of light sliding round it
+  },
+  // SIGNATURE SHOT EFFECTS (game/sigfx.js): each gun's signature shot names one block here with
+  // charged.fx. trail = what it sheds in flight (gap = seconds between puffs), boom = its own
+  // explosion on every hit. Every block, trail and boom has its own on switch; with a boom off the
+  // shot falls back to the plain burst flash. Ramps run hot to cool (first color = newest).
+  // Secs/life in seconds, r/len/speed in px and px/s. Looks only: no damage or reach changes here.
+  sigFx: {
+    // COMET HOT ROUND: white-hot embers in flight; a thermite flash, a quick ring and molten droplets thrown forward
+    hotRound: { on: true,
+      trail: { on: true, gap: 0.02, embers: 2, spread: 1.2, life: 0.35, drag: 3,
+               ramp: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#a02808"] },
+      boom:  { on: true, flashSecs: 0.14, flashR: 2, ringSecs: 0.22, ringR: 11,
+               drops: 14, forward: 0.7, cone: 0.9, speed: 95, drag: 4, life: 0.6, blobs: 3,
+               ramp: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#c03010", "#601808"],
+               ringRamp: ["#ffffff", "#ffb43a", "#ff6a10"] } },
+    // WRAITH OVERCHARGED RAIL: an ionised line left on its path that crackles as it fades, with forks
+    // of static; each hit throws a four-point glint and lightning forks
+    overRail: { on: true,
+      trail: { on: true, gap: 0.016, step: 2, life: 0.35, crackle: 0.5, forkChance: 0.12, forkLen: 6,
+               ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"] },
+      boom:  { on: true, glintSecs: 0.25, glintLong: 12, glintShort: 5, arcs: 4, arcSecs: 0.2, arcLen: 12, sparks: 6,
+               ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"] } },
+    // AEGIS FLAK SHELL: smoke and fuse sparks in flight; a fireball, a shock ring out to the splash
+    // reach (charged.splash), shrapnel and hanging smoke
+    flakShell: { on: true,
+      trail: { on: true, gap: 0.035, smokeLife: 0.5, grow: 2, alpha: 0.45, sparks: 0.5,
+               smoke: ["#8a8a96", "#5a5a66", "#3a3a44"], sparkRamp: ["#ffffff", "#ffb43a", "#ff4a10"] },
+      boom:  { on: true, fireSecs: 0.3, fireR: 6, ringSecs: 0.22, ringR: 18, shrapnel: 14, speed: 140, drag: 3, life: 0.4,
+               smoke: 6, smokeLife: 0.9,
+               ramp: ["#ffffff", "#fff2b0", "#ffcf5a", "#ff9a3a", "#ff4a10", "#a02808"],
+               ringRamp: ["#ffffff", "#ffcf5a", "#ff7a2a", "#a02808"],
+               smokeRamp: ["#6a6a76", "#4a4a56", "#2a2a34"] } },
+    // STARFORGE CORE DRILL: grit spun off in a helix as it bores; a spinning gold pinwheel with
+    // rock chips and gem glints
+    coreDrill: { on: true,
+      trail: { on: true, gap: 0.03, twist: 1.3, speed: 35, life: 0.3,
+               ramp: ["#fff2b0", "#ffcf5a", "#c87a10", "#6a4a2a"] },
+      boom:  { on: true, wheelSecs: 0.32, wheelR: 9, arms: 4, spin: 16, chips: 7, speed: 60, life: 0.7, glints: 5,
+               ramp: ["#ffffff", "#fff2b0", "#ffcf5a", "#c87a10"],
+               chipRamp: ["#a08060", "#806040", "#5a4030"] } },
+    // NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
+    // falls in for an instant, then a white flash and two rings (cyan inside violet) with sparks
+    novaBolt: { on: true,
+      boom:  { on: true, collapseSecs: 0.07, collapseR: 7, flashSecs: 0.12, ringSecs: 0.28, ringR: 13, sparks: 8, speed: 80,
+               ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff"],
+               ringRamp: ["#ffffff", "#d0b0ff", "#a070ff", "#6a4cff"] } },
   },
   looks: {
      
