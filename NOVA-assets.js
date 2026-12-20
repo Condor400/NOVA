@@ -10,7 +10,7 @@
 //   Scriptable/NOVA/data, shared, engine, game   as for NOVA.js
 // Each launch writes NOVA/NOVA-assets.html from dev/assets/viewer.html (with
 // "../../" taken out of its paths, so they work from the NOVA folder, and the
-// text of the ability files, data/sounds.js and data/sprites.js added so the
+// text of the ability files, data/sounds.js, data/sprites.js and data/palette.js added so the
 // ABILITIES tab can show and edit them, the SOUND MAKER can add sounds and the
 // SPRITE EDITOR can save sprites).
 // Don't edit that file (it is rebuilt every time); edit dev/assets/.
@@ -51,7 +51,7 @@ if (!fm.fileExists(src)) {
 }
 // the files the ABILITIES tab shows and edits
 const files = {};
-for (const f of ["data/config.js", "data/sounds.js", "data/sprites.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
+for (const f of ["data/config.js", "data/sounds.js", "data/sprites.js", "data/palette.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
   const p = fm.joinPath(dir, f);
   if (fm.fileExists(p)) files[f] = fm.readString(p);
 }
