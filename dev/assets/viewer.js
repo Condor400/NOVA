@@ -97,6 +97,29 @@
     });
   }
 
+  // the alphas (mini bosses drawn in code, game/alphas.js): the Gyre, Connor's saucer.
+  // ANIMATE spins its rim cores and plays a run every 4 s: the red tell, then a hit flash.
+  const GY = (ENEMY_DATA.alphas || {}).gyre;
+  if (GY && typeof gyreBody === "function") {
+    const gyreAt = (st, mode) => drawInto(44, 32, () => {
+      const t = st.t || 0, ph = mode || "";
+      const cyc = t % 4, tell = ph === "tell" || (!ph && cyc >= 3 && cyc < 3 + GY.tell), hit = ph === "hit" || (!ph && cyc >= 3.6 && cyc < 3.7);
+      time = t; hivePulse = !ph && t % 1 < 0.08 ? 1 : 0;
+      const g = { spin: (st.spin != null ? st.spin : t * GY.spin), flash: hit ? 0.1 : 0, st: tell ? "tell" : "stalk", stT: tell ? GY.tell - (ph ? GY.tell * 0.6 : cyc - 3) : 0, rage: ph === "rage" };
+      if (tell && typeof drawTell === "function") drawTell(22, 16, GY.r, 1 - g.stT / GY.tell);
+      gyreBody(g, GY, 22, 16);
+    });
+    add({
+      id: "alpha:gyre", cat: "BOSSES", name: GY.name + " (SAUCER)", sub: "alpha (mini boss)  ·  gyreBody() in game/alphas.js  ·  ENEMY_DATA.alphas.gyre", fps: 1,
+      render: (p, st) => gyreAt(st, st.mode),
+      sheet: Array.from({ length: 6 }, (_, i) => ({ spin: i / 6 * TAU / GY.cores, mode: "still" })).concat([{ mode: "tell", spin: 0 }, { mode: "hit", spin: 0 }, { mode: "rage", spin: 0, t: 1 / 16 }]),
+      info: ["hp " + GY.hp + " (+" + GY.hpStep + " a return)  ·  r " + GY.r + "  ·  top " + GY.top + " px/s  ·  turn " + GY.turn + " rad/s  ·  " + GY.cores + " rim cores",
+             "leads wave " + ENEMY_DATA.alphas.fromWave + ", then every " + ENEMY_DATA.alphas.every + "  ·  runs of " + GY.burst + " shots  ·  rams below " + Math.round(GY.ramBelow * 100) + "% hp",
+             "ANIMATE plays a run every 4 s (red tell, then a hit flash)  ·  SHEET: core spin, tell, hit, phase 2", GY.lore || ""].filter(Boolean),
+      sounds: [["ARRIVE", "comet"], ["HIT", "raiderHit"], ["DOWN", "big"]],
+    });
+  }
+
   // single sprites: orbiters, then the rest (pickups, HUD) and any new sprite
   const inPairs = k => /[01]$/.test(k) && pairs.includes(k.slice(0, -1));
   for (const k of Object.keys(SPRITES)) {
@@ -349,9 +372,13 @@
     if (Array.isArray(what)) { playNotes(what); return; }
     playSound(what);
   }
-  const soundBtn = (label, what) => el("button", { className: "snd", textContent: "▶ " + label, onclick: () => play(what) });
+  // in the SOUNDS tab, "TAP A SOUND BELOW TO: EDIT IT HERE" loads it into the SOUND MAKER (dev/assets/soundmaker.js)
+  const maker = window.novaSoundMaker;
+  const soundBtn = (label, what) => el("button", { className: "snd", textContent: "▶ " + label,
+    onclick: () => maker && S.cat === "SOUNDS" && maker.tapEdit() ? maker.edit(typeof what === "string" ? what : label, what) : play(what) });
   function renderSounds() {
     const box = $("sounds"); box.innerHTML = "";
+    if (maker) maker.mount(box, { el, saveFile, FILES, CAN_SAVE });
     const section = (title, items) => { if (!items.length) return; box.append(el("h3", { textContent: title }), el("div", { className: "row" }, items)); };
     for (const h of SHIPS) {
       if (String(h.id).startsWith("__view_")) continue;

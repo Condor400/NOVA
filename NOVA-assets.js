@@ -10,7 +10,8 @@
 //   Scriptable/NOVA/data, shared, engine, game   as for NOVA.js
 // Each launch writes NOVA/NOVA-assets.html from dev/assets/viewer.html (with
 // "../../" taken out of its paths, so they work from the NOVA folder, and the
-// text of the ability files added so the ABILITIES tab can show and edit them).
+// text of the ability files and data/sounds.js added so the ABILITIES tab can show
+// and edit them and the SOUND MAKER can add sounds).
 // Don't edit that file (it is rebuilt every time); edit dev/assets/.
 // SAVE in the ABILITIES tab writes the file here in iCloud Drive, after copying
 // the old version to NOVA/backups/. Only data/, game/, engine/ and
@@ -49,7 +50,7 @@ if (!fm.fileExists(src)) {
 }
 // the files the ABILITIES tab shows and edits
 const files = {};
-for (const f of ["data/config.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
+for (const f of ["data/config.js", "data/sounds.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
   const p = fm.joinPath(dir, f);
   if (fm.fileExists(p)) files[f] = fm.readString(p);
 }
