@@ -9,6 +9,7 @@
 // game speed always starts at 1X
 const DEV = { god: false, inf: false, oneHit: false, hit: false, info: false, toasts: true, speed: 1, wave: 5 };
 try { Object.assign(DEV, JSON.parse(localStorage.getItem("nova.dev") || "{}"), { speed: 1 }); } catch (e) {}
+if (typeof DEV.physics === "boolean") CFG.physics.on = DEV.physics;   // b57: the VIEW tab's SHIP PHYSICS switch
 function devSave() {
   devToastOn = DEV.toasts;
   if (!DEV.toasts) devToastHide();

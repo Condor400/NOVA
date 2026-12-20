@@ -105,6 +105,8 @@ function devButtons() {
     toggle(50, "HITBOXES", "hit");
     toggle(71, "INFO OVERLAY", "info");
     toggle(92, "ERROR POPUPS", "toasts");
+    // b57: compare the new ship physics (CFG.physics) with the old flight model; kept on this device
+    row(113, "SHIP PHYSICS: " + (CFG.physics.on ? "NEW" : "OLD"), () => { CFG.physics.on = DEV.physics = !CFG.physics.on; devSave(); }, { on: CFG.physics.on });
   } else if (tab === "STATS") {
     const pages = Math.ceil(STAT_IDS.length / DEV_STATS_PER);
     if (pages > 1) {
