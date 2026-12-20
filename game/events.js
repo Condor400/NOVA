@@ -12,7 +12,8 @@
      clear(v, E)              the wave was won while it ran
      shot(v, E, s)            one of your shots reached it: true = the shot is spent
      eshot(v, E, s)           a raider shot reached it: true = the shot is spent
-     hud(v, E)                extra lines on the field (countdowns, bars) }
+     hud(v, E)                extra lines on the field (countdowns, bars)
+     warp(v, E)               b55: bend the pixels already drawn under it (stars, maybe meteors) }
    All the drawing is plain canvas on the pixel field: glows are radial gradients,
    lights use the "lighter" blend so they add up like real light. */
 
@@ -43,6 +44,12 @@ function updateEvent(dt) {
 }
 const evDrawOk = () => evt && (state === "play" || state === "dying") && !slide;
 function drawEventBack() { if (evDrawOk() && evt.T.back) evt.T.back(evt, evt.E); }
+// b55: bend what is already drawn (the black hole's lens). stage = "stars" (before the meteors) or "rocks" (after them)
+function drawEventWarp(stage) {
+  if (!evDrawOk() || !evt.T.warp) return;
+  const L = evt.E.lens;
+  if (L && (stage === "rocks") === !!L.rocks) evt.T.warp(evt, evt.E);
+}
 function drawEventFront() {
   if (evDrawOk()) { if (evt.T.front) evt.T.front(evt, evt.E); if (evt.T.hud) evt.T.hud(evt, evt.E); }
   if (overdrive > 0 && ship && ship.alive && state === "play") drawOverdrive();
@@ -147,11 +154,15 @@ const EV_TYPES = {
 
   // ------------------------------------------------------------------
   // BLACK HOLE: pulls everything in; the horizon is a hit (and flings you clear)
+  // b55 (Connor): slingshots you past top speed, bends shots, lenses the sky behind it, drifts across
   // ------------------------------------------------------------------
   blackhole: {
     start(v, E) {
       const p = evSpot(120, [], [0.15, 0.85], [0.32, 0.62]);
-      v.x = p.x; v.y = p.y; v.h = E.horizon; v.R = clamp(evShort() * E.pullR[0], E.pullR[1], E.pullR[2]); v.R0 = v.R; v.ate = 0;
+      v.x = p.x; v.y = p.y;
+      // drift: head across the field, toward the side it is farther from
+      const sp = rnd(E.drift[0], E.drift[1]), ax = (v.x < FW / 2 ? 0 : Math.PI) + rnd(-0.6, 0.6);
+      v.vx = Math.cos(ax) * sp; v.vy = Math.sin(ax) * sp; v.wob = rnd(0, 9); v.h = E.horizon; v.R = clamp(evShort() * E.pullR[0], E.pullR[1], E.pullR[2]); v.R0 = v.R; v.ate = 0;
       v.tilt = rnd(-0.45, 0.45); v.gulp = 0; v.dir = Math.random() < 0.5 ? 1 : -1;
       v.motes = [];
       for (let i = 0; i < 220; i++) v.motes.push({ r: 1.3 + Math.pow(Math.random(), 1.5) * 4.6, a: rnd(0, Math.PI * 2), s: rnd(0.85, 1.15), b: Math.random() < 0.15 });
@@ -159,6 +170,7 @@ const EV_TYPES = {
     },
     update(v, E, dt, live) {
       if (v.gulp > 0) v.gulp -= dt;
+      this.drift(v, E, dt);
       for (const m of v.motes) m.a += dt * v.dir * 5 * m.s / Math.pow(m.r, 1.5);
       // b39 (Connor): a longer reach (falloff E.falloff, was 2) and more pull as it grows
       const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (v.h - E.horizon) * E.growPull);
@@ -170,9 +182,9 @@ const EV_TYPES = {
       // your ship: pulled, and the horizon is a hit that throws you clear
       if (ship && ship.alive && state === "play" && ship.warping <= 0) {
         const g = pull(ship.x, ship.y);
-        if (!drive) { ship.vx += g.ux * E.ship * g.f * dt; ship.vy += g.uy * E.ship * g.f * dt; }
+        if (!drive && g.f) this.sling(v, E, g, dt);
         if (g.d < v.h + shipR()) {
-          evHurt("black hole");
+          evHurt("black hole"); ship.over = 0;
           if (ship.alive) {                          // a shield or Last Light took it (or you were blinking safe)
             ship.x = wrapX(v.x - g.ux * (v.h + shipR() + 3)); ship.y = wrapY(v.y - g.uy * (v.h + shipR() + 3));
             ship.vx = -g.ux * E.fling; ship.vy = -g.uy * E.fling; ship.inv = Math.max(ship.inv, 0.6);
@@ -180,6 +192,7 @@ const EV_TYPES = {
           }
         }
       }
+      this.slingTrail(E);
       for (let i = rocks.length - 1; i >= 0; i--) {
         const r = rocks[i], g = pull(r.x, r.y);
         if (!g.f) continue;
@@ -203,11 +216,15 @@ const EV_TYPES = {
         f.x = wrapX(f.x + g.ux * E.raider * g.f * dt); f.y = wrapY(f.y + g.uy * E.raider * g.f * dt);
         if (g.d < v.h + 2 && !f.dead) { eat(f.x, f.y, ENEMY_COL.flitter[0], 1); killFlitter(f, true, false); }
       }
+      // b55: shots bend round it: they keep their speed and only turn, harder the closer they pass
+      const SR = R * E.shotReach;
       for (const list of [shots, eshots]) for (const s of list) {
-        const g = pull(s.x, s.y);
-        if (!g.f) continue;
-        s.vx += g.ux * E.shot * g.f * dt; s.vy += g.uy * E.shot * g.f * dt;
-        if (g.d < v.h) { s.life = 0; particles.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.2, color: "#ffffff" }); }
+        const dx = wdx(v.x - s.x), dy = wdy(v.y - s.y), d = Math.hypot(dx, dy) || 0.01;
+        if (d >= SR) continue;
+        const f = Math.pow(1 - d / SR, E.shotFalloff) * k, sp = Math.hypot(s.vx, s.vy) || 1;
+        s.vx += dx / d * E.shotBend * f * dt; s.vy += dy / d * E.shotBend * f * dt;
+        const sp2 = Math.hypot(s.vx, s.vy) || 1; s.vx *= sp / sp2; s.vy *= sp / sp2;
+        if (d < v.h) { s.life = 0; particles.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.2, color: "#ffffff" }); }
       }
       for (const gm of gems) {
         const g = pull(gm.x, gm.y);
@@ -222,6 +239,70 @@ const EV_TYPES = {
         c.vx += g.ux * E.comet * g.f * dt; c.vy += g.uy * E.comet * g.f * dt;
         if (g.d < v.h + 2) { eat(c.x, c.y, "#7fe0ff", 3); killComet(c, false, false, false); }
       }
+    },
+    // b55: a slow drift across the field, weaving a little, turning back off the edge margins
+    drift(v, E, dt) {
+      const m = E.driftMargin, sp = Math.hypot(v.vx, v.vy) || 1, a = Math.atan2(v.vy, v.vx) + Math.sin(v.t * 0.5 + v.wob) * E.driftWobble * dt;
+      v.vx = Math.cos(a) * sp; v.vy = Math.sin(a) * sp;
+      const k = v.won ? v.fade : 1;
+      v.x += v.vx * k * dt; v.y += v.vy * k * dt;
+      if (v.x < FW * m) v.vx = Math.abs(v.vx); else if (v.x > FW * (1 - m)) v.vx = -Math.abs(v.vx);
+      if (v.y < PH * m) v.vy = Math.abs(v.vy); else if (v.y > PH * (1 - m)) v.vy = -Math.abs(v.vy);
+    },
+    // b55 (Connor): the ship's pull, as a gravity assist. Diving in, the pull can take you past top speed
+    // (ship.over is how far, player.js lets you keep it); heading out it only brakes you by outPull, so you leave fast.
+    sling(v, E, g, dt) {
+      const L = E.sling, top = S().topSpeed, out = ship.vx * g.ux + ship.vy * g.uy < 0;
+      const a = E.ship * g.f * dt * (out ? L.outPull : 1);
+      ship.vx += g.ux * a; ship.vy += g.uy * a;
+      const s0 = Math.hypot(ship.vx, ship.vy);
+      if (s0 > top * L.assistMin) {                // the assist: deep in the well it throws you along your heading
+        const b = L.assist * Math.pow(1 - g.d / v.R, L.assistFalloff) * dt / s0; ship.vx += ship.vx * b; ship.vy += ship.vy * b;
+      }
+      const sp = Math.hypot(ship.vx, ship.vy), over = Math.min(top * (L.max - 1), sp - top);
+      if (over > (ship.over || 0)) ship.over = over;
+      ship.overDrag = L.drag; ship.overDecay = L.decay; ship.overHold = 0.1;   // no wearing off while it still pulls
+    },
+    // a violet streak behind the ship while it runs faster than its engine can push it
+    slingTrail(E) {
+      if (!ship || !ship.alive || !(ship.over > 0)) return;
+      const sp = Math.hypot(ship.vx, ship.vy), x = sp - S().topSpeed;
+      if (x < E.sling.trail) return;
+      const n = Math.min(3, 1 + x / 40);
+      for (let i = 0; i < n; i++) if (Math.random() < 0.8)
+        particles.push({ x: ship.x - ship.vx / sp * rnd(3, 6) + rnd(-1, 1), y: ship.y - ship.vy / sp * rnd(3, 6) + rnd(-1, 1),
+          vx: -ship.vx * 0.15, vy: -ship.vy * 0.15, life: rnd(0.15, 0.35), color: Math.random() < 0.35 ? "#ffffff" : "#d58cff" });
+    },
+    // b55: gravitational lensing, done on the pixels already drawn under it (stars, haze and maybe meteors):
+    // each pixel within reach shows the light from r - ring^2 / r toward the hole (a point lens), eased to
+    // no bend at the edge; inside the ring it shows what is on the far side.
+    warp(v, E) {
+      const L = E.lens;
+      if (!L || !L.on) return;
+      const R = Math.round(Math.min(v.R * L.reach, L.maxR)), cx = v.x, cy = v.y + TOP;
+      const x0 = Math.max(0, Math.floor(cx - R)), y0 = Math.max(TOP, Math.floor(cy - R));
+      const x1 = Math.min(FW, Math.ceil(cx + R)), y1 = Math.min(FH, Math.ceil(cy + R)), w = x1 - x0, h = y1 - y0;
+      if (w <= 0 || h <= 0) return;
+      let img;
+      try { img = ctx.getImageData(x0, y0, w, h); } catch (e) { return; }
+      const src = img.data, n = w * h * 4;
+      if (!this.buf || this.buf.length < n) this.buf = new Uint8ClampedArray(n);
+      const out = this.buf; out.set(src);
+      const Ein = v.h * L.ring, E2 = Ein * Ein * v.fade, R2 = R * R;
+      for (let py = 0; py < h; py++) {
+        const dy = y0 + py + 0.5 - cy;
+        for (let px = 0; px < w; px++) {
+          const dx = x0 + px + 0.5 - cx, r2 = dx * dx + dy * dy;
+          if (r2 >= R2 || r2 < 0.25) continue;
+          const r = Math.sqrt(r2), f = 1 - r / R, e = f * f * (3 - 2 * f), q = 1 - E2 / r2 * e;   // q = source radius / r
+          const sx = Math.floor(cx + dx * q) - x0, sy = Math.floor(cy + dy * q) - y0;
+          if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+          const o = (py * w + px) * 4, s = (sy * w + sx) * 4;
+          out[o] = src[s]; out[o + 1] = src[s + 1]; out[o + 2] = src[s + 2]; out[o + 3] = src[s + 3];
+        }
+      }
+      src.set(out.subarray(0, n));
+      ctx.putImageData(img, x0, y0);
     },
     // something falls in: it streaks round the horizon in a spiral, and the hole grows a little
     swallow(v, E, x, y, col, n) {
@@ -251,14 +332,15 @@ const EV_TYPES = {
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
-    back(v) {
+    back(v, E) {
       const x = v.x, y = v.y + TOP, a = v.fade;
       // the pull: a deep violet haze over its reach
       evGlow(x, y, v.R * 0.7, [[0, "rgba(140,70,220,0.30)"], [0.35, "rgba(80,30,150,0.14)"], [1, "rgba(20,0,40,0)"]], a);
-      // gravitational lensing: two shimmering Einstein rings
-      ctx.globalAlpha = a * (0.3 + 0.12 * Math.sin(time * 3));
+      // gravitational lensing: two shimmering Einstein rings (b55: fainter, the real lens in warp() does the bending)
+      const lr = E.lens && E.lens.on ? 0.4 : 1;
+      ctx.globalAlpha = a * lr * (0.3 + 0.12 * Math.sin(time * 3));
       pixRing(v.x, v.y, v.h * 2.6, "#cfe0ff", 48, 1, time * 0.25);
-      ctx.globalAlpha = a * 0.16; pixRing(v.x, v.y, v.h * 4.2, "#a58cff", 60, 1, -time * 0.15);
+      ctx.globalAlpha = a * lr * 0.16; pixRing(v.x, v.y, v.h * 4.2, "#a58cff", 60, 1, -time * 0.15);
       ctx.globalAlpha = 1;
       // relativistic jets out of the poles, flickering
       const jx = -Math.sin(v.tilt), jy = Math.cos(v.tilt), L = v.R * 0.42;
@@ -417,16 +499,32 @@ const EV_TYPES = {
   // ------------------------------------------------------------------
   wormholes: {
     start(v, E) {
+      const mk = col => ({ x: 0, y: 0, vx: 0, vy: 0, col, flash: 0, spin: Math.random() < 0.5 ? 1 : -1 });
+      v.P = [mk(["#7fe0ff", "#2a8cff", "#0a2a6a"]), mk(["#ffb36a", "#ff5a8c", "#5a0a3a"])];
+      this.place(v, E);
+    },
+    // b55 (Connor: no camping one mouth): the pair opens somewhere new, on opposite sides, away from the ship
+    place(v, E) {
       const left = Math.random() < 0.5;
       const A = evSpot(100, [], left ? [0.1, 0.4] : [0.6, 0.9], [0.28, 0.7]);
       const B = evSpot(100, [A], left ? [0.6, 0.9] : [0.1, 0.4], [0.28, 0.7]);
-      const mk = (p, col) => { const a = rnd(0, Math.PI * 2); return { x: p.x, y: p.y, vx: Math.cos(a) * E.drift, vy: Math.sin(a) * E.drift, col, flash: 0, spin: Math.random() < 0.5 ? 1 : -1 }; };
-      v.P = [mk(A, ["#7fe0ff", "#2a8cff", "#0a2a6a"]), mk(B, ["#ffb36a", "#ff5a8c", "#5a0a3a"])];
-      v.grow = 0;
+      for (const [P, p] of [[v.P[0], A], [v.P[1], B]]) { const a = rnd(0, Math.PI * 2); P.x = p.x; P.y = p.y; P.vx = Math.cos(a) * E.drift; P.vy = Math.sin(a) * E.drift; }
+      v.grow = 0; v.ph = "open"; v.pt = rnd(E.open[0], E.open[1]);
     },
+    // open (pt s left) -> shut (shrinks away) -> gone (pt s) -> place() somewhere else
+    cycle(v, E, dt) {
+      if (v.ph === "open") {
+        v.grow = Math.min(1, v.grow + dt / E.shut);
+        if ((v.pt -= dt) <= 0) v.ph = "shut";
+      } else if (v.ph === "shut") {
+        v.grow -= dt / E.shut;
+        if (v.grow <= 0) { v.grow = 0; v.ph = "gone"; v.pt = rnd(E.gone[0], E.gone[1]); for (const P of v.P) spark(P.x, P.y, P.col[0], 10, 50, 0.4, true); }
+      } else if ((v.pt -= dt) <= 0) { this.place(v, E); sfx.portal(); }
+    },
+    isOpen: v => v.ph === "open" && v.grow > 0.6,
     // o flew into a mouth: out of the other one on the same heading. Returns true if it went through.
     through(v, E, o, catchK = 0.7) {
-      if (o.whT > time) return false;
+      if (o.whT > time || !this.isOpen(v)) return false;
       for (let i = 0; i < 2; i++) {
         const P = v.P[i], Q = v.P[1 - i];
         if (wdist(o.x, o.y, P.x, P.y) >= E.r * catchK) continue;
@@ -460,12 +558,12 @@ const EV_TYPES = {
       s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
     },
     update(v, E, dt, live) {
-      v.grow = Math.min(1, v.grow + dt * 1.5);
+      this.cycle(v, E, dt);
       for (const P of v.P) {
         P.x = wrapX(P.x + P.vx * dt); P.y = wrapY(P.y + P.vy * dt);
         if (P.y < PH * 0.2 && P.vy < 0 || P.y > PH * 0.78 && P.vy > 0) P.vy = -P.vy;   // keep clear of the HUD and the thumbs
         if (P.flash > 0) P.flash -= dt;
-        if (Math.random() < dt * 14) {               // motes drawn in from all round
+        if (v.ph !== "gone" && Math.random() < dt * 14 * v.grow) {   // motes drawn in from all round
           const a = rnd(0, Math.PI * 2), d = E.r * 2.4;
           particles.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, vx: -Math.cos(a) * 26 - Math.sin(a) * 18 * P.spin, vy: -Math.sin(a) * 26 + Math.cos(a) * 18 * P.spin, life: 0.6, color: P.col[0] });
         }
@@ -491,7 +589,9 @@ const EV_TYPES = {
       for (const c of comets) if (c.warn <= 0 && go(c)) c.trail = [];
     },
     back(v, E) {
-      const a = v.fade * v.grow, R = E.r * (0.4 + 0.6 * v.grow);
+      if (v.ph === "gone") return;
+      const warn = v.ph === "open" && v.pt < E.warn && Math.floor(time * 12) % 2;   // b55: flickers before it shuts
+      const a = v.fade * v.grow * (warn ? 0.45 : 1), R = E.r * (0.4 + 0.6 * v.grow);
       // the thread between them: dots running from mouth to mouth
       const [A, B] = v.P, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
       ctx.globalAlpha = a * 0.22;

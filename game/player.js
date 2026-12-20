@@ -128,10 +128,15 @@ function steer(dt) {
     }
   }
   const sp = Math.hypot(s.vx, s.vy);
-  const top = st.topSpeed;
+  const top = st.topSpeed + (s.over || 0);    // b55: s.over = speed a black hole's slingshot lets you carry past top speed
   if (sp > top) { s.vx *= top / sp; s.vy *= top / sp; }
-  const k = Math.exp(-st.drag * (thrust > 0 ? 1 : 1 + st.coastBrake) * dt);   // coastBrake: coast to a stop sooner
+  const fast = s.over > 0 && sp > st.topSpeed;
+  const k = Math.exp(-st.drag * (thrust > 0 ? 1 : 1 + st.coastBrake) * (fast ? s.overDrag : 1) * dt);   // coastBrake: coast to a stop sooner
   s.vx *= k; s.vy *= k;
+  if (s.over > 0) {                            // it shrinks as you slow, and wears off once out of the pull
+    if (s.overHold > 0) s.overHold -= dt;
+    s.over = Math.max(0, Math.min(s.over, Math.hypot(s.vx, s.vy) - st.topSpeed) - (s.overHold > 0 ? 0 : s.overDecay * dt));
+  }
   s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
 }
 function updateShip(dt) {
