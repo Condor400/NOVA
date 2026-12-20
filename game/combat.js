@@ -40,6 +40,7 @@ function moveShots(list, dt) {
         s.nvEmit += 0.028;
       }
     }
+    if (s.fx && s.life > 0) sigTrail(s, dt);          // signature shot trails (game/sigfx.js)
   }
   return list.filter(s => s.life > 0);
 }
@@ -111,7 +112,7 @@ function gunBonus(W, flew, heavy) {
 }
 // a FLAK SHELL bursts: small meteors within r break, raiders within r (except the one it hit) take 1 damage
 function splashAt(x, y, r, chg, skip) {
-  explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40);
+  if (!sigOn("flakShell")) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
   for (let i = rocks.length - 1; i >= 0; i--) {
     const k = rocks[i];
     if (k && k.size === SMALL && !k.iron && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0, chg ? "shot" : "nocharge");
@@ -141,7 +142,7 @@ function collide() {
       const crum = T && T.crumble != null ? T.crumble : W && W.crumble;
       if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
       breakGemMul = 1;
-      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);   // signature shot impact flash
+      if (s.burst) sigBoom(s);   // signature shot impact: its own explosion (game/sigfx.js)
       if (T && T.splash) { splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }   // FLAK SHELL
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
       if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
@@ -151,7 +152,7 @@ function collide() {
     if (e) {
       const flew = s.l0 ? s.l0 - s.life : 0;
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
-      if (s.burst) explode(s.x, s.y, s.burst, 6, 45);  // signature shot impact flash
+      if (s.burst) sigBoom(s);  // signature shot impact
       if (T && T.splash) { s.life = 0; splashAt(s.x, s.y, T.splash, chg, e); if (e.hp > 0) { e.flash = 0.1; sfx.raiderHit(); } else killEnemy(e, true, chg); continue; }
       if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
       if (s.l0 && !s.o && !s.ab && s.life <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
@@ -161,7 +162,7 @@ function collide() {
     }
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) explode(s.x, s.y, s.burst, 6, 45); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
     if (c) { killComet(c, true, chg); s.life = 0; continue; }
@@ -264,6 +265,7 @@ function explode(x, y, color, n = 12, spd = 50) {
 }
 function popup(x, y, txt) { popups.push({ x, y, text: String(txt), life: 1 }); }
 function updateParticles(dt) {
+  updateSigFx(dt);                                   // signature shot trails and explosions (game/sigfx.js)
   for (let i = novaAfterimages.length - 1; i >= 0; i--) {
     const q = novaAfterimages[i];
     q.x = wrapX(q.x + q.vx * dt);
@@ -331,7 +333,7 @@ function startGame() {
   playStart = Date.now(); resetAchievements();
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
-  particles = []; popups = []; novaAfterimages = []; clearing = false; paused = false;
+  particles = []; popups = []; novaAfterimages = []; sigClear(); clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false; gunCount = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;

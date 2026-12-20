@@ -402,6 +402,7 @@ function draw() {
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
   }
   drawNovaAfterimages();
+  drawSigFx(0);                                    // signature shot trails (game/sigfx.js)
   drawAimGuide();                                  // b50: range pip + lead marks (primary gun only)
   for (const s of shots) drawShot(s, p);
   drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
@@ -578,6 +579,7 @@ for (const s of seekers) {
     if (lensParts) { drawLensed(q.x, q.y, q.color, NFX.lens.particles); continue; }   // b47: bent near a Nova Bolt
     ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1);
   }
+  drawSigFx(1);                                    // signature shot explosions
   for (const q of popups) if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
   for (const q of popups) if (q.m) drawMedalPopup(q);    // medals over the kills, on top of the plain "+score" popups
 
