@@ -26,7 +26,8 @@ function emitNovaAfterimage(s) {
 }
 function moveShots(list, dt) {
   for (const s of list) {
-    if (s.c && s.c.seek) seekShot(s, s.c.seek, dt);
+    const sk = (s.c && s.c.seek) || (s.w && s.w.seek);   // b53: a gun's own seek (slow guns) covers its normal shots, and its signature shot unless that has one
+    if (sk) seekShot(s, sk, dt);
     s.x = wrapX(s.x + s.vx * dt);
     s.y = wrapY(s.y + s.vy * dt);
     s.life -= dt;

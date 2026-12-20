@@ -50,13 +50,8 @@ const NOVA_CONFIG = {
   // ===================================================================
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
-  // b50 AIM MARKS (Connor): a pip where your normal shot runs out, and a small box ahead of each moving
-  // raider showing where to point the nose so a normal shot hits it (primary gun only, never the
-  // signature shot; game/draw.js drawAimGuide). on: false hides them. minLead: no box closer than this (px) to the raider.
-  aim: { on: true, pipCol: "#ffffff", pipAlpha: 0.6, leadCol: "#ffffff", leadAlpha: 0.7, minLead: 3 },
-
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 52,
+  balance: 53,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -249,6 +244,8 @@ const NOVA_CONFIG = {
     // Each gun plays its own way (Dec 2026, Connor: no more every ship a full-auto spray).
     // Still one bolt per shot: no twin or spread main guns (count 1, spread 0).
     //   speedMul / lifeMul / gapMul: x the ship's shotSpeed / shotLife / fireGap
+    //   seek        { range px, turn rad/s }: b53 (Connor: more tracking on the slower-firing guns) its
+    //               normal shots turn toward the nearest raider, Flitter, comet or boss in range
     //   (range = speed x life, so a fast bolt with a short life can still reach far)
     //   tag: one line for the Hangar   look: how the bolt is drawn (looks below)
     // Traits (all optional):
@@ -273,7 +270,7 @@ const NOVA_CONFIG = {
                    look: "needle", sound: "rapidBlaster",
                    charged: { every: 6, name: "HOT ROUND", fx: "hotRound", look: "hotRound", sound: "hotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
     // WRAITH: every 3rd shot an OVERCHARGED RAIL: +1 damage and flies through 3 kills (normal shots 1)
-    accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, 3RD: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5,
+    accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, 3RD: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5, seek: { range: 120, turn: 2.2 },
                    pierceHits: 1, look: "rail", sound: "particleAccelerator",
                    charged: { every: 3, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, burst: "#62eaff" } },
     // PULSE: every 4th shot a NOVA BOLT
@@ -285,7 +282,7 @@ const NOVA_CONFIG = {
     // raiders round it for 1 (the heavy bonus still applies to what it hits)
     // b27 (Connor: the large ships' guns reach farther, fire slower, slower bolts): range x1.4
     // (0.75 x 1.75 = 1.31, was 0.85 x 1.1 = 0.94), gap 1.3 -> 1.45
-    repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45,   // b48 lifeMul 1.75 -> 2.1
+    repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45, seek: { range: 130, turn: 1.6 },   // b48 lifeMul 1.75 -> 2.1
                    heavyDmg: 1, look: "slug", sound: "heavyRepeater",
                    charged: { every: 4, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
     // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
@@ -314,7 +311,7 @@ const NOVA_CONFIG = {
                    charged: { every: 3, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
                               seek: { range: 140, turn: 4.5 } } },
     // b27 (Connor, large ships): range x1.4 (0.7 x 1.85 = 1.3, was 0.8 x 1.15 = 0.92), gap 1.15 -> 1.35
-    mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35,   // b48 lifeMul 1.85 -> 2.2
+    mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },   // b48 lifeMul 1.85 -> 2.2
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: every 4th shot a CORE DRILL: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
