@@ -399,6 +399,7 @@ function draw() {
     }
     if (e.tell) drawTell(e.x, ey, enemyRadius(e), e.tellK || 0);
   }
+  drawGyre();                                      // b65: the Gyre alpha (game/alphas.js)
   for (const c of comets) {
     if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from
       if (Math.floor(time * 8) % 2) continue;

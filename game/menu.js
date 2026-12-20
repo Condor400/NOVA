@@ -19,7 +19,7 @@ const MENU = {
     // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run
     // stats and lost the gate pick (b3 fix)
-    if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0)) { s.between = 1; s.lost = false; s.iron = false; }
+    if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
     return s;

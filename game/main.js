@@ -60,13 +60,14 @@ function update(dt) {
   updateFlitters(dt);
   updateEnemy(dt);
   updateBoss(dt);
+  updateAlpha(dt);                                   // b65: the Gyre (game/alphas.js)
   updateComets(dt);
   updateRockField(dt);
   updateEvent(dt);                                   // a sector event: black hole, pulsar, convoy... (game/events.js)
   subStepShots(dt);
   if (state !== "play") return;
 
-  if (raidersLeft <= 0 && !boss && bossT <= 0 && !clearing) {
+  if (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy() && !clearing) {
     clearing = true; clearTimer = PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
     if (evt && ship && (SALVAGE.sources[evt.id] || {}).clear) dropCrates(evt.id, ship.x, ship.y - 30);   // b41: pulsar / supernova waves can pay a ship part (b42: only "clear" sources; derelicts paid twice)

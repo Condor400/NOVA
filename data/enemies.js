@@ -136,6 +136,29 @@ const ENEMY_DATA = {
   // b62: the species itself (a CODEX entry, seen with the first alien)
   vetch: { name: "THE VETCH", col: "#8f6ee0",
     lore: "THE VETCH CAME THROUGH THE VOID RIFT BEHIND THE MAW, A HIVE THAT GROWS ITS SHIPS INSTEAD OF BUILDING THEM. EVERY ONE IS A BODY OF CHITIN AROUND ONE GLOWING CORE, AND EVERY CORE BEATS IN TIME WITH THE HIVE. THEY ATE THE RAIDER FLEETS AND NOW WEAR THEIR HULLS. WHEN A CORE FLARES RED, IT IS ABOUT TO KILL YOU." },
+  // ===================================================================
+  // b65 ALPHAS (mini bosses, from the alien rework doc): one leads each wave `at` past every `every` (3, 8, 13 ...),
+  // from fromWave, never on a boss wave, delay [s] after the wave starts; the normal aliens still fly and the wave
+  // isn't won until it is down. Code: game/alphas.js.
+  // THE GYRE (Connor's saucer): flies like your ship but faster with a wider turn, dogfights you.
+  //   hp (+hpStep each later visit), r px, top px/s, accel / brake px/s/s, turn rad/s (your ship ~3.9 on the stick)
+  //   stalk: aims for a point behind px behind your nose (leadSecs ahead of your drift); straight at you inside closeIn px
+  //   a run: lined up within lineUp rad and range px, and its cooldown (gap [s], firstRun for the first) is done:
+  //     tell s (red ring, cores spin up, tellThrust x speed), then burst shots burstGap s apart (shotSpeed x a raider
+  //     shot, leading you by lead), then boostSecs at boostMul x top turning boostTurn x, then swingSecs turning
+  //     swingTurn x (the overshoot window), then back to stalking
+  //   phase 2 below half hp: rageTop x top, rageSpin x spin, rageGap x gap, rageBurst more shots
+  //   avoids (Connor): your abilities don't touch it; it steers clear of a black hole within holeAvoid x its pull radius
+  //   and of pulsar beams (beamAvoid px of room); a live beam that catches it does pulsarDmg once per pulsarCool s
+  // ===================================================================
+  alphas: { fromWave: 3, every: 5, at: 3, delay: [3, 5],
+    gyre: { name: "THE GYRE", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 12, hpStep: 3, r: 9, points: 4000, gems: 5, xp: 25,
+      top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
+      lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
+      burst: 3, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
+      spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
+      holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. IT KNOWS YOUR TRICKS: ABILITIES NEVER CATCH IT." } },
   bossOrder: ["harrow", "maw", "spindle"],
   bossShotLife: 1.4,                                   // every boss shot flies this many times as long as a raider shot (RAID.shotLife)
   bossGemLife: 3,                                      // a boss's gems last this many seconds longer than usual
