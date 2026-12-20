@@ -175,6 +175,27 @@ const AREAS = {
       growH: 0.3, growR: 2, growRMax: 70,          // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
       growPull: 0.05, growPullMax: 1.3,            // pull x (1 + growPull per px it has grown), at most growPullMax
       fling: 130,                                  // px/s outward after it touches your ship
+      // b55 (Connor): a real slingshot. Falling in can push the ship past its top speed; climbing out the pull
+      // only brakes you by outPull of its strength, so a close pass throws you out faster than your engine can.
+      sling: { max: 1.8,                           // the most it can throw you: x your ship's top speed
+        assist: 260, assistFalloff: 2.5,           // px/s each second along your heading at the horizon, x (1 - d/pull radius)^assistFalloff
+        assistMin: 0.5,                            // only while you fly faster than this x top speed (no help just drifting about)
+        outPull: 0.2,                              // pull on the ship while it heads away from the hole (x ship)
+        drag: 0.15,                                // x the ship's drag while it is over top speed, so the boost carries
+        decay: 30,                                 // px/s less allowance over top speed every second
+        trail: 12 },                               // px/s over top speed before the ship sheds a violet streak
+      // b55 (Connor): shots bend round it. Your shots and raider shots keep their speed but turn toward it:
+      // up to shotBend px/s sideways at the horizon, falling off as (1 - d/reach)^shotFalloff, reach = pull radius x shotReach
+      shotBend: 700, shotReach: 1.1, shotFalloff: 1,
+      // b55 (Connor): it drifts slowly across the field during the wave, turning back off the edge margins
+      drift: [5, 8],                               // px/s, picked at random each time
+      driftMargin: 0.14,                           // x the field's size: it stays this far in from every edge
+      driftWobble: 0.25,                           // how much its heading weaves (radians)
+      // b55 (Connor): gravitational lensing. Everything drawn behind it (stars, the haze and, with rocks on,
+      // the meteors) is redrawn bent round it: a point lens with its Einstein ring at horizon x ring px.
+      lens: { on: true, ring: 2.3,                 // x the horizon: where the light from straight behind it ends up
+        reach: 0.6, maxR: 110,                     // bending fades to nothing at pull radius x reach (at most maxR px)
+        rocks: true },                             // bend the meteors too (false: only stars and the haze)
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT RAIDERS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE RAIDERS IN." },
     // a spinning neutron star sweeps two beams round the field. The beams flicker on (warn s of
     // warning, then on s), then rest. Big and medium meteors block them (and crack after crackSecs).
@@ -187,6 +208,9 @@ const AREAS = {
     wormholes: { r: 12, drift: 9, cool: 0.5, shotCatch: 0.95,
       boltDmg: 1, boltPierce: 1, boltLife: 1.1, boltSpeed: 240, seekRange: 170, seekTurn: 5,
       boost: 1.3, burstInv: 0.5, shipCool: 0.8, burstCool: 2.5,
+      // b55 (Connor: no camping one side to feed the portal bolts): the pair stays open open s, flickers for
+      // the last warn s, shrinks shut over shut s, is gone gone s, then opens again somewhere new
+      open: [5, 8], warn: 1.2, shut: 0.5, gone: [1.5, 2.5],
       burst: { id: "portal", radius: 44, secs: 0.3, push: 40, bossDamage: 0, blastSound: "evPortal" },
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
     // a star on the edge counts down. Clear the wave before it blows (escapeGems), or hide in the
