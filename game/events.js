@@ -18,7 +18,7 @@
    lights use the "lighter" blend so they add up like real light. */
 
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
-let wreck = null;            // b56: a DERELICT FREIGHTER adrift, a random encounter that runs beside the gate's event
+let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b72) a convoy. Never both in one wave
 let overdrive = 0;           // a weapon-energy cache: every main-gun shot is the signature shot for this many s
 const EV_FADE = 1;           // s to fade out after the wave is won
 // b64 THE STAR CHAIN (AREAS.chain): what a survived supernova left behind, following you for a few waves.
@@ -34,7 +34,7 @@ function evMake(id, name) {
   return v;
 }
 function startEvent() {
-  evt = null; wreck = null; overdrive = 0; evBoosts = {}; statsDirty();
+  evt = null; enc = null; overdrive = 0; evBoosts = {}; statsDirty();
   if (state === "title") return;
   // b68 (Connor): events are no longer picked at the gates. Each wave rolls its own (or the star chain's
   // remnant follows on), and it joins the sector's heat so its bonus, bounty, banner and run stats work as before.
@@ -44,11 +44,11 @@ function startEvent() {
     h = rollWaveEvent();
     if (h) { areaHeat = areaHeat.concat([h]); sector = sectorOf(area, areaHeat); if (runSt) runSt.wa = statArea(); }
   }
-  if (h && h.random) wreck = evMake(h.event, h.name);   // an older save's gate that still carried a derelict
+  if (h && h.random) enc = evMake(h.event, h.name);     // an older save (or the dev EVENT button) that carried a derelict or convoy
   else if (h) evt = evMake(h.event, h.name);
   if (evt) { codexSee("event." + h.event); statPower("event " + h.event); evLast = evt.id; }
   if (evt && starChain && starChain.stage === evt.id) chainCarry(evt);
-  if (!wreck) wreck = rollWreck();
+  if (!enc) enc = rollEncounter();
 }
 // b68: this wave's event: the star chain's remnant while one runs, else a roll (AREAS.eventRoll, per wave).
 // Never on a boss wave, and never the same event two waves running.
@@ -88,7 +88,7 @@ function chainBegin(v, clean) {
 }
 // b68: no more REMNANT gate: the remnant simply follows on into the next waves (rollWaveEvent)
 let chainPrev = null;        // the last stage this run (they take turns)
-function chainReset() { starChain = null; chainPrev = null; evLast = null; }
+function chainReset() { starChain = null; chainPrev = null; evLast = null; encLast = null; }
 // the black hole picks up where it left off: as big, as far-reaching and as bright as it had grown
 function chainCarry(v) {
   const c = starChain.carry;
@@ -107,16 +107,23 @@ function chainLoad(c) {
 function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.beat(v, v.E, flip); }
 // the supernova's last breath: the heartbeat goes silent
 const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
-// b56 (Connor): a derelict can drift in on any normal wave, never on a boss wave
-function rollWreck() {
-  const E = AREAS.events.derelict, row = E && E.roll && E.roll.find(([w]) => wave >= w);
+// b56 (Connor): a derelict can drift in on any normal wave, never on a boss wave.
+// b72 (Connor): the convoy is a random encounter too. One roll a wave (AREAS.encounterRoll), then one of
+// the heat rows marked random (weight, fromWave), never the same one two waves running: a wave gets a
+// derelict or a convoy, never both. It turns up arrive[0..1] s into the wave.
+let encLast = null;
+function rollEncounter() {
+  const row = (AREAS.encounterRoll || []).find(([w]) => wave >= w);
   if (!row || isBossWave(wave) || Math.random() >= row[1]) return null;
-  const v = evMake("derelict", "DERELICT FREIGHTER");
-  if (v) v.wait = rnd(E.arrive[0], E.arrive[1]);
+  const pool = AREAS.heat.filter(x => x.event && x.random && x.event !== encLast && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
+  if (!pool.length) return null;
+  const h = weightedPick(pool, x => x.weight || 1), E = AREAS.events[h.event], v = evMake(h.event, h.name);
+  if (v && E.arrive) v.wait = rnd(E.arrive[0], E.arrive[1]);
+  if (v) encLast = h.event;
   return v;
 }
-function endEvent() { evt = null; wreck = null; overdrive = 0; evBoosts = {}; statsDirty(); }
-// one running event's frame; false once it has faded out (or a wreck never arrived before the wave was won)
+function endEvent() { evt = null; enc = null; overdrive = 0; evBoosts = {}; statsDirty(); }
+// one running event's frame; false once it has faded out (or an encounter never arrived before the wave was won)
 function tickEvent(v, dt) {
   v.t += dt;
   if (clearing && !v.won) { v.won = true; if (v.T.clear) v.T.clear(v, v.E); }
@@ -129,9 +136,9 @@ function updateEvent(dt) {
   if (overdrive > 0) overdrive = Math.max(0, overdrive - dt);
   for (const id in evBoosts) if ((evBoosts[id].t -= dt) <= 0) { delete evBoosts[id]; statsDirty(); }
   if (evt && !tickEvent(evt, dt)) evt = null;
-  if (wreck && !tickEvent(wreck, dt)) wreck = null;
+  if (enc && !tickEvent(enc, dt)) enc = null;
 }
-const evRuns = () => evt && wreck ? [wreck, evt] : evt ? [evt] : wreck ? [wreck] : [];
+const evRuns = () => evt && enc ? [enc, evt] : evt ? [evt] : enc ? [enc] : [];
 const evDrawOk = () => (state === "play" || state === "dying") && !slide;
 function drawEventBack() { if (evDrawOk()) for (const v of evRuns()) if (v.T.back) v.T.back(v, v.E); }
 // b55: bend what is already drawn (the black hole's lens). stage = "stars" (before the meteors) or "rocks" (after them)
@@ -1202,10 +1209,32 @@ const EV_TYPES = {
   // ------------------------------------------------------------------
   convoy: {
     start(v, E) {
-      v.dir = Math.random() < 0.5 ? 1 : -1; v.w = E.w; v.h = E.h; v.wait = E.delay;
+      v.dir = Math.random() < 0.5 ? 1 : -1; v.w = E.w; v.h = E.h; v.wait = E.arrive ? rnd(E.arrive[0], E.arrive[1]) : 3;
       v.x = v.dir > 0 ? -v.w / 2 - 2 : FW + v.w / 2 + 2; v.y = rnd(PH * 0.3, PH * 0.6); v.vx = E.speed * v.dir;
       v.hp = E.hp; v.flash = 0; v.st = "wait"; v.shield = 0; v.paid = false; v.boost = false; v.since = 0; v.ff = 0;   // ff: friendly damage taken this second
-      bannerText2 = "PROTECT THE CONVOY";
+      v.pods = []; v.dropT = E.drops ? E.drops.first : 0;   // b72: supply pods it throws out for you
+    },
+    // b72 (Connor): the hauler helps its escort: now and then it throws out a SUPPLY POD (shield, ability
+    // charge or a special weapon: the derelict's caches, AREAS.events.derelict.cacheTypes). Fly into it.
+    dropPod(v, E) {
+      const D = E.drops, kinds = Object.keys(D.kinds).filter(k => AREAS.events.derelict.cacheTypes[k]);
+      if (!kinds.length) return;
+      const kind = weightedPick(kinds, k => D.kinds[k]), up = Math.random() < 0.5 ? -1 : 1;
+      const x = clamp(v.x + rnd(-v.w / 4, v.w / 4), 8, FW - 8), y = v.y + up * (v.h / 2 + 2);
+      v.pods.push({ kind, x, y, vx: v.vx * 0.4 + rnd(-6, 6), vy: up * D.speed, life: D.life, t: 0 });
+      spark(x, y, AREAS.events.derelict.cacheTypes[kind].col, 8, 40); sfx.crate();
+    },
+    pods(v, E, dt) {
+      const D = E.drops; if (!D) return;
+      for (const p of v.pods) {
+        p.t += dt; p.life -= dt;
+        const k = Math.max(0, 1 - D.drag * dt); p.vx *= k; p.vy *= k;
+        p.x = wrapX(p.x + p.vx * dt); p.y = wrapY(p.y + p.vy * dt);
+        if (p.life > 0 && ship && ship.alive && state === "play" && Math.hypot(wdx(ship.x - p.x), wdy(ship.y - p.y)) < D.pickR + shipR()) {
+          p.life = 0; grantCache(p.kind, p.x, p.y); popup(p.x, p.y - 6, "SUPPLIES!");
+        }
+      }
+      v.pods = v.pods.filter(p => p.life > 0);
     },
     rect(v) { return { x0: v.x - v.w / 2, x1: v.x + v.w / 2, y0: v.y - v.h / 2, y1: v.y + v.h / 2 }; },
     inRect(v, x, y, pad = 0) { const R = this.rect(v); return x >= R.x0 - pad && x <= R.x1 + pad && y >= R.y0 - pad && y <= R.y1 + pad; },
@@ -1240,19 +1269,27 @@ const EV_TYPES = {
       if (v.flash > 0) v.flash -= dt;
       if (v.shield > 0) v.shield -= dt;
       v.ff = Math.max(0, v.ff - E.friendlyCap * dt);
+      this.pods(v, E, dt);
       if (v.st === "wait") {
         if (!live) return;
-        if ((v.wait -= dt) <= 0) { v.st = "run"; sfx.horn(); }
+        if ((v.wait -= dt) <= 0) {                   // b72: a random encounter, so it says so as it comes in
+          v.wait = 0; v.st = "run"; sfx.horn();
+          codexSee("event.convoy"); statPower("event convoy");
+          bannerText = "CONVOY INBOUND"; bannerText2 = "PROTECT THE HAULER"; bannerTimer = 1.8;
+        }
         return;
       }
       if (v.st === "lost") return;
       v.since += dt;
+      if (v.st === "run" && live && E.drops && v.x > 8 && v.x < FW - 8 && (v.dropT -= dt) <= 0) { this.dropPod(v, E); v.dropT = rnd(E.drops.every[0], E.drops.every[1]); }
       if (v.boost) v.vx += v.dir * 240 * dt;         // safe: it lights its engines and goes
       v.x += v.vx * dt;
       // the engines: a hot trail; smoke once it's hurt
       const tail = v.x - v.dir * v.w / 2;
-      if (Math.random() < dt * (v.boost ? 60 : 25)) particles.push({ x: tail, y: v.y + rnd(-2, 2), vx: -v.dir * rnd(30, 60), vy: rnd(-6, 6), life: rnd(0.15, 0.35), color: Math.random() < 0.5 ? "#7fe0ff" : "#ffffff" });
-      if (v.hp <= E.hp / 2 && Math.random() < dt * 10) particles.push({ x: v.x + rnd(-v.w / 3, v.w / 3), y: v.y - 2, vx: rnd(-6, 6), vy: -rnd(8, 18), life: rnd(0.5, 1), color: "#6a6a78" });
+      // b72 (Connor): nw = no wrap. While it is still coming in (or going out) its tail is off the field,
+      // and the exhaust used to wrap and show up on the far side
+      if (Math.random() < dt * (v.boost ? 60 : 25)) particles.push({ x: tail, y: v.y + rnd(-2, 2), vx: -v.dir * rnd(30, 60), vy: rnd(-6, 6), life: rnd(0.15, 0.35), color: Math.random() < 0.5 ? "#7fe0ff" : "#ffffff", nw: true });
+      if (v.hp <= E.hp / 2 && Math.random() < dt * 10) particles.push({ x: v.x + rnd(-v.w / 3, v.w / 3), y: v.y - 2, vx: rnd(-6, 6), vy: -rnd(8, 18), life: rnd(0.5, 1), color: "#6a6a78", nw: true });
       if ((v.dir > 0 && v.x - v.w / 2 > FW) || (v.dir < 0 && v.x + v.w / 2 < 0)) { if (v.st === "run") this.pay(v, E); v.st = "gone"; return; }
       if (v.st !== "run" || !live) return;
       // b39 (Connor): your ship bumps off it; a hard ram scrapes it
@@ -1273,8 +1310,7 @@ const EV_TYPES = {
       for (const c of comets) if (v.st === "run" && cometOn(c) && this.inRect(v, c.x, c.y, 2)) { killComet(c, false, false, false); this.damage(v, E, E.cometDmg, c.x, c.y); }
     },
     clear(v, E) {                                    // the wave is won: the hauler is through, under escort
-      if (v.st !== "run" && v.st !== "wait") return;
-      if (v.st === "wait") v.st = "run";
+      if (v.st !== "run") return;                    // b72: one that never turned up pays nothing
       v.boost = true; this.pay(v, E);
     },
     // b39: your shots hit it (ability bolts too), for a little capped damage
@@ -1292,6 +1328,7 @@ const EV_TYPES = {
       return Math.atan2(dy, dx);
     },
     front(v, E) {
+      this.drawPods(v, E);
       if (v.st === "wait" || v.st === "lost" || v.st === "gone") return;
       const a = v.fade, d = v.dir, x = Math.round(v.x), y = Math.round(v.y) + TOP, hw = v.w / 2;
       const px = (ox, oy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(d > 0 ? x + ox : x - ox - w, y + oy, w, h); };
@@ -1321,8 +1358,22 @@ const EV_TYPES = {
       ctx.fillRect(bx, by, Math.round(bw * clamp(v.hp / E.hp, 0, 1)), 2);
       if (v.since < 3.5 && Math.floor(time * 4) % 2) text("PROTECT", x, by - 8, "#4aff8a", 1, "center");
     },
+    // b72: a supply pod: a little canister in its kind's colour, blinking as it runs out
+    drawPods(v, E) {
+      const CT = AREAS.events.derelict.cacheTypes;
+      for (const p of v.pods) {
+        if (p.life < 3 && Math.floor(time * 8) % 2) continue;
+        const C = CT[p.kind], x = Math.round(p.x), y = Math.round(p.y) + TOP, fl = Math.floor(p.t * 4) % 2;
+        evGlow(x, y, 7 + fl, [[0, rgba(C.col, 0.55)], [1, rgba(C.col, 0)]], v.fade, true);
+        ctx.globalAlpha = v.fade;
+        ctx.fillStyle = "#1a2433"; ctx.fillRect(x - 3, y - 3, 7, 7);
+        ctx.fillStyle = C.col; ctx.fillRect(x - 2, y - 2, 5, 5);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 2, y - 2, 5, 1); ctx.fillRect(fl ? x : x - 1, y, 1, 1);
+        ctx.globalAlpha = 1;
+      }
+    },
     hud(v, E) {
-      if (v.st !== "wait" || v.won || Math.floor(time * 6) % 2) return;
+      if (v.st !== "wait" || v.won || v.wait > (E.warnSecs || 3) || Math.floor(time * 6) % 2) return;   // b72: only in the last few s
       const ax = v.dir > 0 ? 3 : FW - 4, ay = Math.round(v.y) + TOP;
       ctx.fillStyle = "#4aff8a";
       for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
@@ -1331,4 +1382,4 @@ const EV_TYPES = {
   },
 };
 // raiders may aim at the convoy instead of you (game/enemies.js)
-const evConvoyAim = (e, R) => evt && evt.id === "convoy" && !evt.won ? EV_TYPES.convoy.aim(evt, evt.E, e, R) : null;
+const evConvoyAim = (e, R) => enc && enc.id === "convoy" && !enc.won ? EV_TYPES.convoy.aim(enc, enc.E, e, R) : null;

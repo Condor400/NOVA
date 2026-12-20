@@ -157,7 +157,8 @@ const AREAS = {
     // b56 (Connor: picked the derelict every time): no longer a gate event. It turns up at random on any
     // normal wave (AREAS.events.derelict.roll) beside whatever the gate carried. This row stays for the Codex.
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3, random: true },
-    { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 4, weight: 3 },
+    // b72 (Connor): the convoy is a random encounter too, like the derelict, and never in the same wave as one.
+    { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 4, weight: 3, random: true },
   ],
 
   // ===================================================================
@@ -169,6 +170,9 @@ const AREAS = {
   // Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
   eventRoll: [[12, 0.45], [7, 0.4], [3, 0.3]],     // [from wave, chance per wave] (b68: was per heat gate, 0.4/0.33/0.25)
+  // b72: RANDOM ENCOUNTERS (heat rows marked random: the derelict, the convoy). One roll a wave, beside the event,
+  // then one of them by weight. [from wave, chance per wave], first row that fits. Never on a boss wave.
+  encounterRoll: [[12, 0.45], [6, 0.4], [3, 0.3]],
   // b64 THE STAR CHAIN (Connor: connect the events across waves, a star's life). A SUPERNOVA that is survived
   // leaves its core behind: a BLACK HOLE (a threat) or a PULSAR (an aid). b68: it simply follows on as the
   // event of the next `waves` waves (no REMNANT gate any more), never into a boss wave.
@@ -263,11 +267,11 @@ const AREAS = {
     // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
     // b56 (Connor): a RANDOM ENCOUNTER on any normal wave (never a boss wave), not a gate event.
-    //   roll: [from wave, chance per wave], first row that fits. arrive: [min, max] s into the wave before it comes in.
+    //   arrive: [min, max] s into the wave before it comes in (how often: AREAS.encounterRoll, b72).
     //   droneCol: Flitters only ever come out of PURPLE containers, and purple containers always hold them.
     //   caches: how many upgrade caches a wreck carries (different ones), picked by weight from CACHES below.
     derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
-      roll: [[12, 0.35], [6, 0.3], [3, 0.25]], arrive: [3, 12], warnSecs: 3,
+      arrive: [3, 12], warnSecs: 3,
       crates: ["gems", "gems", "gems", "drones", "drones", "salvage", "scrap", "cache", "cache"],   // b41: one SALVAGE crate (a ship part, data/salvage.js)
       crateCols: ["#d0802c", "#2c9fd0", "#c84040", "#c8b02c", "#4caf5c"], droneCol: "#9a4ae8",
       gems: [3, 5], drones: 4, cacheSecs: 12, bump: 0.45,
@@ -288,11 +292,16 @@ const AREAS = {
       lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY THE CONTAINERS HOLD GEMS, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },
     // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),
     // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for gems + points.
-    convoy: { speed: 15, w: 40, h: 14, hp: 12, delay: 3, aimShare: 0.5,
+    // b72 (Connor): a random encounter (AREAS.encounterRoll), hp 12 -> 24, and it HELPS you on the way across:
+    //   drops: every [min, max] s (first after `first` s) it throws out a SUPPLY POD you fly into. kinds = the
+    //   derelict's cacheTypes ids by weight: shield, ability charge and the special weapons. life: s before it fades.
+    convoy: { speed: 15, w: 40, h: 14, hp: 24, arrive: [3, 10], warnSecs: 3, aimShare: 0.5,
+      drops: { first: 2.5, every: [5, 8], life: 12, speed: 22, drag: 1.2, pickR: 7,
+        kinds: { barrier: 3, charge: 3, weapon: 2, rapid: 1, heavy: 1, scope: 1 } },
       rockDmg: [2, 1, 1, 3, 4, 5], shotDmg: 1, ramDmg: 2, cometDmg: 3,   // rockDmg by meteor size: big, medium, small, XL, HUGE, COLOSSAL
       // b39 (Connor): your fire and rams hurt it, lightly: per hit, and never more than friendlyCap hp a second
       friendlyShot: 0.25, friendlyAbility: 0.5, ramFriendly: 0.5, friendlyCap: 0.5,
       gems: 4, perfectGems: 4, points: 2500, spill: 2,   // perfectGems: more if it takes no damage; spill: gems if it is lost
-      lore: "FLEET HAULERS STILL RUN SUPPLIES BETWEEN THE LAST OUTPOSTS. THE ALIENS KNOW THE ROUTES. A HAULER THAT GETS THROUGH PAYS ITS ESCORT IN GEMS." },
+      lore: "FLEET HAULERS STILL RUN SUPPLIES BETWEEN THE LAST OUTPOSTS. THE ALIENS KNOW THE ROUTES. A HAULER UNDER ESCORT THROWS OUT SUPPLY PODS, AND ONE THAT GETS THROUGH PAYS IN GEMS." },
   },
 };
