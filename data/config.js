@@ -50,16 +50,17 @@ const NOVA_CONFIG = {
   // ===================================================================
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
-  // Pixel scale for one particular screen, used instead of pixelScale when
-  // the device's screen matches it (checked again whenever the screen
-  // changes, so folding or unfolding switches between them).
-  // iPhone Duo inner display: 7.6" OLED, 1878 x 2670 device pixels, 430 ppi.
-  // An iPhone has 3 device pixels per point, so the sharp values are
-  // multiples of 1/3 (1.3333 = 4 device px per game pixel, 1.6667 = 5).
-  // 1.24 gives the same playable area as 1.65 on an 11" iPad (sprites ~25%
-  // smaller); 5/3 would make sprites the same physical size instead.
-  pixelScaleDuo: 1.24,
-  duoScreen: { w: 1878, h: 2670 },     // device pixels, either orientation
+  // Pixel scale for the iPhone Duo's inner display, used instead of
+  // pixelScale when the game's window matches it (checked again whenever the
+  // screen changes, so folding or unfolding switches between them).
+  // Matched by the window's SHORT side in points: the Duo inner display
+  // reports 669 (its screen.width/height values are unreliable), the 11"
+  // iPad 834, an iPhone or the Duo's outer screen about 400-440.
+  // Sharp values on a 3x screen are multiples of 1/3. 4/3 gives a field of
+  // about 650 x 501 game px in landscape, the same height as 1.65 on the
+  // 11" iPad (723 x 505); the Duo screen is a little narrower.
+  pixelScaleDuo: 4 / 3,
+  duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
   balance: 65,

@@ -23,15 +23,11 @@ let OX = 0, OY = 0;
 // UX, UY: where that bigger screen's top left sits on the field.
 let US = 1, UX = 0, UY = 0;
 // size of one game pixel in css px: NOVA_CONFIG.pixelScale, or pixelScaleDuo on the
-// iPhone Duo's inner display (matched by its size in device pixels). Read at
-// every layout, so folding or unfolding picks the right one. Bigger screens get a bigger field.
+// iPhone Duo's inner display (matched by the window's short side, CFG.duoScreen).
+// Read at every layout, so folding or unfolding picks the right one.
 function pixelCss() {
-  const d = CFG.duoScreen, dpr = window.devicePixelRatio || 1;
-  if (d && CFG.pixelScaleDuo > 0) {
-    const a = Math.round(screen.width * dpr), b = Math.round(screen.height * dpr);
-    const lo = Math.min(a, b), hi = Math.max(a, b), tol = 6;
-    if (Math.abs(lo - Math.min(d.w, d.h)) <= tol && Math.abs(hi - Math.max(d.w, d.h)) <= tol) return CFG.pixelScaleDuo;
-  }
+  const d = CFG.duoScreen, short = Math.min(window.innerWidth, window.innerHeight);
+  if (d && CFG.pixelScaleDuo > 0 && short >= d.shortMin && short <= d.shortMax) return CFG.pixelScaleDuo;
   return CFG.pixelScale;
 }
 const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
