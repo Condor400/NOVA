@@ -4,6 +4,7 @@ A pixel-art drifting-rock space shooter for iPad.
 
 - `NOVA.html` is the page. It loads the files below with plain `<script src>` tags (no modules), data first and the game last. Open it in Safari, or edit everything in Textastic.
 - `NOVA.js` is the Scriptable launcher. It opens `NOVA/NOVA.html` from iCloud Drive with `WebView.loadFile`, so the relative paths to the other files work. Keep the whole folder together, with lowercase `data`, `engine` and `shared` folders.
+- `NOVA-assets.js` is the asset viewer launcher: every sprite, ship, enemy, boss, orbiter, meteor, shot, icon, palette and sound, drawn by the game's own code (see Asset viewer below).
 - `NOVA-dev.js` is the developer launcher: the same game plus the developer menu from `dev/` (see Developer build below).
 
 ## Files
@@ -191,3 +192,9 @@ A run record holds:
 | `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42). |
 | `gm` | Gems (b40): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
 
+
+## Asset viewer
+
+Run `NOVA-assets.js` in Scriptable (next to `NOVA.js`). It opens `dev/assets/viewer.html`, which loads `data/`, `shared/pixels.js`, `shared/audio.js`, `engine/` drawing and sound code and the shot styles in `game/draw.js`, so it always shows the art as it is in the files right now. New sprites show up by themselves (`ship_*` under SHIPS, `<name>0`/`<name>1` pairs under ENEMIES or BOSSES, `orbiter_*` under ORBITERS, the rest under PICKUPS; every `NOVA_CONFIG.looks` entry under SHOTS).
+
+Tabs: SHIPS, ENEMIES, BOSSES, ORBITERS, PICKUPS, METEORS, SHOTS, ICONS, PALETTES, SOUNDS. Pinch to zoom, drag sideways to turn (ships turn through the game's 32 headings). ANIMATE plays frames (ships spin, meteors roll, shots fly), SHEET shows every frame or heading at once, PALETTE tints with each sector palette, and the info panel lists every color and plays the asset's sounds. Each launch writes `NOVA-assets.html` (gitignored); edit `dev/assets/`, not that file. `dev/assets/` is a folder, so `NOVA-dev.js` does not load it into the game.
