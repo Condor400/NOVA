@@ -403,7 +403,6 @@ function draw() {
   }
   drawNovaAfterimages();
   drawSigFx(0);                                    // signature shot trails (game/sigfx.js)
-  drawAimGuide();                                  // b50: range pip + lead marks (primary gun only)
   for (const s of shots) drawShot(s, p);
   drawCustomFx(p);                                 // custom abilities (custom/abilities/*.js)
   drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
@@ -702,40 +701,3 @@ function drawCrate(g) {
   ctx.fillStyle = on ? "#ffffff" : "#ffd23a"; ctx.fillRect(x + 3, y + 3, 1, 1);
 }
 
-// b50 AIM MARKS (Connor, Dec 20 2026: the b48 tracer line + brackets went; he picked a range pip + lead
-// markers instead, from the PRIMARY gun only, never the signature shot). A pip sits where your normal
-// shot runs out (your drift included), and each moving raider in range gets a small mark where to point
-// the nose so a normal shot fired now meets it. Tuning in NOVA_CONFIG.aim.
-const aimGun = () => { const st = S(), w = gunWeapon(); return { spd: st.shotSpeed * (w.speedMul || 1), life: st.shotLife * (w.lifeMul || 1) }; };
-// where to aim at o (moving vx, vy) with a shot of speed spd fired from (nx, ny) by a ship moving (svx, svy):
-// the time t > 0 where |D + Vr t| = spd t (D = o - nose, Vr = o's velocity - the ship's), or null
-function aimLead(nx, ny, svx, svy, o, vx, vy, spd) {
-  const dx = wdx(o.x - nx), dy = wdy(wrapY(o.y) - ny), rx = vx - svx, ry = vy - svy;
-  const a = rx * rx + ry * ry - spd * spd, b = 2 * (dx * rx + dy * ry), c = dx * dx + dy * dy;
-  let t;
-  if (Math.abs(a) < 1e-6) t = b < 0 ? -c / b : -1;
-  else { const disc = b * b - 4 * a * c; if (disc < 0) return null; const q = Math.sqrt(disc), t1 = (-b - q) / (2 * a), t2 = (-b + q) / (2 * a); t = Math.min(t1, t2) > 0 ? Math.min(t1, t2) : Math.max(t1, t2); }
-  return t > 0 ? { t, x: nx + dx + rx * t, y: ny + dy + ry * t } : null;
-}
-function drawAimGuide() {
-  const A = CFG.aim;
-  if (!A || !A.on || !ship || !ship.alive || state !== "play" || paths || depot || slide) return;
-  const G = aimGun(), sx = Math.sin(ship.a), sy = -Math.cos(ship.a), nx = ship.x + sx * 6, ny = ship.y + sy * 6;
-  // 1. range pip: the end of a normal shot's flight
-  const px = Math.round(wrapX(nx + (ship.vx + sx * G.spd) * G.life)), py = Math.round(wrapY(ny + (ship.vy + sy * G.spd) * G.life)) + TOP;
-  ctx.globalAlpha = A.pipAlpha; ctx.fillStyle = A.pipCol;
-  ctx.fillRect(px - 1, py, 3, 1); ctx.fillRect(px, py - 1, 1, 3);
-  // 4. lead marks on moving raiders (and the boss) a normal shot can reach
-  ctx.globalAlpha = A.leadAlpha; ctx.fillStyle = A.leadCol;
-  const mark = (o, vx, vy) => {
-    const L = aimLead(nx, ny, ship.vx, ship.vy, o, vx, vy, G.spd);
-    if (!L || L.t > G.life) return;
-    const ox = wdx(L.x - o.x), oy = wdy(L.y - wrapY(o.y));
-    if (ox * ox + oy * oy < A.minLead * A.minLead) return;          // barely moving: aim at it, no mark needed
-    const x = Math.round(wrapX(L.x)), y = Math.round(wrapY(L.y)) + TOP;
-    ctx.fillRect(x - 1, y - 1, 3, 1); ctx.fillRect(x - 1, y + 1, 3, 1); ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1);   // a hollow 3x3 box
-  };
-  for (const e of raiders) if (raiderOn(e) && !e.relay && !e.pylon) mark(e, e.vx || 0, e.vy || 0);
-  if (boss && boss.entered && !boss.ghost && boss.vx != null) mark(boss, boss.vx, boss.vy || 0);
-  ctx.globalAlpha = 1;
-}
