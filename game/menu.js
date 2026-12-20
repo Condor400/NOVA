@@ -50,8 +50,8 @@ const MENU = {
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
     statsDirty();
     spawnWave();
-    if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, XL), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: 0,
-      iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : 1, flash: 0 }));
+    if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
+      iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : (MET.hp[size] || 1), flash: 0 }));
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));
     if (s.between) {                                 // saved after the wave was won: wait at its gates again
       raidersLeft = 0; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; endEvent();   // its event is over too
@@ -115,9 +115,11 @@ const MENU = {
       "Meteors and Flitters you break while flying fast pay more: x2 from about half your top speed, x4 near top speed. The SPD meter beside the stick shows it, with the bonus under it; the marks are where each bonus starts.",
     ] },
     { title: "DEBRIS", cards: [
-      { name: "XL METEOR", pts: ROCK_POINTS[XL] + "   FROM WAVE " + MET.xlFromWave, fps: 8, scale: 1, art: () => menuSpin(XL), lines: ["HUGE AND SLOW. SPLITS INTO TWO BIG METEORS."] },
-      { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO TWO MEDIUM METEORS."] },
-      { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO TWO SMALL METEORS."] },
+      { name: "COLOSSAL METEOR", pts: ROCK_POINTS[COLOSSAL] + "   FROM WAVE " + MET.colossal.from, fps: 6, scale: 1, art: () => menuSpin(COLOSSAL), lines: ["A DRIFTING MOUNTAIN. TAKES " + MET.hp[COLOSSAL] + " HITS. BREAKS INTO A HUGE METEOR, OFTEN WITH AN XL OR A BIG ONE BESIDE IT."] },
+      { name: "HUGE METEOR", pts: ROCK_POINTS[HUGE] + "   FROM WAVE " + MET.huge.from, fps: 7, scale: 1, art: () => menuSpin(HUGE), lines: ["VAST AND SLOW. TAKES " + MET.hp[HUGE] + " HITS. BREAKS INTO AN XL METEOR AND USUALLY A BIG ONE OR TWO."] },
+      { name: "XL METEOR", pts: ROCK_POINTS[XL] + "   FROM WAVE " + MET.xlFromWave, fps: 8, scale: 1, art: () => menuSpin(XL), lines: ["HUGE AND SLOW. SPLITS INTO A BIG METEOR, USUALLY TWO."] },
+      { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO A MEDIUM METEOR, USUALLY TWO."] },
+      { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO A SMALL METEOR, USUALLY TWO."] },
       { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY, SOMETIMES LEAVING A GEM. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
       { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal()), lines: ["RARE SALVAGE: POINTS AND A GEM FOR YOUR PURSE. WHILE YOUR SHIP IS MISSING AN ORBITER IT LOST THIS SECTOR, EVERY " + CFG.stats.gemOrbiter.base + " GEMS BRING ONE BACK. COMETS ALWAYS LEAVE ONE; METEORS AND ALIENS SELDOM DO."] },
     ] },

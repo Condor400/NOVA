@@ -8,10 +8,12 @@ function makeRock(size, x, y, dirHint, iron) {
   const a = dirHint != null ? dirHint + rnd(-MET.aimSpread, MET.aimSpread) : Math.random() * Math.PI * 2;
   const v = rnd(lo, hi2) * SEC().rockSpeed;          // SWIFT ROCKS heat (data/areas.js)
   return { size, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, seed: (Math.random() * 6) | 0,
-    spin: rnd(0, SPIN_FRAMES), spinV: rnd(-6, 6) * (rockTier(size) + 1.5) * 0.6, nv: nova ? nova.id : 0,
-    iron: !!iron, hp: iron ? IRON_HP[size] : 1, flash: 0 };
+    spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: nova ? nova.id : 0,
+    iron: !!iron, hp: iron ? IRON_HP[size] : (MET.hp[size] || 1), flash: 0 };
 }
 const bigRocks = w => Math.min(MET.start + Math.floor((w - 1) / MET.growEvery), MET.max);
+// b67: HUGE and COLOSSAL meteors per wave (MET.huge / MET.colossal), before the field-size scale
+const giantRocks = (g, w) => w < g.from ? 0 : Math.min(1 + Math.floor((w - g.from) / g.every), g.max);
 const xlRocks = w => (w < MET.xlFromWave ? 0 : Math.min(1 + Math.floor((w - MET.xlFromWave) / MET.xlEvery), MET.xlMax)) + SEC().xl;
 // a bigger screen (iPad) has a much bigger field at the same pixel size: more of everything, same crowding
 const FIELD_REF = 272 * 516;                   // a big phone's field (logical px): phones play at 1
@@ -25,6 +27,13 @@ const ironPals = new Map();
 function ironPal(p) {
   let q = ironPals.get(p.id);
   if (!q) { q = { id: p.id + "i", rock: p.rockLo, rockHi: p.rock, rockLo: p.crater, crater: "#160800" }; ironPals.set(p.id, q); }
+  return q;
+}
+// b67: a chipped HUGE/COLOSSAL meteor flashes one shade lighter
+const flashPals = new Map();
+function flashPal(p) {
+  let q = flashPals.get(p.id);
+  if (!q) { q = { id: p.id + "f", rock: p.rockHi, rockHi: "#ffffff", rockLo: p.rock, crater: p.rockLo }; flashPals.set(p.id, q); }
   return q;
 }
 // a hit that only dents an iron meteor: returns true if it is still in one piece
@@ -47,18 +56,23 @@ function edgeRock(size, iron, field) {
     if (field) { x = rnd(lane, FW - lane); y = rnd(0, PH); }
     else if (L.sides === false || Math.random() < 0.85) { y = Math.random() < 0.5 ? rnd(0, eb) : rnd(PH - eb, PH); x = rnd(lane, FW - lane); }
     else { x = Math.random() < 0.5 ? rnd(0, eb) : rnd(FW - eb, FW); y = rnd(0, PH); }
-  } while (ship && wdist(x, y, ship.x, ship.y) < MET.shipClear && tries++ < 30);
+  } while (ship && wdist(x, y, ship.x, ship.y) < MET.shipClear + ROCK_SIZES[size] / 2 && tries++ < 30);
   rocks.push(makeRock(size, wrapX(x), wrapY(y), null, iron));
 }
 const rockTarget = () => Math.round(bigRocks(wave) * crowdK() * SEC().rocks);   // the area and heat scale the field
-const bigsOnField = () => rocks.filter(r => r.size === 0 || r.size === XL).length;
+const bigsOnField = () => rocks.filter(r => isBigRock(r.size)).length;
 const waveRaiders = w => isBossWave(w) ? 0 : Math.min(Math.round((RAID.perWave + RAID.perWaveStep * (w - 1)) * crowdK() * SEC().raiders), Math.round(RAID.perWaveMax * SEC().raiders));
 // a new wave: the meteors left over stay, and the field is topped up with big ones
 function spawnWave(fresh) {
   if (fresh !== false) rocks = [];               // a new game (or the title screen) starts with a fresh field
   const n = rockTarget(), nIron = Math.round(ironRocks(wave) * crowdK());
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
-  for (let i = bigsOnField(); i < n; i++) edgeRock(i >= n - nXL ? XL : 0, i < nIron && i < n - nXL, (MET.spawn || {}).field);
+  // b67: from MET.huge.from a big slot or two come as HUGE, from MET.colossal.from one as COLOSSAL (not scaled by
+  // field size: the giants are rare on every screen). They take big slots, so the field count stays the same.
+  const free = Math.max(0, n - nIron - nXL), nCol = Math.min(giantRocks(MET.colossal, wave), free);
+  const nHuge = Math.min(giantRocks(MET.huge, wave), free - nCol), nG = nXL + nHuge + nCol;
+  const bigSize = i => i >= n - nCol ? COLOSSAL : i >= n - nCol - nHuge ? HUGE : i >= n - nG ? XL : 0;
+  for (let i = bigsOnField(); i < n; i++) edgeRock(bigSize(i), i < nIron && i < n - nG, (MET.spawn || {}).field);
   raidersLeft = waveRaiders(wave); stackT = 0; rockTimer = MET.refill; formWave = rollFormationWave();
   enemyTimer = Math.min(enemyDelay(), RAID.firstDelayMax); planComet(); guardUp = S().shield > 0 && state !== "title" && !SEC().noShield; guardSrc = "ship";
   if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
@@ -74,9 +88,16 @@ function updateRockField(dt) {
   rockTimer -= dt;
   if (rockTimer > 0) return;
   rockTimer = MET.refill;
-  if (bigsOnField() < Math.ceil(rockTarget() * MET.thinShare) && rocks.length < rockTarget() * MET.maxPieces) edgeRock(wave >= MET.xlFromWave && Math.random() < MET.refillXL ? XL : 0, wave >= IRON_WAVE && Math.random() < MET.refillIron);
+  if (bigsOnField() < Math.ceil(rockTarget() * MET.thinShare) && rocks.length < rockTarget() * MET.maxPieces) edgeRock(refillSize(), wave >= IRON_WAVE && Math.random() < MET.refillIron);
 }
-// break meteor i into its two pieces (or crumble a small one); returns the new pieces
+// what size a refill meteor comes as: mostly big, sometimes XL, rarely HUGE or COLOSSAL (b67)
+function refillSize() {
+  const u = Math.random(), C = MET.colossal, H = MET.huge;
+  if (wave >= C.from && u < C.refill) return COLOSSAL;
+  if (wave >= H.from && u < C.refill + H.refill) return HUGE;
+  return wave >= MET.xlFromWave && Math.random() < MET.refillXL ? XL : 0;
+}
+// break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble a small one; returns the new pieces
 function breakRock(i, hitVX, hitVY) {
   const r = rocks[i];
   rocks.splice(i, 1);
@@ -87,7 +108,12 @@ function breakRock(i, hitVX, hitVY) {
   if (t <= 0) sfx.big(); else if (t === 1) sfx.mid(); else sfx.small();
   if (r.size !== SMALL) {
     const dir = Math.atan2(r.vy + (hitVY || 0) * MET.hitPush, r.vx + (hitVX || 0) * MET.hitPush);
-    for (let k = 0; k < 2; k++) { const c = makeRock(rockKid(r.size), r.x, r.y, dir + (k ? MET.splitAngle : -MET.splitAngle), r.iron); rocks.push(c); kids.push(c); }
+    const sizes = rockPieces(r.size), n = sizes.length, off = r.size >= HUGE ? ROCK_SIZES[r.size] / 4 : 0;
+    sizes.forEach((kid, k) => {
+      const a = n < 2 ? dir : dir + MET.splitAngle * (2 * k / (n - 1) - 1);   // spread evenly across +-splitAngle
+      const c = makeRock(kid, wrapX(r.x + Math.cos(a) * off), wrapY(r.y + Math.sin(a) * off), a, r.iron); rocks.push(c); kids.push(c);
+    });
+    if (n < (MET.split[r.size] || []).length) explode(r.x, r.y, p.rockLo, 10, 24);   // a piece crumbled to dust
   } else if (Math.random() < gemChance() * SEC().gems * breakGemMul) {
     gems.push({ x: r.x, y: r.y, vx: r.vx * 0.3, vy: r.vy * 0.3, life: gemLife() });
   }
@@ -95,7 +121,7 @@ function breakRock(i, hitVX, hitVY) {
 }
 // a big or XL meteor bursts straight into small pieces (a comet hit it): no points
 function shatterRock(i) {
-  const r = rocks[i], p = pal(), n = MET.shatterPieces[r.size === XL ? 1 : 0], a0 = rnd(0, Math.PI * 2);
+  const r = rocks[i], p = pal(), n = MET.shatterPieces[r.size] || 4, a0 = rnd(0, Math.PI * 2);
   rocks.splice(i, 1);
   explode(r.x, r.y, p.rock, 30, 70); explode(r.x, r.y, p.rockHi, 14, 50);
   sfx.big();
@@ -970,7 +996,7 @@ function cometSmash(c) {
   const SM = COMET.smash, i = hitRock(wrapX(c.x), wrapY(c.y), SM.rock);
   if (i >= 0) {
     const r = rocks[i];
-    if (r.size === 0 || r.size === XL) { shatterRock(i); killComet(c, false, false, true); return; }
+    if (isBigRock(r.size)) { shatterRock(i); killComet(c, false, false, true); return; }
     breakRock(i, c.vx * 0.3, c.vy * 0.3);            // medium and small: it smashes through
   }
   for (const e of raiders.slice())

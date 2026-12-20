@@ -32,7 +32,7 @@ const mawChoking = b => b.kind === "maw" && b.chokeEnd > b.t;
 const mawMeals = () => rocks.filter(r => r.meal);
 function mawReel(b) {                                  // the inhale starts: pick (or drag in) its meal
   const M = ENEMY_DATA.maw.meal;
-  const near = rocks.filter(r => (r.size === 0 || r.size === XL) && wdist(r.x, r.y, b.x, b.y) < M.range)
+  const near = rocks.filter(r => isBigRock(r.size) && wdist(r.x, r.y, b.x, b.y) < M.range)
     .sort((a, c) => wdist(a.x, a.y, b.x, b.y) - wdist(c.x, c.y, b.x, b.y)).slice(0, M.n);
   if (!near.length) {                                  // nothing big nearby: it drags one in from the void, below it
     const d = M.range * M.call, spot = () => { const a = Math.PI / 2 + rnd(-0.9, 0.9); return { x: clamp(b.x + Math.cos(a) * d, 12, FW - 12), y: clamp(b.y + Math.sin(a) * d, 12, PH * 0.8) }; };
