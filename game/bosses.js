@@ -3,6 +3,25 @@
    The Maw and the Spindle, who take turns with the Harrow (game/enemies.js)
    every 5th wave. Their numbers are in data/enemies.js (maw, spindle). */
 
+// ---------- b63 boss movement (Connor's pick from the alien doc) ----------
+// The Maw and the Spindle no longer slide between waypoints or swing on a sine: they steer (capped turn rate and
+// acceleration, like the aliens) toward a goal that wanders on smooth noise inside their lane, in a burst/glide
+// rhythm, so the gaps between their attacks can't be timed. M = def.move: speed px/s, turn rad/s, accel px/s/s,
+// wanderRate, burst/glide [x speed, [s min, max]], slowR px (eases in near its goal). box = [x0, x1, y0, y1].
+function bossWander(b, M, box, dt, k = 1) {
+  if (!b.mv) b.mv = { f: [rnd(0.5, 0.9), rnd(1.2, 1.9), rnd(0.4, 0.8), rnd(1.1, 1.7)], p: [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)], burst: false, bt: rnd(0.4, 1) };
+  const mv = b.mv, t = time * (M.wanderRate || 0.3);
+  const nx = Math.sin(t * mv.f[0] + mv.p[0]) * 0.6 + Math.sin(t * mv.f[1] + mv.p[1]) * 0.4;
+  const ny = Math.sin(t * mv.f[2] + mv.p[2]) * 0.6 + Math.sin(t * mv.f[3] + mv.p[3]) * 0.4;
+  const gx = (box[0] + box[1]) / 2 + nx * (box[1] - box[0]) / 2, gy = (box[2] + box[3]) / 2 + ny * (box[3] - box[2]) / 2;
+  if (M.burst) { mv.bt -= dt; if (mv.bt <= 0) { mv.burst = !mv.burst; const B = mv.burst ? M.burst[1] : M.glide[1]; mv.bt = rnd(B[0], B[1]); } }
+  const sp = M.speed * k * (!M.burst ? 1 : mv.burst ? M.burst[0] : M.glide[0]);
+  const dx = gx - b.x, dy = gy - b.y, d = Math.hypot(dx, dy);
+  b.vx = b.vx || 0; b.vy = b.vy || 0;
+  hiveTurn(b, Math.atan2(dy, dx), M.turn || 2, sp * Math.min(1, d / (M.slowR || 20)), (M.accel || 60) * k, dt);
+  b.x = clamp(b.x + b.vx * dt, box[0], box[1]); b.y = clamp(b.y + b.vy * dt, box[2], box[3]);
+}
+
 // ---------- the Maw ----------
 // Warps in (can't be hit until it has), drifts around the upper half, fires fans of three.
 // Every few attacks it inhales: your ship is dragged toward it, then it spits a wider fan.
@@ -65,11 +84,8 @@ BOSS_AI.maw = {
       if (b.warp <= 0) { b.ghost = false; b.entered = true; explode(b.x, b.y, ENEMY_COL.maw[0], 24, 60); explode(b.x, b.y, "#ffffff", 10, 40); }
       return;
     }
-    if (b.inhale <= 0) {                                   // drift toward a spot in the upper half
-      const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy), step = D.drift * (rage ? 1.3 : 1) * dt;
-      if (d < 3) { b.tx = rnd(30, FW - 30); b.ty = PH * rnd(D.top, D.low); }
-      else { b.x += dx / d * step; b.y += dy / d * step; }
-    }
+    if (b.inhale <= 0) bossWander(b, D.move, [30, FW - 30, PH * D.top, PH * D.low], dt, rage ? D.move.rage || 1 : 1);   // b63: steers and wanders
+    else { const k = Math.exp(-4 * dt); b.vx = (b.vx || 0) * k; b.vy = (b.vy || 0) * k; }   // inhaling: it settles
     if (!live) return;
     const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, aim = bossAim(b, spd, b.inhale > 0 ? 0 : D.lead);
     if (b.inhale > 0) {                                    // inhaling: drag the ship in, then spit
@@ -180,7 +196,7 @@ BOSS_AI.spindle = {
     if (b.mode === "return") {                             // glide back in to its spot near the top
       const tx = FW / 2 + Math.sin(b.ph) * (FW / 2 - 40), dx = tx - b.x;
       b.x += Math.sign(dx) * Math.min(Math.abs(dx), (b.entered && D.returnSpeed ? D.returnSpeed : Math.max(60, Math.abs(dx) * 3)) * dt);
-      if (Math.abs(dx) < 2) { if (b.entered) b.atk = Math.max(b.atk, D.recover || 0); b.mode = "hover"; b.entered = true;   // back from a dash: a breather
+      if (Math.abs(dx) < 2) { if (b.entered) b.atk = Math.max(b.atk, D.recover || 0); b.mode = "hover"; b.entered = true; b.vx = 0; b.vy = 0;   // back from a dash: a breather
         if (b.pendStun) { b.stun = Math.max(b.stun || 0, b.pendStun); b.pendStun = 0; } }   // a shock from a pylon it took while away
       return;
     }
@@ -195,9 +211,10 @@ BOSS_AI.spindle = {
       if (b.warn <= 0) { b.mode = "dash"; b.y = b.lineY; b.x = b.dir > 0 ? -24 : FW + 24; b.drop = 0; sfx.dash(); }
       return;
     }
-    // hover: drift side to side at the top, fire aimed pairs
-    b.ph += dt * (rage ? 0.8 : 0.6);
-    b.x = FW / 2 + Math.sin(b.ph) * (FW / 2 - 40); b.y = D.home;
+    // hover: b63 steers and wanders along the top (no more side-to-side sine), fires aimed pairs
+    const HM = D.move;
+    bossWander(b, HM, [40, FW - 40, D.home + HM.band[0], D.home + HM.band[1]], dt, rage ? HM.rage || 1 : 1);
+    b.ph = Math.asin(clamp((b.x - FW / 2) / (FW / 2 - 40), -1, 1));   // where its next glide back in aims from
     if (!live) return;
     const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, aim = () => bossAim(b, spd, D.lead);
     if (b.pairT > 0) { b.pairT -= dt; if (b.pairT <= 0) { bossShot(b, aim(), spd); sfx.eshot(); } }

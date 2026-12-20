@@ -171,7 +171,8 @@ const AREAS = {
     // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
     blackhole: { pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
-      horizon: 8, horizonMax: 18,                  // px; it grows with every meal (b39: max was 12)
+      horizon: 10, horizonMax: 21,                 // px; it grows with every meal (b39: max was 12; b63: 8/18 -> 10/21, Connor: a little larger)
+      shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
       ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
       falloff: 1.2,                                // b39 (Connor: stronger at distance): pull x (1 - d/pullR)^falloff (was ^2)
       growH: 0.3, growR: 2, growRMax: 70,          // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
@@ -179,25 +180,32 @@ const AREAS = {
       fling: 130,                                  // px/s outward after it touches your ship
       // b55 (Connor): a real slingshot. Falling in can push the ship past its top speed; climbing out the pull
       // only brakes you by outPull of its strength, so a close pass throws you out faster than your engine can.
-      sling: { max: 1.8,                           // the most it can throw you: x your ship's top speed
-        assist: 260, assistFalloff: 2.5,           // px/s each second along your heading at the horizon, x (1 - d/pull radius)^assistFalloff
-        assistMin: 0.5,                            // only while you fly faster than this x top speed (no help just drifting about)
+      // b63 (Connor: "my ship is still travelling at c somewhere"): a much smaller slingshot (max 1.8 -> 1.3, assist 260 -> 110),
+      // the boost wears off faster (drag 0.15 -> 0.5, decay 30 -> 80), and player.js now holds the ship to top speed + that allowance
+      sling: { max: 1.3,                           // the most it can throw you: x your ship's top speed
+        assist: 110, assistFalloff: 2.5,           // px/s each second along your heading at the horizon, x (1 - d/pull radius)^assistFalloff
+        assistMin: 0.7,                            // only while you fly faster than this x top speed (no help just drifting about)
         outPull: 0.2,                              // pull on the ship while it heads away from the hole (x ship)
-        drag: 0.15,                                // x the ship's drag while it is over top speed, so the boost carries
-        decay: 30,                                 // px/s less allowance over top speed every second
+        drag: 0.5,                                 // x the ship's drag while it is over top speed, so the boost carries
+        decay: 80,                                 // px/s less allowance over top speed every second
         trail: 12 },                               // px/s over top speed before the ship sheds a violet streak
       // b55 (Connor): shots bend round it. Your shots and raider shots keep their speed but turn toward it:
       // up to shotBend px/s sideways at the horizon, falling off as (1 - d/reach)^shotFalloff, reach = pull radius x shotReach
       shotBend: 700, shotReach: 1.1, shotFalloff: 1,
       // b55 (Connor): it drifts slowly across the field during the wave, turning back off the edge margins
-      drift: [5, 8],                               // px/s, picked at random each time
+      drift: [13, 19],                             // px/s, picked at random each time (b63: was 5-8, Connor: a little quicker)
+      driftWrap: true,                             // b63: it wraps round the edges (false: turns back off the margins)
       driftMargin: 0.14,                           // x the field's size: it stays this far in from every edge
       driftWobble: 0.25,                           // how much its heading weaves (radians)
       // b55 (Connor): gravitational lensing. Everything drawn behind it (stars, the haze and, with rocks on,
       // the meteors) is redrawn bent round it: a point lens with its Einstein ring at horizon x ring px.
-      lens: { on: true, ring: 2.3,                 // x the horizon: where the light from straight behind it ends up
-        reach: 0.6, maxR: 110,                     // bending fades to nothing at pull radius x reach (at most maxR px)
+      // b63 (Connor): more warping: ring 2.3 -> 2.9, reach 0.6 -> 0.8, maxR 110 -> 150
+      lens: { on: true, ring: 2.9,                 // x the horizon: where the light from straight behind it ends up
+        reach: 0.8, maxR: 150,                     // bending fades to nothing at pull radius x reach (at most maxR px)
         rocks: true },                             // bend the meteors too (false: only stars and the haze)
+      // b63 (Connor): almost invisible at first, only the bending light gives it away; its disc, jets and glow brighten
+      // as it travels and feeds: glow = start + perSec x seconds + perPx x px travelled + perMeal x meal points (0..1)
+      glow: { start: 0.04, perSec: 0.006, perPx: 0.0012, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
     // a spinning neutron star sweeps two beams round the field. The beams flicker on (warn s of
     // warning, then on s), then rest. Big and medium meteors block them (and crack after crackSecs).

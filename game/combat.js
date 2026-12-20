@@ -260,7 +260,12 @@ function updateParticles(dt) {
   let gNew = 0, gGone = 0;
   for (const g of gems) {
     if (!g.seen) { g.seen = 1; gNew++; }           // run stats: gems dropped
-    if (pull) {                                    // Gravity Well: gems drift toward your ship
+    if (g.home && ship && ship.alive && state === "play") {   // b63: a nova grabbed it: it flies all the way to your ship
+      const H = CFG.gemHome, dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
+      g.hv = Math.min(H.speed, (g.hv || Math.hypot(g.vx, g.vy)) + H.accel * dt);
+      g.vx = dx / d * g.hv; g.vy = dy / d * g.hv; g.life = Math.max(g.life, 1.6);
+      if (d < g.hv * dt + 1) { g.x = ship.x; g.y = ship.y; g.vx = g.vy = 0; }
+    } else if (pull) {                             // Gravity Well: gems drift toward your ship
       const dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
       g.vx += dx / d * st.gemPull * dt; g.vy += dy / d * st.gemPull * dt;
       const v = Math.hypot(g.vx, g.vy), cap = st.gemPullCap;

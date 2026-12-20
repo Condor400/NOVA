@@ -353,6 +353,11 @@ function draw() {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
     if (g.crate) { drawCrate(g); continue; }         // b41: a salvage crate (a ship part)
     drawWrapped(sprite("gem", p, false), g.x, g.y);
+    const tw = (time * 1.3 + g.x * 0.037 + g.y * 0.051) % 1;   // b63: a white twinkle now and then so gems catch the eye
+    if (tw < 0.16) {
+      const k = tw < 0.08 ? 2 : 1, gx = Math.round(g.x), gy = Math.round(g.y) + TOP;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(gx - k - 1, gy, 2 * k + 3, 1); ctx.fillRect(gx, gy - k - 1, 1, 2 * k + 3);
+    }
   }
   const anim = Math.floor(time * 6) % 2;
   for (const m of mines) {                         // a Layer's mines: a blinking cross, faster just before they fade
@@ -368,13 +373,21 @@ function draw() {
     const ey = e.escort ? e.y : wrapY(e.y), A = e.elite ? AFFIX[e.elite] : null, ea = A ? eliteAlpha(e) : 1;
     if (A) {                                       // an elite: a ring in its affix's color (SHIELDED: solid while the shield holds)
       ctx.globalAlpha = ea;
-      if (A.hp && e.hp > raiderDef(e.kind).hp) pixRing(e.x, ey, enemyRadius(e) + 3, Math.floor(time * 6) % 2 ? "#ffffff" : A.col, 24);
+      if (A.hp && e.hp > R.hp + (e.shell || 0)) pixRing(e.x, ey, enemyRadius(e) + 3, Math.floor(time * 6) % 2 ? "#ffffff" : A.col, 24);
       else if (Math.floor(time * 8 + e.x) % 3) pixRing(e.x, ey, enemyRadius(e) + 2, A.col, 14);
     }
     if (e.cmd && ea > 0.5) {                       // a formation COMMANDER: a gold chevron over it
       ctx.fillStyle = Math.floor(time * 4) % 2 ? "#ffffff" : "#ffd23a";
       const cx = Math.round(e.x), cy = Math.round(ey - enemyRadius(e) - 6) + TOP;
       ctx.fillRect(cx - 2, cy + 1, 1, 1); ctx.fillRect(cx - 1, cy, 3, 1); ctx.fillRect(cx + 2, cy + 1, 1, 1);
+    }
+    const shl = shellLeft(e);
+    if (shl > 0) {                                 // b63: chitin plates (def.shell): a thick rim of shell that cracks off
+      const SC = ENEMY_DATA.shellCol || ["#cbb8ff", "#6a54a8"];
+      ctx.globalAlpha = ea;
+      pixRing(e.x, ey, enemyRadius(e) + 1.5, SC[1], 16, 2, e.age * 0.6);
+      pixRing(e.x, ey, enemyRadius(e) + 1.5, SC[0], 8, 1, e.age * 0.6);
+      ctx.globalAlpha = 1;
     }
     ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through; a broken wingman blinks
     ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(ey - img.height / 2) + TOP);

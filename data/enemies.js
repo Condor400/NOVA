@@ -38,11 +38,14 @@ const ENEMY_DATA = {
     //   jink {chance, cool s, speed px/s, fromWave}: may sidestep a main-gun shot about to hit it.
     //     Seeking shots (Nova Launcher, seeking guns) and abilities are never dodged.
     // fire.tell: s of a big red ring before each shot (deadly castes only, every wave); common castes none.
+    // b63 (Connor: slower aliens can take more than one hit): shell {hits, fromWave} = chitin plates that soak hits
+    // before the body (drawn as a cracked rim; an elite's shield goes first). Only the slow castes carry one.
+    // b63 (Connor: tight formations hurt the hive): Drones keep more room (sep 14 -> 26) and flock looser (coh 0.7 -> 0.35)
     manta:   { name: "DRONE",   ai: "hive", r: 7, speed: 40, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
-               sprite: "manta",
+               sprite: "manta", shell: { hits: 1, fromWave: 4 },
                fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 },
-               move: { band: [70, 130], orbit: 0.55, wander: 0.9, wanderRate: 0.35, turn: 2.4, accel: 80, sep: 14, avoid: 12,
-                       burst: [1.7, [0.35, 0.6]], glide: [0.7, [0.8, 1.7]], flock: { coh: 0.7, ali: 0.5 },
+               move: { band: [70, 130], orbit: 0.55, wander: 0.9, wanderRate: 0.35, turn: 2.4, accel: 80, sep: 26, avoid: 12,
+                       burst: [1.7, [0.35, 0.6]], glide: [0.7, [0.8, 1.7]], flock: { coh: 0.35, ali: 0.5 },
                        jink: { chance: 0.15, cool: 2.5, speed: 55, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", achievement: "needle",
@@ -70,7 +73,7 @@ const ENEMY_DATA = {
                move: { burst: [1.35, [0.4, 0.7]], glide: [0.75, [0.6, 1.3]], weave: { amp: [0.25, 0.45], rate: [1.6, 2.6] }, pincer: true, flank: 40, avoid: 8,
                        lunge: { range: 62, tell: 0.45, speed: 125, secs: 0.55, turn: 0.8, cool: [1.4, 2.2] } } },
     layer:   { name: "OVERSEER", ai: "hive", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
-               sprite: "layer",
+               sprite: "layer", shell: { hits: 1, fromWave: 7 },
                fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 },
                move: { band: [100, 150], orbit: 0.4, wander: 0.7, wanderRate: 0.25, turn: 1.4, accel: 40, sep: 16, avoid: 14,
                        burst: [1.4, [0.5, 0.9]], glide: [0.8, [1, 2]] } },
@@ -81,6 +84,7 @@ const ENEMY_DATA = {
     relay:   { name: "RELAY",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, noGem: true, bossOnly: true,
                sprite: "relay", lore: "THREE RELAY DRONES ORBIT THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE FLY, YOUR SHOTS SPARK OFF. EACH ONE YOU DOWN WEAKENS THE SHIELD AND SLOWS IT. THEY COME BACK IF YOU WAIT, AND IT CALLS THEM ALL BACK AS ITS HULL BREAKS." },
   },
+  shellCol: ["#cbb8ff", "#6a54a8"],                    // b63: chitin plates (def.shell): light rim, dark plate
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
   // raiders (not Flitters) leave a gem this rarely; the Raider Contract boon adds to it (+5% a level)
@@ -119,7 +123,8 @@ const ENEMY_DATA = {
   // ===================================================================
   formation: {
     fromWave: 6, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [6, 2]],
-    spacing: 13, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
+    // b63: spacing 13 -> 24 (Connor: a tight V died to one shot or blast)
+    spacing: 24, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
     lore: "AN OVERSEER BINDS A WING OF DRONES TO ITS WILL AND FLIES THEM LIKE ONE BODY. KILL THE OVERSEER AND THE WING LOSES ITS MIND, FOR A FEW SECONDS AT LEAST.",
   },
   // ===================================================================
@@ -210,6 +215,11 @@ const ENEMY_DATA = {
     // inhale stop pulling and flash red before the spit, it warps in on the far side from the ship,
     // and the first Maw of a run (turn 1, like BOSS.first) keeps 3-shot fans and spits 5.
     pullRefH: 400, spitTell: 0.5,
+    // b63 movement (Connor's pick): steers toward a goal wandering on smooth noise over the upper field (top..low),
+    // darting and gliding, instead of sliding between waypoints at drift px/s (drift is no longer used).
+    // speed px/s, turn rad/s, accel px/s/s, rage x speed below half hp. See bossWander() in game/bosses.js.
+    move: { speed: 30, turn: 1.4, accel: 30, wanderRate: 0.25, slowR: 30, rage: 1.3,
+            burst: [1.6, [0.5, 0.9]], glide: [0.55, [0.9, 1.8]] },
     first: { fanRage: 3, spit: 5, spitSpread: 0.45 },
     meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 2 },
     lore: "NOBODY BUILT THE MAW. FLEET SURVEYORS FOUND IT FEEDING AT THE EDGE OF A VOID RIFT, SWALLOWING ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR TO DRIVE IT INTO THE MOUTH BEFORE THE BREATH ENDS, AND THE MAW CHOKES. STRIKE ITS WEAK POINT THEN.",
@@ -229,6 +239,10 @@ const ENEMY_DATA = {
     // fire for recover s once back: your window to shoot it. Less warning instead: 0.75 -> 0.5 s.
     dashRage: 1, exitSpeed: 200, returnSpeed: 70, recover: 1.2,
     dropPx: 44, dropSpeed: 0.65,
+    // b63 movement (Connor's pick): its hover along the top steers toward a goal wandering on smooth noise (band: px
+    // above/below home it may stray), darting and gliding, instead of the old side-to-side sine. See bossWander().
+    move: { speed: 70, turn: 2.6, accel: 150, wanderRate: 0.4, slowR: 24, rage: 1.25, band: [-6, 14],
+            burst: [1.5, [0.35, 0.7]], glide: [0.5, [0.6, 1.4]] },
     // b23 PYLONS (Connor, Dec 16 2026; b22 Spindle took 68 s and 2 ships: make it fair and readable, not
     // longer). Each dash leaves pylons.n pylons spread along its line (raider kind "pylon": hp 1, harmless
     // to touch, a ram pops it too), tethered to the Spindle by a spark line. Shoot one and a shock runs up

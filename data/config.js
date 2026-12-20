@@ -51,7 +51,7 @@ const NOVA_CONFIG = {
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 62,
+  balance: 63,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -94,7 +94,7 @@ const NOVA_CONFIG = {
     gemChance:    { base: 0.05, min: 0, max: 1 },               // chance a small meteor leaves a gem (bigger ones never do)
     gemPoints:    { base: 150,  min: 0, round: "round" },
     gemLife:      { base: 12,   min: 1 },                       // seconds before a gem fades (was 8: 70 of 185 faded in the Dec 15 playtest)
-    gemPickup:    { base: 7,    min: 2 },                       // pickup radius, px
+    gemPickup:    { base: 11,   min: 2 },                       // pickup radius, px (b63: 7 -> 11, Connor: easier to pick up)
     gemPull:      { base: 0,    min: 0 },                       // > 0: gems accelerate toward you (px/s²)
     gemPullCap:   { base: 90,   min: 0 },                       // top speed of pulled gems
     gemOrbiter:   { base: 2,    min: 1, round: "round" },       // gems that bring back one orbiter lost this sector
@@ -434,6 +434,10 @@ const NOVA_CONFIG = {
   // pair gains from it (Lance, shards, Arc and Comet Drive already deal weapon power to raiders).
   // Warp's cooldown scales with chargeNeed / its base (see warpGap in game/player.js).
   abilityBoss: { powerCap: 2 },
+  // b63 (Connor): nova abilities (Nova Pulse, Warp's landing nova, a portal burst) pull gems all the way to your ship,
+  // past the hold ring. A gem a nova grabs homes in at up to speed px/s, gaining accel px/s each second.
+  // Nova Pulse's pull grabs gems within its ability's gemReach px; any blast grabs the gems its ring crosses.
+  gemHome: { speed: 260, accel: 900 },
    
   abilities: [
      
@@ -442,7 +446,7 @@ const NOVA_CONFIG = {
       help: "YOUR FRAME DRAGS NEARBY METEORS AND ALIENS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS ALIENS. THE HARROW CANNOT BE PULLED.", 
       // pull (b4: radius was 110; the blast radius stays): everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
       // pullSpeed px/s and held just outside the orbiter ring (+ holdGap px), so nothing touches you.
-      pullRadius: 60, pullSecs: 0.25, pullSpeed: 180, holdGap: 4,
+      pullRadius: 60, pullSecs: 0.25, pullSpeed: 180, holdGap: 4, gemReach: 120,   // b63: gems within gemReach px fly all the way in
       // blast: a ring to radius px in secs; broken meteors' pieces fly outward with push px/s extra
       radius: 120, secs: 1, push: 45, bossDamage: 5, blastSound: "novaPulse",
       safeAfter: 0.5 },                               // no hits during the pull and blast, then this long 
