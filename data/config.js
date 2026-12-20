@@ -51,7 +51,7 @@ const NOVA_CONFIG = {
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 46,
+  balance: 47,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -308,6 +308,21 @@ const NOVA_CONFIG = {
    
   // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
   // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
+  // b47 NOVA BOLT neutron-star look (game/draw.js, the "nova" shot style). Only real Nova Bolts
+  // get it (the Hunter Bolt keeps the plain look). Each effect has its own on switch and knobs.
+  novaFx: {
+    core:  { on: true, spin: 46,          // rad/s the bright spot runs around the 3x3 core
+             flareRate: 0.9, flareFrac: 0.14 },  // magnetic flares: ~0.9 a second, lit 14% of the time (white center, violet shell)
+    helix: { on: true, len: 9, amp: 1.6, twist: 1.1, spin: 38, alpha: 0.95 },  // two strands winding along the rear jet
+    jets:  { on: true, rear: 11, front: 4, pulse: 14, jitter: 0.35, alpha: 0.9 }, // px long; pulse = rad/s; jitter = chance a jet pixel wanders 1px
+    lens:  { on: true, radius: 24,         // px: stars and particles inside this bend around the bolt
+             ring: 5,                      // px: the Einstein ring, where stars right behind the bolt end up
+             minor: 0.4,                   // brightness of the faint second image on the far side (the "split")
+             arc: 3,                       // longest tangential smear, px each way
+             asym: 0.22, asymRate: 3,      // wobble of the ring's shape, and how fast it turns
+             particles: 0.7, trail: 0.3,   // lens strength on explosion particles and on the bolts' own afterimage
+             halo: 0.18, glints: 0.5 },    // faint violet ring at the Einstein radius, and arcs of light sliding round it
+  },
   looks: {
      
     bolt:   { style: "bolt",   head: "#ffffff", trail: "pal.plHi" },
