@@ -39,22 +39,23 @@ function devButtons() {
     kinds.forEach((k, i) => third(58 + Math.floor(i / 3) * 20, i % 3, ENEMIES[k].name || k, () => devSpawnRaider(k), { off: !play }));
     let y = 58 + Math.ceil(kinds.length / 3) * 20;
     ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
-    y += 20;
+    y += 19;
+    if (ENEMY_DATA.alphas) { ENEMY_DATA.alphas.order.slice(0, 3).forEach((k, i) => third(y, i, ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss })); y += 19; }   // b68 (rows 19 apart so the alpha row fits)
     third(y, 0, "COMET", devSpawnComet, { off: !play });
     third(y, 1, "FLITTERS", devSpawnFlock, { off: !play });
     third(y, 2, "ELITE", devSpawnElite, { off: !play });
-    y += 26;
+    y += 22;
     third(y, 0, "COLOSSAL", () => devSpawnRock(COLOSSAL), { off: !run });
     third(y, 1, "HUGE", () => devSpawnRock(HUGE), { off: !run });
     third(y, 2, "XL METEOR", () => devSpawnRock(XL), { off: !run });
-    y += 20;
+    y += 19;
     third(y, 0, "BIG", () => devSpawnRock(0), { off: !run });
     third(y, 1, "MEDIUM", () => devSpawnRock(1), { off: !run });
     third(y, 2, "SMALL", () => devSpawnRock(SMALL), { off: !run });
-    y += 20;
+    y += 19;
     third(y, 0, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
     third(y, 1, "GEM", devSpawnGem, { off: !alive });
-    y += 24;
+    y += 22;
     half(y, 0, "CLEAR METEORS", devClearRocks, { off: !run });
     half(y, 1, "CLEAR RAIDERS", devClearRaiders, { off: !run });
   } else if (tab === "WAVE") {

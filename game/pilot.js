@@ -36,7 +36,7 @@ const CODEX = [
   { key: "vetch", kind: "ALIEN SPECIES", name: ENEMY_DATA.vetch.name, col: ENEMY_DATA.vetch.col, lore: ENEMY_DATA.vetch.lore },   // b62
   ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE ALIEN", name: a.name + " ELITE", col: a.col, lore: a.lore })),
   ...AREAS.types.map(a => ({ key: "area." + a.id, kind: "AREA", name: a.name, col: a.col, lore: a.lore })),
-  ...(ENEMY_DATA.alphas ? [{ key: "alpha.gyre", kind: "ALPHA", name: ENEMY_DATA.alphas.gyre.name, col: ENEMY_COL.gyre[0], lore: ENEMY_DATA.alphas.gyre.lore }] : []),   // b65
+  ...(ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.map(k => ({ key: "alpha." + k, kind: "ALPHA", name: ENEMY_DATA.alphas[k].name, col: ENEMY_COL[k][0], lore: ENEMY_DATA.alphas[k].lore })) : []),   // b65/b68
   { key: "formation", kind: "ALIEN FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
   { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
   { key: "pylon", kind: "SPINDLE TETHER", name: "PYLON", col: ENEMY_COL.pylon[0], lore: ENEMIES.pylon.lore },

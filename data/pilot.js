@@ -69,6 +69,8 @@ const PILOT = {
     { id: "conductor", name: "CONDUCTOR", tier: 1, ab: "arc", kills: 5, desc: "DOWN 5 ENEMIES WITH ONE ARC DISCHARGE" },
     { id: "stormcaller", name: "STORMCALLER", tier: 3, ab: "arc", kills: 10, desc: "DOWN 10 ENEMIES WITH ONE ARC DISCHARGE" },
     { id: "gyre", name: "SAUCER ACE", tier: 2, desc: "DOWN THE GYRE WITHOUT TAKING A HIT" },   // b65: the alpha (game/alphas.js)
+    { id: "matron", name: "BROOD BREAKER", tier: 2, desc: "DOWN THE BROOD MATRON BEFORE ANY OF ITS BROOD GROWS INTO A DRONE" },   // b68
+    { id: "beetle", name: "FLANKER", tier: 2, desc: "DOWN THE SIEGE BEETLE WITHOUT TAKING A HIT" },   // b68
     { id: "commander", name: "COMMANDER DOWN", tier: 1, desc: "DOWN A FORMATION COMMANDER WHILE ITS WING STILL FLIES" },
     { id: "phase", name: "PHASE STRIKE", tier: 0, desc: "DOWN AN ALIEN WITHIN 2 SECONDS OF A PHASE WARP" },
     // FEATS

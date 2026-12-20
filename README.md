@@ -40,6 +40,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Nova Bolt impact), tuned in `CFG.sigFx`. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
 | `game/bosses.js` | The Maw and the Spindle (`BOSS_AI` entries); the Harrow is in `game/enemies.js`. |
+| `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They take turns leading waves 3, 6, 8, 11, 13 ... between the bosses, one at a time. Tuning in `ENEMY_DATA.alphas`. |
 | `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |
@@ -196,7 +197,7 @@ A run record holds:
 
 ## Asset viewer
 
-Run `NOVA-assets.js` in Scriptable (next to `NOVA.js`). It opens `dev/assets/viewer.html`, which loads `data/`, `shared/pixels.js`, `shared/audio.js`, `engine/` drawing and sound code and the shot styles in `game/draw.js`, so it always shows the art as it is in the files right now. New sprites show up by themselves (`ship_*` under SHIPS, `<name>0`/`<name>1` pairs under ENEMIES or BOSSES, the alphas drawn in code (the Gyre saucer, `game/alphas.js`) under BOSSES, `orbiter_*` under ORBITERS, the rest under PICKUPS; every `NOVA_CONFIG.looks` entry under SHOTS).
+Run `NOVA-assets.js` in Scriptable (next to `NOVA.js`). It opens `dev/assets/viewer.html`, which loads `data/`, `shared/pixels.js`, `shared/audio.js`, `engine/` drawing and sound code and the shot styles in `game/draw.js`, so it always shows the art as it is in the files right now. New sprites show up by themselves (`ship_*` under SHIPS, `<name>0`/`<name>1` pairs under ENEMIES or BOSSES, the alphas drawn in code (the Gyre saucer, the Brood Matron and the Siege Beetle, `game/alphas.js`) under BOSSES, `orbiter_*` under ORBITERS, the rest under PICKUPS; every `NOVA_CONFIG.looks` entry under SHOTS).
 
 Tabs: SHIPS, ENEMIES, BOSSES, ORBITERS, PICKUPS, METEORS, SHOTS, ABILITIES, ICONS, PALETTES, SOUNDS. Pinch to zoom, drag sideways to turn (ships turn through the game's 32 headings). ANIMATE plays frames (ships spin, meteors roll; shots fly across the stage at SPEED PX/S, GAME = the gun's own speed), SHEET shows every frame or heading at once, PALETTE tints with each sector palette, and the info panel lists every color and plays the asset's sounds. Each launch writes `NOVA-assets.html` (gitignored); edit `dev/assets/`, not that file. `dev/assets/` is a folder, so `NOVA-dev.js` does not load it into the game.
 

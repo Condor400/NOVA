@@ -40,7 +40,7 @@ function hitRock(x, y, pad, skip) {
 }
 // A hit on the ship: Last Light periodically cancels one hit.
 function hurt(cause) {
-  alphaHurt();                                       // b65: a hit while the Gyre flies spoils its medal
+  alphaHurt();                                       // b65: a hit while an alpha flies spoils its no-hit medal
   if (guardUp) {                                     // Bulwark: its shield takes the first hit each wave
     guardUp = false; ship.inv = PLR.shieldInvulnSecs; statPower("bulwark shield"); statShieldBroken(guardSrc);
     explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
@@ -141,7 +141,7 @@ function collide() {
       if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
       killEnemy(e, true, chg); continue;
     }
-    if (gyreShot(s, W, T, chg)) continue;             // b65: the Gyre (game/alphas.js); ability bolts miss it
+    if (alphaShot(s, W, T, chg)) continue;            // b65/b68: the alpha (game/alphas.js); ability bolts miss it
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
       if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg, null, T); s.life = 0; continue; }
@@ -223,7 +223,7 @@ function collide() {
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
   for (const s of eshots) {
-    if (wdist(ship.x, ship.y, s.x, s.y) < sr) { s.life = 0; return hurt(s.k === "boss" ? (boss ? boss.kind : "boss") + " shot" : "raider shot"); }
+    if (wdist(ship.x, ship.y, s.x, s.y) < sr + (s.big || 0) * 0.5) { s.life = 0; return hurt(s.k === "boss" ? (boss ? boss.kind : "boss") + " shot" : ALPHA && ALPHA[s.k] ? s.k + " shot" : "raider shot"); }
   }
 }
 const maxShotSpeed = () => { const st = S(), w = gunWeapon();
