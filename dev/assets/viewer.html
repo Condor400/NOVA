@@ -39,6 +39,17 @@
   #sounds { flex: 1; overflow-y: auto; padding: 8px 12px; display: none; }
   #sounds h3 { margin: 14px 0 6px; color: #62eaff; font-size: 13px; letter-spacing: 1px; }
   #sounds .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #code { flex: 1; display: none; flex-direction: column; min-width: 0; min-height: 0; }
+  #code .codeHead { padding: 8px 10px 4px; border-bottom: 1px solid #1a2438; }
+  #code h2 { margin: 2px 0 4px; font-size: 16px; color: #fff; letter-spacing: 1px; }
+  #code .sub { color: #7f93b3; margin-bottom: 4px; }
+  #code .pieces { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+  #code .pieces button { font: 12px ui-monospace, Menlo, monospace; min-height: 34px; padding: 6px 10px; }
+  #code textarea { flex: 1; min-height: 0; margin: 0; border: 0; padding: 10px; resize: none; background: #03050a; color: #d8ecff;
+    font: 13px/1.45 ui-monospace, Menlo, monospace; tab-size: 2; white-space: pre; overflow: auto; -webkit-user-select: text; user-select: text; outline: none; }
+  #code .codeBar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid #1a2438; align-items: center; }
+  #code .codeBar .lab { color: #7f93b3; font-size: 12px; flex: 1; min-width: 200px; }
+  button:disabled { opacity: 0.4; }
   #err { display: none; position: fixed; left: 8px; right: 8px; bottom: 8px; background: #400; color: #fcc; padding: 8px; border-radius: 6px; font: 12px ui-monospace, Menlo, monospace; white-space: pre-wrap; z-index: 9; }
   @media (orientation: portrait) {
     #main { flex-direction: column; }
@@ -60,6 +71,7 @@
     <div id="info"></div>
   </div>
   <div id="sounds"></div>
+  <div id="code"></div>
 </div>
 <div id="err"></div>
 <!-- the game's data, unchanged -->

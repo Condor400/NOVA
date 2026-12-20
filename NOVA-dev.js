@@ -53,7 +53,13 @@ const devFiles = fm.listContents(fm.joinPath(dir, "dev")).filter(n => n.endsWith
 const tag = n => '<script src="dev/' + n + '"></script>';
 let html = fm.readString(path);
 if (devFiles.includes("log.js")) html = html.replace(/<head>/i, "<head>\n" + tag("log.js"));
-const rest = devFiles.filter(n => n !== "log.js").map(tag).join("\n");
+let rest = devFiles.filter(n => n !== "log.js").map(tag).join("\n");
+// custom abilities (custom/abilities/*.js), after the game like the dev tools
+const customDir = fm.joinPath(dir, "custom/abilities");
+if (fm.isDirectory(customDir)) {
+  const custom = fm.listContents(customDir).filter(n => n.endsWith(".js")).sort();
+  if (custom.length) rest += "\n" + custom.map(n => '<script src="custom/abilities/' + n + '"></script>').join("\n");
+}
 html = html.replace(/<\/body>/i, "<!-- developer tools (added by NOVA-dev.js) -->\n" + rest + "\n</body>");
 html = html.replace(/<title>[^<]*<\/title>/i, "<title>NOVA DEV</title>");
 fm.writeString(devPath, html);

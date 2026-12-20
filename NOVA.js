@@ -9,6 +9,7 @@
 //   Scriptable/NOVA/engine/*.js        NOVA's screen, rendering, sound and input
 //   Scriptable/NOVA/shared/*           styles and code shared by every arcade game
 //   Scriptable/NOVA/game/*.js          the gameplay and menus
+//   Scriptable/NOVA/custom/abilities/*.js   your own abilities (optional; see custom/examples/)
 // Folder names must be lowercase ("data", "shared", "engine", "game"): NOVA.html
 // loads them by those names, and file names are case-sensitive.
 const fm = FileManager.iCloud();
@@ -44,7 +45,18 @@ async function downloadAll(folder) {
 }
 await downloadAll(dir);
 
+// Custom abilities: with any custom/abilities/*.js, write NOVA/NOVA-custom.html (NOVA.html
+// with those files added after the game) and open that instead. Don't edit that file.
+let page = path;
+const customDir = fm.joinPath(dir, "custom/abilities");
+const customFiles = fm.isDirectory(customDir) ? fm.listContents(customDir).filter(n => n.endsWith(".js")).sort() : [];
+if (customFiles.length) {
+  const tags = customFiles.map(n => '<script src="custom/abilities/' + n + '"></script>').join("\n");
+  page = fm.joinPath(dir, "NOVA-custom.html");
+  fm.writeString(page, fm.readString(path).replace(/<\/body>/i, "<!-- custom abilities (added by NOVA.js) -->\n" + tags + "\n</body>"));
+}
+
 // loadFile (not loadHTML) so the page can load data/, shared/, engine/ and game/ by relative path.
 const web = new WebView();
-await web.loadFile(path);
+await web.loadFile(page);
 await web.present(true);

@@ -404,6 +404,7 @@ function draw() {
   drawNovaAfterimages();
   drawAimGuide();                                  // b50: range pip + lead marks (primary gun only)
   for (const s of shots) drawShot(s, p);
+  drawCustomFx(p);                                 // custom abilities (custom/abilities/*.js)
   drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
   drawFlare();                                     // a solar flare in a boss fight (game/enemies.js)
   

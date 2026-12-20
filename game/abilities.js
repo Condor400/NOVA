@@ -34,12 +34,12 @@ function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++)
 // an ability with a cooldown (WARP) recharges on its own timer instead.
 const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
 // an ability can't fire again while its own effect is still out (the other button can)
-const abilityBusy = A => A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
+const abilityBusy = A => A.type === "custom" ? customFx.some(f => f.A === A) : A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
   A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : false;
 // b19: weapon power above 1 (Resonance Array) also adds to the boss damage of the abilities
 // that don't deal weapon power (Nova Pulse, Shard Storm, Arc, Warp's mini nova), at most CFG.abilityBoss.powerCap
 const abBossDmg = A => (A.bossDamage || 0) + clamp(Math.floor(weaponPower()) - 1, 0, (CFG.abilityBoss || {}).powerCap || 0);
-const abilityCooldown = A => A.type === "warp" ? warpTimer : 0;   // seconds left on a cooldown ability
+const abilityCooldown = A => A.type === "warp" ? warpTimer : A.type === "custom" ? customCd[A.id] || 0 : 0;   // seconds left on a cooldown ability
 function abilityReady(i) {
   const A = slotAbility(i);
   if (!A || !canAct()) return false;
@@ -49,7 +49,52 @@ function abilityReady(i) {
 const ABILITY_TYPES = {
   pulse: useNova, seekers: useStorm, beam: useLance, arc: useArc, ram: useDrive,
   warp: A => { warpRequest = A; },           // jumps at the next update, beside an enemy (doWarp in game/player.js)
+  custom: useCustom,                         // abilities from custom/abilities/*.js (addAbility below)
 };
+
+// ---------- custom abilities ----------
+// Files in custom/abilities/*.js (loaded by NOVA.js and NOVA-dev.js after the game, edited in
+// NOVA-assets.js) call addAbility({ id, name, label, desc, help, art, sound, cooldown, ships,
+// slot, use(A), ...numbers }). use(A) fires it: return false if it can't fire (nothing is spent),
+// or an effect { update(dt), draw(p) } that runs every frame until update returns false.
+// No cooldown = it uses charges like the built-in abilities. ships: ship ids that get it on
+// button slot (0 or 1, default 1). art: 7x7 rows for the button (W white, C accent).
+let customFx = [], customCd = {};
+function addAbility(def) {
+  if (!def || !def.id || typeof def.use !== "function") { warnOnce("a custom ability needs an id and a use() function"); return null; }
+  const A = Object.assign({ label: def.name || String(def.id).toUpperCase(), name: String(def.id).toUpperCase(), stat: def.id, icon: "star" }, def, { type: "custom", custom: true });
+  const i = ABILITIES.findIndex(a => a.id === A.id);
+  if (i >= 0) ABILITIES[i] = A; else ABILITIES.push(A);
+  if (A.art) ABILITY_ART[A.id] = A.art;
+  for (const sid of A.ships || []) {
+    const h = SHIPS.find(s => s.id === sid);
+    if (!h) { warnOnce("custom ability " + A.id + ": unknown ship '" + sid + "'"); continue; }
+    h.abilities = (h.abilities || []).slice();
+    h.abilities[A.slot === 0 ? 0 : 1] = A.id;
+  }
+  return A;
+}
+function useCustom(A) {
+  let fx;
+  try { fx = A.use(A); } catch (e) { warnOnce("custom ability " + A.id + ": " + e.message); return false; }
+  if (fx === false) return false;
+  if (fx && typeof fx === "object") { fx.A = A; customFx.push(fx); }
+  if (A.cooldown) customCd[A.id] = A.cooldown;
+}
+function updateCustomFx(dt) {
+  for (const id in customCd) customCd[id] = Math.max(0, customCd[id] - dt);
+  if (!customFx.length) return;
+  for (const fx of customFx) {
+    try { if (!fx.update || fx.update(dt) === false) fx.done = true; }
+    catch (e) { warnOnce("custom ability " + fx.A.id + ": " + e.message); fx.done = true; }
+  }
+  customFx = customFx.filter(fx => !fx.done);
+}
+function drawCustomFx(p) {
+  for (const fx of customFx) {
+    try { if (fx.draw) fx.draw(p); } catch (e) { warnOnce("custom ability " + fx.A.id + ": " + e.message); fx.done = true; }
+  }
+}
 
 // pulse: first a pull (everything near the ship but the Harrow is dragged in and held just
 // outside the orbiter ring), then the release: an expanding shockwave that breaks meteors one
@@ -438,7 +483,7 @@ function slotInfo(i) {
   const A = slotAbility(i);
   if (!A) return null;
   const info = { label: A.label || A.name, icon: ABILITY_ART[A.id], ready: abilityReady(i) };
-  if (A.cooldown) info.charge = 1 - abilityCooldown(A) / warpGap();
+  if (A.cooldown) info.charge = 1 - abilityCooldown(A) / (A.type === "warp" ? warpGap() : A.cooldown);
   else { info.count = slotCharges[i]; info.charge = slotCharges[i] >= s1Max() ? 1 : slotKills[i] / s1Need(); }
   return info;
 }

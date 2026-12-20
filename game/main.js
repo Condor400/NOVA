@@ -55,6 +55,7 @@ function update(dt) {
   updateArcField(dt);
   updateNova(dt);
   updateSeekers(dt);
+  updateCustomFx(dt);                                // custom abilities (custom/abilities/*.js)
   updateOrbiters(dt);
   updateFlitters(dt);
   updateEnemy(dt);
