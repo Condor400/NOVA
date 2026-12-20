@@ -51,7 +51,7 @@ const NOVA_CONFIG = {
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 63,
+  balance: 64,
 
   // ===================================================================
   // 1. BASE SHIP STATS

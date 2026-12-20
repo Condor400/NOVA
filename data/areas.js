@@ -148,10 +148,12 @@ const AREAS = {
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4, gems: 1, eliteGems: 1 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
     // from eventRoll below, at most one per gate, and their rules live in AREAS.events / game/events.js.
-    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0.3, fromWave: 3, gems: 2, weight: 3 },
-    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0.3, fromWave: 4, gems: 2, weight: 3 },
+    // b64 THE STAR CHAIN (Connor): the black hole and the pulsar no longer roll on their own. They are what a
+    // SUPERNOVA leaves behind (remnant: true), and they stay for a few waves (AREAS.chain below).
+    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
+    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 3, gems: 1, weight: 3 },
-    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 6, gems: 2, weight: 2 },
+    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 3, gems: 2, weight: 4 },   // b64: was from wave 6, weight 2 (it starts the chain now)
     // b56 (Connor: picked the derelict every time): no longer a gate event. It turns up at random on any
     // normal wave (AREAS.events.derelict.roll) beside whatever the gate carried. This row stays for the Codex.
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3, random: true },
@@ -166,6 +168,13 @@ const AREAS = {
   // Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
   eventRoll: [[12, 0.4], [7, 0.33], [3, 0.25]],     // [from wave, chance per heat gate]
+  // b64 THE STAR CHAIN (Connor: connect the events across waves, a star's life). A SUPERNOVA that is survived
+  // leaves its core behind: a BLACK HOLE (a threat) or a PULSAR (an aid). In the next round one heat gate is
+  // marked "REMNANT: ..." and leads on to it; take any other gate and the remnant is left behind for good.
+  // It follows you for `waves` waves, never into a boss wave, then a new chain can start in the next stretch.
+  //   pulsar: chance the core becomes a pulsar: [after a rough supernova (a ship lost), after a clean one]
+  //   carry: a black hole keeps its size, reach and glow from wave to wave (it keeps feeding)
+  chain: { waves: [2, 3], pulsar: [0.4, 0.75], label: "REMNANT: ", carry: true },
   eventCol: "#d58cff",
   events: {
     // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
@@ -210,6 +219,15 @@ const AREAS = {
     // a spinning neutron star sweeps two beams round the field. The beams flicker on (warn s of
     // warning, then on s), then rest. Big and medium meteors block them (and crack after crackSecs).
     pulsar: { coreR: 5, spin: [0.5, 0.7], warn: 0.9, on: 2.4, off: [1.8, 2.6], first: 2.5, beamW: 3, crackSecs: 1.4,
+      // b64 (Connor: make it an aid). It beats with the hive: once the rest is over it spins up on the next
+      // heartbeat and fires on the warnBeats-th beat after that (never sooner than warn s), and its beam surges on every beat.
+      // waitMax: s past the rest before it goes anyway (no heartbeat, e.g. the last alien is down)
+      warnBeats: 3, waitMax: 1.2,
+      // its kills are YOURS now: aliens, larvae and meteors the beams destroy pay points and charge
+      payKills: true,
+      // GRAZE: fly within w px of a live beam's edge without touching it and your abilities charge:
+      // `charge` kill-charges every `every` s of grazing
+      graze: { w: 9, every: 0.35, charge: 1 },
       lore: "A NEUTRON STAR SPINNING FASTER THAN ANY ENGINE. TWICE EACH TURN ITS BEAMS CUT THE SKY CLEAN. ROCK STOPS THEM FOR A MOMENT. ALIENS CAUGHT IN THE LIGHT ARE GONE." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
@@ -226,7 +244,19 @@ const AREAS = {
     // a star on the edge counts down. Clear the wave before it blows (escapeGems), or hide in the
     // shadow of a big or XL meteor when the shockwave rolls across. b39 (Connor): it kills outright (no shield saves you). The blast clears raiders it catches.
     supernova: { fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
-      warn: 6, speed: 150, escapeGems: 3,
+      warn: 6, speed: 260, escapeGems: 3,          // b64: speed 150 -> 260 (Connor: a quicker blast, less time for cover to change)
+      // b64 (Connor): it sits in one of the TOP CORNERS, and it is bigger: radius size[0] + size[1] as it swells
+      size: [58, 32],
+      // b64: the shadow of every big or XL meteor is LOCKED in place when it blows: if you were covered by a
+      // rock then, you stay covered until the front has passed, even if that rock moves or breaks
+      lockShadows: true,
+      shadowEarly: 0.22,                           // how strongly the shadow wedges show before the last warn s (then full)
+      // b64: the blast kills aliens and larvae caught in the open, and burns up small and medium meteors
+      // (they turn to dust, no pieces): all YOUR kills, with points. Big and XL meteors (the cover) are only pushed.
+      payKills: true, burnRocks: true,
+      // b64 the countdown on the hive's heartbeat: in the last warn s the star throbs and ticks on every beat,
+      // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
+      quiet: 0.9,
       lore: "A STAR AT THE END OF ITS LIFE, SWELLING AND SHUDDERING. WHEN IT GOES, THE SHOCKWAVE CROSSES A WHOLE SECTOR IN SECONDS. ONLY THE SHADOW OF A BIG ROCK IS SAFE." },
     // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.

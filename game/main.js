@@ -101,8 +101,9 @@ function update(dt) {
       beatTimer = clamp(B.base + (boss ? B.bossCounts : raidersLeft) * B.perRaider, B.min, B.max);
       beatFlip = !beatFlip;
       const f = B.notes[beatFlip ? 0 : 1];
-      tone(f, B.dur, B.wave, B.vol, B.slide ? f * B.slide : null);
+      if (!evHush()) tone(f, B.dur, B.wave, B.vol, B.slide ? f * B.slide : null);   // b64: silent in a supernova's last breath
       if (!beatFlip) hivePulse = 1;
+      evBeat(beatFlip);                              // b64: the pulsar fires on it, the supernova throbs to it (game/events.js)
     }
   }
 }
