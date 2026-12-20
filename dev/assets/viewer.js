@@ -416,6 +416,12 @@
       saveQ.push(req);
     });
   }
+  // curly quotes, smart dashes, odd spaces and HTML entities (from chat copies) back to plain code
+  function plainCode(t) {
+    return t.replace(/[\u2018\u2019\u201A\u2032]/g, "'").replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+      .replace(/[\u2013\u2014\u2212]/g, "-").replace(/\u2026/g, "...").replace(/[\u00A0\u2007\u202F]/g, " ").replace(/[\u200B\uFEFF]/g, "")
+      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  }
   function syntaxError(text, pc) {
     try { new Function(pc.whole ? text : "return (" + text + "\n)"); return null; } catch (e) { return e.message; }
   }
@@ -442,7 +448,9 @@
     if (!pc) return;
     const loc = locate(pc), key = a.id + "|" + pc.label;
     const ta = el("textarea", { spellcheck: false, autocapitalize: "off", autocomplete: "off", wrap: "off" });
-    ta.setAttribute("autocorrect", "off");
+    ta.setAttribute("autocorrect", "off"); ta.setAttribute("autocapitalize", "off"); ta.setAttribute("spellcheck", "false");
+    ta.setAttribute("inputmode", "text"); ta.setAttribute("data-gramm", "false");
+    if (drafts[key] != null) drafts[key] = plainCode(drafts[key]);
     ta.value = drafts[key] != null ? drafts[key] : loc ? loc.text : (pc.fn ? "// " + pc.fn + "() isn't in the files this viewer was given." : "// Open the viewer with NOVA-assets.js in Scriptable to see and edit this code.");
     ta.readOnly = !loc && !pc.whole;
     const bar = el("div", { className: "codeBar" });
@@ -451,7 +459,15 @@
     const saveBtn = el("button", { textContent: "SAVE", disabled: !CAN_SAVE });
     const undoBtn = el("button", { textContent: "UNDO CHANGES" });
     const setStatus = (msg, bad) => { codeStatus = msg; status.textContent = msg; status.style.color = bad ? "#ff8080" : ""; };
-    ta.oninput = () => { drafts[key] = ta.value; };
+    // iOS Smart Punctuation turns quotes and dashes curly, and code copied from a chat can come
+    // with &lt; &gt; &amp; in it: put plain ASCII back as you type or paste, keeping the caret
+    const fixText = () => {
+      const v = ta.value, n = plainCode(v);
+      if (n !== v) { const p = ta.selectionStart - (v.length - n.length); ta.value = n; ta.selectionStart = ta.selectionEnd = Math.max(0, p); }
+      drafts[key] = ta.value;
+    };
+    ta.oninput = fixText;
+    ta.addEventListener("paste", () => setTimeout(fixText, 0));
     ta.onkeydown = e => { if (e.key === "Tab") { e.preventDefault(); const p = ta.selectionStart; ta.setRangeText("  ", p, ta.selectionEnd, "end"); drafts[key] = ta.value; } };
     undoBtn.onclick = () => { delete drafts[key]; codeStatus = ""; renderCode(); renderList(); };
     bar.append(el("button", { textContent: "CHECK", onclick: () => { const err = syntaxError(ta.value, pc); setStatus(err ? "Syntax error: " + err : "No syntax errors.", !!err); } }), undoBtn, saveBtn, status);
