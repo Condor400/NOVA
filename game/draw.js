@@ -500,7 +500,7 @@ for (const s of seekers) {
       }
     }
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
-    if (!blink && gunChargedNext(gunWeapon()) && Math.floor(time * 8) % 2) {   // signature shot: the nose glows when the next shot is one
+    if (!blink && gunChargedNext(gunWeapon()) && gunWeapon().charged.every > 1 && Math.floor(time * 8) % 2) {   // signature shot: the nose glows when the next shot is one
       ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
       ctx.fillRect(Math.round(ship.x + Math.sin(ship.a) * 6), Math.round(ship.y - Math.cos(ship.a) * 6) + TOP, 1, 1);
     }

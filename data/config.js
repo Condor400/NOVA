@@ -56,7 +56,7 @@ const NOVA_CONFIG = {
   aim: { on: true, pipCol: "#ffffff", pipAlpha: 0.6, leadCol: "#ffffff", leadAlpha: 0.7, minLead: 3 },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 50,
+  balance: 52,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -187,7 +187,7 @@ const NOVA_CONFIG = {
   ships: [
      
     { id: "hull_arrow", name: "NOVA PRIME", cost: 0, growth: 1.35, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
-      weapon: "nova", abilities: ["nova", "warp"],        // b21: NOVA CANNON (was the Blaster)
+      weapon: "novabolt", abilities: ["nova", "warp"],    // b52: NOVA LAUNCHER, only Nova Bolts (b21-b51: NOVA CANNON)
       boons: { engine: 4, velocity: 3, rapid: 1, barrel: 2, range: 2, novac: 1, shield: 1, compact: 1, brake: 1 },
       sprite: "ship_arrow", orbiters: ["attack1", "shield1"], hull: "standard",
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
@@ -298,6 +298,15 @@ const NOVA_CONFIG = {
                    charged: { every: 2, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
                             seek: { range: 180, turn: 0.5 } } },
                             
+    // b52 (Connor: "make Nova Bolt its own standalone weapon"): fires nothing but Nova Bolts.
+    // Half the Nova Cannon's rate of fire (gapMul 2 x 1.3), each shot the Nova Cannon's bolt
+    // (speed 1.6 x 1.4, life 0.7 x 1.4, +1 damage, pierce 2, reaches the edge). It tracks harder
+    // than the Nova Cannon's bolt (turn 0.5) and from farther off, but far less than a Hunter Bolt (4.5).
+    novabolt:    { name: "NOVA LAUNCHER", tag: "ONLY NOVA BOLTS, THEY SEEK", count: 1, spread: 0, speedMul: 2.24, lifeMul: 0.98, gapMul: 2.6,
+                   look: "novaBolt", sound: "novaBolt",
+                   charged: { every: 1, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff",
+                              seek: { range: 220, turn: 1.5 } } },
+
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
     hunter:      { name: "HUNTER CANNON", tag: "3RD SHOT: HUNTER BOLT SEEKS", count: 1, spread: 0, speedMul: 1.05, lifeMul: 0.9, gapMul: 1.1,
