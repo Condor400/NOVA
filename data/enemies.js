@@ -41,7 +41,7 @@ const ENEMY_DATA = {
     // b63 (Connor: slower aliens can take more than one hit): shell {hits, fromWave} = chitin plates that soak hits
     // before the body (drawn as a cracked rim; an elite's shield goes first). Only the slow castes carry one.
     // b63 (Connor: tight formations hurt the hive): Drones keep more room (sep 14 -> 26) and flock looser (coh 0.7 -> 0.35)
-    // b68 (Connor: more speed and agility on the drones): speed 40 -> 52, turn 2.4 -> 3.4, accel 80 -> 140, sharper
+    // b70 (Connor: more speed and agility on the drones): speed 40 -> 52, turn 2.4 -> 3.4, accel 80 -> 140, sharper
     // bursts, jinks a little more; a flock darts and glides together (one shared rhythm), so the whole group surges at once
     manta:   { name: "DRONE",   ai: "hive", r: 7, speed: 52, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
                sprite: "manta", shell: { hits: 1, fromWave: 4 },
@@ -51,14 +51,14 @@ const ENEMY_DATA = {
                        jink: { chance: 0.22, cool: 2.0, speed: 70, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", achievement: "needle",
-               // b68 (Connor: engage from slightly further out): range 100 -> 125, band [68, 92] -> [88, 115]
+               // b70 (Connor: engage from slightly further out): range 100 -> 125, band [68, 92] -> [88, 115]
                fire: { gap: [0.7, 1.1], aim: "player", range: 125, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
                        tell: 0.5,
                        // b10: before wave early.until its shots fly at x speed (not x1.4)
                        early: { until: 8, speed: 1.15 } },
                move: { band: [88, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.5, turn: 3.2, accel: 140, sep: 12, avoid: 10,
                        burst: [1.6, [0.3, 0.5]], glide: [0.6, [0.5, 1.2]], relocate: 75,
-                       // b68 (Connor: 3 or more in range should group up and swarm): once `need` Stingers are within range px
+                       // b70 (Connor: 3 or more in range should group up and swarm): once `need` Stingers are within range px
                        // of you they pack up (coh pulls them together, sep px apart) and circle you one way as one swarm,
                        // closer in (band) and speed x faster. They fire in volleys every volley [s] (the first firstVolley s
                        // after it forms): each one tells, then fires ripple s after the one before. The swarm holds while
@@ -66,7 +66,7 @@ const ENEMY_DATA = {
                        swarm: { need: 3, range: 150, hold: 1.4, keep: 2, band: [62, 82], orbit: 0.7, speed: 1.25, coh: 0.6, sep: 9,
                                 volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2 },
                        jink: { chance: 0.35, cool: 1.8, speed: 80, fromWave: 3 } } },
-    // b68 (Connor: weavers need better protection): a chitin shell (1 hit) from wave 5, they keep more room from each other
+    // b70 (Connor: weavers need better protection): a chitin shell (1 hit) from wave 5, they keep more room from each other
     // (sep 12 -> 22, so one shot or blast rarely gets two), jink more often and sooner, and a group shields each other:
     // while two or more of a group fly within guard.range px, each one's shell grows back guard.regrow s after it cracks
     skimmer: { name: "WEAVER",  ai: "hive", r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true,
@@ -164,7 +164,7 @@ const ENEMY_DATA = {
   //   avoids (Connor): your abilities don't touch it; it steers clear of a black hole within holeAvoid x its pull radius
   //   and of pulsar beams (beamAvoid px of room); a live beam that catches it does pulsarDmg once per pulsarCool s
   // ===================================================================
-  // b68 (Connor: "create 2 more of those mini-bosses, never more than 1 at a time"): three alphas take turns in `order`,
+  // b70 (Connor: "create 2 more of those mini-bosses, never more than 1 at a time"): three alphas take turns in `order`,
   // at waves `at` past every `every` (3, 6, 8, 11, 13, 16 ...), never on a boss wave; only one flies at a time.
   // Every alpha: hp (+hpStep each later visit of that alpha), r px, enter px/s flying in, points x visit, gems, xp,
   // down = its kill callout, rageText = its banner at half hp, holeAvoid / beamAvoid / pulsarDmg / pulsarCool as below.
@@ -179,7 +179,7 @@ const ENEMY_DATA = {
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
       lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. IT KNOWS YOUR TRICKS: ABILITIES NEVER CATCH IT." },
-    // b68 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
+    // b70 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
     // (orbit rad, wander rad at wanderRate), top px/s, turn / faceTurn rad/s, accel px/s/s, backOff x speed when you get close.
     //   sacs egg sacs (sacHp hits each, sacR px, sacOut px from its middle, sacAng rad apart round its back). Each hatches a
     //   larva swarm of hatchN every hatchEvery [s] (firstHatch for the first, hatchStep s apart), while fewer than larvaCap
@@ -197,7 +197,7 @@ const ENEMY_DATA = {
       range: 190, tell: 0.6, shotSpeed: 0.85, lead: 0.3, gap: [3.2, 4.5], firstSpit: [2.5, 3.5], rageHatch: 1.5, rageGap: 0.75,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
       lore: "THE HIVE'S MOTHERS DON'T FIGHT. THEY BREED. A MATRON HANGS BACK FROM THE FIGHT WITH EGG SACS SWELLING ON HER BACK, AND EVERY FEW SECONDS ONE SPLITS AND A LARVA SWARM SPILLS OUT. HER HIDE TURNS YOUR SHOTS: BURST THE SACS. EACH ONE MAKES HER REEL, AND WITH THE LAST ONE GONE HER CORE LIES OPEN. BE QUICK. SHE GROWS THEM BACK." },
-    // b68 THE SIEGE BEETLE (doc: Shellback alpha): its armoured face turns to you at turn rad/s (slower than you can circle it;
+    // b70 THE SIEGE BEETLE (doc: Shellback alpha): its armoured face turns to you at turn rad/s (slower than you can circle it;
     // rageTurn x below half hp). Hits within shellArc rad of its face glance off; the sides do 1 x, the rear vent
     // (within ventArc rad of straight behind) ventMul x. It walks (top px/s, walkTurn, accel) to band [px], sidling
     // round you (orbit, wander). Its shot: when you are within range px and aimArc rad of its face and gap [s] is up

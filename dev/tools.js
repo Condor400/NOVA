@@ -128,7 +128,7 @@ function devSpawnRaider(kind) {
   raidersLeft += raiders.length - n;               // the wave waits for them
 }
 function devSpawnBoss(kind) { if (state === "play" && !boss) { bossT = 0; spawnBoss(kind); } }
-// b68: an alpha mini boss now (only one flies at a time; the wave waits for it)
+// b70: an alpha mini boss now (only one flies at a time; the wave waits for it)
 function devSpawnAlpha(kind) { if (state === "play" && !alpha && !boss) { alphaT = 0; spawnAlpha(kind); } }
 // one elite raider with a random affix (the wave waits for it)
 function devSpawnElite() {

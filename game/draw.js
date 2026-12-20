@@ -399,7 +399,7 @@ function draw() {
     }
     if (e.tell) drawTell(e.x, ey, enemyRadius(e), e.tellK || 0);
   }
-  drawAlpha();                                     // b65/b68: the alpha mini boss (game/alphas.js)
+  drawAlpha();                                     // b65/b70: the alpha mini boss (game/alphas.js)
   for (const c of comets) {
     if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from
       if (Math.floor(time * 8) % 2) continue;
@@ -480,7 +480,7 @@ for (const s of seekers) {
 
 
   for (const s of eshots) {
-    const b = s.big || 0, x = Math.round(s.x), y = Math.round(s.y) + TOP;   // b68: an alpha's heavy round (big) is a fatter blob
+    const b = s.big || 0, x = Math.round(s.x), y = Math.round(s.y) + TOP;   // b70: an alpha's heavy round (big) is a fatter blob
     ctx.fillStyle = Math.floor(time * 16) % 2 ? "#ffffff" : raiderCol(s.k, p);
     ctx.fillRect(x - 1 - b, y, 3 + b * 2, 1);
     ctx.fillRect(x, y - 1 - b, 1, 3 + b * 2);

@@ -40,7 +40,7 @@ function devButtons() {
     let y = 58 + Math.ceil(kinds.length / 3) * 20;
     ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
     y += 19;
-    if (ENEMY_DATA.alphas) { ENEMY_DATA.alphas.order.slice(0, 3).forEach((k, i) => third(y, i, ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss })); y += 19; }   // b68 (rows 19 apart so the alpha row fits)
+    if (ENEMY_DATA.alphas) { ENEMY_DATA.alphas.order.slice(0, 3).forEach((k, i) => third(y, i, ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss })); y += 19; }   // b70 (rows 19 apart so the alpha row fits)
     third(y, 0, "COMET", devSpawnComet, { off: !play });
     third(y, 1, "FLITTERS", devSpawnFlock, { off: !play });
     third(y, 2, "ELITE", devSpawnElite, { off: !play });
@@ -80,6 +80,7 @@ function devButtons() {
     half(188, 1, "EVENT: " + (cur ? cur.short || cur.name : "NONE"), () => {
       const i = cur ? evs.indexOf(cur) : -1, nx = evs[i + 1];
       setArea(area.id, areaHeat.filter(h => !h.event).map(h => h.id).concat(nx ? [nx.id] : []));
+      evSkipRoll = !nx;                            // b70: NONE means none (waves roll their own event now)
       if (run) devGoWave(wave);
     }, { off: !run || isBossWave(wave) });
   } else if (tab === "MEDALS") {                   // award any medal now (in a run), and pilot shortcuts

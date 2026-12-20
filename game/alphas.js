@@ -8,10 +8,10 @@
    turn rate) but faster and with a wider turn, works round behind you, and when it has you lined up its rim cores
    spin up (the red tell), it fires a short aimed burst and boosts past. Then it must swing round: that wide turn is
    your window.
-   b68 THE BROOD MATRON: a slow, heavy mother that hangs back. Three egg sacs on its back each hatch a larva swarm
+   b70 THE BROOD MATRON: a slow, heavy mother that hangs back. Three egg sacs on its back each hatch a larva swarm
    every few seconds (left alone, swarms grow into Drones). Shots on its body glance off while a sac is left; pop a
    sac and it reels; pop all three and its core opens for a few seconds. Miss the window and the sacs grow back.
-   b68 THE SIEGE BEETLE: a domed beetle that always turns its armoured face to you. Hits on the front glance off;
+   b70 THE SIEGE BEETLE: a domed beetle that always turns its armoured face to you. Hits on the front glance off;
    the sides hurt it and the glowing rear vent hurts it double. It turns slower than you can circle it, and it stops
    turning while it charges and fires its one heavy shot: that is when you swing round behind it.
    Each type is an entry in ALPHA_TYPES: spawn, update, hit (a player shot), draw. Tuning: ENEMY_DATA.alphas. */
@@ -220,7 +220,7 @@ function gyreBody(g, G, x, y) {
   ctx.globalAlpha = 1;
 }
 
-// ======================= b68 THE BROOD MATRON =======================
+// ======================= b70 THE BROOD MATRON =======================
 // its sacs sit round its back (sacAng rad either side of straight behind it), sacOut px from its middle
 const matronHead = g => g.hd || 0;
 function matronSacPos(g, G, k) {
@@ -336,7 +336,7 @@ function matronBody(g, G, x, y) {
   if (open) pixRing(cx, cy - TOP, G.r + 3, C[0], Math.max(4, Math.round(24 * g.open / G.openSecs)), 1, time * 3);
 }
 
-// ======================= b68 THE SIEGE BEETLE =======================
+// ======================= b70 THE SIEGE BEETLE =======================
 ALPHA_TYPES.beetle = {
   spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), band: rnd(G.band[0], G.band[1]), side: Math.random() < 0.5 ? -1 : 1, nz: rnd(0, 50),
     cool: rnd(G.firstShot[0], G.firstShot[1]), n: 0, ft: 0, recoil: 0 }); },

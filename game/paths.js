@@ -58,7 +58,7 @@ function weightedPick(list, w) {
   return list[list.length - 1];
 }
 function heatOk(h, next) {
-  if (h.event) return false;                                 // sector events roll on their own (rollEvents)
+  if (h.event) return false;                                 // sector events roll with the wave (game/events.js)
   if ((h.fromWave || 1) > next) return false;
   if (h.needs === "shield") return S().shield > 0;
   if (h.needs === "orbiters") return shipOrbiters().length > 0;
@@ -82,24 +82,8 @@ function rollGates() {
     for (let k = 0; k < (a.depot ? 0 : counts[i]) && hp.length; k++) heat.push(hp.splice(Math.floor(Math.random() * hp.length), 1)[0]);
     return { side: sides[i], area: a, heat };
   });
-  // b64 THE STAR CHAIN: a supernova's remnant rides on one heat gate; take another and it's left behind
-  const rem = gates.some(g => g.area.depot) ? -1 : chainGate(gates, next);
-  return gates.map((g, i, all) => {
-    if (i > 0 && i !== rem) rollEvent(g, next, all);         // b38: the calm gate (0) never gets an event
-    g.mods = sectorOf(g.area, g.heat);
-    return g;
-  });
-}
-// b38 SECTOR EVENTS: a heat gate may carry one (AREAS.eventRoll), never two of the same in a round,
-// never on a boss wave. The event rides in the gate's heat list, so saves and run stats keep it.
-function rollEvent(g, next, all) {
-  if (isBossWave(next) || g.area.depot) return;
-  const row = AREAS.eventRoll.find(([w]) => next >= w);
-  if (!row || Math.random() >= row[1]) return;
-  const taken = new Set(all.flatMap(o => o.heat.filter(h => h.event).map(h => h.event)));
-  // b64: a black hole or pulsar only comes as a supernova's remnant (h.remnant); no new supernova while a chain runs
-  const pool = AREAS.heat.filter(h => h.event && !h.random && !h.remnant && !(starChain && h.event === "supernova") && !taken.has(h.event) && (h.fromWave || 1) <= next && AREAS.events[h.event]);
-  if (pool.length) g.heat.push(weightedPick(pool, h => h.weight || 1));
+  // b68 (Connor): gates carry heat only. Sector events roll with the wave itself (rollWaveEvent in game/events.js).
+  return gates.map(g => { g.mods = sectorOf(g.area, g.heat); return g; });
 }
 
 // ---------- the gates ----------
@@ -186,7 +170,7 @@ function returnFromDepot(back) {
 // a gate was picked: start the slide into the new sector
 function takePath(g) {
   const [dx, dy] = GATE_DIR[g.side], E = AREAS.enterPx;
-  endEvent(); chainPick(g);                                  // b64: follow the star chain's remnant, or leave it behind
+  endEvent();
   // leftover gems are swept up on the way out
   for (const gem of gems) collectGem(gem);
   gems = [];
@@ -261,7 +245,7 @@ function drawGates() {
       for (let k = -2; k <= 2; k++) ctx.fillRect(Math.round(cx + (vert ? -dx * Math.abs(k) : k)), Math.round(cy + (vert ? k : -dy * Math.abs(k))) + TOP, 1, 1);
     }
     // the label: area, multiplier and heat pips, heat names (or the area's description)
-    const lines = g.heat.length ? g.heat.map(h => isRemnant(h) ? AREAS.chain.label + h.name : h.name) : [g.area.desc];   // b64: "REMNANT: PULSAR"
+    const lines = g.heat.length ? g.heat.map(h => h.name) : [g.area.desc];
     const al = g.side === "left" ? "left" : g.side === "right" ? "right" : "center";
     const lx = g.side === "left" ? 26 : g.side === "right" ? FW - 26 : FW / 2;
     let ly = g.side === "top" ? 26 : Math.round(r.y + r.h / 2) - 14;

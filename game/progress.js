@@ -384,7 +384,7 @@ function prDraw(ready) {
 // ---------- the Nova Fleet: frames to acquire and equip ----------
 let hangarOpen = false, hangSel = -1, hangLore = false;   // hangLore: the selected frame's LORE page is up
 let hangBp = false, hangPart = -1;                        // b41: the BLUEPRINT page is up; the part row picked on it
-const HG_CLS_COL = { CORE: "#55eaff", FLEET: "#a58cff", PROTOTYPE: "#ff7ad9" };
+const HG_CLS_COL = { CORE: "#55eaff", FLEET: "#a58cff", PROTOTYPE: "#ff7ad9", FLAGSHIP: "#ffd23a" };
 // b43: 7+ frames (the first prototype) -> 4 shorter rows of cards (hgTall false)
 const hgTall = () => SHIPS.length <= 6, HG_PITCH = () => hgTall() ? 58 : 43;
 const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(i / 2) * HG_PITCH(), w: 112, h: HG_PITCH() - (hgTall() ? 4 : 2) });
@@ -564,7 +564,7 @@ function drawHangarBlueprint(p, h) {
     prBox(r.x, r.y, r.w, r.h, "#0b1422", "#527087");
     text(s, r.x + r.w / 2, r.y + 7, "#ffffff", 1, "center");
   }
-  if (!bp) { text("NO BLUEPRINT: THE FLAGSHIP IS ALWAYS YOURS", b.x + 58, b.y + 32, "#aab8ca"); return; }
+  if (!bp) { text("NO BLUEPRINT: THE STARTER IS ALWAYS YOURS", b.x + 58, b.y + 32, "#aab8ca"); return; }
   const n = partsOf(h.id).length, all = bp.parts.length;
   text(own ? "BUILT" : st === "ready" ? "ALL PARTS IN: ASSEMBLE IT" : "SALVAGED " + n + "/" + all + (salv.track === h.id ? "  TRACKED" : ""), b.x + 58, b.y + 31, st === "ready" ? "#ffd23a" : "#aab8ca");
   text("RARE PARTS: " + bp.from, b.x + 58, b.y + 42, "#8ea9c4");
@@ -578,12 +578,12 @@ function drawHangarBlueprint(p, h) {
     text(got ? "BANKED" : held ? "IN PURSE" : "MISSING", r.x + r.w - 4, r.y + (r.h > 15 ? 3 : 2), got ? "#4caf5c" : held ? "#ffd23a" : "#6b7280", 1, "right");
   });
   const P = !own && bp.parts[hangPart];
-  if (P && !hasPart(h.id, P.id) && !fabCost(h.id, P.id)) text("THE " + P.name + " ONLY DROPS FROM ITS BOSS", W / 2, 187, "#a58cff", 1, "center");
+  if (P && !hasPart(h.id, P.id) && !fabCost(h.id, P.id)) text(bp.noFab ? "FLAGSHIP PARTS CAN'T BE FABRICATED" : "THE " + P.name + " ONLY DROPS FROM ITS BOSS", W / 2, 187, "#a58cff", 1, "center");
   else if (P && !hasPart(h.id, P.id)) {
     const c = fabCost(h.id, P.id), okS = prScrap >= c.scrap, okG = prBankN >= c.gems;
     prBox(HG_FAB_S.x, HG_FAB_S.y, HG_FAB_S.w, HG_FAB_S.h, okS ? "#2a2010" : "#111116", okS ? "#c8902c" : "#444455");
     text("FAB " + c.scrap + " SCRAP", HG_FAB_S.x + HG_FAB_S.w / 2, HG_FAB_S.y + 5, okS ? "#ffd23a" : "#777777", 1, "center");
     prBox(HG_FAB_G.x, HG_FAB_G.y, HG_FAB_G.w, HG_FAB_G.h, okG ? "#0d2c2a" : "#111116", okG ? "#6ffff0" : "#444455");
     text("FAB " + c.gems + " GEMS", HG_FAB_G.x + HG_FAB_G.w / 2, HG_FAB_G.y + 5, okG ? "#6ffff0" : "#777777", 1, "center");
-  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " GEMS FROM THE VAULT" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
+  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " GEMS FROM THE VAULT" : bp.noFab ? "FLAGSHIP PARTS CAN'T BE FABRICATED" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
 }

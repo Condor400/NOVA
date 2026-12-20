@@ -120,7 +120,7 @@
     });
   }
 
-  // b68: the Brood Matron and the Siege Beetle (matronBody / beetleBody in game/alphas.js). ANIMATE turns them
+  // b70: the Brood Matron and the Siege Beetle (matronBody / beetleBody in game/alphas.js). ANIMATE turns them
   // round; SHEET: headings, the tell, a hit, and the Matron with its core open / the Beetle with its vent lit.
   const AL = ENEMY_DATA.alphas || {};
   const alphaView = (k, bodyFn, make, info) => {

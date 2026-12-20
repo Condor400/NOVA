@@ -63,7 +63,7 @@ const NOVA_CONFIG = {
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 68,
+  balance: 70,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -181,10 +181,10 @@ const NOVA_CONFIG = {
   //             (one string, CAPS; the pixel font has A-Z 0-9 - . , ! ' : ? ( ) / + %).
   //   growth    x how much this ship gains from Armory upgrades and mastery perks,
   //             on the growth stats only (see growth after the upgrades). 1 = normal.
-  //             Nova Prime starts average and grows the most; the strong starters grow slower.
+  //             Sparrow (starter) is 1; Nova Prime (endgame flagship) grows the most; the strong fleet frames grow slower.
   //   abilities [button 1, button 2]: the ship's two ability ids (section 5). Fixed per
   //             ship for balance (b17, Connor); there is no ability picker. Picks:
-  //             PRIME nova+warp (the flagship gets the strongest), COMET drive+warp (fast
+  //             SPARROW lance+warp (b69: the plain starter), PRIME nova+warp (the flagship gets the strongest), COMET drive+warp (fast
   //             nose-first striker: rams through with Comet Drive, warps in; b29), WRAITH lance+storm (kills from range),
   //             PULSE nova+warp (b20, Connor: dives in, pulses, warps out), AEGIS lance+arc (boss
   //             hitters for the heavy frame), STARFORGE storm+warp (storm shards hunt rock;
@@ -193,11 +193,13 @@ const NOVA_CONFIG = {
   // ===================================================================
   ships: [
      
-    { id: "hull_arrow", name: "NOVA PRIME", cost: 0, growth: 1.35, cls: "CORE", lines: ["THE ORIGINAL NOVA-FRAME"],
-      weapon: "novabolt", abilities: ["nova", "warp"],    // b52: NOVA LAUNCHER, only Nova Bolts (b21-b51: NOVA CANNON)
-      boons: { engine: 4, velocity: 3, rapid: 1, barrel: 2, range: 2, novac: 1, shield: 1, compact: 1, brake: 1 },
-      sprite: "ship_arrow", orbiters: ["attack1", "shield1"], hull: "standard",
-      lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. PRIME HAS NO SINGLE GIFT: IT FLIES, FIGHTS AND SHIELDS ITSELF A LITTLE BETTER THAN IT SHOULD, AND IT CARRIES ONE ATTACK DRONE AND ONE BREAKER SO IT IS NEVER CAUGHT ALONE. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT. THE FLEET STILL FORMS UP ON PRIME. WHOEVER FLIES IT LEADS." },
+    // b69 (Connor): the starter is a plain, average fighter: no signature shot, but a good main gun.
+    // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
+    { id: "hull_sparrow", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
+      weapon: "autocannon", abilities: ["lance", "warp"],
+      boons: { engine: 3, velocity: 3, gyro: 2, rapid: 1, barrel: 1, range: 1, shield: 1, brake: 1 },
+      sprite: "ship_sparrow", orbiters: ["attack1", "shield1"], hull: "standard",
+      lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SIGNATURE TRICK AND NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE ATTACK DRONE, ONE SHIELD DRONE AND AN AUTOCANNON THAT FIRES FAST, STRAIGHT AND RELIABLY. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid", abilities: ["drive", "warp"],          // b29: Comet Drive (was Plasma Volley)
@@ -240,6 +242,15 @@ const NOVA_CONFIG = {
       boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2 },
       sprite: "ship_harbinger", orbiters: ["attack2", "shield1"], hull: "standard",
       lore: "NO ONE IN THE FLEET DESIGNED THE HARBINGER. IT WAS PIECED TOGETHER FROM THE WRECKS OF THE HARROW, AROUND A CORE THAT STILL HUMS WITH THE RELAY SIGNAL THAT CALLED ITS SHIELDS. THE HUNTER CANNON LEARNED FROM THE HARROW TOO: EVERY THIRD BOLT PICKS ITS OWN TARGET. ONLY A FEW PILOTS HAVE FLOWN ONE, AND THEY ALL SAY THE SAME THING: IT FEELS LIKE THE SHIP IS LISTENING FOR SOMETHING." },
+
+    // b69 (Connor): NOVA PRIME is the 8th frame, the endgame FLAGSHIP. Never fabricated: all six
+    // parts drop only from bosses late in a run (data/salvage.js). It keeps the NOVA CANNON for now.
+    // Strong even fresh (bigger boons, level II drones) and still the best grower (1.35).
+    { id: "hull_arrow", name: "NOVA PRIME", growth: 1.35, cls: "FLAGSHIP", lines: ["THE ORIGINAL NOVA-FRAME"],
+      weapon: "nova", abilities: ["nova", "warp"],    // b21-b51 and b69: NOVA CANNON (b52-b68: NOVA LAUNCHER)
+      boons: { engine: 6, velocity: 5, gyro: 4, rapid: 3, barrel: 3, range: 3, novac: 2, shield: 2, compact: 1, brake: 2 },
+      sprite: "ship_arrow", orbiters: ["attack2", "shield2"], hull: "standard",
+      lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT, AND IT WAS BROKEN APART DOING IT. ITS PIECES DRIFT IN THE DEEP SECTORS NOW, AND THE ALIENS CARRY THEM AS TROPHIES. NO YARD CAN FORGE THEM AGAIN. TAKE THEM BACK ONE BY ONE AND THE FLAGSHIP FLIES ONCE MORE. WHOEVER FLIES IT LEADS." },
   ],
 
   // ===================================================================
@@ -317,6 +328,11 @@ const NOVA_CONFIG = {
                    look: "novaBolt", sound: "novaBolt",
                    charged: { every: 1, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff",
                               seek: { range: 220, turn: 1.5 } } },
+
+    // b69 SPARROW (the starter, Connor: "plain, average, no signature shot, but a good primary weapon"):
+    // fast, quick-firing bolts with a touch more reach than the Blaster. No charged shot, no traits.
+    autocannon:  { name: "AUTOCANNON",    tag: "QUICK FIRE", count: 1, spread: 0, speedMul: 1.25, lifeMul: 0.95, gapMul: 0.8,
+                   look: "auto", sound: "laserPulse" },
 
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
@@ -405,6 +421,7 @@ const NOVA_CONFIG = {
     plasma: { style: "plasma", head: "#ffffff", mid: "violet", tail: "player" },
      
     // the guns' own bolts (Dec 2026): streak = a line behind the head (len px, w = head size)
+    auto:   { style: "streak", head: "#ffffff", trail: "#7fd8ff", len: 6, w: 1 },
     needle: { style: "streak", head: "#fff6a0", trail: "#ffb43a", len: 4, w: 1 },
     rail:   { style: "streak", head: "#ffffff", trail: "#62eaff", len: 9, w: 1, glow: "#2a7cff" },
     laser:  { style: "streak", head: "#ffd0ff", trail: "#ff4fd8", len: 5, w: 2 },
