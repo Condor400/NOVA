@@ -139,13 +139,41 @@
   if (CFG.shatterShot && CFG.shatterShot.look && !lookSpeed[CFG.shatterShot.look]) lookSpeed[CFG.shatterShot.look] = CFG.shatterShot.speed;
   const orbSpeed = Object.values((ENEMY_DATA.orbiters || {}).classes || {}).map(o => o.shotSpeed).find(Boolean);
   if (CFG.orbiterShot && CFG.orbiterShot.look && orbSpeed && !lookSpeed[CFG.orbiterShot.look]) lookSpeed[CFG.orbiterShot.look] = orbSpeed;
-  // a shot flying across a fw x fh field at v px/s; heading 0 = to the right, TURN steers it
-  function flyShot(look, p, t, fw, fh, heading, v) {
-    return drawInto(fw, fh, () => {
-      time = t;
-      const ang = heading / HEADINGS * TAU, dx = Math.cos(ang), dy = Math.sin(ang);
-      const L = Math.abs(dx) * fw + Math.abs(dy) * fh + 40, k = ((t * v) % L) - L / 2;   // from one edge to the other, then again
-      drawShot({ x: fw / 2 + dx * k, y: fh / 2 + dy * k, vx: dx * v, vy: dy * v, look, l0: 0.3, nvFx: look === "novaBolt" ? 1 : 0, nvPhase: 0 }, p);
+  // which signature trail (CFG.sigFx, game/sigfx.js) each look gets in the game
+  const lookFx = {};
+  for (const w of Object.values(WEAPONS)) if (w.charged && w.charged.look && w.charged.fx && !lookFx[w.charged.look]) lookFx[w.charged.look] = w.charged.fx;
+  // A shot flying across a fw x fh field at v px/s, run like the game: it moves in small steps,
+  // sheds its trail (the Nova Bolt afterimage, signature trails) and wraps at the edges.
+  // heading 0 = to the right, TURN steers it.
+  let fly = null;
+  const SUB = 1 / 120;
+  function withField(fw, fh, fn) { const keep = [FW, FH, PH]; FW = fw; FH = fh; PH = fh; try { return fn(); } finally { [FW, FH, PH] = keep; } }
+  function flyShot(look, p, t, fw, fh, heading, v, run) {
+    const key = [look, fw, fh, heading, v].join("|");
+    const ang = heading / HEADINGS * TAU, dx = Math.cos(ang), dy = Math.sin(ang);
+    if (!fly || fly.key !== key) {
+      novaAfterimages = []; if (typeof sigClear === "function") sigClear();
+      const nv = look === "novaBolt" ? 1 : 0;
+      fly = { key, t, s: { x: fw / 2 - dx * fw * 0.45, y: fh / 2 - dy * fh * 0.45, vx: dx * v, vy: dy * v, look, l0: 0.3, life: 1e9,
+        nvFx: nv, nvPhase: 0, nvEmit: 0.025, fx: lookFx[look] || null } };
+    }
+    const s = fly.s;
+    withField(fw, fh, () => {
+      let dt = run ? Math.min(0.05, Math.max(0, t - fly.t)) : 0;
+      fly.t = t; time = t;
+      while (dt > 1e-6) {
+        const step = Math.min(SUB, dt); dt -= step;
+        s.x = wrapX(s.x + s.vx * step); s.y = wrapY(s.y + s.vy * step);
+        if (s.nvFx && typeof novaAfterTrail === "function") novaAfterTrail(s, step);
+        if (s.fx && typeof sigTrail === "function") sigTrail(s, step);
+        if (typeof updateSigFx === "function") updateSigFx(step);
+      }
+    });
+    return drawInto(fw, fh, () => {             // the game's order: trails under the shot, sparks over it
+      if (typeof drawSigFx === "function") drawSigFx(0);
+      if (typeof drawNovaAfterimages === "function") drawNovaAfterimages();
+      drawShot(s, p);
+      if (typeof drawSigFx === "function") drawSigFx(1);
     });
   }
   if (typeof drawShot === "function") for (const [look, L] of Object.entries(LOOKS)) add({
@@ -276,7 +304,7 @@
       } else {
         if (a.fly) {                               // the shot flies across the stage at S.shotSpeed px/s (game px)
           const z = Math.round((S.zoom || 4) * d), fw = Math.ceil(w / z), fh = Math.ceil(h / z);
-          const c = flyShot(a.fly, p, S.anim ? t : 0, fw, fh, ((S.turn % HEADINGS) + HEADINGS) % HEADINGS, shotSpeed(a));
+          const c = flyShot(a.fly, p, t, fw, fh, ((S.turn % HEADINGS) + HEADINGS) % HEADINGS, shotSpeed(a), S.anim);
           blit(c, w / 2, h / 2, z, 0);
           sg.fillStyle = "#7f93b3"; sg.font = Math.round(11 * d) + "px ui-monospace, Menlo, monospace"; sg.textAlign = "right";
           sg.fillText("x" + Math.round(z / d) + "  ·  " + shotSpeed(a) + " px/s", w - 8 * d, h - 8 * d);

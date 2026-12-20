@@ -8,6 +8,7 @@
 // sigParts: pixels with drag, a color ramp (hot to cool), size growth and an optional streak.
 // sigShapes: short-lived drawn shapes (flash, rings, glints, lightning, pinwheels), by kind, drawn on top.
 let sigParts = [], sigShapes = [];
+let novaAfterimages = [];                    // the Nova Bolt's afterimage sparks (drawn by drawNovaAfterimages in game/draw.js)
 const SFX_CFG = CFG.sigFx || {};
 const SIG_MAX_PARTS = 500;
 function sigOn(key) { const F = SFX_CFG[key]; return !!(F && F.on); }
@@ -31,6 +32,35 @@ function sigTrail(s, dt) {
   s.fxT = (s.fxT == null ? 0 : s.fxT) - dt;
   while (s.fxT <= 0) { R.trail(s, F.trail); s.fxT += F.trail.gap; s.fxPX = s.x; s.fxPY = s.y; }   // fxPX/fxPY: where the last puff was
 }
+// ---------- the Nova Bolt's afterimage (called from moveShots for shots with nvFx) ----------
+// Emitted by elapsed time, not by render frame: sub-stepping keeps the wake continuous even
+// when a fast bolt travels a long way between display frames.
+function novaAfterTrail(s, dt) {
+  s.nvEmit = (s.nvEmit == null ? 0 : s.nvEmit) - dt;
+  while (s.nvEmit <= 0) { emitNovaAfterimage(s); s.nvEmit += 0.028; }
+}
+// dense, overlapping micro-bursts form a continuous wake behind the fast core
+function emitNovaAfterimage(s) {
+  const speed = Math.hypot(s.vx, s.vy) || 1;
+  const dx = s.vx / speed, dy = s.vy / speed;
+  const px = -dy, py = dx;
+  for (let i = 0; i < 4; i++) {
+    const spread = rnd(-2.8, 2.8), back = rnd(1.5, 5.5);
+    const colorRoll = Math.random();
+    const color = colorRoll < 0.43 ? "#a070ff" : colorRoll < 0.88 ? "#62eaff" : "#ffffff";
+    const drift = rnd(5, 12);
+    novaAfterimages.push({
+      x: wrapX(s.x - dx * back + px * spread),
+      y: wrapY(s.y - dy * back + py * spread),
+      vx: s.vx * 0.025 - dx * drift + px * rnd(-7, 7),
+      vy: s.vy * 0.025 - dy * drift + py * rnd(-7, 7),
+      life: rnd(0.24, 0.34), maxLife: 0.34,
+      size: Math.random() < 0.14 ? 2 : 1, color
+    });
+  }
+  if (novaAfterimages.length > 180) novaAfterimages.splice(0, novaAfterimages.length - 180);
+}
+
 // ---------- impacts (called from collide() wherever a signature shot hits) ----------
 function sigBoom(s, x = s.x, y = s.y) {
   const F = SFX_CFG[s.fx], R = SIG_FX[s.fx];
@@ -168,6 +198,13 @@ const SIG_FX = {
 
 // ---------- update ----------
 function updateSigFx(dt) {
+  for (let i = novaAfterimages.length - 1; i >= 0; i--) {
+    const q = novaAfterimages[i];
+    q.x = wrapX(q.x + q.vx * dt);
+    q.y = wrapY(q.y + q.vy * dt);
+    q.life -= dt;
+    if (q.life <= 0) novaAfterimages.splice(i, 1);
+  }
   for (const q of sigParts) {
     if (q.wait > 0) { q.wait -= dt; continue; }
     if (q.drag) { const k = Math.max(0, 1 - q.drag * dt); q.vx *= k; q.vy *= k; }

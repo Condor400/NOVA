@@ -3,27 +3,6 @@
    Shots, gems, collisions, scoring, effects, life and death. */
 
 // ---------- shots, gems & collisions ----------
-function emitNovaAfterimage(s) {
-  const speed = Math.hypot(s.vx, s.vy) || 1;
-  const dx = s.vx / speed, dy = s.vy / speed;
-  const px = -dy, py = dx;
-  // Dense, overlapping micro-bursts form a continuous wake behind the fast core.
-  for (let i = 0; i < 4; i++) {
-    const spread = rnd(-2.8, 2.8), back = rnd(1.5, 5.5);
-    const colorRoll = Math.random();
-    const color = colorRoll < 0.43 ? "#a070ff" : colorRoll < 0.88 ? "#62eaff" : "#ffffff";
-    const drift = rnd(5, 12);
-    novaAfterimages.push({
-      x: wrapX(s.x - dx * back + px * spread),
-      y: wrapY(s.y - dy * back + py * spread),
-      vx: s.vx * 0.025 - dx * drift + px * rnd(-7, 7),
-      vy: s.vy * 0.025 - dy * drift + py * rnd(-7, 7),
-      life: rnd(0.24, 0.34), maxLife: 0.34,
-      size: Math.random() < 0.14 ? 2 : 1, color
-    });
-  }
-  if (novaAfterimages.length > 180) novaAfterimages.splice(0, novaAfterimages.length - 180);
-}
 function moveShots(list, dt) {
   for (const s of list) {
     const sk = (s.c && s.c.seek) || (s.w && s.w.seek);   // b53: a gun's own seek (slow guns) covers its normal shots, and its signature shot unless that has one
@@ -32,15 +11,7 @@ function moveShots(list, dt) {
     s.y = wrapY(s.y + s.vy * dt);
     s.life -= dt;
 
-    // Emit by elapsed time, not by render frame: sub-stepping keeps the trail continuous
-    // even when a fast bolt travels a long distance between display frames.
-    if (s.nvFx && s.life > 0) {
-      s.nvEmit = (s.nvEmit == null ? 0 : s.nvEmit) - dt;
-      while (s.nvEmit <= 0) {
-        emitNovaAfterimage(s);
-        s.nvEmit += 0.028;
-      }
-    }
+    if (s.nvFx && s.life > 0) novaAfterTrail(s, dt);   // the Nova Bolt's afterimage (game/sigfx.js)
     if (s.fx && s.life > 0) sigTrail(s, dt);          // signature shot trails (game/sigfx.js)
   }
   return list.filter(s => s.life > 0);
@@ -275,13 +246,6 @@ function explode(x, y, color, n = 12, spd = 50) {
 function popup(x, y, txt) { popups.push({ x, y, text: String(txt), life: 1 }); }
 function updateParticles(dt) {
   updateSigFx(dt);                                   // signature shot trails and explosions (game/sigfx.js)
-  for (let i = novaAfterimages.length - 1; i >= 0; i--) {
-    const q = novaAfterimages[i];
-    q.x = wrapX(q.x + q.vx * dt);
-    q.y = wrapY(q.y + q.vy * dt);
-    q.life -= dt;
-    if (q.life <= 0) novaAfterimages.splice(i, 1);
-  }
   for (const p of particles) { p.x = wrapX(p.x + p.vx * dt); p.y = wrapY(p.y + p.vy * dt); p.life -= dt; }
   particles = particles.filter(p => p.life > 0);
   if (particles.length > 400) particles.splice(0, particles.length - 400);
