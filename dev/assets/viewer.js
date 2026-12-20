@@ -114,11 +114,40 @@
       render: (p, st) => gyreAt(st, st.mode),
       sheet: Array.from({ length: 6 }, (_, i) => ({ spin: i / 6 * TAU / GY.cores, mode: "still" })).concat([{ mode: "tell", spin: 0 }, { mode: "hit", spin: 0 }, { mode: "rage", spin: 0, t: 1 / 16 }]),
       info: ["hp " + GY.hp + " (+" + GY.hpStep + " a return)  ·  r " + GY.r + "  ·  top " + GY.top + " px/s  ·  turn " + GY.turn + " rad/s  ·  " + GY.cores + " rim cores",
-             "leads wave " + ENEMY_DATA.alphas.fromWave + ", then every " + ENEMY_DATA.alphas.every + "  ·  runs of " + GY.burst + " shots  ·  rams below " + Math.round(GY.ramBelow * 100) + "% hp",
+             "alphas lead waves " + ENEMY_DATA.alphas.fromWave + "+ at " + [].concat(ENEMY_DATA.alphas.at).join(", ") + " of every " + ENEMY_DATA.alphas.every + "  ·  runs of " + GY.burst + " shots  ·  rams below " + Math.round(GY.ramBelow * 100) + "% hp",
              "ANIMATE plays a run every 4 s (red tell, then a hit flash)  ·  SHEET: core spin, tell, hit, phase 2", GY.lore || ""].filter(Boolean),
       sounds: [["ARRIVE", "comet"], ["HIT", "raiderHit"], ["DOWN", "big"]],
     });
   }
+
+  // b70: the Brood Matron and the Siege Beetle (matronBody / beetleBody in game/alphas.js). ANIMATE turns them
+  // round; SHEET: headings, the tell, a hit, and the Matron with its core open / the Beetle with its vent lit.
+  const AL = ENEMY_DATA.alphas || {};
+  const alphaView = (k, bodyFn, make, info) => {
+    const D = AL[k];
+    if (!D || typeof bodyFn !== "function") return;
+    const at = st => drawInto(44, 36, () => {
+      const t = st.t || 0, ph = st.mode || "", cyc = t % 4, tell = ph === "tell" || (!ph && cyc >= 3 && cyc < 3 + D.tell);
+      time = t; hivePulse = !ph && t % 1 < 0.08 ? 1 : 0;
+      const g = make(D, st.h != null ? st.h : t * 0.6, ph, cyc);
+      g.flash = ph === "hit" ? 0.1 : 0; g.tell = tell; g.tellK = tell ? (ph ? 0.4 : (cyc - 3) / D.tell) : 0;
+      if (tell && typeof drawTell === "function") drawTell(22, 18, D.r, g.tellK);
+      bodyFn(g, D, 22, 18);
+    });
+    add({ id: "alpha:" + k, cat: "BOSSES", name: D.name, sub: "alpha (mini boss)  ·  game/alphas.js  ·  ENEMY_DATA.alphas." + k, fps: 1,
+      render: (p, st) => at(st),
+      sheet: Array.from({ length: 4 }, (_, i) => ({ h: i / 4 * TAU, mode: "still" })).concat([{ mode: "tell", h: 0 }, { mode: "hit", h: 0 }, { mode: "open", h: 0.8 }]),
+      info: info(D).concat([D.lore || ""]).filter(Boolean),
+      sounds: [["ARRIVE", "comet"], ["HIT", "raiderHit"], ["GLANCE", "bump"], ["DOWN", "big"]] });
+  };
+  if (typeof matronBody === "function") alphaView("matron", matronBody,
+    (D, h, ph) => ({ x: 0, y: 0, hd: h, open: ph === "open" ? D.openSecs * 0.7 : 0, stun: 0, st: "drift", sacs: Array.from({ length: D.sacs }, (_, i) => ({ hp: i === 1 && ph === "hit" ? 1 : D.sacHp, hatch: 3, flash: 0 })).map(s => ph === "open" ? Object.assign(s, { hp: 0 }) : s) }),
+    D => ["core hp " + D.hp + " (+" + D.hpStep + " a return)  ·  " + D.sacs + " sacs x " + D.sacHp + " hits  ·  hatches " + D.hatchN + " larvae every " + D.hatchEvery.join("-") + " s",
+          "pop all sacs: core open " + D.openSecs + " s (core hits x" + D.coreMul + ")  ·  ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, core open"]);
+  if (typeof beetleBody === "function") alphaView("beetle", beetleBody,
+    (D, h, ph) => ({ a: h, st: ph === "open" ? "tell" : "walk", recoil: 0 }),
+    D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  face turns " + D.turn + " rad/s  ·  front " + Math.round(D.shellArc * 114.6) + " deg glances  ·  rear vent x" + D.ventMul,
+          "ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, vent lit (firing)"]);
 
   // single sprites: orbiters, then the rest (pickups, HUD) and any new sprite
   const inPairs = k => /[01]$/.test(k) && pairs.includes(k.slice(0, -1));

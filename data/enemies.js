@@ -41,28 +41,41 @@ const ENEMY_DATA = {
     // b63 (Connor: slower aliens can take more than one hit): shell {hits, fromWave} = chitin plates that soak hits
     // before the body (drawn as a cracked rim; an elite's shield goes first). Only the slow castes carry one.
     // b63 (Connor: tight formations hurt the hive): Drones keep more room (sep 14 -> 26) and flock looser (coh 0.7 -> 0.35)
-    manta:   { name: "DRONE",   ai: "hive", r: 7, speed: 40, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
+    // b70 (Connor: more speed and agility on the drones): speed 40 -> 52, turn 2.4 -> 3.4, accel 80 -> 140, sharper
+    // bursts, jinks a little more; a flock darts and glides together (one shared rhythm), so the whole group surges at once
+    manta:   { name: "DRONE",   ai: "hive", r: 7, speed: 52, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
                sprite: "manta", shell: { hits: 1, fromWave: 4 },
                fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 },
-               move: { band: [70, 130], orbit: 0.55, wander: 0.9, wanderRate: 0.35, turn: 2.4, accel: 80, sep: 26, avoid: 12,
-                       burst: [1.7, [0.35, 0.6]], glide: [0.7, [0.8, 1.7]], flock: { coh: 0.35, ali: 0.5 },
-                       jink: { chance: 0.15, cool: 2.5, speed: 55, fromWave: 4 } } },
+               move: { band: [70, 130], orbit: 0.65, wander: 0.9, wanderRate: 0.45, turn: 3.4, accel: 140, sep: 26, avoid: 12,
+                       burst: [1.85, [0.3, 0.55]], glide: [0.65, [0.6, 1.4]], flock: { coh: 0.35, ali: 0.5, sync: true },
+                       jink: { chance: 0.22, cool: 2.0, speed: 70, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", achievement: "needle",
-               fire: { gap: [0.7, 1.1], aim: "player", range: 100, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
+               // b70 (Connor: engage from slightly further out): range 100 -> 125, band [68, 92] -> [88, 115]
+               fire: { gap: [0.7, 1.1], aim: "player", range: 125, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
                        tell: 0.5,
                        // b10: before wave early.until its shots fly at x speed (not x1.4)
                        early: { until: 8, speed: 1.15 } },
-               move: { band: [68, 92], orbit: 0.35, wander: 0.6, wanderRate: 0.5, turn: 3.2, accel: 140, sep: 12, avoid: 10,
+               move: { band: [88, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.5, turn: 3.2, accel: 140, sep: 12, avoid: 10,
                        burst: [1.6, [0.3, 0.5]], glide: [0.6, [0.5, 1.2]], relocate: 75,
+                       // b70 (Connor: 3 or more in range should group up and swarm): once `need` Stingers are within range px
+                       // of you they pack up (coh pulls them together, sep px apart) and circle you one way as one swarm,
+                       // closer in (band) and speed x faster. They fire in volleys every volley [s] (the first firstVolley s
+                       // after it forms): each one tells, then fires ripple s after the one before. The swarm holds while
+                       // at least keep of them are within range x hold px; break it by killing them down to fewer
+                       swarm: { need: 3, range: 150, hold: 1.4, keep: 2, band: [62, 82], orbit: 0.7, speed: 1.25, coh: 0.6, sep: 9,
+                                volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2 },
                        jink: { chance: 0.35, cool: 1.8, speed: 80, fromWave: 3 } } },
+    // b70 (Connor: weavers need better protection): a chitin shell (1 hit) from wave 5, they keep more room from each other
+    // (sep 12 -> 22, so one shot or blast rarely gets two), jink more often and sooner, and a group shields each other:
+    // while two or more of a group fly within guard.range px, each one's shell grows back guard.regrow s after it cracks
     skimmer: { name: "WEAVER",  ai: "hive", r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true,
-               sprite: "skimmer",
+               sprite: "skimmer", shell: { hits: 1, fromWave: 5 }, guard: { range: 70, regrow: 4 },
                fire: { gap: [0.9, 1.3], aim: "player", range: 125, spread: 0.12, speed: 1.25,
                        early: { until: 8, speed: 1.05 } },
-               move: { band: [55, 105], orbit: 0.8, wander: 0.5, wanderRate: 0.4, turn: 3.0, accel: 120, sep: 12, avoid: 10,
+               move: { band: [55, 105], orbit: 0.8, wander: 0.5, wanderRate: 0.4, turn: 3.0, accel: 120, sep: 22, avoid: 10,
                        burst: [1.5, [0.3, 0.55]], glide: [0.75, [0.6, 1.4]], weave: { amp: [0.6, 1.1], rate: [2.2, 3.8] }, pincer: true,
-                       jink: { chance: 0.25, cool: 2.2, speed: 70, fromWave: 4 } } },
+                       jink: { chance: 0.35, cool: 1.8, speed: 75, fromWave: 3 } } },
     lancer:  { name: "RAVAGER", ai: "ravager", huntAfter: 1.2, r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
                sprite: "lancer",
                // b14 (Connor: "remove the lancer's dash"): it hunts you, steering at you at chaseSpeed px/s, turning
@@ -151,17 +164,53 @@ const ENEMY_DATA = {
   //   avoids (Connor): your abilities don't touch it; it steers clear of a black hole within holeAvoid x its pull radius
   //   and of pulsar beams (beamAvoid px of room); a live beam that catches it does pulsarDmg once per pulsarCool s
   // ===================================================================
-  alphas: { fromWave: 3, every: 5, at: 3, delay: [3, 5],
+  // b70 (Connor: "create 2 more of those mini-bosses, never more than 1 at a time"): three alphas take turns in `order`,
+  // at waves `at` past every `every` (3, 6, 8, 11, 13, 16 ...), never on a boss wave; only one flies at a time.
+  // Every alpha: hp (+hpStep each later visit of that alpha), r px, enter px/s flying in, points x visit, gems, xp,
+  // down = its kill callout, rageText = its banner at half hp, holeAvoid / beamAvoid / pulsarDmg / pulsarCool as below.
+  alphas: { fromWave: 3, every: 5, at: [3, 1], delay: [3, 5], order: ["gyre", "matron", "beetle"],
     // b66 (Connor's playtest: "more mini, less boss"; no ramming until very low hp): smaller (r 9 -> 6), hp 12/+3 -> 6/+2,
     // 2-shot runs (3 below half hp), fewer points/gems, no boss bar or fanfare. It only rams once its hp is under
     // ramBelow x max; before that it veers off inside keepOff px and contact does nothing.
-    gyre: { name: "THE GYRE", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 6, hpStep: 2, r: 6, points: 2000, gems: 3, xp: 15,
+    gyre: { name: "THE GYRE", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 6, hpStep: 2, r: 6, enter: 132, points: 2000, gems: 3, xp: 15,
       top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45, ramBelow: 0.2, keepOff: 40,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. IT KNOWS YOUR TRICKS: ABILITIES NEVER CATCH IT." } },
+      lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. IT KNOWS YOUR TRICKS: ABILITIES NEVER CATCH IT." },
+    // b70 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
+    // (orbit rad, wander rad at wanderRate), top px/s, turn / faceTurn rad/s, accel px/s/s, backOff x speed when you get close.
+    //   sacs egg sacs (sacHp hits each, sacR px, sacOut px from its middle, sacAng rad apart round its back). Each hatches a
+    //   larva swarm of hatchN every hatchEvery [s] (firstHatch for the first, hatchStep s apart), while fewer than larvaCap
+    //   larvae fly. Its swarms grow into Drones like any other (BROOD BREAKER medal: down it before one does).
+    //   Shots on its body glance off while any sac is left. Popping a sac pays sacPoints and stuns it stunSecs (no moving,
+    //   hatching or spitting). The last one opens its core for openSecs (hits on the core do coreMul x, the body 1 x; it
+    //   moves at openSlow x); when the time runs out all its sacs grow back.
+    //   spit: in range px, tell s, one slow heavy glob (shotSpeed x a raider shot, leading you by lead), gap [s]
+    //   below half hp: rageHatch x hatch speed, rageGap x spit gap
+    matron: { name: "THE BROOD MATRON", down: "MATRON DOWN", rageText: "THE BROOD STIRS", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
+      hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 3, xp: 15, barY: 0.7,
+      top: 30, turn: 1.6, faceTurn: 1.2, accel: 50, band: [120, 150], orbit: 0.5, wander: 0.7, wanderRate: 0.25, backOff: 1.8, enterSecs: 2,
+      sacs: 3, sacHp: 2, sacR: 2, sacOut: 7, sacAng: 1.0, sacPoints: 300, hatchN: 3, hatchEvery: [7, 9], firstHatch: [2, 3], hatchStep: 1.8, larvaCap: 18,
+      stunSecs: 1.2, openSecs: 6, coreR: 3, coreMul: 2, openSlow: 0.3,
+      range: 190, tell: 0.6, shotSpeed: 0.85, lead: 0.3, gap: [3.2, 4.5], firstSpit: [2.5, 3.5], rageHatch: 1.5, rageGap: 0.75,
+      holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      lore: "THE HIVE'S MOTHERS DON'T FIGHT. THEY BREED. A MATRON HANGS BACK FROM THE FIGHT WITH EGG SACS SWELLING ON HER BACK, AND EVERY FEW SECONDS ONE SPLITS AND A LARVA SWARM SPILLS OUT. HER HIDE TURNS YOUR SHOTS: BURST THE SACS. EACH ONE MAKES HER REEL, AND WITH THE LAST ONE GONE HER CORE LIES OPEN. BE QUICK. SHE GROWS THEM BACK." },
+    // b70 THE SIEGE BEETLE (doc: Shellback alpha): its armoured face turns to you at turn rad/s (slower than you can circle it;
+    // rageTurn x below half hp). Hits within shellArc rad of its face glance off; the sides do 1 x, the rear vent
+    // (within ventArc rad of straight behind) ventMul x. It walks (top px/s, walkTurn, accel) to band [px], sidling
+    // round you (orbit, wander). Its shot: when you are within range px and aimArc rad of its face and gap [s] is up
+    // (firstShot for the first): tell s (its face stops turning), then shots heavy rounds shotGap s apart straight down
+    // its face (shotSpeed x a raider shot), each kicking it back kick px/s, then recoilSecs before its face turns again.
+    beetle: { name: "THE SIEGE BEETLE", down: "BEETLE DOWN", rageText: "ITS SHELL CRACKS", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
+      hp: 8, hpStep: 3, r: 8, enter: 70, points: 2500, gems: 3, xp: 15, barY: 1,
+      turn: 1.15, rageTurn: 1.25, shellArc: 1.15, ventArc: 0.8, ventMul: 2,
+      top: 24, walkTurn: 1.5, accel: 40, band: [80, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.3, enterSecs: 2,
+      range: 200, aimArc: 0.35, tell: 0.7, shots: 1, rageShots: 1, shotGap: 0.35, shotSpeed: 0.9, kick: 30, recoilSecs: 0.9,
+      gap: [2.4, 3.4], firstShot: [2, 3], rageGap: 0.8,
+      holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. BUT IT TURNS SLOWLY, AND WHEN IT PLANTS ITS FEET TO FIRE IT DOESN'T TURN AT ALL. GET ROUND IT. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES." } },
   bossOrder: ["harrow", "maw", "spindle"],
   bossShotLife: 1.4,                                   // every boss shot flies this many times as long as a raider shot (RAID.shotLife)
   bossGemLife: 3,                                      // a boss's gems last this many seconds longer than usual

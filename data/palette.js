@@ -30,6 +30,8 @@ const PALETTE = {
       maw:     ["#ff7a3a", "#a8401a", "#ffc8a0", "#561a08"],
       spindle: ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],
       gyre:    ["#ff9a3a", "#a8541a", "#ffd8b0", "#4a2208"],   // b65: the Gyre alpha (its rim cores and shots)
+      matron:  ["#9dffb0", "#3aa858", "#e0ffe8", "#14441e"],   // b70: the Brood Matron alpha (its core and spit)
+      beetle:  ["#ffb03a", "#a8601a", "#ffe8c0", "#4a2808"],   // b70: the Siege Beetle alpha (its vent and heavy rounds)
       relay:   ["#62eaff", "#2a8aa8", "#d8faff", "#0e3c4c"],
       pylon:   ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],   // b23: the Spindle's dash pylons (its colors)
     },

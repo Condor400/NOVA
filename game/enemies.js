@@ -79,7 +79,7 @@ function spawnWave(fresh) {
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
-  planAlpha();                                     // b65: an alpha (the Gyre) leads waves 3, 8, 13 ... (game/alphas.js)
+  planAlpha();                                     // b65/b70: an alpha (Gyre, Brood Matron, Siege Beetle in turn) leads waves 3, 6, 8, 11, 13 ... (game/alphas.js)
   startEvent();                                    // b38: the sector's event, if its gate carried one (game/events.js)
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
@@ -193,13 +193,15 @@ const RAIDER_AI = {
   // range band and drifts on smooth noise; darts and glides; flocks, flanks and gives meteors room; may jink
   // a shot. Turn rate and acceleration are capped, so every move is a curve and none repeats.
   hive(e, R, dt, toShip, live) {
-    const M = R.move || {}, mv = hiveInit(e, M);
+    const M0 = R.move || {}, mv = hiveInit(e, M0), SW = e.swarm && swarm ? M0.swarm : null, M = SW ? swarmMove(M0) : M0;
     let gx, gy;
     if (!e.in) { const v = e.ent === "top" || e.ent === "bottom"; gx = v ? e.x : FW / 2; gy = v ? PH / 2 : e.y; }   // flying in: straight onto the field (not the short way round the wrap)
     else if (live) {
       const dx = wdx(e.x - ship.x), dy = wdy(e.y - ship.y);
-      const a = Math.atan2(dy, dx) + mv.side * (M.orbit || 0.5) + hiveNoise(mv, M) * (M.wander || 0);
-      gx = ship.x + Math.cos(a) * mv.band; gy = ship.y + Math.sin(a) * mv.band;
+      const a = Math.atan2(dy, dx) + (SW ? swarm.side : mv.side) * (M.orbit || 0.5) + hiveNoise(mv, M) * (M.wander || 0);
+      const band = SW ? (mv.sband = mv.sband || rnd(SW.band[0], SW.band[1])) : mv.band;
+      gx = ship.x + Math.cos(a) * band; gy = ship.y + Math.sin(a) * band;
+      if (SW) { gx += wdx(swarm.x - e.x) * SW.coh; gy += wdy(swarm.y - e.y) * SW.coh; }   // b70: the swarm packs together
     } else { const a = Math.atan2(e.vy, e.vx) + hiveNoise(mv, M) * 1.5; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; }
     let ux = e.in ? wdx(gx - e.x) : gx - e.x, uy = wdy(gy - e.y);   // flying in: straight across, never round the wrap
     const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
@@ -208,7 +210,9 @@ const RAIDER_AI = {
       mv.wph += dt * mv.wrate; const c = Math.cos(w), s = Math.sin(w); [ux, uy] = [ux * c - uy * s, ux * s + uy * c];
     }
     [ux, uy] = hiveSteer(e, M, ux, uy);
-    const sp = R.speed * hiveRhythm(mv, M, dt) * (d < 18 ? 0.6 + d / 45 : 1);
+    // b70: a Drone flock darts and glides as one (flock.sync: the group shares one rhythm)
+    const rh = M.flock && M.flock.sync && e.grp ? (e.grp.rh = e.grp.rh || { burst: false, bt: rnd(0.2, 1) }) : mv;
+    const sp = R.speed * hiveRhythm(rh, M, dt) * (SW ? SW.speed : 1) * (d < 18 ? 0.6 + d / 45 : 1);
     hiveMove(e, M, ux * sp, uy * sp, dt);
     if (e.fired) { e.fired = false; if (M.relocate && live) { const s = Math.random() < 0.5 ? 1 : -1; e.vx += -Math.sin(toShip) * s * M.relocate; e.vy += Math.cos(toShip) * s * M.relocate; } }
     hiveJink(e, R, M, mv, dt);
@@ -300,7 +304,8 @@ const hiveNoise = (mv, M) => { const t = mv.t + (M.wanderRate || 0.4) * time * 3
 // burst and glide: returns this moment's speed factor
 function hiveRhythm(mv, M, dt) {
   if (!M.burst) return 1;
-  mv.bt -= dt;
+  if (mv.rt === time) return mv.burst ? M.burst[0] : M.glide[0];   // b70: a shared rhythm ticks once a frame
+  mv.rt = time; mv.bt -= dt;
   if (mv.bt <= 0) { mv.burst = !mv.burst; const B = mv.burst ? M.burst[1] : M.glide[1]; mv.bt = rnd(B[0], B[1]); }
   return mv.burst ? M.burst[0] : M.glide[0];
 }
@@ -358,6 +363,38 @@ function hiveJink(e, R, M, mv, dt) {
       e.vx += px * J.speed; e.vy += py * J.speed; mv.jc = J.cool; e.jinked = 0.25;
     } else mv.jc = J.cool * 0.4;                    // it saw this one coming and didn't react: no second roll right away
     return;
+  }
+}
+// ---------- b70 STINGER SWARM (move.swarm): 3 or more Stingers in range pack up and circle you as one ----------
+let swarm = null;                                  // { side, x, y, vt (s to the next volley), n }
+const swarmCache = new Map();
+const swarmMove = M => { let m = swarmCache.get(M); if (!m) { m = Object.assign({}, M, { sep: M.swarm.sep, orbit: M.swarm.orbit }); swarmCache.set(M, m); } return m; };
+function updateSwarm(dt, live) {
+  const SW = ENEMIES.needle && ENEMIES.needle.move && ENEMIES.needle.move.swarm;
+  const st = SW && live ? raiders.filter(e => e.kind === "needle" && e.in && !e.lead) : [];
+  const within = r => st.filter(e => wdist(e.x, e.y, ship.x, ship.y) < r);
+  const was = swarm;
+  if (!SW || !live) swarm = null;
+  else if (!swarm) {
+    const n = within(SW.range);
+    if (n.length >= SW.need) {                     // it forms: they all circle the way most of them already were
+      const side = n.reduce((t, e) => t + (e.mv ? e.mv.side : 0), 0) >= 0 ? 1 : -1;
+      swarm = { side, x: 0, y: 0, vt: SW.firstVolley, n: 0 };
+      let cx = 0, cy = 0; for (const e of n) { cx += wdx(e.x - ship.x); cy += wdy(e.y - ship.y); }
+      popup(wrapX(ship.x + cx / n.length), wrapY(ship.y + cy / n.length) - 6, "SWARM!"); tellSound();
+    }
+  } else if (within(SW.range * SW.hold).length < SW.keep) swarm = null;
+  const mem = swarm ? within(SW.range * SW.hold) : [];
+  for (const e of st) e.swarm = mem.includes(e);
+  if (was && !swarm) for (const e of raiders) if (e.kind === "needle") { e.swarm = false; if (e.shoot > 50) e.shoot = rnd(0.4, 0.9); }   // broken up: back to their own timing
+  if (!swarm) return;
+  let cx = 0, cy = 0; for (const e of mem) { cx += wdx(e.x - ship.x); cy += wdy(e.y - ship.y); }
+  swarm.x = wrapX(ship.x + cx / (mem.length || 1)); swarm.y = wrapY(ship.y + cy / (mem.length || 1)); swarm.n = mem.length;
+  // volleys: the swarm's shots come together, one after another ripple s apart, each with its full tell
+  swarm.vt -= dt;
+  if (swarm.vt <= 0) {
+    swarm.vt = rnd(SW.volley[0], SW.volley[1]) * fireSlow();
+    mem.forEach((e, k) => { e.shoot = tellSecs(ENEMIES.needle.fire) + k * SW.ripple; e.told = false; });
   }
 }
 let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
@@ -536,7 +573,7 @@ function entryY(left, top = RAID.spawnMargin, bottom = RAID.spawnMargin) {
 // a raider's gun (def.fire): aim "player" (with a spread that can tighten) or "random"
 function raiderFire(e, R, toShip) {
   const F = R.fire || {};
-  e.shoot = rnd(F.gap[0], F.gap[1]) * fireSlow(); e.fired = true;
+  e.shoot = e.swarm && swarm ? 99 : rnd(F.gap[0], F.gap[1]) * fireSlow(); e.fired = true;   // b70: a swarming Stinger waits for the swarm's next volley
   const spd = RAID.shotSpeed * (fireEarly(F) ? F.early.speed : F.speed || 1);
   if (F.aim === "player") {
     let err = F.spread || 0;
@@ -551,6 +588,7 @@ function updateEnemy(dt) {
   }
   const live = ship && ship.alive && state === "play";
   if (state === "play" && !clearing) stackT += dt;
+  updateSwarm(dt, live);                           // b70: Stinger swarms
   for (const e of raiders) {
     if (e.escort && escortFly(e)) continue;      // still flying in beside the Harrow
     e.age += dt;
@@ -592,6 +630,11 @@ function updateEnemy(dt) {
     if (e.off > (RAID.offscreenSecs || 8)) e.gone = true;
     if (e.flash > 0) e.flash -= dt;
     if (e.jinked > 0) e.jinked -= dt;
+    if (e.shell && R.guard && shellLeft(e) < e.shell) {   // b70 WEAVER GUARD: with a kin close by, a cracked shell grows back
+      const kin = raiders.some(o => o !== e && o.kind === e.kind && wdist(o.x, o.y, e.x, e.y) < R.guard.range);
+      e.regrow = kin ? (e.regrow || 0) + dt : 0;
+      if (e.regrow >= R.guard.regrow) { e.regrow = 0; e.hp++; e.shl = shellLeft(e); const SC = ENEMY_DATA.shellCol || ["#cbb8ff"]; spark(e.x, wrapY(e.y), SC[0], 6, 20, 0.35); }
+    }
     if (e.shell) {                                 // b63: a plate cracked off: chitin chips fly
       const sl = shellLeft(e);
       if (e.shl != null && sl < e.shl) { const SC = ENEMY_DATA.shellCol || ["#cbb8ff", "#6a54a8"]; explode(e.x, wrapY(e.y), SC[0], 8, 40); explode(e.x, wrapY(e.y), SC[1], 6, 25); sfx.chip(); }
@@ -1064,6 +1107,7 @@ function matureSwarm(fl) {
   for (const f of kids) { f.dead = true; explode(f.x, f.y, ENEMY_COL.flitter[0], 3, 14); }
   if (kids.length < FLIT.matureMin || !ENEMIES.manta) return;
   const m = raiderDef("manta"), a = rnd(0, Math.PI * 2);
+  fl.grew = true;                                  // b70: the Brood Matron's medal watches for this
   raiders.push({ kind: "manta", x: fl.x, y: fl.y, vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed, turn: 1, shoot: rnd(1.2, 1.8), age: 0,
     dash: 0, aim: 0, leave: false, snd: 0, grp: null, hp: m.hp || 1, flash: 0, in: true });
   growShell(raiders[raiders.length - 1], m);

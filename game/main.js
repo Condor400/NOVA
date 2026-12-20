@@ -60,7 +60,7 @@ function update(dt) {
   updateFlitters(dt);
   updateEnemy(dt);
   updateBoss(dt);
-  updateAlpha(dt);                                   // b65: the Gyre (game/alphas.js)
+  updateAlpha(dt);                                   // b65/b70: the alpha mini boss (game/alphas.js)
   updateComets(dt);
   updateRockField(dt);
   updateEvent(dt);                                   // a sector event: black hole, pulsar, convoy... (game/events.js)
