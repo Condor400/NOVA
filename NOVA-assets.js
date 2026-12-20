@@ -67,16 +67,20 @@ fm.writeString(out, html);
 const web = new WebView();
 await web.loadFile(out);
 let open = true;
-const shown = web.present(true).then(() => { open = false; return null; });
+web.present(true).then(() => { open = false; });
 
-// Saving: the page holds each SAVE until this asks for it (novaWaitSave), then this writes the file.
+// Saving: a SAVE in the page waits in a queue; this checks it about once a second
+// (novaTakeSave answers at once, so the viewer never waits on this script), writes
+// the file and tells the page (novaSaved).
 const WRITABLE = /^(data|game|engine|custom\/abilities)\/[A-Za-z0-9_.\-]+\.js$/;
 function stamp() { const d = new Date(), z = n => String(n).padStart(2, "0"); return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
+const wait = ms => new Promise(r => Timer.schedule(ms, false, r));
 while (open) {
-  let req = null;
-  try { req = await Promise.race([shown, web.evaluateJavaScript("novaWaitSave(completion)", true)]); }
-  catch (e) { if (!open) break; await new Promise(r => Timer.schedule(500, false, r)); continue; }
-  if (!req) break;
+  await wait(800);
+  if (!open) break;
+  let req = "";
+  try { req = await web.evaluateJavaScript("typeof novaTakeSave === 'function' ? novaTakeSave() : ''"); } catch (e) { continue; }
+  if (!req) continue;
   let reply;
   try {
     const { id, path, text } = JSON.parse(req);
@@ -98,4 +102,3 @@ while (open) {
   }
   try { await web.evaluateJavaScript("novaSaved(" + JSON.stringify(reply) + ")"); } catch (e) {}
 }
-Script.complete();

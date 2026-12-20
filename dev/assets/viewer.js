@@ -350,16 +350,16 @@
     return null;
   }
   const drafts = {};                           // unsaved edits, by ability + piece
-  let saveQ = [], saveWaiter = null, saveId = 0;
+  let saveQ = [], saveId = 0;
   const pending = {};
-  // NOVA-assets.js calls this and waits; a SAVE hands it the file
-  window.novaWaitSave = cb => { if (saveQ.length) cb(JSON.stringify(saveQ.shift())); else saveWaiter = cb; };
+  // NOVA-assets.js asks for the next waiting SAVE about once a second ("" = none)
+  window.novaTakeSave = () => saveQ.length ? JSON.stringify(saveQ.shift()) : "";
   window.novaSaved = r => { const p = pending[r.id]; delete pending[r.id]; if (p) p(r); };
   function saveFile(path, text) {
     return new Promise(res => {
       const req = { id: ++saveId, path, text };
       pending[req.id] = res;
-      if (saveWaiter) { const w = saveWaiter; saveWaiter = null; w(JSON.stringify(req)); } else saveQ.push(req);
+      saveQ.push(req);
     });
   }
   function syntaxError(text, pc) {
