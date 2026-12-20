@@ -36,17 +36,39 @@ function evMake(id, name) {
 function startEvent() {
   evt = null; wreck = null; overdrive = 0; evBoosts = {}; statsDirty();
   if (state === "title") return;
-  const h = areaHeat.find(x => x.event);
+  // b68 (Connor): events are no longer picked at the gates. Each wave rolls its own (or the star chain's
+  // remnant follows on), and it joins the sector's heat so its bonus, bounty, banner and run stats work as before.
+  // A wave that already carries one (a resumed save, the dev EVENT button) keeps it.
+  let h = areaHeat.find(x => x.event);
+  if (!h) {
+    h = rollWaveEvent();
+    if (h) { areaHeat = areaHeat.concat([h]); sector = sectorOf(area, areaHeat); if (runSt) runSt.wa = statArea(); }
+  }
   if (h && h.random) wreck = evMake(h.event, h.name);   // an older save's gate that still carried a derelict
   else if (h) evt = evMake(h.event, h.name);
-  if (evt) { codexSee("event." + h.event); statPower("event " + h.event); }
+  if (evt) { codexSee("event." + h.event); statPower("event " + h.event); evLast = evt.id; }
   if (evt && starChain && starChain.stage === evt.id) chainCarry(evt);
   if (!wreck) wreck = rollWreck();
+}
+// b68: this wave's event: the star chain's remnant while one runs, else a roll (AREAS.eventRoll, per wave).
+// Never on a boss wave, and never the same event two waves running.
+let evLast = null, evSkipRoll = false;   // evSkipRoll: the dev EVENT button's NONE (one wave without a roll)
+function rollWaveEvent() {
+  if (evSkipRoll) { evSkipRoll = false; return null; }
+  if (isBossWave(wave)) return null;
+  if (starChain && starChain.left > 0) {
+    const r = AREAS.heat.find(x => x.event === starChain.stage);
+    if (r) { starChain.left--; return r; }
+  }
+  starChain = null;
+  const row = AREAS.eventRoll.find(([w]) => wave >= w);
+  if (!row || Math.random() >= row[1]) return null;
+  const pool = AREAS.heat.filter(x => x.event && !x.random && !x.remnant && x.event !== evLast && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
+  return pool.length ? weightedPick(pool, x => x.weight || 1) : null;
 }
 
 // ---------- b64 the star chain: supernova -> black hole or pulsar, for a few waves ----------
 const CHAIN = AREAS.chain || null;
-const isRemnant = h => !!(starChain && h && h.event === starChain.stage);
 // how many waves from the next one until a boss wave
 function wavesToBoss(from) { let n = 0; while (n < 9 && !isBossWave(from + n)) n++; return n; }
 // the supernova's wave was won: its core collapses into the next stage, if there is room before the boss
@@ -55,27 +77,18 @@ function chainBegin(v, clean) {
   if (!CHAIN || !AREAS.heat.some(h => h.remnant)) return null;
   const room = wavesToBoss(wave + 1);
   if (room <= 0) return null;
-  const stage = Math.random() < CHAIN.pulsar[clean ? 1 : 0] ? "pulsar" : "blackhole";
+  // b68 (Connor never met a black hole: clean supernovas nearly always made pulsars): the stages take turns
+  // within a run, and a pilot who has never seen a black hole gets one first
+  const stage = chainPrev ? (chainPrev === "pulsar" ? "blackhole" : "pulsar")
+    : !pilot.codex["event.blackhole"] ? "blackhole" : Math.random() < CHAIN.pulsar[clean ? 1 : 0] ? "pulsar" : "blackhole";
+  chainPrev = stage;
   const n = CHAIN.waves[0] + Math.floor(Math.random() * (CHAIN.waves[1] - CHAIN.waves[0] + 1));
   starChain = { stage, left: Math.min(room, n), carry: null };
   return stage;
 }
-// the gates: one heat gate (never the calm one) carries the remnant. Returns that gate's index, or -1.
-function chainGate(gates, next) {
-  if (!starChain || starChain.left <= 0 || isBossWave(next)) { starChain = null; return -1; }
-  const h = AREAS.heat.find(x => x.event === starChain.stage);
-  if (!h) { starChain = null; return -1; }
-  const i = 1 + (Math.random() < 0.5 ? 0 : 1), g = gates[i];
-  g.heat = g.heat.filter(x => !x.event); g.heat.push(h);
-  return i;
-}
-// a gate was taken: follow the remnant (one wave less to go) or leave it behind
-function chainPick(g) {
-  if (!starChain) return;
-  if (g && !g.area.depot && g.heat.some(isRemnant)) starChain.left--;
-  else starChain = null;
-}
-function chainReset() { starChain = null; }
+// b68: no more REMNANT gate: the remnant simply follows on into the next waves (rollWaveEvent)
+let chainPrev = null;        // the last stage this run (they take turns)
+function chainReset() { starChain = null; chainPrev = null; evLast = null; }
 // the black hole picks up where it left off: as big, as far-reaching and as bright as it had grown
 function chainCarry(v) {
   const c = starChain.carry;
@@ -85,9 +98,10 @@ function chainCarry(v) {
   v.t0 = c.t || 0; v.trip = c.trip || 0; v.maxed = v.h >= E.horizonMax;
 }
 // for the save: plain numbers only
-const chainSave = () => starChain ? { stage: starChain.stage, left: starChain.left, carry: starChain.carry } : null;
+const chainSave = () => starChain || chainPrev ? { stage: starChain && starChain.stage, left: starChain ? starChain.left : 0, carry: starChain && starChain.carry, prev: chainPrev } : null;
 function chainLoad(c) {
   starChain = c && (c.stage === "blackhole" || c.stage === "pulsar") ? { stage: c.stage, left: clamp(c.left | 0, 0, 9), carry: c.carry && typeof c.carry === "object" ? c.carry : null } : null;
+  chainPrev = c && (c.prev === "blackhole" || c.prev === "pulsar") ? c.prev : null;
 }
 // the hive's heartbeat (game/main.js) reaches the events: the pulsar fires on it, the supernova throbs to it
 function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.beat(v, v.E, flip); }

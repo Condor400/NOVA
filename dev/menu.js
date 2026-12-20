@@ -79,6 +79,7 @@ function devButtons() {
     half(188, 1, "EVENT: " + (cur ? cur.short || cur.name : "NONE"), () => {
       const i = cur ? evs.indexOf(cur) : -1, nx = evs[i + 1];
       setArea(area.id, areaHeat.filter(h => !h.event).map(h => h.id).concat(nx ? [nx.id] : []));
+      evSkipRoll = !nx;                            // b68: NONE means none (waves roll their own event now)
       if (run) devGoWave(wave);
     }, { off: !run || isBossWave(wave) });
   } else if (tab === "MEDALS") {                   // award any medal now (in a run), and pilot shortcuts

@@ -147,13 +147,13 @@ const AREAS = {
     { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply", gems: 2 },   // needs orbiters or a charge ability
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4, gems: 1, eliteGems: 1 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
-    // from eventRoll below, at most one per gate, and their rules live in AREAS.events / game/events.js.
+    // from eventRoll below, one per wave at most, and their rules live in AREAS.events / game/events.js.
     // b64 THE STAR CHAIN (Connor): the black hole and the pulsar no longer roll on their own. They are what a
     // SUPERNOVA leaves behind (remnant: true), and they stay for a few waves (AREAS.chain below).
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 3, gems: 1, weight: 3 },
-    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 3, gems: 2, weight: 4 },   // b64: was from wave 6, weight 2 (it starts the chain now)
+    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 3, gems: 2, weight: 3 },   // b64: was from wave 6, weight 2 (it starts the chain now); b68: 4 -> 3 (no longer optional)
     // b56 (Connor: picked the derelict every time): no longer a gate event. It turns up at random on any
     // normal wave (AREAS.events.derelict.roll) beside whatever the gate carried. This row stays for the Codex.
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3, random: true },
@@ -162,16 +162,18 @@ const AREAS = {
 
   // ===================================================================
   // SECTOR EVENTS (b38, Connor's picks): space phenomena and encounters that change the rules of
-  // a sector instead of adding more enemies. Each round, every gate except the calm one may carry
-  // one (chance by wave below; never two of the same in a round, never on a boss wave). They show
-  // on the gate in EVENT_COL with a star pip, pay their bonus/bounty like heat, and have a Codex entry.
+  // a sector instead of adding more enemies. b68 (Connor): no longer a choice at the gates. Each wave
+  // may roll one (chance by wave below; never on a boss wave, never the same one two waves running).
+  // It joins the sector's heat: shown in the wave banner in EVENT_COL with a star pip, pays its
+  // bonus/bounty like heat, and has a Codex entry.
   // Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
-  eventRoll: [[12, 0.4], [7, 0.33], [3, 0.25]],     // [from wave, chance per heat gate]
+  eventRoll: [[12, 0.45], [7, 0.4], [3, 0.3]],     // [from wave, chance per wave] (b68: was per heat gate, 0.4/0.33/0.25)
   // b64 THE STAR CHAIN (Connor: connect the events across waves, a star's life). A SUPERNOVA that is survived
-  // leaves its core behind: a BLACK HOLE (a threat) or a PULSAR (an aid). In the next round one heat gate is
-  // marked "REMNANT: ..." and leads on to it; take any other gate and the remnant is left behind for good.
-  // It follows you for `waves` waves, never into a boss wave, then a new chain can start in the next stretch.
+  // leaves its core behind: a BLACK HOLE (a threat) or a PULSAR (an aid). b68: it simply follows on as the
+  // event of the next `waves` waves (no REMNANT gate any more), never into a boss wave.
+  // b68 (Connor never saw a black hole): within a run the two take turns, and a pilot whose Codex has no
+  // black hole yet gets one first. Otherwise, for a run's first chain:
   //   pulsar: chance the core becomes a pulsar: [after a rough supernova (a ship lost), after a clean one]
   //   carry: a black hole keeps its size, reach and glow from wave to wave (it keeps feeding)
   chain: { waves: [2, 3], pulsar: [0.4, 0.75], label: "REMNANT: ", carry: true },
