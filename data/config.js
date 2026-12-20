@@ -14,7 +14,7 @@
      levels.js    the meteor field and how waves grow
 
    QUICK MAP
-     0. pixelScale      how big one game pixel is on screen
+     0. pixelScale      how big one game pixel is on screen (+ pixelScaleDuo)
      1. stats           base ship stats (every ship starts here)
      2. boons           stat modifiers that ships are built from
      3. ships           the Hangar: each ship = sprite + sounds + cost + boons
@@ -49,6 +49,16 @@ const NOVA_CONFIG = {
   // the same whole number of device pixels and keep edges sharp.
   // ===================================================================
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
+
+  // Pixel scale for one particular screen, used instead of pixelScale when
+  // the device's screen matches it (checked again whenever the screen
+  // changes, so folding or unfolding switches between them).
+  // iPhone Duo inner display: 7.6" OLED, 1878 x 2670 device pixels, 430 ppi.
+  // An iPhone has 3 device pixels per point, so the sharp values are
+  // multiples of 1/3 (1.6667 = 5 device px per game pixel, 2 = 6).
+  // 5/3 makes a game pixel about the same physical size as 1.65 on the iPad.
+  pixelScaleDuo: 5 / 3,
+  duoScreen: { w: 1878, h: 2670 },     // device pixels, either orientation
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
   balance: 65,
