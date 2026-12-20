@@ -908,11 +908,11 @@ const EV_TYPES = {
       for (const c of v.crates) if (c.flash > 0) c.flash -= dt;
       if ((v.dir > 0 && v.x - v.w / 2 > FW + 2) || (v.dir < 0 && v.x + v.w / 2 < -2)) { v.done = true; return; }
       if (Math.random() < dt * 4) {                  // vapour leaking out of it
-        particles.push({ x: v.x + rnd(-v.w / 2.5, v.w / 2.5), y: v.y + rnd(-v.h / 4, v.h / 4), vx: rnd(-8, 8), vy: rnd(-12, 12), life: rnd(0.4, 0.9), color: "#8a8fa0" });
+        particles.push({ x: v.x + rnd(-v.w / 2.5, v.w / 2.5), y: v.y + rnd(-v.h / 4, v.h / 4), vx: rnd(-8, 8), vy: rnd(-12, 12), life: rnd(0.4, 0.9), color: "#8a8fa0", nw: true });
       }
       if (Math.random() < dt * 6) {                  // sparks spitting from the torn section's cables
         const tx = v.x + v.dir * (v.w * 0.475 - v.w / 2);
-        particles.push({ x: tx + rnd(-4, 4), y: v.y + v.h / 2 - 10, vx: rnd(-25, 25), vy: rnd(5, 35), life: rnd(0.15, 0.4), color: pickN(["#ffffff", "#ffe08a", "#7fe0ff"]), tw: rnd(0, 9) });
+        particles.push({ x: tx + rnd(-4, 4), y: v.y + v.h / 2 - 10, vx: rnd(-25, 25), vy: rnd(5, 35), life: rnd(0.15, 0.4), color: pickN(["#ffffff", "#ffe08a", "#7fe0ff"]), tw: rnd(0, 9), nw: true });
       }
       // b39 (Connor): the hull is solid. Your ship bumps off it (no damage); raiders, Flitters and meteors bounce off too.
       const H = this.hull(v);

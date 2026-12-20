@@ -246,7 +246,11 @@ function explode(x, y, color, n = 12, spd = 50) {
 function popup(x, y, txt) { popups.push({ x, y, text: String(txt), life: 1 }); }
 function updateParticles(dt) {
   updateSigFx(dt);                                   // signature shot trails and explosions (game/sigfx.js)
-  for (const p of particles) { p.x = wrapX(p.x + p.vx * dt); p.y = wrapY(p.y + p.vy * dt); p.life -= dt; }
+  for (const p of particles) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.nw) { if (p.x < 0 || p.x > FW || p.y < 0 || p.y > PH) p.life = 0; }   // b57: no wrap (a derelict half off screen: its sparks used to wrap across)
+    else { p.x = wrapX(p.x); p.y = wrapY(p.y); }
+  }
   particles = particles.filter(p => p.life > 0);
   if (particles.length > 400) particles.splice(0, particles.length - 400);
   for (const p of popups) { p.y -= 10 * dt; p.life -= dt; }
