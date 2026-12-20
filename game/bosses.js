@@ -47,14 +47,17 @@ function mawChoke(b, r) {                              // it swallowed its meal:
   bannerText = "IT'S CHOKING!"; bannerText2 = "HIT THE WEAK POINT"; bannerTimer = 1.4;
   statPower("maw choke");
 }
+// the Maw's numbers for this visit: its first fight (turn 1) takes maw.first over the rest (b46)
+const mawDef = b => b.turn === 1 && ENEMY_DATA.maw.first ? { ...ENEMY_DATA.maw, ...ENEMY_DATA.maw.first } : ENEMY_DATA.maw;
 BOSS_AI.maw = {
   spawn(b) {
     const D = ENEMY_DATA.maw;
-    b.x = rnd(FW * 0.25, FW * 0.75); b.y = PH * rnd(D.top + 0.05, 0.35);
+    // b46: warp in on the far side from the ship, never on top of it
+    b.x = ship && ship.alive ? (ship.x < FW / 2 ? rnd(FW * 0.55, FW * 0.8) : rnd(FW * 0.2, FW * 0.45)) : rnd(FW * 0.25, FW * 0.75); b.y = PH * rnd(D.top + 0.05, 0.35);
     b.warp = D.warpSecs; b.ghost = true; b.inhale = 0; b.tx = b.x; b.ty = b.y; b.atk = 1.4;
   },
   update(b, dt, rage) {
-    const D = ENEMY_DATA.maw, live = ship && ship.alive && state === "play";
+    const D = mawDef(b), live = ship && ship.alive && state === "play";
     if (b.warp > 0) {                                     // warping in: light gathers where it will be
       b.warp -= dt;
       if (Math.random() < dt * 40) { const a = rnd(0, 6.3), r = 30 * (b.warp / D.warpSecs) + 6;
@@ -76,9 +79,10 @@ BOSS_AI.maw = {
         if (md < ROCK_SIZES[r.size] / 4 + 6) { mawChoke(b, r); return; }
         r.vx = mx / md * r.mv; r.vy = my / md * r.mv;
       }
-      const dx = wdx(b.x - ship.x), dy = wdy(b.y - ship.y), d = Math.hypot(dx, dy) || 1, f = D.pull[rage ? 1 : 0];
-      if (ship.warping <= 0) { ship.vx += dx / d * f * dt; ship.vy += dy / d * f * dt; }
-      if (Math.random() < dt * 30) { const a = rnd(0, 6.3), r = rnd(40, 70);
+      const dx = wdx(b.x - ship.x), dy = wdy(b.y - ship.y), d = Math.hypot(dx, dy) || 1, f = D.pull[rage ? 1 : 0] * Math.min(1, PH / (D.pullRefH || PH));
+      const pulling = b.inhale > (D.spitTell || 0);         // b46: the last spitTell s let go (the spit tell)
+      if (ship.warping <= 0 && pulling) { ship.vx += dx / d * f * dt; ship.vy += dy / d * f * dt; }
+      if (pulling && Math.random() < dt * 30) { const a = rnd(0, 6.3), r = rnd(40, 70);
         particles.push({ x: wrapX(b.x + Math.cos(a) * r), y: wrapY(b.y + Math.sin(a) * r), vx: -Math.cos(a) * r * 2, vy: -Math.sin(a) * r * 2, life: 0.45, color: "#ffffff" }); }
       if (b.inhale <= 0) {
         mawRelease();
@@ -104,7 +108,10 @@ BOSS_AI.maw = {
       ctx.globalAlpha = f * 0.8; ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
       return true;
     }
-    if (b.inhale > 0) for (let j = 0; j < 2; j++) pixRing(b.x, b.y, 14 + ((1 - ((time * 1.6 + j / 2) % 1)) * 46), j ? ENEMY_COL.maw[0] : "#ffffff", 36);
+    if (b.inhale > 0 && b.inhale <= (D.spitTell || 0)) {   // b46 spit tell: it lets go and its mouth flashes red
+      const on = Math.floor(time * 16) % 2;
+      pixRing(b.x, b.y + 2, 8 + (on ? 3 : 0), on ? "#ff3a3a" : "#ffffff", 24); pixRing(b.x, b.y + 2, 16, "#ff3a3a", 30);
+    } else if (b.inhale > 0) for (let j = 0; j < 2; j++) pixRing(b.x, b.y, 14 + ((1 - ((time * 1.6 + j / 2) % 1)) * 46), j ? ENEMY_COL.maw[0] : "#ffffff", 36);
     for (const r of mawMeals()) {                          // its meal: a ring round it and a dotted line to the mouth
       const rr = ROCK_SIZES[r.size] / 2 + 2, n = Math.max(2, Math.round(wdist(r.x, r.y, b.x, b.y) / 4)), o = (time * 5) % 1;
       pixRing(r.x, r.y, rr, Math.floor(time * 8) % 2 ? "#ffffff" : ENEMY_COL.maw[2], 20);

@@ -160,6 +160,13 @@ const ENEMY_DATA = {
     // coughs the meteor up, so every ship needs 3 chokes however hard it hits.
     // Sim (bot, no dodging): fresh ~42 s, strong ~30-44 s (b22 data: 14-16 s).
     armor: 0.25,
+    // b46 (Connor's iPhone runs, Dec 18-19 2026: 8 first Maws at wave 10, 2 killed, 6 runs ended there; a phone
+    // field is ~250 px tall, so the inhale dragged the ship into its mouth and the spit hit point blank):
+    // pull scales down on fields shorter than pullRefH px (iPad unchanged), the last spitTell s of each
+    // inhale stop pulling and flash red before the spit, it warps in on the far side from the ship,
+    // and the first Maw of a run (turn 1, like BOSS.first) keeps 3-shot fans and spits 5.
+    pullRefH: 400, spitTell: 0.5,
+    first: { fanRage: 3, spit: 5, spitSpread: 0.45 },
     meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 2 },
     lore: "NOBODY BUILT THE MAW. FLEET SURVEYORS FOUND IT FEEDING AT THE EDGE OF A VOID RIFT, SWALLOWING ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR TO DRIVE IT INTO THE MOUTH BEFORE THE BREATH ENDS, AND THE MAW CHOKES. STRIKE ITS WEAK POINT THEN.",
   },
