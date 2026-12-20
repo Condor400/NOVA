@@ -1,7 +1,7 @@
 "use strict";
 /* =====================================================================
    NOVA ENGINE — RENDERING
-   Colors, cached pixel sprites (enemies, the ship at 32 headings and
+   Colors, cached pixel sprites (enemies, the ship at CFG.shipHeadings headings and
    spinning meteors), the game's text and drawing across the wrap.
    ===================================================================== */
 // ---------- colors (see PALETTE in data/palette.js) ----------
@@ -47,8 +47,8 @@ function sprite(name, p, flip) {
   return c;
 }
 
-// The ship sprite turned to one of 32 headings (nearest-pixel, so it stays crisp).
-const HEADINGS = 32;
+// The ship sprite turned to one of CFG.shipHeadings headings (nearest-pixel, so it stays crisp).
+const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
 function shipSprite(p, angle, hid) {
   const hull = SHIPS.find(h => h.id === hid) || hullNow();
   const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
