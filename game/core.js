@@ -92,6 +92,8 @@ function computeStats(o) {
     a.mul *= u.mul;
   }
   for (const id of o.charms || []) if (CHARM[id]) addMods(acc, CHARM[id].mods, 1, "charm " + id);
+  const CT = AREAS.events.derelict.cacheTypes || {};
+  for (const id in o.boosts || {}) if (CT[id] && CT[id].mods) addMods(acc, CT[id].mods, 1, "cache " + id);   // b56: derelict upgrade caches
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
@@ -126,11 +128,13 @@ function shipRatings(ship) {
 }
 // the stats of the ship you fly right now, worked out once a frame (statsDirty() forces it sooner)
 let statCache = null, statFrame = -1, frameNo = 0;
+let evBoosts = {};          // b56: timed upgrade caches from a derelict, { id: { t: s left, max } } (game/events.js)
 function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
   return statCache = computeStats({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-    upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs: state === "title" ? null : runBuffs });
+    upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs: state === "title" ? null : runBuffs,
+    boosts: state === "title" ? null : evBoosts });
 }
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own plus this run's cards
