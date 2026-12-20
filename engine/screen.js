@@ -62,3 +62,18 @@ function layoutScreen() {
 }
 window.addEventListener("resize", layoutScreen);
 window.addEventListener("orientationchange", () => setTimeout(layoutScreen, 120));
+// Safari (and folding phones) sometimes change the window without a resize event,
+// e.g. at launch or when a toolbar comes and goes: the game then sits small in a
+// corner, or the page scrolls and the field slides up. These catch most of it,
+// and checkScreen() (every half second from the frame loop) catches the rest.
+if (window.visualViewport) { visualViewport.addEventListener("resize", layoutScreen); visualViewport.addEventListener("scroll", checkScreen); }
+window.addEventListener("pageshow", () => setTimeout(layoutScreen, 50));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(layoutScreen, 50); });
+let screenCheckAt = 0;
+function checkScreen() {
+  const vv = window.visualViewport;
+  if (window.scrollX || window.scrollY || (vv && (vv.offsetTop || vv.offsetLeft))) window.scrollTo(0, 0);
+  if (!screenGeo || window.innerWidth !== screenGeo.vw || window.innerHeight !== screenGeo.vh) layoutScreen();
+}
+// called every frame; looks at the window twice a second
+function screenWatch(now) { if (now - screenCheckAt > 500) { screenCheckAt = now; checkScreen(); } }
