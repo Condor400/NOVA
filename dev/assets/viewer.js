@@ -52,7 +52,8 @@
   // each: { id, name, cat, sub, render(p, st) -> canvas, sheet: [st...], fps, turn: "ship"|"free",
   //         def (sprite rows, for colors), info: [lines], sounds: [[label, name]] }
   // st: { t (s), heading (0..31), flip, frame }
-  const CATS = ["SHIPS", "ENEMIES", "BOSSES", "ORBITERS", "PICKUPS", "METEORS", "SHOTS", "ABILITIES", "ICONS", "PALETTES", "SOUNDS"];
+  const CATS = ["SHIPS", "ENEMIES", "BOSSES", "ORBITERS", "PICKUPS", "METEORS", "SHOTS", "ABILITIES", "ICONS", "PALETTES", "SOUNDS", "SPRITE EDITOR"];
+  const EDITOR = "SPRITE EDITOR";
   const assets = [];
   const add = a => assets.push(Object.assign({ sheet: [{}], fps: 0, turn: "free", info: [], sounds: [] }, a));
 
@@ -71,7 +72,7 @@
     if (h && h.weapon && WEAPONS[h.weapon] && WEAPONS[h.weapon].charged && WEAPONS[h.weapon].charged.sound) snd.push(["CHARGED: " + WEAPONS[h.weapon].charged.sound, WEAPONS[h.weapon].charged.sound]);
     add({
       id: "ship:" + spr, cat: "SHIPS", name: h ? h.name : spr.toUpperCase(), sub: spr + (h ? "  ·  " + h.id : "  ·  no ship uses it yet"),
-      def, turn: "ship", fps: 8,
+      def, turn: "ship", fps: 8, edit: { key: spr },
       render: (p, st) => shipSprite(p, (st.heading || 0) / HEADINGS * TAU, hid),
       sheet: Array.from({ length: HEADINGS }, (_, i) => ({ heading: i })),
       info: h ? [h.cls + (h.lines ? "  ·  " + h.lines.join(" ") : ""), "weapon " + (h.weapon || "-") + "  ·  hull " + (h.hull || "-") + "  ·  orbiters " + ((h.orbiters || []).join(", ") || "none")] : [],
@@ -86,7 +87,7 @@
     const hum = en && en.hum;
     add({
       id: "pair:" + base, cat: boss ? "BOSSES" : "ENEMIES", name: (boss && boss.name) || (en && en.name) || EXTRA_NAMES[base] || base.toUpperCase(),
-      sub: base + "0 / " + base + "1  ·  " + sizeOf(def), def, fps: 4,
+      sub: base + "0 / " + base + "1  ·  " + sizeOf(def), def, fps: 4, edit: { key: base, pair: true },
       render: (p, st) => sprite(base + ((st.frame || 0) % 2), p, !!st.flip),
       sheet: [{ frame: 0 }, { frame: 1 }],
       info: [en ? "hp " + en.hp + "  ·  speed " + en.speed + "  ·  r " + en.r + "  ·  ai " + en.ai + (en.fromWave ? "  ·  from wave " + en.fromWave : "") : "",
@@ -155,7 +156,7 @@
     if (k.startsWith("ship_") || inPairs(k)) continue;
     const def = SPRITES[k], orb = orbiterBySprite[k];
     add({
-      id: "spr:" + k, cat: k.startsWith("orbiter_") ? "ORBITERS" : "PICKUPS", name: orb ? orb.name : k.toUpperCase(), sub: k + "  ·  " + sizeOf(def), def,
+      id: "spr:" + k, cat: k.startsWith("orbiter_") ? "ORBITERS" : "PICKUPS", name: orb ? orb.name : k.toUpperCase(), sub: k + "  ·  " + sizeOf(def), def, edit: { key: k },
       render: (p, st) => sprite(k, p, !!st.flip),
       info: orb ? ["targets " + (orb.targets || "-") + (orb.power ? "  ·  power " + orb.power : "") + (orb.range ? "  ·  range " + orb.range : "")] : [],
       sounds: k === "gem" ? [["PICK UP", "gem"]] : orb ? [["JOIN", "orbiter"], ["SHOT", "orbShot"], ["LOST", "orbLost"]] : [],
@@ -337,7 +338,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const a = current(), w = stage.width, h = stage.height, t = (now - t0) / 1000;
-    if (!a || S.cat === "SOUNDS" || S.cat === "ABILITIES" || !w) return;
+    if (!a || S.cat === "SOUNDS" || S.cat === "ABILITIES" || S.cat === EDITOR || !w) return;
     drawBg(w, h);
     const p = pal(), d = window.devicePixelRatio || 1;
     const freeRot = a.turn === "free" ? (S.turn % HEADINGS) / HEADINGS * TAU : 0;
@@ -403,6 +404,7 @@
   }
   // in the SOUNDS tab, "TAP A SOUND BELOW TO: EDIT IT HERE" loads it into the SOUND MAKER (dev/assets/soundmaker.js)
   const maker = window.novaSoundMaker;
+  const spriteEd = window.novaSpriteEditor;          // the SPRITE EDITOR tab (dev/assets/spriteeditor.js)
   const soundBtn = (label, what) => el("button", { className: "snd", textContent: "▶ " + label,
     onclick: () => maker && S.cat === "SOUNDS" && maker.tapEdit() ? maker.edit(typeof what === "string" ? what : label, what) : play(what) });
   function renderSounds() {
@@ -615,7 +617,7 @@
     const tabs = $("tabs"); [...tabs.querySelectorAll("button")].forEach(b => b.remove());
     for (const c of CATS) {
       const n = c === "SOUNDS" ? Object.keys(SOUNDS).length : c === "PALETTES" ? PALETTES.length : inCat(c).length;
-      tabs.append(el("button", { className: S.cat === c ? "on" : "", textContent: c + " " + n, onclick: () => { S.cat = c; save(); renderAll(); } }));
+      tabs.append(el("button", { className: S.cat === c ? "on" : "", textContent: c === EDITOR ? "✎ " + c : c + " " + n, onclick: () => { S.cat = c; save(); renderAll(); } }));
     }
   }
   function thumbFor(c, size) {
@@ -681,6 +683,8 @@
       btn("+", false, () => { S.shotV = Math.min(2000, shotSpeed(a) + (shotSpeed(a) >= 200 ? 20 : 10)); }),
       btn("GAME " + a.gameSpeed, !S.shotV || S.shotV === a.gameSpeed, () => { S.shotV = 0; }));
     if (a && a.seeded) box.append(btn("NEW SHAPE (" + S.seed + ")", false, () => { S.seed = 1 + Math.floor(Math.random() * 999); renderList(); }));
+    if (a && a.edit && spriteEd) box.append(el("span", { className: "sep" }), el("button", { className: "on", textContent: "✎ EDIT SPRITE",
+      onclick: () => { S.cat = EDITOR; save(); renderAll(); spriteEd.open(a.edit.key, !!a.edit.pair); } }));
   }
   function swatch(label, color) { const s = el("span", { className: "sw" }); s.append(el("i", { style: "background:" + color }), label); return s; }
   function renderInfo() {
@@ -709,14 +713,17 @@
     if (a.sounds.length) box.append(el("div", {}, a.sounds.map(([l, n]) => soundBtn(l, n))));
   }
   function renderAll() {
-    const snd = S.cat === "SOUNDS", ab = S.cat === "ABILITIES";
-    $("list").style.display = snd ? "none" : "";
-    $("view").style.display = snd || ab ? "none" : "";
+    const snd = S.cat === "SOUNDS", ab = S.cat === "ABILITIES", se = S.cat === EDITOR;
+    $("list").style.display = snd || se ? "none" : "";
+    $("view").style.display = snd || ab || se ? "none" : "";
+    $("sprites").style.display = se ? "block" : "none";
     $("sounds").style.display = snd ? "block" : "none";
     $("code").style.display = ab ? "flex" : "none";
     renderTabs(); renderList();
     if (ab) { renderCode(); if (!$("pv").src) pvLoad(); } else { renderCtrl(); renderInfo(); }
     if (snd) renderSounds();
+    if (se && spriteEd) spriteEd.mount($("sprites"), { el, saveFile, FILES, CAN_SAVE, pal, changed: () => renderTabs(),
+      nextPal: () => { S.pal = (S.pal + 1) % PALETTES.length; save(); } });
     fitStage();
   }
   window.addEventListener("resize", fitStage);

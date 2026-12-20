@@ -62,6 +62,30 @@
   #sounds .mkStatus { min-height: 18px; margin: 4px 0 2px; color: #9fe8b0; font-size: 12px; }
   #sounds .mkStatus.bad { color: #ff9090; }
   #sounds .mkMine { display: inline-flex; gap: 2px; margin: 0 6px 6px 0; }
+  /* the SPRITE EDITOR (dev/assets/spriteeditor.js) */
+  #sprites { flex: 1; overflow-y: auto; padding: 8px 12px; display: none; min-width: 0; }
+  #sprites .row, #sprites .seRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  #sprites .lab { color: #7f93b3; font-size: 12px; }
+  #sprites .sub { color: #7f93b3; font-size: 11px; margin: 2px 0 6px; }
+  #sprites .sep { width: 1px; height: 28px; background: #24324d; margin: 0 2px; }
+  #sprites select, #sprites input[type=text], #sprites input[type=number] { font: 14px ui-monospace, Menlo, monospace; color: #fff; background: #03050a; border: 1px solid #24324d; border-radius: 8px; padding: 8px 10px; min-height: 22px; -webkit-user-select: text; user-select: text; outline: none; }
+  #sprites .seName { width: 160px; }
+  #sprites .seNum { width: 56px; }
+  #sprites .seTok { width: 170px; }
+  #sprites .seHex { width: 48px; height: 40px; padding: 0; border: 1px solid #24324d; border-radius: 8px; background: #03050a; }
+  #sprites .seMain { display: flex; gap: 12px; align-items: stretch; margin-bottom: 8px; }
+  #sprites .seGridBox { flex: 1; min-width: 0; height: min(62vh, 640px); display: flex; align-items: center; justify-content: center; background: #03050a; border: 1px solid #1a2438; border-radius: 10px; }
+  #sprites .seGrid { touch-action: none; image-rendering: pixelated; }
+  #sprites .seSide { width: 340px; flex: none; display: flex; flex-direction: column; gap: 4px; }
+  #sprites .seSide button { padding: 6px 10px; min-height: 36px; }
+  #sprites .seSw { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  #sprites .seColor { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; font: 13px ui-monospace, Menlo, monospace; }
+  #sprites .seColor i { width: 20px; height: 20px; border-radius: 4px; border: 1px solid #ffffff33; display: inline-block; }
+  #sprites .sePv { width: 100%; height: 120px; border: 1px solid #1a2438; border-radius: 8px; }
+  #sprites .seStatus { min-height: 18px; margin: 2px 0 6px; color: #9fe8b0; font-size: 12px; }
+  #sprites .seMine { display: inline-flex; gap: 2px; }
+  #sprites .seCode { display: block; width: 100%; box-sizing: border-box; background: #03050a; color: #d8ecff; border: 1px solid #1a2438; border-radius: 8px; padding: 8px;
+    font: 12px/1.4 ui-monospace, Menlo, monospace; resize: vertical; -webkit-user-select: text; user-select: text; white-space: pre; }
   #code { flex: 1; display: none; flex-direction: column; min-width: 0; min-height: 0; }
   #code .codeHead { padding: 8px 10px 4px; border-bottom: 1px solid #1a2438; }
   #code h2 { margin: 2px 0 4px; font-size: 16px; color: #fff; letter-spacing: 1px; }
@@ -82,6 +106,9 @@
   #err { display: none; position: fixed; left: 8px; right: 8px; bottom: 8px; background: #400; color: #fcc; padding: 8px; border-radius: 6px; font: 12px ui-monospace, Menlo, monospace; white-space: pre-wrap; z-index: 9; }
   @media (orientation: portrait) {
     #main { flex-direction: column; }
+    #sprites .seMain { flex-direction: column; }
+    #sprites .seSide { width: auto; }
+    #sprites .seGridBox { flex: none; height: 48vh; }
     #list { width: auto; max-height: 30%; flex: none; border-right: 0; border-bottom: 1px solid #1a2438; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
   }
 </style>
@@ -100,6 +127,7 @@
     <div id="info"></div>
   </div>
   <div id="sounds"></div>
+  <div id="sprites"></div>
   <div id="code">
     <div id="codeTop"></div>
     <div id="pvBox"><iframe id="pv" data-src="../../NOVA-preview.html" title="ability preview"></iframe><div id="pvStatus"></div></div>
@@ -128,6 +156,7 @@
 <!-- the alphas (Gyre, Brood Matron, Siege Beetle): only gyreBody(), matronBody() and beetleBody() are used -->
 <script src="../../game/alphas.js"></script>
 <script src="../../dev/assets/soundmaker.js"></script>
+<script src="../../dev/assets/spriteeditor.js"></script>
 <script src="../../dev/assets/viewer.js"></script>
 </body>
 </html>
