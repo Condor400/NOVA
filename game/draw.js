@@ -299,7 +299,7 @@ function drawLayer(starList, rockList, p, ox, oy) {
     ctx.fillRect(s.x, s.y + TOP, 1, 1);
   }
   if (!moved) drawEventWarp("stars");               // b55: a black hole bends the sky behind it (game/events.js)
-  for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.iron && r.flash <= 0 ? ironPal(p) : p), r.x, r.y);
+  for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p), r.x, r.y);
   if (!moved) drawEventWarp("rocks");
   if (moved) ctx.restore();
 }

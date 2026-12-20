@@ -44,14 +44,17 @@ function devButtons() {
     third(y, 1, "FLITTERS", devSpawnFlock, { off: !play });
     third(y, 2, "ELITE", devSpawnElite, { off: !play });
     y += 26;
-    third(y, 0, "XL METEOR", () => devSpawnRock(XL), { off: !run });
-    third(y, 1, "BIG", () => devSpawnRock(0), { off: !run });
-    third(y, 2, "MEDIUM", () => devSpawnRock(1), { off: !run });
+    third(y, 0, "COLOSSAL", () => devSpawnRock(COLOSSAL), { off: !run });
+    third(y, 1, "HUGE", () => devSpawnRock(HUGE), { off: !run });
+    third(y, 2, "XL METEOR", () => devSpawnRock(XL), { off: !run });
     y += 20;
-    third(y, 0, "SMALL", () => devSpawnRock(SMALL), { off: !run });
-    third(y, 1, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
-    third(y, 2, "GEM", devSpawnGem, { off: !alive });
-    y += 32;
+    third(y, 0, "BIG", () => devSpawnRock(0), { off: !run });
+    third(y, 1, "MEDIUM", () => devSpawnRock(1), { off: !run });
+    third(y, 2, "SMALL", () => devSpawnRock(SMALL), { off: !run });
+    y += 20;
+    third(y, 0, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
+    third(y, 1, "GEM", devSpawnGem, { off: !alive });
+    y += 24;
     half(y, 0, "CLEAR METEORS", devClearRocks, { off: !run });
     half(y, 1, "CLEAR RAIDERS", devClearRaiders, { off: !run });
   } else if (tab === "WAVE") {

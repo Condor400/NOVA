@@ -287,7 +287,7 @@ const AREAS = {
     // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),
     // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for gems + points.
     convoy: { speed: 15, w: 40, h: 14, hp: 12, delay: 3, aimShare: 0.5,
-      rockDmg: [2, 1, 1, 3], shotDmg: 1, ramDmg: 2, cometDmg: 3,   // rockDmg by meteor size: big, medium, small, XL
+      rockDmg: [2, 1, 1, 3, 4, 5], shotDmg: 1, ramDmg: 2, cometDmg: 3,   // rockDmg by meteor size: big, medium, small, XL, HUGE, COLOSSAL
       // b39 (Connor): your fire and rams hurt it, lightly: per hit, and never more than friendlyCap hp a second
       friendlyShot: 0.25, friendlyAbility: 0.5, ramFriendly: 0.5, friendlyCap: 0.5,
       gems: 4, perfectGems: 4, points: 2500, spill: 2,   // perfectGems: more if it takes no damage; spill: gems if it is lost

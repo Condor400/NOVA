@@ -13,11 +13,14 @@ const START_LIVES = PLR.startLives, MAX_LIVES = PLR.maxLives, EXTRA_LIFE_EVERY =
 const STICK_DEAD = CTL.stickDead, STICK_THRUST = CTL.stickThrust, STICK_FULL = CTL.stickFull, STICK_MAX = CTL.stickMax;
 const SENS = CTL.sensitivity;               // stick drag scale (shared/touch.js): same thumb travel on every device
 
-// meteors (size index: 0 big, 1 medium, 2 small, 3 XL; XL is last so older saves still load)
+// meteors (size index: 0 big, 1 medium, 2 small, 3 XL, 4 HUGE, 5 COLOSSAL; new sizes go last so older saves still load)
 const ROCK_SIZES = MET.sizes, ROCK_POINTS = MET.points, ROCK_SPEED = MET.speed, ROCK_NAMES = MET.names;
-const SMALL = 2, XL = 3;
-const rockKid = size => size === XL ? 0 : size + 1;          // what a meteor splits into (XL: two bigs)
-const rockTier = size => size === XL ? -1 : size;            // 0 big ... 2 small, XL -1 (bigger blast)
+const SMALL = 2, XL = 3, HUGE = 4, COLOSSAL = 5, ROCK_MAX = ROCK_SIZES.length - 1;
+const rockTier = size => size >= XL ? XL - 1 - size : size;  // 0 big ... 2 small; XL -1, HUGE -2, COLOSSAL -3 (bigger blast)
+const rockSpin = size => rnd(-6, 6) * (Math.max(rockTier(size), -1.3) + 1.5) * 0.6;   // the giants turn slowly
+const isBigRock = size => size === 0 || size >= XL;          // big and up: cover, Maw meals, comet stoppers, field slots
+// the sizes a breaking meteor leaves (MET.split): every piece after the first only has a chance to survive
+const rockPieces = size => (MET.split[size] || []).filter(([, ch], k) => k === 0 || Math.random() < ch).map(([kid]) => kid);
 const IRON_WAVE = MET.ironFromWave, IRON_HP = MET.ironHp, IRON_MULT = MET.ironMult;
 const MINE_LIFE = 9, MINE_ARM = 0.5, MINE_POINTS = 50;      // old mines: nothing lays them any more (kept for old saves)
 const MAX_ORBITERS = ORB.max;

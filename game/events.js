@@ -294,7 +294,7 @@ const EV_TYPES = {
         r.vx += g.ux * E.rock * g.f * dt; r.vy += g.uy * E.rock * g.f * dt;
         const sp = Math.hypot(r.vx, r.vy); if (sp > 95) { r.vx *= 95 / sp; r.vy *= 95 / sp; }
         r.spinV += v.dir * g.f * dt * 20;
-        if (g.d < v.h + ROCK_SIZES[r.size] * 0.3) { rocks.splice(i, 1); eat(r.x, r.y, pal().rockHi, r.size === SMALL ? 1 : r.size === XL ? 4 : 2); }
+        if (g.d < v.h + ROCK_SIZES[r.size] * 0.3) { rocks.splice(i, 1); eat(r.x, r.y, pal().rockHi, r.size === SMALL ? 1 : r.size >= XL ? r.size + 1 : 2); }
       }
       for (const e of raiders.slice()) {
         if (e.escort || e.boss || e.relay || e.pylon || !raiderOn(e)) continue;
@@ -810,7 +810,7 @@ const EV_TYPES = {
     shadowed(v, x, y, rad) {
       const dx = x - v.x, dy = y - v.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
       for (const r of rocks) {
-        if (r.size !== 0 && r.size !== XL) continue;
+        if (!isBigRock(r.size)) continue;
         const q = onRay(v.x, v.y, ux, uy, r.x, r.y);
         if (q.t > 0 && q.t < L && q.d < ROCK_SIZES[r.size] / 2 - rad * 0.5) return true;
       }
@@ -824,7 +824,7 @@ const EV_TYPES = {
     // b64: lock every big/XL meteor's shadow where it is now (angle from the star, distance, radius)
     lock(v) {
       v.locked = [];
-      for (const r of rocks) if (r.size === 0 || r.size === XL) {
+      for (const r of rocks) if (isBigRock(r.size)) {
         const dx = r.x - v.x, dy = r.y - v.y;
         v.locked.push({ th: Math.atan2(dy, dx), D: Math.hypot(dx, dy), r: ROCK_SIZES[r.size] / 2, x: r.x, y: r.y });
       }
@@ -882,13 +882,13 @@ const EV_TYPES = {
             const r = rocks[i];
             if (!crossing(r.x, r.y)) continue;
             const d = Math.hypot(r.x - v.x, r.y - v.y) || 1;
-            if (r.size !== 0 && r.size !== XL && (r.size === SMALL || (E.burnRocks && !this.shadowed(v, r.x, r.y, 2)))) {
+            if (!isBigRock(r.size) && (r.size === SMALL || (E.burnRocks && !this.shadowed(v, r.x, r.y, 2)))) {
               // b64: small and medium meteors in the open burn to dust (no pieces to fly at you), and pay
               spark(r.x, r.y, "#ffb347", r.size === SMALL ? 4 : 10, 50); explode(r.x, r.y, pal().rockHi, 4, 20);
               if (pay) { const pts = ROCK_POINTS[r.size]; addScore(pts, "meteor"); statKill(ROCK_NAMES[r.size] + " meteor"); }
               rocks.splice(i, 1); continue;
             }
-            if (r.size === SMALL || (r.size !== 0 && r.size !== XL)) continue;
+            if (r.size === SMALL || !isBigRock(r.size)) continue;
             r.vx += (r.x - v.x) / d * 30; r.vy += (r.y - v.y) / d * 30;
           }
           for (const g of gems) if (crossing(g.x, g.y)) { const d = Math.hypot(g.x - v.x, g.y - v.y) || 1; g.vx += (g.x - v.x) / d * 40; g.vy += (g.y - v.y) / d * 40; }
@@ -961,7 +961,7 @@ const EV_TYPES = {
     shadows(v, a, list) {
       if (!(a > 0.005)) return;
       for (const r of list || rocks) {
-        if (!list && r.size !== 0 && r.size !== XL) continue;
+        if (!list && !isBigRock(r.size)) continue;
         const dx = r.x - v.x, dy = r.y - v.y, D = Math.hypot(dx, dy) || 1, rad = (list ? r.r : ROCK_SIZES[r.size] / 2) - 1;
         const th = Math.atan2(dy, dx), al = Math.asin(Math.min(0.95, rad / D)), px = -Math.sin(th) * rad, py = Math.cos(th) * rad, far = 2000;
         const x1 = r.x + px, y1 = r.y + py + TOP, x2 = r.x - px, y2 = r.y - py + TOP;
