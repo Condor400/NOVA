@@ -186,12 +186,14 @@ const AREAS = {
     // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
     blackhole: { pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
-      horizon: 10, horizonMax: 21,                 // px; it grows with every meal (b39: max was 12; b63: 8/18 -> 10/21, Connor: a little larger)
+      horizon: 10, horizonMax: 28,                 // px; it grows with every meal (b39: max was 12; b63: 8/18 -> 10/21, Connor: a little larger; b73: max 21 -> 28)
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
       ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
       falloff: 1.2,                                // b39 (Connor: stronger at distance): pull x (1 - d/pullR)^falloff (was ^2)
-      growH: 0.3, growR: 2, growRMax: 70,          // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
-      growPull: 0.05, growPullMax: 1.3,            // pull x (1 + growPull per px it has grown), at most growPullMax
+      // b73 (Connor: grow faster as it eats, in size, pull and reach): growH 0.3 -> 0.5, growR 2 -> 4, growRMax 70 -> 110,
+      // growPull 0.05 -> 0.08, growPullMax 1.3 -> 1.9. Pull now tops out after ~22 meal points, reach ~28, size ~36 (was ~20/35/37)
+      growH: 0.5, growR: 4, growRMax: 110,         // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
+      growPull: 0.08, growPullMax: 1.9,            // pull x (1 + growPull per px it has grown), at most growPullMax
       fling: 130,                                  // px/s outward after it touches your ship
       // b55 (Connor): a real slingshot. Falling in can push the ship past its top speed; climbing out the pull
       // only brakes you by outPull of its strength, so a close pass throws you out faster than your engine can.
