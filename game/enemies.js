@@ -65,6 +65,7 @@ function spawnWave(fresh) {
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
+  planAlpha();                                     // b65: an alpha (the Gyre) leads waves 3, 8, 13 ... (game/alphas.js)
   startEvent();                                    // b38: the sector's event, if its gate carried one (game/events.js)
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin

@@ -40,6 +40,7 @@ function hitRock(x, y, pad, skip) {
 }
 // A hit on the ship: Last Light periodically cancels one hit.
 function hurt(cause) {
+  alphaHurt();                                       // b65: a hit while the Gyre flies spoils its medal
   if (guardUp) {                                     // Bulwark: its shield takes the first hit each wave
     guardUp = false; ship.inv = PLR.shieldInvulnSecs; statPower("bulwark shield"); statShieldBroken(guardSrc);
     explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
@@ -140,6 +141,7 @@ function collide() {
       if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
       killEnemy(e, true, chg); continue;
     }
+    if (gyreShot(s, W, T, chg)) continue;             // b65: the Gyre (game/alphas.js); ability bolts miss it
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
       if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg, null, T); s.life = 0; continue; }
