@@ -256,6 +256,22 @@ const SPRITES = {
     "ABcCCBD",
     ".BBBB..",
     "BDD...D" ], colors: VETCH_KEYS("lancer") },
+  mender0: { rows: [   // MENDER (b71): a soft jelly bell, cyan core, tendrils trailing below
+    "..HAAB..",
+    ".HACWAB.",
+    "HAcCCcBD",
+    ".BBBBBD.",
+    ".c.C.c..",
+    "c..c..C.",
+    "..c..c.." ], colors: VETCH_KEYS("mender") },
+  mender1: { rows: [
+    "..HAAB..",
+    ".HACWAB.",
+    "HAcCCcBD",
+    ".BBBBBD.",
+    "..c.C.c.",
+    ".C..c..c",
+    "..c..c.." ], colors: VETCH_KEYS("mender") },
   layer0: { rows: [   // OVERSEER
     "..H.HA.B..",
     ".HAHAABDB.",

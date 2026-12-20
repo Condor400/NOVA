@@ -84,12 +84,26 @@ const ENEMY_DATA = {
                // lunge.secs, turning only lunge.turn rad/s (dodge sideways), then waits lunge.cool s to lunge again
                chaseSpeed: 72, chaseTurn: 2.0,
                move: { burst: [1.35, [0.4, 0.7]], glide: [0.75, [0.6, 1.3]], weave: { amp: [0.25, 0.45], rate: [1.6, 2.6] }, pincer: true, flank: 40, avoid: 8,
-                       lunge: { range: 62, tell: 0.45, speed: 125, secs: 0.55, turn: 0.8, cool: [1.4, 2.2] } } },
+                       lunge: { range: 62, tell: 0.45, speed: 125, secs: 0.55, turn: 0.8, cool: [1.4, 2.2],
+                                // b71 FEINT (Connor): from fromWave, a tell may be a bluff (chance): at `at` of the tell its
+                                // mandibles snap shut and it peels off sideways for peel s, then comes back and the next
+                                // tell (cool s later) is always real
+                                feint: { chance: 0.4, at: 0.6, peel: 0.8, cool: 0.5, fromWave: 6 } } } },
     layer:   { name: "OVERSEER", ai: "hive", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
                sprite: "layer", shell: { hits: 1, fromWave: 7 },
                fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 },
                move: { band: [100, 150], orbit: 0.4, wander: 0.7, wanderRate: 0.25, turn: 1.4, accel: 40, sep: 16, avoid: 14,
                        burst: [1.4, [0.5, 0.9]], glide: [0.8, [1, 2]] } },
+    // b71 MENDER (Connor, from the rework doc): support caste. It hangs back (band) near the pack and every mend.every s
+    // it threads a cyan tendril (mend.beam s) to the most hurt alien within mend.range px and grows back one hit it lost
+    // (a cracked shell, an elite's shield): never past what it was born with. No gun. Kill it first.
+    mender:  { name: "MENDER",  ai: "hive", r: 5, speed: 36, points: 700,  xp: 5, hp: 1, fromWave: 6, weight: 0.6,
+               sprite: "mender", shell: { hits: 1, fromWave: 10 },
+               mend: { every: 2.6, range: 80, beam: 0.45, first: [1.5, 2.5] },
+               move: { band: [120, 165], orbit: 0.3, wander: 0.8, wanderRate: 0.3, turn: 2.0, accel: 60, sep: 18, avoid: 14, pack: 0.5,
+                       burst: [1.4, [0.4, 0.7]], glide: [0.7, [0.8, 1.6]],
+                       jink: { chance: 0.25, cool: 2.0, speed: 60, fromWave: 6 } },
+               lore: "A SOFT-BODIED VETCH WITH A CYAN CORE AND LONG TRAILING TENDRILS. IT DOESN'T FIGHT. IT HANGS BACK BEHIND THE PACK AND THREADS ITS TENDRILS INTO THE WOUNDED, GROWING BACK CRACKED SHELLS AND BROKEN SHIELDS ONE AT A TIME. IF YOU SEE THE CYAN THREAD, KILL THE MENDER FIRST." },
     // b18: the Harrow's shield relays (never spawned on their own: weight 0, BOSS.relays sets their hp)
     // b23: the Spindle's dash pylons (never spawned on their own; harmless: touching one pops it)
     pylon:   { name: "PYLON",   ai: "pylon",  r: 4, speed: 0, points: 100, xp: 1, hp: 1, weight: 0, noGem: true, bossOnly: true, harmless: true,
@@ -98,6 +112,10 @@ const ENEMY_DATA = {
                sprite: "relay", lore: "THREE RELAY DRONES ORBIT THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE FLY, YOUR SHOTS SPARK OFF. EACH ONE YOU DOWN WEAKENS THE SHIELD AND SLOWS IT. THEY COME BACK IF YOU WAIT, AND IT CALLS THEM ALL BACK AS ITS HULL BREAKS." },
   },
   shellCol: ["#cbb8ff", "#6a54a8"],                    // b63: chitin plates (def.shell): light rim, dark plate
+  // b71 REGROUP (Connor, from the rework doc): from fromWave, an alien of these castes that takes a hit and lives pulls
+  // back for secs s at speed x, toward the nearest Mender (else the middle of the other aliens, else just away from
+  // you, out to away x its band), then returns to the fight. It won't do it again for cool s.
+  regroup: { fromWave: 4, castes: ["manta", "skimmer", "layer", "mender"], secs: 2.2, speed: 1.25, cool: 6, away: 1.7 },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
   // raiders (not Flitters) leave a gem this rarely; the Raider Contract boon adds to it (+5% a level)
@@ -138,6 +156,10 @@ const ENEMY_DATA = {
     fromWave: 6, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [6, 2]],
     // b63: spacing 13 -> 24 (Connor: a tight V died to one shot or blast)
     spacing: 24, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
+    // b71 SCREEN (Connor, from the rework doc): once on screen, the wing slides round to fly between the Overseer and you,
+    // on an arc r px in front of it toward you, spread rad apart; the arc swings at turn rad/s and wingmen ease into
+    // their slots at ease /s. Get an angle on the Overseer, or punch through the wing.
+    screen: { r: 30, spread: 0.6, turn: 1.3, ease: 4 },
     lore: "AN OVERSEER BINDS A WING OF DRONES TO ITS WILL AND FLIES THEM LIKE ONE BODY. KILL THE OVERSEER AND THE WING LOSES ITS MIND, FOR A FEW SECONDS AT LEAST.",
   },
   // ===================================================================

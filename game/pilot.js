@@ -37,6 +37,7 @@ const CODEX = [
   ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE ALIEN", name: a.name + " ELITE", col: a.col, lore: a.lore })),
   ...AREAS.types.map(a => ({ key: "area." + a.id, kind: "AREA", name: a.name, col: a.col, lore: a.lore })),
   ...(ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.map(k => ({ key: "alpha." + k, kind: "ALPHA", name: ENEMY_DATA.alphas[k].name, col: ENEMY_COL[k][0], lore: ENEMY_DATA.alphas[k].lore })) : []),   // b65/b70
+  ...Object.keys(ENEMIES).filter(k => ENEMIES[k].lore && !ENEMIES[k].bossOnly).map(k => ({ key: "caste." + k, kind: "ALIEN CASTE", name: ENEMIES[k].name, col: (ENEMY_COL[k] || ENEMY_COL.manta)[0], lore: ENEMIES[k].lore })),   // b71: the Mender
   { key: "formation", kind: "ALIEN FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
   { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
   { key: "pylon", kind: "SPINDLE TETHER", name: "PYLON", col: ENEMY_COL.pylon[0], lore: ENEMIES.pylon.lore },
