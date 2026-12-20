@@ -666,7 +666,7 @@
       btn(S.zoom ? "x" + S.zoom : "FIT", !S.zoom, () => { S.zoom = 0; }),
       btn("+", false, () => { S.zoom = Math.min(48, (S.zoom || 8) + (S.zoom >= 12 ? 4 : S.zoom >= 4 ? 2 : 1)); }),
       sep(),
-      el("span", { className: "lab", textContent: a && a.turn === "ship" ? "HEADING " + (((S.turn % HEADINGS) + HEADINGS) % HEADINGS) + "/32" : "TURN" }),
+      el("span", { className: "lab", textContent: a && a.turn === "ship" ? "HEADING " + (((S.turn % HEADINGS) + HEADINGS) % HEADINGS) + "/" + HEADINGS : "TURN" }),
       btn("⟲", false, () => { S.turn -= a && a.turn === "free" ? HEADINGS / 4 : 1; }),
       btn("0", false, () => { S.turn = 0; }),
       btn("⟳", false, () => { S.turn += a && a.turn === "free" ? HEADINGS / 4 : 1; }),

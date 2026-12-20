@@ -62,6 +62,13 @@ const NOVA_CONFIG = {
   pixelScaleDuo: 1.2,
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
+  // How many turned frames the ship sprite has (it snaps to the nearest one
+  // when drawn). Only the picture snaps: turning, thrust and shots always use
+  // the exact heading. More frames = the nose matches where shots go more
+  // closely (32: within 5.6 deg, 64: within 2.8 deg, 128: within 1.4 deg).
+  // Each frame is built once per ship and color, so more costs a little memory.
+  shipHeadings: 64,                    // (was 32 before Dec 20 2026)
+
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
   balance: 72,
 
