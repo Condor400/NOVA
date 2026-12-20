@@ -50,8 +50,12 @@ const NOVA_CONFIG = {
   // ===================================================================
   pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
+  // b48 AIM GUIDE (Connor): a faint dotted line along the next shot's path to its range, and corner
+  // brackets on what a shot fired now would hit (game/draw.js drawAimGuide). on: false hides it.
+  aim: { on: true, dotGap: 5, lineCol: "#ffffff", lineAlpha: 0.35, lockCol: "#ffffff", rockCol: "#8a8fa0" },
+
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 47,
+  balance: 48,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -208,14 +212,14 @@ const NOVA_CONFIG = {
     
      { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
       weapon: "repeater", abilities: ["lance", "arc"],
-      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, chain: 2 },
+      boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },   // b48 (Connor: better guns on the slow ships): barrel 1 -> 3
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy",
       lore: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT." },
     
      { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining", abilities: ["storm", "warp"],
-      boons: { barrel: 1, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
+      boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },   // b48: barrel 1 -> 3
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy",
       lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. RAIDERS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
@@ -279,7 +283,7 @@ const NOVA_CONFIG = {
     // raiders round it for 1 (the heavy bonus still applies to what it hits)
     // b27 (Connor: the large ships' guns reach farther, fire slower, slower bolts): range x1.4
     // (0.75 x 1.75 = 1.31, was 0.85 x 1.1 = 0.94), gap 1.3 -> 1.45
-    repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 1.75, gapMul: 1.45,
+    repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45,   // b48 lifeMul 1.75 -> 2.1
                    heavyDmg: 1, look: "slug", sound: "heavyRepeater",
                    charged: { every: 4, name: "FLAK SHELL", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
     // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
@@ -299,7 +303,7 @@ const NOVA_CONFIG = {
                    charged: { every: 3, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
                               seek: { range: 140, turn: 4.5 } } },
     // b27 (Connor, large ships): range x1.4 (0.7 x 1.85 = 1.3, was 0.8 x 1.15 = 0.92), gap 1.15 -> 1.35
-    mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 1.85, gapMul: 1.35,
+    mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35,   // b48 lifeMul 1.85 -> 2.2
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: every 4th shot a CORE DRILL: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
