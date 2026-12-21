@@ -494,6 +494,6 @@ const ENEMY_DATA = {
     breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", targets: "rocks",   fireRate: 0.85, range: 115, shotSpeed: 230 },
     breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", targets: "rocks",   fireRate: 0.65, range: 130, shotSpeed: 250 },
     shield1:  { name: "SHIELD I",  short: "SHD1", sprite: "orbiter_shield1",  fireRate: 0, cooldown: 12, power: "shield", charge: 0.5 },
-    shield2:  { name: "SHIELD II", short: "SHD2", sprite: "orbiter_shield2",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.75 },
+    shield2:  { name: "SHIELD II", short: "SHD2", sprite: "orbiter_shield2",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },   // b83 (Connor): every shield orbiter adds 50% (was 0.75, the overflow was lost); II is just the faster timer
   } },
 };
