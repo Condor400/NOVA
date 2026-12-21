@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 85,
+  balance: 86,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -292,7 +292,10 @@ const NOVA_CONFIG = {
     // Still one bolt per shot: no twin or spread main guns (count 1, spread 0).
     //   speedMul / lifeMul / gapMul: x the ship's shotSpeed / shotLife / fireGap
     //   seek        { range px, turn rad/s }: b53 (Connor: more tracking on the slower-firing guns) its
-    //               normal shots turn toward the nearest raider, Flitter, comet or boss in range
+    //               normal shots turn toward the nearest raider, Flitter, comet or boss in range.
+    //               On the gun it covers every shot; inside charged it covers (or overrides) only the signature shot.
+    //               range = how near the BOLT an enemy must be before it steers (not how far it flies)
+    //               turn  = how fast it steers: 1 = 57 degrees a second
     //   (range = speed x life, so a fast bolt with a short life can still reach far)
     //   tag: one line for the Hangar   look: how the bolt is drawn (looks below)
     // Traits (all optional):
@@ -388,7 +391,10 @@ const NOVA_CONFIG = {
   // b47 NOVA BOLT neutron-star look (game/draw.js, the "nova" shot style). Only real Nova Bolts
   // get it (the Hunter Bolt keeps the plain look). Each effect has its own on switch and knobs.
   // b49 (Connor): charged.toEdge = the shot lives at least until it reaches the screen edge it is
-  // heading for, then keeps any shot life it still has left (it wraps like any shot).
+  // heading for, then wraps with edgeWrapKeep of the shot life it still has left (b86, Connor: no
+  // camping by an edge and shooting through it, but you can still chase an enemy through the sides).
+  // 1 = loses nothing, 0.35 = about a third of its remaining range, 0 = stops at the edge. Only toEdge shots.
+  edgeWrapKeep: 0.35,
   novaFx: {
     core:  { on: true, spin: 46,          // rad/s the bright spot runs around the 3x3 core
              flareRate: 0.9, flareFrac: 0.14 },  // magnetic flares: ~0.9 a second, lit 14% of the time (white center, violet shell)

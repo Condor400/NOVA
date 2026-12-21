@@ -7,14 +7,26 @@ function moveShots(list, dt) {
   for (const s of list) {
     const sk = (s.c && s.c.seek) || (s.w && s.w.seek);   // b53: a gun's own seek (slow guns) covers its normal shots, and its signature shot unless that has one
     if (sk) seekShot(s, sk, dt);
-    s.x = wrapX(s.x + s.vx * dt);
-    s.y = wrapY(s.y + s.vy * dt);
+    const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+    s.x = wrapX(nx); s.y = wrapY(ny);
     s.life -= dt;
+    if (s.c && s.c.toEdge && !s.edged && !s.home) toEdgeShot(s, dt, nx < 0 || nx >= FW || ny < 0 || ny >= PH);
 
     if (s.nvFx && s.life > 0) novaAfterTrail(s, dt);   // the Nova Bolt's afterimage (game/sigfx.js)
     if (s.fx && s.life > 0) sigTrail(s, dt);          // signature shot trails (game/sigfx.js)
   }
   return list.filter(s => s.life > 0);
+}
+// a toEdge shot (the Nova Bolt; not a portal bolt): it always gets to the screen edge, also when seeking has
+// turned it since it was fired. b86 (Connor: no camping by an edge and shooting through): its first wrap
+// leaves it CFG.edgeWrapKeep of the life it has left. l0 moves along, so l0 - life stays the time it has flown.
+function toEdgeShot(s, dt, wrapped) {
+  let d = 0;
+  if (wrapped) { s.edged = 1; d = -Math.max(0, s.life) * (1 - CFG.edgeWrapKeep); }
+  else if (s.life <= 0 && s.life + dt > 0 && (s.edgeAdds | 0) < 3) {   // ran out this step (not used up by a hit); at most 3 times, so a circling bolt can't fly forever
+    s.edgeAdds = (s.edgeAdds | 0) + 1; d = edgeSecs(s.x, s.y, s.vx, s.vy) + 0.02 - s.life;
+  }
+  s.life += d; if (s.l0) s.l0 += d;
 }
 // b43 HUNTER BOLT (weapons[].charged.seek {range, turn}): turn toward the nearest raider, Flitter, comet or boss
 function seekShot(s, k, dt) {
