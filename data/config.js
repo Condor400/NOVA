@@ -62,6 +62,15 @@ const NOVA_CONFIG = {
   pixelScaleDuo: 1.2,
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
+  // Pixel scale for small screens: the Duo's front (outer) screen or any
+  // phone, used when the window's short side is at most smallScreen.shortMax
+  // points. The Duo front screen's window is 382 pt wide (its right-hand
+  // status column is not part of the window). 4/3 is sharp at 3x and gives a
+  // field about 286 game px wide there; the 240 x 256 menus always fit, as
+  // the pixel shrinks if needed.
+  pixelScaleSmall: 4 / 3,
+  smallScreen: { shortMax: 520 },               // window short side, points
+
   // How many turned frames the ship sprite has (it snaps to the nearest one
   // when drawn). Only the picture snaps: turning, thrust and shots always use
   // the exact heading. More frames = the nose matches where shots go more

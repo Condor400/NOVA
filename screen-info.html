@@ -18,15 +18,20 @@ function show() {
     ["window (points)", innerWidth + " x " + innerHeight],
     ["devicePixelRatio", dpr],
     ["screen (device px)", a + " x " + b],
+    ["page (clientWidth/Height)", document.documentElement.clientWidth + " x " + document.documentElement.clientHeight],
+    ["visualViewport", window.visualViewport ? Math.round(visualViewport.width) + " x " + Math.round(visualViewport.height) : "-"],
+    ["screen avail", screen.availWidth + " x " + screen.availHeight],
     ["window short side", Math.min(innerWidth, innerHeight)],
     ["duoScreen in config", (d.shortMin || "-") + " to " + (d.shortMax || "-")],
     ["uses pixelScaleDuo?", (Math.min(innerWidth, innerHeight) >= d.shortMin && Math.min(innerWidth, innerHeight) <= d.shortMax) ? "YES" : "no"],
+    ["uses pixelScaleSmall?", (C.smallScreen && Math.min(innerWidth, innerHeight) <= C.smallScreen.shortMax) ? "YES" : "no"],
+    ["field at pixelScaleSmall", Math.floor(innerWidth / C.pixelScaleSmall) + " x " + Math.floor(innerHeight / C.pixelScaleSmall)],
     ["pixelScale / pixelScaleDuo", C.pixelScale + " / " + C.pixelScaleDuo],
     ["field at pixelScale", Math.floor(innerWidth / C.pixelScale) + " x " + Math.floor(innerHeight / C.pixelScale)],
     ["field at pixelScaleDuo", Math.floor(innerWidth / C.pixelScaleDuo) + " x " + Math.floor(innerHeight / C.pixelScaleDuo)],
   ];
   document.getElementById("o").innerHTML = rows.map(r => r[0] + ": <b>" + r[1] + "</b>").join("<br>");
 }
-show(); addEventListener("resize", show);
+show(); addEventListener("resize", show); setInterval(show, 1000);
 </script>
 </body></html>
