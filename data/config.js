@@ -1,6 +1,3 @@
-// Variables used by Scriptable.
-// These must be at the very top of the file. Do not edit.
-// icon-color: green; icon-glyph: sf:wand.and.stars;
 "use strict";
 /* =====================================================================
    NOVA — GAME CONFIG
