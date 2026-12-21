@@ -350,7 +350,8 @@ const NOVA_CONFIG = {
     // Half the Nova Cannon's rate of fire (gapMul 2 x 1.3), each shot the Nova Cannon's bolt
     // (speed 1.6 x 1.4, life 0.7 x 1.4, +1 damage, pierce 2, reaches the edge). It tracks harder
     // than the Nova Cannon's bolt (turn 0.5) and from farther off, but far less than a Hunter Bolt (4.5).
-    novabolt:    { name: "NOVA LAUNCHER", tag: "ONLY NOVA BOLTS, THEY SEEK", count: 1, spread: 0, speedMul: 2.24, lifeMul: 0.98, gapMul: 2.6,
+    novabolt:    { name: "NOVA LAUNCHER", tag: "ONLY NOVA BOLTS, THEY SEEK", 
+                   count: 1, spread: 0, speedMul: 2.24, lifeMul: 0.98, gapMul: 2.6,
                    look: "novaBolt", sound: "novaBolt",
                    charged: { every: 1, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff",
                               seek: { range: 220, turn: 1.5 } } },
@@ -358,16 +359,22 @@ const NOVA_CONFIG = {
     // b69 SPARROW (the starter, Connor: "plain, average, no signature shot, but a good primary weapon").
     // b78 (Connor: buff it, slower with more range, short cyan laser bolts): gap 0.8 -> 1.1, range
     // 1.25 x 0.95 = 1.19 -> 1.5 x 1.15 = 1.73 (x1.45), faster bolts, +1 vs bosses and elites.
-    autocannon:  { name: "AUTOCANNON",    tag: "LONG REACH, +1 VS HEAVIES", count: 1, spread: 0, speedMul: 1.6, lifeMul: 1.3, gapMul: 1.2,
-                   heavyDmg: 1, look: "autoLaser", sound: "laser2" }, 
-                              seek: { range: 120, turn: 1 },
+    autocannon:  { name: "AUTOCANNON", tag: "LONG REACH, +1 VS HEAVIES", 
+                   count: 1, spread: 0, speedMul: 1.6, lifeMul: 1.3, gapMul: 1.2,
+                   heavyDmg: 1, look: "autoLaser", sound: "laser2",
+                   charged: { every: 4, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" },
+                              seek: { range: 160, turn: 0.75 } },
 
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
-    hunter:      { name: "HUNTER CANNON", tag: "3RD SHOT: HUNTER BOLT SEEKS", count: 1, spread: 0, speedMul: 1.05, lifeMul: 0.9, gapMul: 1.1,
+   
+    hunter:      { name: "HUNTER CANNON", tag: "3RD SHOT: HUNTER BOLT SEEKS", 
+                   count: 1, spread: 0, speedMul: 1.05, lifeMul: 0.9, gapMul: 1.1,
                    look: "bolt", sound: "laserPulse",
-                   charged: { every: 3, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
+                   charged: { every: 3, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", 
+                              speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
                               seek: { range: 140, turn: 4.5 } } },
+   
     // b27 (Connor, large ships): range x1.4 (0.7 x 1.85 = 1.3, was 0.8 x 1.15 = 0.92), gap 1.15 -> 1.35
     mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },   // b48 lifeMul 1.85 -> 2.2
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
