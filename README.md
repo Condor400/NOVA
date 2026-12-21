@@ -34,12 +34,12 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/salvage.js` | Ship blueprints (5 named parts each), crate sources and favoured frames, scrap, fabricate and assembly prices. |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
-| `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), the solar flare boss event, comets, larva swarms. |
+| `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), the solar flare boss event, comets, larva swarms. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Nova Bolt impact), tuned in `CFG.sigFx`. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
-| `game/bosses.js` | The Maw and the Spindle (`BOSS_AI` entries); the Harrow is in `game/enemies.js`. |
+| `game/bosses.js` | The Maw and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They take turns leading waves 3, 6, 8, 11, 13 ... between the bosses, one at a time. Tuning in `ENEMY_DATA.alphas`. |
 | `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |

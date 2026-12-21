@@ -28,7 +28,7 @@ const PALETTE = {
       flitter: ["#9dffb0", "#3aa858", "#e0ffe8", "#14441e"],
       boss:    ["#f4f0ff", "#a89ad8", "#ffffff", "#3a2e6a"],   // b76: the Harrow's commander core (white = command, like the Overseer)
       maw:     ["#ff7a3a", "#a8401a", "#ffc8a0", "#561a08"],
-      spindle: ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],
+      spindle: ["#ffb03a", "#a8601a", "#ffe0a8", "#4a2808"],   // b76: the bonded Spindle's amber pilot core (amber = hunter)
       gyre:    ["#ff9a3a", "#a8541a", "#ffd8b0", "#4a2208"],   // b65: the Gyre alpha (its rim cores and shots)
       matron:  ["#9dffb0", "#3aa858", "#e0ffe8", "#14441e"],   // b70: the Brood Matron alpha (its core and spit)
       beetle:  ["#ffb03a", "#a8601a", "#ffe8c0", "#4a2808"],   // b70: the Siege Beetle alpha (its vent and heavy rounds)

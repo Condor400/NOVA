@@ -163,21 +163,53 @@ BOSS_AI.maw = {
 };
 
 // ---------- the Spindle ----------
-// Enters with a streak across the whole sky, then hangs near the top and fires aimed pairs.
-// Every few attacks it slips off the side, marks a line through your ship and dashes along it.
+// b76 (Connor's boss rework): the raider courier, now fused with a Vetch pilot (the amber core in its canopy).
+// Enters with a streak across the whole sky, then hangs near the top and fires aimed pairs. Every few attacks it
+// slips off the side, marks a line through your ship (now at an angle, up to spindle.angle) and dashes along it.
+// From its second hull phase it may chain a second dash back along a new line, marked while the first still runs.
+// Its dash leaves a SLIPSTREAM for a moment: fly along it and your ship is thrown past its top speed.
+// A dash line: through (px, py) with slope tn (dy per dx px); y at x
+const dashY = (L, x) => L.py + (x - L.px) * L.tn;
+// a new line through your ship: a random slope up to spindle.angle, kept on screen end to end (no wrap)
+function dashLine(D, live) {
+  const px = live ? ship.x : FW / 2, py = clamp(live ? ship.y : PH / 2, 16, PH * D.lowest), lo = 10, hi = PH * D.lowBound;
+  const sgn = Math.random() < 0.5 ? -1 : 1, far = sgn > 0 ? FW - px : px, near = sgn > 0 ? px : FW - px;
+  // with slope t, y runs from py - near x t to py + far x t (or the other way round for a negative slope)
+  const t = Math.min(Math.tan(D.angle), (hi - py) / Math.max(1, far), (py - lo) / Math.max(1, near)), t2 = Math.min(Math.tan(D.angle), (py - lo) / Math.max(1, far), (hi - py) / Math.max(1, near));
+  const tn = sgn > 0 ? rnd(0, Math.max(0, t)) : -rnd(0, Math.max(0, t2));
+  return { px, py, tn };
+}
+// its hull phase: how many plates it has shed (spindle.shedAt: share of hp left at which each one tears off)
+function spindleShedCheck(b) {
+  const D = ENEMY_DATA.spindle;
+  while ((b.shed || 0) < (b.nPlates || 0) && b.hp / b.max <= D.shedAt[b.shed]) bossShed(b);
+}
 BOSS_AI.spindle = {
   spawn(b) {
     const D = ENEMY_DATA.spindle, dir = Math.random() < 0.5 ? 1 : -1;
     b.mode = "streak"; b.dir = dir; b.x = dir > 0 ? -30 : FW + 30; b.y = PH * 0.3; b.ghost = true; b.ph = 0; b.atk = 1.6; b.pairT = 0;
+    b.shed = 0; b.nPlates = Math.min((D.plates || []).length, D.shedAt.length); b.wakes = [];
     shipSfx("boost");
   },
   update(b, dt, rage) {
     const D = ENEMY_DATA.spindle, live = ship && ship.alive && state === "play", off = x => x < -24 || x > FW + 24;
     if (b.pyl && (b.pylT -= dt) <= 0) clearPylons(b);
+    spindleShedCheck(b);
+    spindleWake(b, D, dt, live);
     b.ghost = b.x < 0 || b.x > FW || b.mode === "streak" || b.mode === "warn";
     if (b.mode === "streak" || b.mode === "dash") {        // flying straight across: afterimage sparks
       const v = b.mode === "streak" ? D.streakSpeed : D.dashSpeed * (rage ? D.dashRage || 1 : 1);
-      b.x += b.dir * v * dt;
+      if (b.mode === "dash") {                             // along its line, at v px/s along it
+        const L = b.line, vx = v / Math.sqrt(1 + L.tn * L.tn);
+        b.x += b.dir * vx * dt; b.y = dashY(L, b.x);
+        if (b.wake) b.wake.x1 = clamp(b.x, 0, FW);
+        // b76 CHAIN: halfway across (from its second phase, sometimes) it marks the next line, through you now
+        if (!b.chained && !b.next && D.chain && (b.shed || 0) >= D.chain.fromShed && (b.dir > 0 ? b.x > FW / 2 : b.x < FW / 2)) {
+          b.chainRoll = b.chainRoll == null ? Math.random() < D.chain.chance : b.chainRoll;
+          if (b.chainRoll) { b.next = dashLine(D, live); b.next.t = 0; tellSound(); }
+        }
+        if (b.next) b.next.t += dt;
+      } else b.x += b.dir * v * dt;
       if (b.mode === "dash" && live && D.dropPx && b.x > 4 && b.x < FW - 4) {   // the dash sheds shots up and down from its line
         b.drop = (b.drop || 0) + v * dt;
         if (b.drop >= D.dropPx) {
@@ -187,9 +219,15 @@ BOSS_AI.spindle = {
         }
       }
       if (Math.random() < dt * 60) particles.push({ x: b.x - b.dir * 12, y: b.y + rnd(-2, 2), vx: -b.dir * 40, vy: 0, life: 0.25, color: ENEMY_COL.spindle[0] });
-      if (off(b.x) && (b.dir > 0 ? b.x > 0 : b.x < FW)) {  // gone off the far side: come back in at the top
+      if (off(b.x) && (b.dir > 0 ? b.x > 0 : b.x < FW)) {  // gone off the far side
+        if (b.wake) { b.wake.grow = false; b.wake.t = D.slip ? D.slip.life : 0; b.wake = null; }   // its slipstream starts to fade
+        if (b.mode === "dash" && b.next) {                 // a chained dash: straight back along the line it marked
+          b.line = b.next; b.next = null; b.chained = true;
+          b.mode = "warn"; b.warn = Math.max(D.chain.minWarn, D.warnSecs - b.line.t); b.dir = -b.dir;
+          return;
+        }
         if (b.mode === "dash" && D.pylons) dropPylons(b);   // b23: its path is left lined with pylons
-        b.mode = "return"; b.dir = -b.dir; b.y = D.home; b.x = b.dir > 0 ? -24 : FW + 24;
+        b.mode = "return"; b.dir = -b.dir; b.y = D.home; b.x = b.dir > 0 ? -24 : FW + 24; b.chained = false; b.chainRoll = null;
         if (b.entered && D.returnSpeed) b.ph = b.dir > 0 ? -Math.PI / 2 : Math.PI / 2;   // back in near the side it re-enters from (a short, slow glide)
       }
       return;
@@ -204,12 +242,16 @@ BOSS_AI.spindle = {
     if (b.mode === "exit") {                               // slipping off the nearest side before a dash
       if (b.pyl) clearPylons(b);                           // the old set fades as it lines up the next dash
       b.x += b.dir * (D.exitSpeed || D.dashSpeed) * dt;
-      if (off(b.x)) { b.mode = "warn"; b.warn = D.warnSecs; b.lineY = clamp(live ? ship.y : PH / 2, 16, PH * D.lowest); b.dir = -b.dir; }
+      if (off(b.x)) { b.mode = "warn"; b.warn = D.warnSecs; b.line = dashLine(D, live); b.dir = -b.dir; tellSound(); }
       return;
     }
-    if (b.mode === "warn") {                               // the line blinks: get off it
+    if (b.mode === "warn") {                               // the line flickers red: get off it
       b.warn -= dt;
-      if (b.warn <= 0) { b.mode = "dash"; b.y = b.lineY; b.x = b.dir > 0 ? -24 : FW + 24; b.drop = 0; sfx.dash(); }
+      if (b.warn <= 0) {
+        b.mode = "dash"; b.x = b.dir > 0 ? -24 : FW + 24; b.y = dashY(b.line, b.x); b.drop = 0; sfx.dash();
+        b.wake = { L: b.line, x0: b.dir > 0 ? 0 : FW, x1: b.dir > 0 ? 0 : FW, dir: b.dir, grow: true, t: 0 };   // grow: still running behind it
+        b.wakes.push(b.wake);
+      }
       return;
     }
     // hover: b63 steers and wanders along the top (no more side-to-side sine), fires aimed pairs
@@ -226,30 +268,77 @@ BOSS_AI.spindle = {
     shotSound(playSound("eshot"), [bossShot(b, aim(), spd)]); b.pairT = D.pair;
   },
   draw(b, p, img) {
-    const col = ENEMY_COL.spindle[0];
+    drawSlipstream(b);
     drawPylonLinks(b);
-    if (b.mode === "warn") {                               // the dash line, and an arrow where it comes from
-      if (Math.floor(time * 10) % 2) return true;
-      ctx.fillStyle = col;
-      for (let x = 0; x < FW; x += 6) ctx.fillRect(x, Math.round(b.lineY) + TOP, 3, 1);
-      const ex = b.dir > 0 ? 2 : FW - 3;
-      ctx.fillStyle = "#ffffff";
-      for (let k = 0; k < 4; k++) ctx.fillRect(ex + b.dir * k, Math.round(b.lineY) - k + TOP, 1, 2 * k + 1);
-      return true;
-    }
+    if (b.mode === "warn") { drawDashTell(b.line, b.dir, 1 - b.warn / ENEMY_DATA.spindle.warnSecs); return true; }
+    if (b.next) drawDashTell(b.next, -b.dir, b.next.t / ENEMY_DATA.spindle.warnSecs);   // the chained line, marked while it still runs
     if (b.mode === "streak" || b.mode === "dash") {        // afterimages behind it
       for (let k = 3; k >= 1; k--) {
         ctx.globalAlpha = 0.15 * (4 - k);
-        ctx.drawImage(img, Math.round(b.x - b.dir * k * 9 - img.width / 2), Math.round(b.y - img.height / 2) + TOP);
+        const ax = b.x - b.dir * k * 9, ay = b.mode === "dash" ? dashY(b.line, ax) : b.y;
+        ctx.drawImage(img, Math.round(ax - img.width / 2), Math.round(ay - img.height / 2) + TOP);
       }
       ctx.globalAlpha = 1;
     }
-    return false;
+    drawBossBody(b, img);
+    return true;
   },
 };
+// b76: a dash line's tell, the shared red style: the line flickers red and white, three times over its warning, and a
+// white arrow at the edge it comes in from (dir: the way it will fly). k = 0..1 through the warning
+function drawDashTell(L, dir, k) {
+  const on = Math.floor(clamp(k, 0, 0.999) * 6) % 2 === 0;
+  ctx.fillStyle = on ? "#ff3048" : "#ffffff";
+  for (let x = 0; x < FW; x += 6) { const y = dashY(L, x); for (let j = 0; j < 3; j++) ctx.fillRect(x + j, Math.round(y + j * L.tn) + TOP, 1, 1); }
+  const ex = dir > 0 ? 2 : FW - 3, ey = Math.round(dashY(L, ex));
+  ctx.fillStyle = "#ffffff";
+  for (let q = 0; q < 4; q++) ctx.fillRect(ex + dir * q, ey - q + TOP, 1, 2 * q + 1);
+}
+// ---------- b76 the Spindle's slipstream ----------
+// Each dash leaves its wake along the line it flew: shimmering while it runs and for slip.life s after. Fly along it
+// (within slip.width px, heading within slip.align of its line, either way) and your ship is pushed slip.push px/s
+// every second the way you fly, and may run up to slip.max x its top speed (the black hole's ship.over allowance).
+function spindleWake(b, D, dt, live) {
+  const S1 = D.slip;
+  if (!S1) return;
+  for (const w of b.wakes) if (!w.grow) w.t -= dt;
+  b.wakes = b.wakes.filter(w => w.grow || w.t > 0);
+  if (!live || ship.warping > 0) return;
+  for (const w of b.wakes) {
+    const lo = Math.min(w.x0, w.x1), hi = Math.max(w.x0, w.x1);
+    if (ship.x < lo || ship.x > hi) continue;
+    const L = w.L, c = 1 / Math.sqrt(1 + L.tn * L.tn), ux = c, uy = L.tn * c;
+    if (Math.abs(wdy(ship.y - dashY(L, ship.x))) * c > S1.width) continue;
+    const sp = Math.hypot(ship.vx, ship.vy), along = (ship.vx * ux + ship.vy * uy) / Math.max(1, sp);
+    if (sp < S1.minSpeed || Math.abs(along) < S1.align) continue;
+    const sg = Math.sign(along), top = S().topSpeed;
+    ship.vx += ux * sg * S1.push * dt; ship.vy += uy * sg * S1.push * dt;
+    const s2 = Math.hypot(ship.vx, ship.vy), over = Math.min(top * (S1.max - 1), s2 - top);
+    if (over > (ship.over || 0)) ship.over = over;
+    ship.overDrag = S1.drag; ship.overDecay = S1.decay; ship.overHold = 0.1;
+    if (!b.slipSeen) { b.slipSeen = true; popup(ship.x, ship.y - 10, "SLIPSTREAM!"); }
+    if (Math.random() < dt * 40) particles.push({ x: ship.x, y: ship.y, vx: -ux * sg * 60, vy: -uy * sg * 60, life: 0.3, color: ENEMY_COL.spindle[2] });
+    if (!w.used) { w.used = true; statPower("spindle slipstream"); }   // once a wake
+    break;
+  }
+}
+function drawSlipstream(b) {
+  const S1 = ENEMY_DATA.spindle.slip;
+  if (!S1 || !b.wakes) return;
+  for (const w of b.wakes) {
+    const lo = Math.min(w.x0, w.x1), hi = Math.max(w.x0, w.x1), f = w.grow ? 1 : w.t / S1.life;
+    ctx.globalAlpha = 0.35 + 0.45 * f;
+    for (let x = Math.ceil(lo / 3) * 3; x <= hi; x += 3) {
+      const ph = (x * 0.21 + time * 14 * w.dir) % 6, y = dashY(w.L, x) + Math.sin(x * 0.15 + time * 9) * 1.5;
+      ctx.fillStyle = ph < 1.5 ? "#ffffff" : ENEMY_COL.spindle[2];
+      ctx.fillRect(x, Math.round(y) + TOP, ph < 3 ? 2 : 1, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 
-// ---------- the Spindle's pylons (b23) ----------
-// Each dash leaves spindle.pylons.n pylons (raider kind "pylon", ai pylon) spread along its line.
+// ---------- the Spindle's pylons (b23; b76: spore pods) ----------
+// Each dash leaves spindle.pylons.n spore pods (raider kind "pylon", ai pylon) spread along its line.
 // Shooting (or ramming) one sends a shock up its tether: damage and a short stun; the last one of
 // a set overloads it (a long stun). b.pyl = the set, b.pylT = s until it fades; shocks fly as b.zaps.
 function dropPylons(b) {
@@ -257,7 +346,8 @@ function dropPylons(b) {
   clearPylons(b);
   b.pyl = []; b.pylT = P.life; b.pylN = P.n;
   for (let k = 0; k < P.n; k++) {
-    const e = { kind: "pylon", x: FW * (k + 1) / (P.n + 1) + rnd(-12, 12), y: b.lineY, vx: 0, vy: 0, turn: 9, shoot: 9, age: RAID.safeSecs, dash: 0, aim: 0,
+    const x = FW * (k + 1) / (P.n + 1) + rnd(-12, 12);
+    const e = { kind: "pylon", x, y: dashY(b.line, x), vx: 0, vy: 0, turn: 9, shoot: 9, age: RAID.safeSecs, dash: 0, aim: 0,
       leave: false, snd: 9, grp: null, hp: 1, flash: 0, boss: true, pylon: true, in: true };
     raiders.push(e); b.pyl.push(e);
     explode(e.x, e.y, ENEMY_COL.pylon[0], 6, 25);
@@ -289,9 +379,7 @@ function pylonDown(e) {
 function drawPylonLinks(b) {
   const on = b.x > -12 && b.x < FW + 12, col = ENEMY_COL.pylon[0];
   if (on && b.pyl) for (const e of b.pyl) if (raiders.includes(e)) {
-    const n = Math.max(2, Math.round(Math.hypot(e.x - b.x, e.y - b.y) / 5)), o = (time * 3) % 1;
-    ctx.fillStyle = Math.floor(time * 6) % 2 ? col : ENEMY_COL.pylon[1];
-    for (let k = 1; k < n; k++) { const t = (k + o) / n; ctx.fillRect(Math.round(e.x + (b.x - e.x) * t), Math.round(e.y + (b.y - e.y) * t) + TOP, 1, 1); }
+    drawTendril(e.x, e.y, b.x, b.y, col, ENEMY_COL.pylon[1], 1.5);   // b76: a living tether from the spore pod
     pixRing(e.x, e.y, 6 + (Math.floor(time * 5) % 2), Math.floor(time * 5) % 2 ? "#ffffff" : col, 12);   // a pulse ring: shoot me
   }
   for (const z of b.zaps || []) {                     // a jagged white bolt from the pylon to the hull

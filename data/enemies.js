@@ -337,7 +337,7 @@ const ENEMY_DATA = {
   // the Spindle: streaks across the sky to enter, then hangs near the top;
   // it marks a line through your ship and dashes along it, firing pairs between dashes
   spindle: {
-    id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 26, h: 8,
+    id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 36, h: 8,   // b76: 40x10 art, w/h its hit box
     points: 7000, gems: 8, xp: 45, home: 34, streakSpeed: 420,
     // b3: quicker pairs that lead you, less warning, dashes every 2nd attack below half hp, and a
     // dash sheds shots up and down from its line (one pair every dropPx px)
@@ -359,7 +359,22 @@ const ENEMY_DATA = {
     // the tether: shock hits of damage (no matter where it flies) and a stun of stun s. Pop the whole set
     // and it OVERLOADS: overload s stunned instead. A set fades after life s or when it dashes again.
     pylons: { n: 3, shock: 1, stun: 0.8, overload: 2.5, life: 12 },   // sim (bot, no dodging): fresh ~20-50 s (was 67-111), strong ~14-25 s
-    lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR SENT AFTER IT. ITS PILOT NEVER DOCKS. WHEN THE SPINDLE DRAWS A LINE ACROSS THE SKY, GET OFF THAT LINE. ITS DRIVE SHEDS CHARGED PYLONS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT.",
+    // b76 (Connor's boss rework) THE BONDED SPINDLE:
+    //   angle: a dash line slopes up to this many radians (about 30 deg) through you, kept on screen end to end
+    //     (between 10 px from the top and lowBound x the field tall)
+    //   plates: the raider hull plates still on its wings (x/y px from its top left), torn off as its hp falls to
+    //     shedAt x its max; core: its amber pilot core (heartbeat glow)
+    //   chain: from its fromShed-th shed plate on, chance a dash chains a second one straight back along a new line,
+    //     marked halfway through the first (the second line still gets at least minWarn s of warning)
+    //   slip: its SLIPSTREAM (Connor liked it): each dash's wake stays life s after it; fly along it (within width px,
+    //     heading within align (cos) of its line, faster than minSpeed px/s) and you're pushed push px/s each second,
+    //     up to max x your top speed, with drag x your drag while you're over top speed and decay px/s of that a second
+    angle: 0.52, lowBound: 0.85,
+    plates: [{ sprite: "spindle_plate", x: 3, y: 3 }, { sprite: "spindle_plate", x: 29, y: 3, flip: true }], shedAt: [0.67, 0.34],
+    core: { x: 0, y: -1, r: 5 },
+    chain: { fromShed: 1, chance: 0.6, minWarn: 0.3 },
+    slip: { life: 1.5, width: 9, align: 0.75, minSpeed: 30, push: 160, max: 1.4, drag: 0.5, decay: 60 },
+    lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR, UNTIL THE VETCH CAUGHT IT. ITS PILOT IS STILL ABOARD, FUSED TO THE HULL, AND NEVER DOCKS. WHEN A LINE FLICKERS RED ACROSS THE SKY, GET OFF IT. ITS DRIVE SHEDS SPORE PODS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT. RIDE ITS WAKE AND IT THROWS YOU FASTER THAN YOUR ENGINE CAN.",
   },
   // the fast meteor: one streaks across now and then, roughly every 2-4 waves
   comets: {
