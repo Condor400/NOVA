@@ -484,6 +484,14 @@ function draw() {
       ctx.fillRect(Math.round(wrapX(e.x + dx * f - dy / l * w)), Math.round(wrapY(e.y + dy * f + dx / l * w)) + TOP, 1, 1);
     }
   }
+  for (const k in swarms) {                        // b83: an Overseer rallying a swarm: a faint thread that pulses on the heartbeat
+    const S = swarms[k], o = S && S.rally;
+    if (!o || !raiders.includes(o)) continue;
+    const dx = wdx(S.x - o.x), dy = wdy(S.y - o.y), n = Math.max(2, Math.round(Math.hypot(dx, dy) / 4));
+    ctx.globalAlpha = 0.35 + hivePulse * 0.5; ctx.fillStyle = raiderCol(o.kind);
+    for (let i = 1; i < n; i++) if ((i + Math.floor(time * 12)) % 3) ctx.fillRect(Math.round(wrapX(o.x + dx * i / n)), Math.round(wrapY(o.y + dy * i / n)) + TOP, 1, 1);
+    ctx.globalAlpha = 1;
+  }
   drawAlpha();                                     // b65/b70: the alpha mini boss (game/alphas.js)
   for (const c of comets) {
     if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from

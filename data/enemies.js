@@ -48,6 +48,15 @@ const ENEMY_DATA = {
                fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 },
                move: { band: [70, 130], orbit: 0.65, wander: 0.9, wanderRate: 0.45, turn: 3.4, accel: 140, sep: 26, avoid: 12,
                        burst: [1.85, [0.3, 0.55]], glide: [0.65, [0.6, 1.4]], flock: { coh: 0.35, ali: 0.5, sync: true },
+                       // b83 DRONE SCHOOL (Connor): from fromWave, once `need` Drones are within range px of you they school
+                       // up (packed coh, sep px apart) and SWEEP across your path at speed x: each pass aims through the
+                       // spot you'll be in lead s, carries on pass px beyond it and misses by miss px (alternating sides),
+                       // then turns for the next pass (after secs s, or within near px of its mark). A school doesn't
+                       // shoot. Kill one and the rest SCATTER: kicked kick px/s away from it, free for scatter s, and no
+                       // school forms again for reform s. It also breaks up if fewer than keep stay within range x hold
+                       swarm: { need: 4, range: 170, hold: 1.6, keep: 3, fromWave: 4, speed: 1.4, coh: 0.5, sep: 14, quiet: true,
+                                call: "SWARM!", sweep: { lead: 0.5, pass: 90, miss: [15, 35], secs: 3.2, near: 25 },
+                                scatter: { kick: 90, secs: 1.6 }, reform: 3 },
                        jink: { chance: 0.22, cool: 2.0, speed: 70, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", achievement: "needle",
@@ -64,7 +73,7 @@ const ENEMY_DATA = {
                        // after it forms): each one tells, then fires ripple s after the one before. The swarm holds while
                        // at least keep of them are within range x hold px; break it by killing them down to fewer
                        swarm: { need: 3, range: 150, hold: 1.4, keep: 2, band: [62, 82], orbit: 0.7, speed: 1.25, coh: 0.6, sep: 9,
-                                volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2 },
+                                volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2, call: "SWARM!", callSound: true },
                        jink: { chance: 0.35, cool: 1.8, speed: 80, fromWave: 3 } } },
     // b70 (Connor: weavers need better protection): a chitin shell (1 hit) from wave 5, they keep more room from each other
     // (sep 12 -> 22, so one shot or blast rarely gets two), jink more often and sooner, and a group shields each other:
@@ -115,6 +124,14 @@ const ENEMY_DATA = {
   // b71 REGROUP (Connor, from the rework doc): from fromWave, an alien of these castes that takes a hit and lives pulls
   // back for secs s at speed x, toward the nearest Mender (else the middle of the other aliens, else just away from
   // you, out to away x its band), then returns to the fight. It won't do it again for cool s.
+  // b83 SWARMS (Connor): any hive caste with a move.swarm block swarms (Stingers circle and volley, Drones school and sweep).
+  //   rally: a living `kind` (Overseer) within range px of a swarm lets it form with `need` fewer, and makes it
+  //     speed x faster and coh x tighter; a pulsing thread links them (kill the Overseer and the boost is gone)
+  //   bonus: break a swarm with kills (the kill that leaves it too small, or any kill in a Drone school) and it's
+  //     SCATTERED: gems gems at its middle and charge x a raider kill's charge (ability kills give the gems only)
+  //   draw: while a swarm is up, others of its caste further out fly to it at speed x and join it
+  swarms: { rally: { kind: "layer", range: 160, need: 1, speed: 1.15, coh: 1.3 },
+            bonus: { gems: 2, charge: 2, text: "SCATTERED" }, draw: { speed: 1.2 } },
   regroup: { fromWave: 4, castes: ["manta", "skimmer", "layer", "mender"], secs: 2.2, speed: 1.25, cool: 6, away: 1.7 },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
