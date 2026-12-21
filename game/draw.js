@@ -338,6 +338,44 @@ function drawHUD(p) {
   }
 }
 
+// the ship's engine flame behind a ship at (x, y) in play space, heading a, thrust 0..1
+// (also drawn by the asset viewer's EXHAUST button, dev/assets/viewer.js)
+function drawExhaust(x, y, a, thrust, p) {
+  const bx = x - Math.sin(a) * 6, by = y + Math.cos(a) * 6;
+  thrust = clamp(thrust, 0, 1);
+  const pulse = 0.5 + 0.5 * Math.sin(time * 34);
+  const flick = Math.floor(time * 34) % 2;
+  const flame = PALETTE.colors.flame.map(c => colorOf(c, p));
+  const dx = -Math.sin(a), dy = Math.cos(a);
+  const px = Math.cos(a), py = Math.sin(a);
+  const length = 3 + Math.round(thrust * 4) + (flick && thrust > 0.7 ? 1 : 0);
+
+  // Broad, hot engine root, tucked just beneath the hull.
+  ctx.fillStyle = flame[0];
+  ctx.fillRect(Math.round(bx), Math.round(by) + TOP, 2, 2);
+
+  // A tapered pixel plume: white-hot near the nozzle, violet at the tip.
+  for (let k = 1; k <= length; k++) {
+    const spread = k < 3 ? 1 : k < 5 && pulse > 0.42 ? 1 : 0;
+    const fx = Math.round(bx + dx * (k + 1)), fy = Math.round(by + dy * (k + 1)) + TOP;
+    ctx.fillStyle = k < 3 ? flame[1] : flame[2];
+    ctx.fillRect(fx, fy, 1, 1);
+    if (spread) {
+      const side = k < 3 ? 1 : (flick ? 1 : -1);
+      ctx.fillRect(Math.round(fx + px * side), Math.round(fy + py * side), 1, 1);
+      if (k === 2 && thrust > 0.65)
+        ctx.fillRect(Math.round(fx - px * side), Math.round(fy - py * side), 1, 1);
+    }
+  }
+
+  // A small cyan edge flicker makes the exhaust feel energetic without adding glow blur.
+  if (thrust > 0.65 && flick) {
+    const d = length + 1;
+    ctx.fillStyle = flame[0];
+    ctx.fillRect(Math.round(bx + dx * d), Math.round(by + dy * d) + TOP, 1, 1);
+  }
+}
+
 function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
@@ -498,41 +536,7 @@ for (const s of seekers) {
   }
   if (ship && ship.alive && (state === "play") && ship.warping <= 0) {
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
-    if (ship.thrust > 0 && !blink) {
-      const bx = ship.x - Math.sin(ship.a) * 6, by = ship.y + Math.cos(ship.a) * 6;
-      const thrust = clamp(ship.thrust, 0, 1);
-      const pulse = 0.5 + 0.5 * Math.sin(time * 34);
-      const flick = Math.floor(time * 34) % 2;
-      const flame = PALETTE.colors.flame.map(c => colorOf(c, p));
-      const dx = -Math.sin(ship.a), dy = Math.cos(ship.a);
-      const px = Math.cos(ship.a), py = Math.sin(ship.a);
-      const length = 3 + Math.round(thrust * 4) + (flick && thrust > 0.7 ? 1 : 0);
-
-      // Broad, hot engine root, tucked just beneath the hull.
-      ctx.fillStyle = flame[0];
-      ctx.fillRect(Math.round(bx), Math.round(by) + TOP, 2, 2);
-
-      // A tapered pixel plume: white-hot near the nozzle, violet at the tip.
-      for (let k = 1; k <= length; k++) {
-        const spread = k < 3 ? 1 : k < 5 && pulse > 0.42 ? 1 : 0;
-        const fx = Math.round(bx + dx * (k + 1)), fy = Math.round(by + dy * (k + 1)) + TOP;
-        ctx.fillStyle = k < 3 ? flame[1] : flame[2];
-        ctx.fillRect(fx, fy, 1, 1);
-        if (spread) {
-          const side = k < 3 ? 1 : (flick ? 1 : -1);
-          ctx.fillRect(Math.round(fx + px * side), Math.round(fy + py * side), 1, 1);
-          if (k === 2 && thrust > 0.65)
-            ctx.fillRect(Math.round(fx - px * side), Math.round(fy - py * side), 1, 1);
-        }
-      }
-
-      // A small cyan edge flicker makes the exhaust feel energetic without adding glow blur.
-      if (thrust > 0.65 && flick) {
-        const d = length + 1;
-        ctx.fillStyle = flame[0];
-        ctx.fillRect(Math.round(bx + dx * d), Math.round(by + dy * d) + TOP, 1, 1);
-      }
-    }
+    if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p);
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
     if (!blink && gunChargedNext(gunWeapon()) && gunWeapon().charged.every > 1 && Math.floor(time * 8) % 2) {   // signature shot: the nose glows when the next shot is one
       ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
