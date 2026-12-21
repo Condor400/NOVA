@@ -115,7 +115,7 @@
       render: (p, st) => gyreAt(st, st.mode),
       sheet: Array.from({ length: 6 }, (_, i) => ({ spin: i / 6 * TAU / GY.cores, mode: "still" })).concat([{ mode: "tell", spin: 0 }, { mode: "hit", spin: 0 }, { mode: "rage", spin: 0, t: 1 / 16 }]),
       info: ["hp " + GY.hp + " (+" + GY.hpStep + " a return)  ·  r " + GY.r + "  ·  top " + GY.top + " px/s  ·  turn " + GY.turn + " rad/s  ·  " + GY.cores + " rim cores",
-             "alphas lead waves " + ENEMY_DATA.alphas.fromWave + "+ at " + [].concat(ENEMY_DATA.alphas.at).join(", ") + " of every " + ENEMY_DATA.alphas.every + "  ·  runs of " + GY.burst + " shots  ·  rams below " + Math.round(GY.ramBelow * 100) + "% hp",
+             "alphas lead waves " + ENEMY_DATA.alphas.fromWave + "+ at " + [].concat(ENEMY_DATA.alphas.at).join(", ") + " of every " + ENEMY_DATA.alphas.every + "  ·  runs of " + GY.burst + " shots",
              "ANIMATE plays a run every 4 s (red tell, then a hit flash)  ·  SHEET: core spin, tell, hit, phase 2", GY.lore || ""].filter(Boolean),
       sounds: [["ARRIVE", "comet"], ["HIT", "raiderHit"], ["DOWN", "big"]],
     });

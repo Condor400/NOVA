@@ -191,11 +191,10 @@ const ENEMY_DATA = {
   // Every alpha: hp (+hpStep each later visit of that alpha), r px, enter px/s flying in, points x visit, gems, xp,
   // down = its kill callout, rageText = its banner at half hp, holeAvoid / beamAvoid / pulsarDmg / pulsarCool as below.
   alphas: { fromWave: 3, every: 5, at: [3, 1], delay: [3, 5], order: ["gyre", "matron", "beetle"],
-    // b66 (Connor's playtest: "more mini, less boss"; no ramming until very low hp): smaller (r 9 -> 6), hp 12/+3 -> 6/+2,
-    // 2-shot runs (3 below half hp), fewer points/gems, no boss bar or fanfare. It only rams once its hp is under
-    // ramBelow x max; before that it veers off inside keepOff px and contact does nothing.
+    // b66 (Connor's playtest: "more mini, less boss"): smaller (r 9 -> 6), hp 12/+3 -> 6/+2,
+    // 2-shot runs (3 below half hp), fewer points/gems, no boss bar or fanfare. Ramming restored to the b65 way (it rams any time).
     gyre: { name: "THE GYRE", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 6, hpStep: 2, r: 6, enter: 132, points: 2000, gems: 3, xp: 15,
-      top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45, ramBelow: 0.2, keepOff: 40,
+      top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
