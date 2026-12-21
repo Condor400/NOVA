@@ -14,6 +14,14 @@ let actx = null, muted = false, noiseBuf = null;
 let AUDIO_MAX_VOICES = 16;
 let voices = [];                                 // { end, parts: [{ end, g, srcs }] } for every sound still playing or waiting to
 let voiceGrab = null;                            // while set (playNotes), new notes join this sound instead of making their own
+// fade a note's gain p to silence from wherever it is now. cancelScheduledValues alone drops the
+// fade-out ramp in progress, so the note snaps back to full volume first: a shot stopped late in its
+// sound (on a derelict's hull or the convoy at close range) came out louder instead of quieter.
+function gainHush(p, now, fade) {
+  if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now);
+  else { const v = p.value; p.cancelScheduledValues(now); p.setValueAtTime(v, now); }
+  p.setTargetAtTime(0, now, fade);
+}
 function voiceRoom() {
   const now = actx.currentTime;
   voices = voices.filter(v => v.end > now);
@@ -21,7 +29,7 @@ function voiceRoom() {
     let k = 0;
     for (let i = 1; i < voices.length; i++) if (voices[i].end < voices[k].end) k = i;
     for (const p of voices.splice(k, 1)[0].parts) {
-      try { p.g.gain.cancelScheduledValues(now); p.g.gain.setTargetAtTime(0, now, 0.005); for (const x of p.srcs) x.stop(now + 0.03); } catch (e) {}
+      try { gainHush(p.g.gain, now, 0.005); for (const x of p.srcs) x.stop(now + 0.03); } catch (e) {}
     }
   }
 }
@@ -186,7 +194,7 @@ function stopNotes(list, fade = 0.012) {
   const now = actx.currentTime;
   for (const v of list) {
     if (v.end <= now) continue;
-    try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, fade); for (const x of v.srcs) x.stop(now + fade * 5); } catch (e) {}
+    try { gainHush(v.g.gain, now, fade); for (const x of v.srcs) x.stop(now + fade * 5); } catch (e) {}
   }
 }
 function playNoteList(notes, pitch, volMul) {
