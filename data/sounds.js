@@ -71,7 +71,7 @@ const SOUNDS = {
   overchargedBeam:     [{ tone: 180, dur: 0.35, wave: "sawtooth", vol: 0.035, slide: 1200 }, { tone: 850, dur: 0.25, wave: "triangle", vol: 0.03, slide: 180, at: 0.08 }, { tone: 2200, dur: 0.12, wave: "sine", vol: 0.02, slide: 500, at: 0.24 }],
   droneShot:           [{ tone: 1600, dur: 0.04, wave: "square", vol: 0.012, slide: 800 }], 
   laser2:              [{ tone: 5732, dur: 0.6, wave: "sawtooth", vol: 0.071, slide: 76, at: 0.04 }, { tone: 1607, dur: 0.426, wave: "triangle", vol: 0.067, slide: 29 }, { tone: 1780, dur: 0.313, wave: "sine", vol: 0.038, slide: 59, atk: 0.073, dec: 0.196, sus: 0.76, rel: 0.06 }, { tone: 6000, dur: 0.646, wave: "sine", vol: 0.014, slide: 59 }],
-
+  laser3:              [{ tone: 5353, dur: 0.412, wave: "sine", vol: 0.031, slide: 752, echo: 0.02, echoes: 1, echoVol: 0.89 }, { tone: 1663, dur: 0.408, wave: "sine", vol: 0.012, slide: 42, echo: 0.02, echoes: 1, echoVol: 0.89 }, { tone: 569, dur: 0.294, wave: "sawtooth", vol: 0.15, slide: 39 }, { tone: 103, dur: 0.353, wave: "sine", vol: 0.023, slide: 6000, atk: 1, dec: 1, sus: 0.65, rel: 0.06, echo: 0.059, echoes: 2, echoVol: 0.21 }],
   // -------- sector events (b38, game/events.js) --------
   evPortal:            [{ tone: 300, dur: 0.18, wave: "sine", vol: 0.04, slide: 1400 }, { tone: 1400, dur: 0.12, wave: "triangle", vol: 0.025, slide: 300, at: 0.1 }],
   evSwallow:           [{ tone: 380, dur: 0.32, wave: "sine", vol: 0.045, slide: 38 }, { noise: 0.22, vol: 0.025, filter: 420 }],
