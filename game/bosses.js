@@ -23,8 +23,8 @@ function bossWander(b, M, box, dt, k = 1, keep = box) {   // keep: the box it ma
 }
 
 // ---------- the Maw ----------
-// Warps in (can't be hit until it has), drifts around the upper half, fires fans of three.
-// Every few attacks it inhales: your ship is dragged toward it, then it spits a wider fan.
+// b76 (Connor's boss rework): the Vetch elder. Warps in (can't be hit until it has), drifts around the upper half and
+// fires streams of aimed barbs (no more fans). Every few attacks it inhales: your ship is dragged toward it.
 // b23 MEAL: its hide lets only maw.armor of each hit through. Each inhale reels in a big meteor
 // (r.meal); shots shove it toward the mouth (mawFeed, game/combat.js). Swallowed in time, it chokes:
 // stunned, and its weak point takes maw.meal.weak x damage until b.chokeEnd.
@@ -45,8 +45,28 @@ function mawReel(b) {                                  // the inhale starts: pic
   for (const r of near) { r.meal = true; r.mv = M.speed; }
   if ((b.hints = (b.hints || 0) + 1) <= M.hints) { bannerText = "IT REELS IN A METEOR"; bannerText2 = "SHOOT IT INTO THE MOUTH"; bannerTimer = 1.6; }
 }
-function mawRelease() {                                // the breath ends: whatever it didn't swallow drifts free
+function mawRelease() {                                // whatever it didn't swallow drifts free
   for (const r of mawMeals()) { r.meal = false; r.vx *= 0.35; r.vy *= 0.35; }
+}
+// b76 SPIT-BACK: the breath ends with its meal still out there: it fires that meteor back at you (r.spat: s it stays
+// fast, updateRocks slows it after). With no meal left (an ability broke it), one big barb from its mouth instead.
+function mawSpitBack(b, D) {
+  const SB = D.spitBack, meals = mawMeals();
+  if (!ship || !ship.alive) { mawRelease(); return; }
+  for (const r of meals) {
+    const a = Math.atan2(wdy(ship.y - r.y), wdx(ship.x - r.x));
+    r.meal = false; r.vx = Math.cos(a) * SB.speed; r.vy = Math.sin(a) * SB.speed; r.spat = SB.fast; r.spatKeep = SB.keep;
+    explode(r.x, r.y, ENEMY_COL.maw[0], 14, 50); explode(r.x, r.y, "#ffffff", 6, 30);
+  }
+  const c = bossCore(b);
+  if (!meals.length) {
+    const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, s = bossShot(b, bossAim(b, spd, 0), spd);
+    s.x = c.x; s.y = c.y; s.big = SB.big; s.barb = 0;
+  }
+  explode(c.x, c.y, ENEMY_COL.maw[0], 16, 50);
+  playSound("bossHit", 0.6); sfx.big();
+  if ((b.spitHints = (b.spitHints || 0) + 1) <= 1 && meals.length) { bannerText = "IT SPITS IT BACK!"; bannerText2 = ""; bannerTimer = 1.2; }
+  statPower("maw spit-back");
 }
 // a shot hit a meteor it is reeling in: no break, just a shove toward the mouth
 function mawFeed(r, s) {
@@ -56,11 +76,11 @@ function mawFeed(r, s) {
 }
 function mawChoke(b, r) {                              // it swallowed its meal: choke, weak point open
   const M = ENEMY_DATA.maw.meal;
-  rocks.splice(rocks.indexOf(r), 1); mawRelease();
+  rocks.splice(rocks.indexOf(r), 1); mawRelease(); bossShed(b);   // b76: a chitin scale tears off
   const step = b.max / M.phases;
   if (b.gate == null) b.gate = b.max - step;
   b.gate = Math.max(0, b.gate - step); b.bite = step;   // the next phase line opens; this choke can take one phase
-  b.inhale = 0; b.chokeEnd = b.t + M.choke; b.stun = Math.max(b.stun || 0, M.choke); b.atk = ENEMY_DATA.maw.shotGap[0];
+  b.inhale = 0; b.told = false; b.chokeEnd = b.t + M.choke; b.stun = Math.max(b.stun || 0, M.choke); b.atk = ENEMY_DATA.maw.shotGap[0];
   explode(b.x, b.y, ENEMY_COL.maw[0], 26, 70); explode(b.x, b.y, "#ffffff", 12, 45);
   playSound("bossHit", 0.4); sfx.big();
   bannerText = "IT'S CHOKING!"; bannerText2 = "HIT THE WEAK POINT"; bannerTimer = 1.4;
@@ -74,6 +94,7 @@ BOSS_AI.maw = {
     // b46: warp in on the far side from the ship, never on top of it
     b.x = ship && ship.alive ? (ship.x < FW / 2 ? rnd(FW * 0.55, FW * 0.8) : rnd(FW * 0.2, FW * 0.45)) : rnd(FW * 0.25, FW * 0.75); b.y = PH * rnd(D.top + 0.05, 0.35);
     b.warp = D.warpSecs; b.ghost = true; b.inhale = 0; b.tx = b.x; b.ty = b.y; b.atk = 1.4;
+    b.shed = 0; b.nPlates = Math.min((D.plates || []).length, D.meal ? D.meal.phases - 1 : 0); b.sq = 0; b.sqT = 0;
   },
   update(b, dt, rage) {
     const D = mawDef(b), live = ship && ship.alive && state === "play";
@@ -87,7 +108,7 @@ BOSS_AI.maw = {
     if (b.inhale <= 0) bossWander(b, D.move, [30, FW - 30, PH * D.top, PH * D.low], dt, rage ? D.move.rage || 1 : 1);   // b63: steers and wanders
     else { const k = Math.exp(-4 * dt); b.vx = (b.vx || 0) * k; b.vy = (b.vy || 0) * k; }   // inhaling: it settles
     if (!live) return;
-    const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, aim = bossAim(b, spd, b.inhale > 0 ? 0 : D.lead);
+    const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed;
     if (b.inhale > 0) {                                    // inhaling: drag the ship in, then spit
       b.inhale -= dt;
       for (const r of mawMeals()) {                        // its meal flies at the mouth
@@ -100,24 +121,23 @@ BOSS_AI.maw = {
       if (ship.warping <= 0 && pulling) { ship.vx += dx / d * f * dt; ship.vy += dy / d * f * dt; }
       if (pulling && Math.random() < dt * 30) { const a = rnd(0, 6.3), r = rnd(40, 70);
         particles.push({ x: wrapX(b.x + Math.cos(a) * r), y: wrapY(b.y + Math.sin(a) * r), vx: -Math.cos(a) * r * 2, vy: -Math.sin(a) * r * 2, life: 0.45, color: "#ffffff" }); }
-      if (b.inhale <= 0) {
-        mawRelease();
-        for (let k = 0; k < D.spit; k++) bossShot(b, aim + (k / (D.spit - 1) - 0.5) * 2 * D.spitSpread, spd);
-        playSound("bossHit", 0.6); b.atk = D.shotGap[0];
-      }
+      if (!pulling && !b.told) { b.told = true; tellSound(); }   // b76: the spit-back's tell starts
+      if (b.inhale <= 0) { b.told = false; mawSpitBack(b, D); b.atk = D.shotGap[0]; }
       return;
+    }
+    if (b.sq > 0 && (b.sqT -= dt) <= 0) {                  // b76 STREAM: one barb at a time, each aimed again
+      b.sq--; b.sqT = D.stream.gap;
+      const c = bossCore(b), s1 = bossShot(b, bossAim(b, spd, D.lead), spd); s1.x = c.x; s1.y = c.y;
+      shotSound(playSound("eshot"), [s1]);
     }
     b.atk -= dt;
     if (b.atk > 0) return;
     b.atk = D.shotGap[rage ? 1 : 0];
-    if (++b.step % D.inhaleEvery === 0) { b.inhale = D.inhaleSecs; sfx.comet(); if (D.meal) mawReel(b); return; }
-    const fan = rage && D.fanRage ? D.fanRage : D.fan;
-    const fanShots = [];
-    for (let k = 0; k < fan; k++) fanShots.push(bossShot(b, aim + (k - (fan - 1) / 2) * D.fanSpread, spd));
-    shotSound(playSound("eshot"), fanShots);
+    if (++b.step % D.inhaleEvery === 0) { b.inhale = D.inhaleSecs; b.sq = 0; sfx.comet(); if (D.meal) mawReel(b); return; }
+    b.sq = rage ? D.stream.rageN : D.stream.n; b.sqT = 0;
   },
   draw(b, p, img) {
-    const D = ENEMY_DATA.maw;
+    const D = mawDef(b);
     if (b.warp > 0) {
       const f = 1 - b.warp / D.warpSecs;
       pixRing(b.x, b.y, 4 + 26 * (1 - f), ENEMY_COL.maw[2], 40);
@@ -125,24 +145,30 @@ BOSS_AI.maw = {
       ctx.globalAlpha = f * 0.8; ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
       return true;
     }
-    if (b.inhale > 0 && b.inhale <= (D.spitTell || 0)) {   // b46 spit tell: it lets go and its mouth flashes red
-      const on = Math.floor(time * 16) % 2;
-      pixRing(b.x, b.y + 2, 8 + (on ? 3 : 0), on ? "#ff3a3a" : "#ffffff", 24); pixRing(b.x, b.y + 2, 16, "#ff3a3a", 30);
-    } else if (b.inhale > 0) for (let j = 0; j < 2; j++) pixRing(b.x, b.y, 14 + ((1 - ((time * 1.6 + j / 2) % 1)) * 46), j ? ENEMY_COL.maw[0] : "#ffffff", 36);
+    const tell = b.inhale > 0 && b.inhale <= (D.spitTell || 0), anim = Math.floor(time * 6) % 2;
+    if (b.inhale > 0 && !tell) for (let j = 0; j < 2; j++) pixRing(b.x, b.y, 14 + ((1 - ((time * 1.6 + j / 2) % 1)) * 46), j ? ENEMY_COL.maw[0] : "#ffffff", 36);
     for (const r of mawMeals()) {                          // its meal: a ring round it and a dotted line to the mouth
       const rr = ROCK_SIZES[r.size] / 2 + 2, n = Math.max(2, Math.round(wdist(r.x, r.y, b.x, b.y) / 4)), o = (time * 5) % 1;
-      pixRing(r.x, r.y, rr, Math.floor(time * 8) % 2 ? "#ffffff" : ENEMY_COL.maw[2], 20);
+      if (!tell) pixRing(r.x, r.y, rr, Math.floor(time * 8) % 2 ? "#ffffff" : ENEMY_COL.maw[2], 20);
       ctx.fillStyle = ENEMY_COL.maw[2];
       for (let k = 1; k < n; k++) { const t = (k - o) / n; ctx.fillRect(Math.round(r.x + wdx(b.x - r.x) * t), Math.round(r.y + wdy(b.y - r.y) * t) + TOP, 1, 1); }
     }
-    return false;
+    // b76: its mouth gapes while it inhales, opens while it fires or chokes, else stays shut
+    const mouth = b.inhale > 0 && !tell ? "maw_gape" : tell || b.sq > 0 || mawChoking(b) ? "maw_open" : "maw";
+    drawBossBody(b, mouth === "maw" ? img : sprite(mouth + anim, p, false));
+    if (tell) {                                            // SPIT-BACK tell: the red ring on its mouth and on the meteor it will spit
+      const k = 1 - b.inhale / D.spitTell, c = bossCore(b);
+      drawTell(c.x, c.y, D.core.r, k);
+      for (const r of mawMeals()) drawTell(r.x, r.y, ROCK_SIZES[r.size] / 2, k);
+    }
+    return true;
   },
   over(b) {                                                // choking: the weak point glows in its open mouth
     if (!mawChoking(b)) return;
-    const x = Math.round(b.x), y = Math.round(b.y + 2) + TOP, on = Math.floor(time * 10) % 2;
+    const c = bossCore(b), x = Math.round(c.x), y = Math.round(c.y) + TOP, on = Math.floor(time * 10) % 2;
     ctx.fillStyle = on ? "#ffffff" : "#ffe066"; ctx.fillRect(x - 2, y - 1, 5, 3);
     ctx.fillStyle = on ? "#ff3a3a" : "#ffffff"; ctx.fillRect(x - 1, y, 3, 1);
-    pixRing(b.x, b.y + 2, 6 + (Math.floor(time * 6) % 3), on ? "#ffe066" : "#ffffff", 16);
+    pixRing(c.x, c.y, 6 + (Math.floor(time * 6) % 3), on ? "#ffe066" : "#ffffff", 16);
   },
   // how much of a hit lands: the weak point takes extra (one phase per choke at most, then it
   // coughs the meteor up); otherwise the hide turns most aside and the hull holds at the next phase line
