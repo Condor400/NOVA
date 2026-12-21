@@ -125,6 +125,33 @@ const AREAS = {
     // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your
     // charm slots (Pilot Rank), and each costs charmStep gems more than the last
     charmStep: 4,
+    // Dec 21 2026 (Connor): the INTEL page names the next boss and sells one counter item for that fight
+    // (cost purse gems, one per fight; it is used up when that boss dies). hint = what to do in the fight.
+    //   spindle pods: each dash drops this many spore pods fewer (so fewer shots overload it)
+    //   maw chokeMul: x how long each choke lasts (stunned, weak point open)
+    //   harrow jam: the first jam times its nerve nodes come out, one stays home
+    intel: {
+      cost: 6,
+      spindle: { name: "SPORE PRIMER", desc: "EACH DASH LEAVES ONE SPORE POD FEWER", pods: 1,
+        hint: ["SHOOT THE SPORE PODS IT LEAVES ON ITS DASH LINE.", "EACH ONE SHOCKS IT. THE LAST OF A SET OVERLOADS IT."] },
+      maw: { name: "BITTER BAIT", desc: "EVERY CHOKE LASTS 50% LONGER", chokeMul: 1.5,
+        hint: ["SHOOT THE METEOR IT REELS IN TO PUSH IT INTO ITS MOUTH.", "WHILE IT CHOKES, HIT THE WEAK POINT."] },
+      harrow: { name: "NODE JAMMER", desc: "ONE NERVE NODE STAYS HOME, TWICE", jam: 2,
+        hint: ["SHOOT ITS NERVE NODES TO OPEN ITS SHIELD.", "ITS DRONES ALL FIRE AT ONCE AFTER A RED RING."] },
+    },
+    // CONTRACTS: each stop offers jobOffer of these; take one (free) and finish it before the next depot,
+    // which pays its gems into the purse. ev = the pilotEvent it counts (game/pilot.js), need = how many.
+    jobOffer: 2,
+    jobs: [
+      { id: "elites", name: "ELITE HUNT", desc: "KILL 3 ELITES", ev: "elite", need: 3, gems: 7 },
+      { id: "clean", name: "CLEAN SWEEP", desc: "CLEAR 2 WAVES WITHOUT LOSING A SHIP", ev: "clean", need: 2, gems: 7 },
+      { id: "heat", name: "HOT ROUTE", desc: "CLEAR 2 HEAT SECTORS", ev: "heatClear", need: 2, gems: 6 },
+      { id: "boss", name: "FLAWLESS KILL", desc: "BEAT THE NEXT BOSS WITHOUT LOSING A SHIP", ev: "bossClean", need: 1, gems: 9 },
+      { id: "gems", name: "PROSPECTOR", desc: "PICK UP 15 GEMS", ev: "gem", need: 15, gems: 5 },
+      { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 2 COMETS", ev: "comet", need: 2, gems: 6 },
+    ],
+    // short names for the before/after line of a stat item (else the stat's own label)
+    statNames: { fuelRegen: "REFILL", chargeNeed: "CHARGE NEED", orbiterGap: "DRONE GAP", orbiterRange: "DRONE RANGE", shotLife: "RANGE" },
   },
 
   // ===================================================================

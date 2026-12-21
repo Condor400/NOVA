@@ -973,6 +973,7 @@ function deployRelays(b, k) {
   if (!RL || !b.slots) return;
   for (let i = 0; i < RL.n; i++) {
     if (k != null ? i !== k : b.slots[i] && raiders.includes(b.slots[i])) continue;
+    if (k == null && b.jam > 0 && i === RL.n - 1) { b.jam--; b.back[i] = RL.respawn; continue; }   // NODE JAMMER (depot intel): one stays home
     const e = { kind: "relay", x: b.x, y: b.y, vx: 0, vy: 0, turn: 9, shoot: 9, age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: 9, grp: null,
       hp: RL.hp, flash: 0, boss: true, relay: true, slot: i, deploy: RL.deploy, in: true };
     raiders.push(e); b.slots[i] = e; b.back[i] = 0;
@@ -1091,9 +1092,11 @@ function spawnBoss(force) {
   const turns = Math.ceil(n / ENEMY_DATA.bossOrder.length);     // how many times this one has come
   const hp = (kind === "harrow" ? harrowDef(turns) : D).hp + D.hpStep * (turns - 1);   // the first Harrow has its own hp (BOSS.first)
   boss = { kind, x: FW / 2, y: -40, hp, max: hp, t: 0, atk: 2, step: 0, flash: 0, nv: 0, entered: false, turn: turns };
+  const I = intelFor(kind);                         // Dec 21 2026: the depot's counter item for this boss (game/depot.js)
+  if (I) { boss.intel = I; boss.jam = I.jam | 0; }
   (BOSS_AI[kind] || BOSS_AI.harrow).spawn(boss);
   codexSee("boss." + kind); statBossStart(kind, hp);
-  bannerText = D.name; bannerText2 = "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
+  bannerText = D.name; bannerText2 = I ? I.name + " READY" : "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
 }
 // Mantas that fly in beside the Harrow (2 on one side, 1 on the other), then break off and cruise
 // wing (at half hp): only this many, from where it is, and they break off at once
@@ -1178,7 +1181,8 @@ function killBoss(chargeAbility = true) {
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
   dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length, wave });   // b41: every boss drops salvage (data/salvage.js)
   prXP(D.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
-  medalKill("boss", b); medal("harrow", b.x, b.y); if (!waveLost) medal("flawless", b.x, b.y); pilotEvent("harrow");
+  medalKill("boss", b); medal("harrow", b.x, b.y); if (!waveLost) { medal("flawless", b.x, b.y); pilotEvent("bossClean"); } pilotEvent("harrow");
+  intelUsed(b.kind);                               // the depot's counter item was for this fight
   bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
   boss = null;
