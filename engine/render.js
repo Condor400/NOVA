@@ -59,6 +59,7 @@ function shipSprite(p, angle, hid) {
   if (!SPR[hull.sprite]) warnOnce("ship " + hull.name + " has unknown sprite '" + hull.sprite + "'");
   const pal16 = def.colors || PALETTE.shipColors;
   for (const key in pal16) colors[key] = colorOf(pal16[key], p);
+  if (!colors.N && PALETTE.shipColors.N) colors.N = colorOf(PALETTE.shipColors.N, p);   // gun muzzles (b80) on ships with their own colors
   const n = def.rows.length, half = (n - 1) / 2, out = n + 4, oh = (out - 1) / 2;   // room to turn without clipping
   const a = f / HEADINGS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
   c = document.createElement("canvas");
