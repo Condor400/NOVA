@@ -48,7 +48,7 @@ const NOVA_CONFIG = {
   // screen has 2 device pixels per point, so these give every game pixel
   // the same whole number of device pixels and keep edges sharp.
   // ===================================================================
-  pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
+  pixelScale: 1.75,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // Pixel scale for the iPhone Duo's inner display, used instead of
   // pixelScale when the game's window matches it (checked again whenever the
