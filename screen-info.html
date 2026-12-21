@@ -1,14 +1,20 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NOVA info">
 <title>NOVA screen info</title>
 <style>body{background:#000;color:#9f9;font:20px monospace;padding:24px}b{color:#fff}</style>
 </head><body>
 <h3>NOVA screen info</h3>
 <button id="fs" style="font:20px monospace;padding:10px 16px;margin-bottom:16px">TRY FULLSCREEN</button>
 <div id="o"></div>
+<div id="sa" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 <script src="data/config.js"></script>
 <script>
+const sa = document.getElementById("sa");
 // What this screen reports, to match a device in NOVA_CONFIG (pixelScaleDuo / duoScreen).
 function show() {
   const C = typeof NOVA_CONFIG !== "undefined" ? NOVA_CONFIG : {};
@@ -22,6 +28,8 @@ function show() {
     ["page (clientWidth/Height)", document.documentElement.clientWidth + " x " + document.documentElement.clientHeight],
     ["visualViewport", window.visualViewport ? Math.round(visualViewport.width) + " x " + Math.round(visualViewport.height) : "-"],
     ["screen avail", screen.availWidth + " x " + screen.availHeight],
+    ["Home Screen app?", (navigator.standalone || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches) ? "YES" : "no (Safari tab)"],
+    ["safe areas (t r b l)", [getComputedStyle(sa).paddingTop, getComputedStyle(sa).paddingRight, getComputedStyle(sa).paddingBottom, getComputedStyle(sa).paddingLeft].map(v => Math.round(parseFloat(v) || 0)).join(" ")],
     ["fullscreen API", (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) ? "available" : "NOT available"],
     ["in fullscreen?", (document.fullscreenElement || document.webkitFullscreenElement) ? "YES" : "no"],
     ["window short side", Math.min(innerWidth, innerHeight)],
