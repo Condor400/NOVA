@@ -221,7 +221,7 @@ const NOVA_CONFIG = {
      
     // b69 (Connor): the starter is a plain, average fighter: no signature shot, but a good main gun.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
-    { id: "hull_sparrow", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
+    { id: "hull_sparrow2", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["arc", "warp"],
       boons: { engine: 4, velocity: 4, gyro: 2, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
       sprite: "ship_sparrow", orbiters: ["attack1", "shield1"], hull: "standard",
