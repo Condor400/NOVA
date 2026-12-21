@@ -275,7 +275,8 @@ const NOVA_CONFIG = {
     { id: "hull_arrow", name: "NOVA PRIME", growth: 1.35, cls: "FLAGSHIP", lines: ["THE ORIGINAL NOVA-FRAME"],
       weapon: "nova", abilities: ["nova", "warp"],    // b21-b51 and b69: NOVA CANNON (b52-b68: NOVA LAUNCHER)
       boons: { engine: 6, velocity: 5, gyro: 4, rapid: 3, barrel: 3, range: 3, novac: 2, shield: 2, compact: 1, brake: 2 },
-      sprite: "ship_arrow", orbiters: ["attack2", "shield2"], hull: "standard",
+      mods: { hitRadius: { add: 0.8 } },             // b80: SIZE 4.6 (5.0 less its compact boon) to match the 13x13 Kestrel frame, like Aegis
+      sprite: "ship_kestrel", orbiters: ["attack2", "shield2"], hull: "standard",   // b80 (Connor): Kestrel frame, the Nova Cannon alternates between its twin guns (was ship_arrow)
       lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT, AND IT WAS BROKEN APART DOING IT. ITS PIECES DRIFT IN THE DEEP SECTORS NOW, AND THE ALIENS CARRY THEM AS TROPHIES. NO YARD CAN FORGE THEM AGAIN. TAKE THEM BACK ONE BY ONE AND THE FLAGSHIP FLIES ONCE MORE. WHOEVER FLIES IT LEADS." },
   ],
 
@@ -303,7 +304,9 @@ const NOVA_CONFIG = {
     //   heavyDmg    extra damage to bosses and elite raiders
     //   crumble     chance a big or mid meteor it breaks also crumbles one piece
     //   gemMul      x gem chance from small meteors it breaks
-    //   alternate   px: shots leave from left and right of the nose in turn
+    //   alternate   px: shots leave from left and right of the nose in turn (on a sprite without gun muzzles)
+    //   (b80: a ship sprite's N pixels are gun muzzles: with 2+ the gun fires from them in turn;
+    //    charged.nose: true = the charged shot leaves the nose instead and skips its turn)
     //   charged     every Nth shot is a charged bolt with its own numbers (NOVA CANNON):
     //               every, look, sound, speedMul/lifeMul (x the gun's), dmg (+ vs raiders/bosses),
     //               pierceHits, pad (px added to its hit size), burst (impact flash color),
@@ -344,7 +347,7 @@ const NOVA_CONFIG = {
     nova:        { name: "NOVA CANNON",   tag: "RAIL, EVERY 2ND: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
                    pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
                    charged: { every: 2, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
-                            seek: { range: 180, turn: 0.5 } } },
+                            seek: { range: 180, turn: 0.5 }, nose: true } },   // b80: from the nose; the rails alternate between Prime's twin guns
                             
     // b52 (Connor: "make Nova Bolt its own standalone weapon"): fires nothing but Nova Bolts.
     // Half the Nova Cannon's rate of fire (gapMul 2 x 1.3), each shot the Nova Cannon's bolt

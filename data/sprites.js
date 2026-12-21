@@ -174,7 +174,7 @@ const SPRITES = {
     ".AKEK...KEKD.",
     "..KE.....EK..",
     "............." ] },
-  ship_kestrel: { rows: [   // KESTREL: swept interceptor, wing-root guns, twin engines
+  ship_kestrel: { rows: [   // KESTREL: swept interceptor, wing-root guns, twin engines (NOVA PRIME, b80)
     "......W......",
     "......C......",
     ".....WCD.....",
@@ -187,7 +187,9 @@ const SPRITES = {
     "AMMMKMKMKMMDK",
     ".AK.KEKEK.KD.",
     ".....E.E.....",
-    "............." ] },
+    "............." ],
+    colors: { W: "#ffffff", A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", c: "#2a8fb8",   // NOVA PRIME's flagship colors (from ship_arrow)
+              G: "#1f5a96", B: "violet", b: "#5c45b4", E: "#ffb04a", N: "#ffe08a" } },
   ship_vanguard: { rows: [   // VANGUARD: broad gunship, shoulder guns, twin engines
     ".............",
     "...N.....N...",
