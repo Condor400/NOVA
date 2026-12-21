@@ -221,9 +221,9 @@ const NOVA_CONFIG = {
      
     // b69 (Connor): the starter is a plain, average fighter: no signature shot, but a good main gun.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
-    { id: "hull_sparrow2", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
+    { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["arc", "warp"],
-      boons: { engine: 4, velocity: 4, gyro: 2, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
+      boons: { engine: 5, velocity: 4, gyro: 2, rapid: 1, barrel: 3, range: 4, shield: 1, brake: 1 },
       sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard",
       lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SIGNATURE TRICK AND NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE AND AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
     
