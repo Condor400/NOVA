@@ -5,6 +5,7 @@
 <style>body{background:#000;color:#9f9;font:20px monospace;padding:24px}b{color:#fff}</style>
 </head><body>
 <h3>NOVA screen info</h3>
+<button id="fs" style="font:20px monospace;padding:10px 16px;margin-bottom:16px">TRY FULLSCREEN</button>
 <div id="o"></div>
 <script src="data/config.js"></script>
 <script>
@@ -21,6 +22,8 @@ function show() {
     ["page (clientWidth/Height)", document.documentElement.clientWidth + " x " + document.documentElement.clientHeight],
     ["visualViewport", window.visualViewport ? Math.round(visualViewport.width) + " x " + Math.round(visualViewport.height) : "-"],
     ["screen avail", screen.availWidth + " x " + screen.availHeight],
+    ["fullscreen API", (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) ? "available" : "NOT available"],
+    ["in fullscreen?", (document.fullscreenElement || document.webkitFullscreenElement) ? "YES" : "no"],
     ["window short side", Math.min(innerWidth, innerHeight)],
     ["duoScreen in config", (d.shortMin || "-") + " to " + (d.shortMax || "-")],
     ["uses pixelScaleDuo?", (Math.min(innerWidth, innerHeight) >= d.shortMin && Math.min(innerWidth, innerHeight) <= d.shortMax) ? "YES" : "no"],
@@ -30,8 +33,24 @@ function show() {
     ["field at pixelScale", Math.floor(innerWidth / C.pixelScale) + " x " + Math.floor(innerHeight / C.pixelScale)],
     ["field at pixelScaleDuo", Math.floor(innerWidth / C.pixelScaleDuo) + " x " + Math.floor(innerHeight / C.pixelScaleDuo)],
   ];
-  document.getElementById("o").innerHTML = rows.map(r => r[0] + ": <b>" + r[1] + "</b>").join("<br>");
+  document.getElementById("o").innerHTML = rows.map(r => r[0] + ": <b>" + r[1] + "</b>").join("<br>") + (fsMsg ? "<br>fullscreen: <b>" + fsMsg + "</b>" : "");
 }
+// Tap to ask for element fullscreen (the Fullscreen API), to see if Safari then
+// gives the page the area its own buttons use.
+let fsMsg = "";
+document.getElementById("fs").addEventListener("click", () => {
+  const el = document.documentElement, inFs = document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (inFs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) { fsMsg = "no fullscreen API here"; show(); return; }
+      const r = req.call(el);
+      if (r && r.catch) r.catch(e => { fsMsg = "refused: " + e.message; show(); });
+    }
+  } catch (e) { fsMsg = "error: " + e.message; }
+  setTimeout(show, 600);
+});
 show(); addEventListener("resize", show); setInterval(show, 1000);
 </script>
 </body></html>
