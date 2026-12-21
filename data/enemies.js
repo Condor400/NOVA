@@ -212,9 +212,12 @@ const ENEMY_DATA = {
     //   below half hp: rageHatch x hatch speed, rageGap x spit gap
     matron: { name: "THE BROOD MATRON", down: "MATRON DOWN", rageText: "THE BROOD STIRS", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
       hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 3, xp: 15, barY: 0.7,
-      top: 30, turn: 1.6, faceTurn: 1.2, accel: 50, band: [120, 150], orbit: 0.5, wander: 0.7, wanderRate: 0.25, backOff: 1.8, enterSecs: 2,
-      sacs: 3, sacHp: 2, sacR: 2, sacOut: 7, sacAng: 1.0, sacPoints: 300, hatchN: 3, hatchEvery: [7, 9], firstHatch: [2, 3], hatchStep: 1.8, larvaCap: 18,
-      stunSecs: 1.2, openSecs: 6, coreR: 3, coreMul: 2, openSlow: 0.3,
+      // b79 (Connor: it circled too fast to hit; slow it and stun it): top 30 -> 24, turn 1.6 -> 0.9, faceTurn 1.2 -> 0.6,
+      // orbit 0.5 -> 0.3, wanderRate 0.25 -> 0.15, stunSecs 1.2 -> 2.5 (stars over it while stunned). New: sacPad px of slack
+      // on sac hits; staggerSecs: any hit on it (a sac, or a shot glancing off its hide) freezes its turning that long.
+      top: 24, turn: 0.9, faceTurn: 0.6, accel: 50, band: [120, 150], orbit: 0.3, wander: 0.7, wanderRate: 0.15, backOff: 1.8, enterSecs: 2,
+      sacs: 3, sacHp: 2, sacR: 2, sacPad: 1, sacOut: 7, sacAng: 1.0, sacPoints: 300, hatchN: 3, hatchEvery: [7, 9], firstHatch: [2, 3], hatchStep: 1.8, larvaCap: 18,
+      stunSecs: 2.5, staggerSecs: 0.5, openSecs: 6, coreR: 3, coreMul: 2, openSlow: 0.3,
       range: 190, tell: 0.6, shotSpeed: 0.85, lead: 0.3, gap: [3.2, 4.5], firstSpit: [2.5, 3.5], rageHatch: 1.5, rageGap: 0.75,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
       lore: "THE HIVE'S MOTHERS DON'T FIGHT. THEY BREED. A MATRON HANGS BACK FROM THE FIGHT WITH EGG SACS SWELLING ON HER BACK, AND EVERY FEW SECONDS ONE SPLITS AND A LARVA SWARM SPILLS OUT. HER HIDE TURNS YOUR SHOTS: BURST THE SACS. EACH ONE MAKES HER REEL, AND WITH THE LAST ONE GONE HER CORE LIES OPEN. BE QUICK. SHE GROWS THEM BACK." },
