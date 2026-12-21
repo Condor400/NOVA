@@ -69,7 +69,10 @@ const NOVA_CONFIG = {
   // field about 286 game px wide there; the 240 x 256 menus always fit, as
   // the pixel shrinks if needed.
   pixelScaleSmall: 4 / 3,
-  smallScreen: { shortMax: 520 },               // window short side, points
+  // padScale: the touch controls and FUEL/THR/SPD gauges are drawn this much
+  // smaller there (2/3: each controller pixel is 4 device px, still sharp).
+  // The stick's ring and throw shrink with it (full thrust after a shorter drag).
+  smallScreen: { shortMax: 520, padScale: 2 / 3 },   // window short side, points
 
   // How many turned frames the ship sprite has (it snaps to the nearest one
   // when drawn). Only the picture snaps: turning, thrust and shots always use
