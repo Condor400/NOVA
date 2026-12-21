@@ -89,7 +89,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 77,
+  balance: 78,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -222,8 +222,8 @@ const NOVA_CONFIG = {
     // b69 (Connor): the starter is a plain, average fighter: no signature shot, but a good main gun.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrow", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
-      weapon: "autocannon", abilities: ["lance", "warp"],
-      boons: { engine: 3, velocity: 3, gyro: 2, rapid: 1, barrel: 1, range: 1, shield: 1, brake: 1 },
+      weapon: "autocannon", abilities: ["arc", "warp"],
+      boons: { engine: 4, velocity: 4, gyro: 2, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
       sprite: "ship_sparrow", orbiters: ["attack1", "shield1"], hull: "standard",
       lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SIGNATURE TRICK AND NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE ATTACK DRONE, ONE SHIELD DRONE AND AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
     
@@ -358,7 +358,7 @@ const NOVA_CONFIG = {
     // b69 SPARROW (the starter, Connor: "plain, average, no signature shot, but a good primary weapon").
     // b78 (Connor: buff it, slower with more range, short cyan laser bolts): gap 0.8 -> 1.1, range
     // 1.25 x 0.95 = 1.19 -> 1.5 x 1.15 = 1.73 (x1.45), faster bolts, +1 vs bosses and elites.
-    autocannon:  { name: "AUTOCANNON",    tag: "LONG REACH, +1 VS HEAVIES", count: 1, spread: 0, speedMul: 1.5, lifeMul: 1.15, gapMul: 1.1,
+    autocannon:  { name: "AUTOCANNON",    tag: "LONG REACH, +1 VS HEAVIES", count: 1, spread: 0, speedMul: 1.6, lifeMul: 1.3, gapMul: 1.2,
                    heavyDmg: 1, look: "autoLaser", sound: "laserPulse" },
 
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
@@ -449,7 +449,7 @@ const NOVA_CONFIG = {
      
     // the guns' own bolts (Dec 2026): streak = a line behind the head (len px, w = head size)
     auto:   { style: "streak", head: "#ffffff", trail: "#7fd8ff", len: 6, w: 1 },
-    autoLaser: { style: "streak", head: "#e8ffff", trail: "#22d8ff", len: 3, w: 2, glow: "#1a8cff" },   // b78 SPARROW: short cyan laser bolt
+    autoLaser: { style: "streak", head: "#e8ffff", trail: "#22d8ff", len: 5, w: 2, glow: "#1a8cff" },   // b78 SPARROW: short cyan laser bolt
     needle: { style: "streak", head: "#fff6a0", trail: "#ffb43a", len: 4, w: 1 },
     rail:   { style: "streak", head: "#ffffff", trail: "#62eaff", len: 9, w: 1, glow: "#2a7cff" },
     laser:  { style: "streak", head: "#ffd0ff", trail: "#ff4fd8", len: 5, w: 2 },
