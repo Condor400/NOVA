@@ -79,7 +79,19 @@ const SPRITES = {
     ".AMKDBDKDM.",
     "MDK.KEK.KDM",
     ".M...E...M.",
-    "..........." ] },
+    "..........." ] }, 
+
+    ship_sparrowCompact: { rows: [
+       
+    "....A....",
+    "....W....",
+    "...WCA...",
+    "..WACMA..",
+    ".WBWCAbA.",
+    "WBbMDMBbM",
+    "K.DMEKK.K",
+    "...KEK...",
+    "....E...." ] },
    
   ship_dart: { rows: [     // COMET: needle nose, two oversized engine pods
     ".....W.....",
