@@ -101,6 +101,11 @@ const SOUNDS = {
   shardStorm:          [{ arp: [1568, 1760, 1976, 2349], dur: 0.06, wave: "square", vol: 0.025, step: 0.03, slide: 0.6 }],
   cometDrive:          [{ noise: 0.35, vol: 0.06, filter: 1800 }, { tone: 110, dur: 0.4, wave: "sawtooth", vol: 0.05, slide: 520 }, { tone: 600, dur: 0.12, wave: "square", vol: 0.02, slide: 1400, at: 0.05 }],
   arcDischarge:        [{ noise: 0.16, vol: 0.05, filter: 6000 }, { tone: 1400, dur: 0.05, wave: "square", vol: 0.025, slide: 300 }, { tone: 900, dur: 0.05, wave: "square", vol: 0.022, slide: 2200, at: 0.05 }, { tone: 1700, dur: 0.06, wave: "square", vol: 0.02, slide: 500, at: 0.11 }],
+  wingCall:            [{ tone: 520, dur: 0.12, wave: "square", vol: 0.03, slide: 1040 }, { tone: 780, dur: 0.12, wave: "square", vol: 0.03, slide: 1560, at: 0.1 }, { noise: 0.25, vol: 0.04, filter: 2400, at: 0.05 }],   // b83 WINGMEN: two warp-ins
+  wingOut:             [{ tone: 900, dur: 0.14, wave: "sine", vol: 0.025, slide: 300 }],
+  holoDecoy:           [{ tone: 1200, dur: 0.25, wave: "sine", vol: 0.035, slide: 600 }, { tone: 1205, dur: 0.25, wave: "sine", vol: 0.03, slide: 610, at: 0.04 }, { noise: 0.12, vol: 0.03, filter: 5000 }],   // b83 HOLO DECOY
+  stasisField:         [{ tone: 1800, dur: 0.5, wave: "triangle", vol: 0.04, slide: 220 }, { tone: 220, dur: 0.6, wave: "sine", vol: 0.05, slide: 110, at: 0.05 }],   // b83 STASIS FIELD: time winds down
+  overdrive:           [{ tone: 200, dur: 0.3, wave: "sawtooth", vol: 0.04, slide: 900 }, { arp: [880, 1175, 1568], dur: 0.05, wave: "square", vol: 0.025, step: 0.05, at: 0.12 }],   // b83 OVERDRIVE: the gun spins up
   photonLance:         [{ tone: 300, dur: 0.18, wave: "sawtooth", vol: 0.04, slide: 2400 }, { tone: 2400, dur: 0.22, wave: "sine", vol: 0.035, slide: 1800, at: 0.06 }, { noise: 0.18, vol: 0.05, filter: 4000, at: 0.04 }],   // new
 
   // -------- the player getting hit (ships' "hit" and "death") --------

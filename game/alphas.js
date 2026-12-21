@@ -214,10 +214,10 @@ ALPHA_TYPES.gyre = {
     g.vx = Math.cos(h) * sp; g.vy = Math.sin(h) * sp;
     g.x += g.vx * dt; g.y += g.vy * dt;
     // ramming you hurts (it shrugs it off and bounces clear)
-    if (live && g.in && g.t > G.enterSecs && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, ship.x, ship.y) < G.r + shipR() - 1) {
+    if (live && g.in && g.t > G.enterSecs && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, realShip().x, realShip().y) < G.r + shipR() - 1) {   // b83: your real ship, not a Holo Decoy
       const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x));
       g.vx = Math.cos(a) * sp; g.vy = Math.sin(a) * sp;
-      hurt("gyre");
+      hurtReal("gyre");
       g.st = "breakOff"; g.stT = G.breakSecs;            // b81: no second ram straight after the respawn
     }
   },
@@ -500,11 +500,11 @@ ALPHA_TYPES.stalker = {
     } else g.a = g.la;
     g.x += g.vx * dt; g.y += g.vy * dt;
     // its ram: only while it is solid (tell, lunge); hitting you ends the lunge and it breaks off, dazed
-    if (live && g.in && (g.st === "lunge" || g.st === "tell") && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, ship.x, ship.y) < G.r + shipR() - 1) {
+    if (live && g.in && (g.st === "lunge" || g.st === "tell") && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, realShip().x, realShip().y) < G.r + shipR() - 1) {   // b83: your real ship, not a Holo Decoy
       stalkerDaze(g, G, G.dazeSecs);
       const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x));
       g.vx = Math.cos(a) * 60; g.vy = Math.sin(a) * 60;
-      hurt("stalker");
+      hurtReal("stalker");
     }
   },
 };

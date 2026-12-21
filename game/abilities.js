@@ -35,7 +35,8 @@ function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++)
 const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
 // an ability can't fire again while its own effect is still out (the other button can)
 const abilityBusy = A => A.type === "custom" ? customFx.some(f => f.A === A) : A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
-  A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : false;
+  A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : A.type === "wing" ? wingLive() : A.type === "decoy" ? !!decoy :
+  A.type === "stasis" ? !!stasis : A.type === "overdrive" ? !!abOver : false;
 // b19: weapon power above 1 (Resonance Array) also adds to the boss damage of the abilities
 // that don't deal weapon power (Nova Pulse, Shard Storm, Arc, Warp's mini nova), at most CFG.abilityBoss.powerCap
 const abBossDmg = A => (A.bossDamage || 0) + clamp(Math.floor(weaponPower()) - 1, 0, (CFG.abilityBoss || {}).powerCap || 0);
@@ -48,6 +49,7 @@ function abilityReady(i) {
 }
 const ABILITY_TYPES = {
   pulse: useNova, seekers: useStorm, beam: useLance, arc: useArc, ram: useDrive,
+  wing: useWing, decoy: useDecoy, stasis: useStasis, overdrive: useOverdrive,   // b83 (see the end of this file's ability code)
   warp: A => { warpRequest = A; },           // jumps at the next update, beside an enemy (doWarp in game/player.js)
   custom: useCustom,                         // abilities from custom/abilities/*.js (addAbility below)
 };
@@ -479,6 +481,381 @@ function updateDrive(dt) {
       life: 0.15 + Math.random() * 0.2, color: ["#ffffff", "#ffb43a", "#ff6a10"][k] });
   if (drive.t >= A.secs) { s.inv = Math.max(s.inv, A.safeAfter || 0); drive = null; }
 }
+
+// =====================================================================
+// b83 (Connor picked these four from the ally/ability brainstorm)
+// =====================================================================
+
+// ---------- WINGMEN (type wing) ----------
+// A.count escort Sparrows warp in beside you and fly formation for A.secs: each holds a slot A.slot
+// [across, back] px off your heading (smoothed, so a quick turn doesn't fling them about), flying like
+// a light ship (accel px/s/s, top speed A.speed + your top speed x A.follow). Steering keeps clear of
+// everything solid: meteors, aliens, comets, mines, the boss and alphas (by where each will be in up to
+// avoid.look s), and every sector event (the black hole's horizon, pulsar beams and core, wormhole
+// mouths, the supernova's star, the derelict's and the convoy's hulls). Events can't hurt them anyway.
+// They shoot: a meteor closing in on them first, else the nearest alien in range, else (no alien
+// near) a meteor in range. Hits: alien shots and rams; A.hp (the first is a shield).
+let wingmen = [], wingHead = 0;
+const wingLive = () => wingmen.some(w => !w.gone);
+function wingSlot(A, side, row, h) {               // where this escort wants to be: across to one side, back behind your nose
+  const across = A.slot[0] * side * (1 + (row - 1) * 0.6), back = A.slot[1] * row;
+  return { x: wrapX(ship.x + Math.cos(h) * across - Math.sin(h) * back), y: wrapY(ship.y + Math.sin(h) * across + Math.cos(h) * back) };
+}
+function useWing(A) {
+  if (!ship || paths || slide || depot) return false;   // not while the gates are open: nothing is spent
+  wingmen = wingmen.filter(w => !w.gone);
+  wingHead = ship.a;
+  const use = medalAbUse(A);
+  for (let k = 0; k < A.count; k++) {
+    const side = k % 2 ? 1 : -1, row = Math.floor(k / 2) + 1, p = wingSlot(A, side, row, wingHead);
+    wingmen.push({ A, use, side, row, x: p.x, y: p.y, vx: ship.vx, vy: ship.vy, a: ship.a, t: A.secs, inT: A.warpIn,
+      hp: A.hp, gun: rnd(0.15, A.gap) + A.warpIn, inv: 0, flash: 0, thrust: 0, gone: false, outT: 0 });
+    explode(p.x, p.y, "#5dff8a", 10, 40); explode(p.x, p.y, "#ffffff", 4, 25);
+  }
+}
+// the push away from what this escort is about to fly into (px/s/s)
+function wingAvoid(w, A) {
+  const V = A.avoid, look = V.look, m = V.margin + A.r;
+  let ax = 0, ay = 0;
+  // o at (ox, oy) moving (ovx, ovy), radius rad: where will it be closest to us in the next `look` s?
+  const dodge = (ox, oy, ovx, ovy, rad, k = 1) => {
+    const rx = wdx(ox - w.x), ry = wdy(oy - w.y), need = rad + m, far = need + 160;
+    if (rx > far || rx < -far || ry > far || ry < -far) return;
+    const vx = (ovx || 0) - w.vx, vy = (ovy || 0) - w.vy, vv = vx * vx + vy * vy;
+    const t = vv > 1 ? clamp(-(rx * vx + ry * vy) / vv, 0, look) : 0;
+    let cx = rx + vx * t, cy = ry + vy * t, c = Math.hypot(cx, cy);
+    if (c >= need) return;
+    if (c < 0.5) {                                 // dead ahead: sidestep (the side we are already drifting to)
+      const s = Math.sign(-vy * w.vx + vx * w.vy) || (w.side || 1);
+      cx = -vy * s; cy = vx * s; c = Math.hypot(cx, cy);
+      if (c < 0.01) { cx = 1; cy = 0; c = 1; }
+    }
+    const f = (1 - c / need) * (1 - 0.6 * t / look) * k;
+    ax -= cx / c * f; ay -= cy / c * f;
+  };
+  // a box (a derelict's or the convoy's hull, moving hvx): keep margin px off it, now and a moment ahead
+  const box = (H, hvx) => {
+    for (const t of [0, look * 0.5]) {
+      const x = w.x + (w.vx - hvx) * t, y = w.y + w.vy * t;
+      const cx = clamp(x, H.x0, H.x1), cy = clamp(y, H.y0, H.y1), dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+      if (d >= m + 4) continue;
+      const nx = d > 0.01 ? dx / d : 0, ny = d > 0.01 ? dy / d : (y < (H.y0 + H.y1) / 2 ? -1 : 1);
+      const f = (1 - d / (m + 4)) * 1.5; ax += nx * f; ay += ny * f;
+    }
+  };
+  for (const r of rocks) dodge(r.x, r.y, r.vx, r.vy, ROCK_SIZES[r.size] / 2);
+  for (const c of comets) if (cometOn(c)) dodge(c.x, c.y, c.vx, c.vy, 5, 1.5);
+  for (const e of raiders) if (raiderOn(e)) dodge(e.x, wrapY(e.y), e.vx, e.vy, enemyRadius(e));
+  for (const q of mines) if (q.t < MINE_LIFE) dodge(q.x, q.y, 0, 0, 3);
+  if (boss && boss.entered && !boss.ghost) { const D = bossDef(); dodge(boss.x, boss.y, boss.vx, boss.vy, Math.max(D.w, D.h) / 2, 1.3); }
+  if (alpha && alpha.in) dodge(alpha.x, alpha.y, alpha.vx, alpha.vy, (alpha.D && alpha.D.r) || 8, 1.3);
+  for (const v of evRuns()) {
+    if (v.won) continue;
+    const E = v.E;
+    if (v.id === "blackhole") {                    // never near the horizon (its pull doesn't reach them)
+      const R = v.h * V.hole + m, dx = wdx(w.x - v.x), dy = wdy(w.y - v.y), d = Math.hypot(dx, dy) || 0.01;
+      if (d < R) { const f = (1 - d / R) * 3; ax += dx / d * f; ay += dy / d * f; }
+      dodge(v.x, v.y, 0, 0, v.h + 2, 2);
+    } else if (v.id === "pulsar") {
+      dodge(v.x, v.y, 0, 0, E.coreR + 2, 2);
+      if (v.ph === "warn" || v.ph === "on") {
+        // the beams sweep round (spin v.w rad/s). Behind a beam is safe for the rest of its sweep. While it
+        // only warns, an escort the sweep is coming for slips across the line to behind it; once it is on,
+        // it keeps off the line and runs ahead of the sweep.
+        const W = E.beamW / 2 + A.r + V.beam, dx = wdx(w.x - v.x), dy = wdy(w.y - v.y), d = Math.hypot(dx, dy) || 1;
+        const spin = Math.sign(v.w) || 1, tx = -dy / d * spin, ty = dx / d * spin, aw = Math.atan2(dy, dx);
+        const sweep = Math.abs(v.w) * (E.on + (v.ph === "warn" ? 0.4 : 0)) + (W + 4) / d;   // the angle still to be swept
+        for (let k = 0; k < 2; k++) {
+          const a = v.a + k * Math.PI, ahead = angTo(a, aw) * spin;   // > 0: the beam is coming for it
+          if (d > (v.len[k] || 0) + A.r + 4 && v.ph === "on") continue;  // past where a meteor stops the beam
+          if (v.ph === "warn") {
+            if (ahead > -(W + 2) / d && ahead < sweep) { const f = 1.6 * (1 - Math.max(0, ahead) / sweep) + 0.6; ax -= tx * f; ay -= ty * f; }
+            continue;
+          }
+          const bx = Math.cos(a), by = Math.sin(a), q = onRay(v.x, v.y, bx, by, w.x, w.y);
+          if (q.t > 0 && q.d < W) {                  // on the line: straight off it, to the safe side if it can
+            const side = ahead >= 0 ? 1 : -1, f = (1 - q.d / W) * 3;
+            ax += tx * side * f; ay += ty * side * f;
+          }
+          const reach = Math.abs(v.w) * V.look * 1.5;   // about to be swept: run ahead of it
+          if (ahead > 0 && ahead < reach) { const f = (1 - ahead / reach) * 2.2; ax += tx * f; ay += ty * f; }
+        }
+      }
+    } else if (v.id === "wormholes" && v.ph !== "gone") {
+      for (const P of v.P) dodge(P.x, P.y, P.vx, P.vy, E.r + 4, 2.5);
+    } else if (v.id === "supernova" && v.ph === "fuse") {
+      dodge(v.x, v.y, 0, 0, EV_TYPES.supernova.starR(v, E) + 4, 2);
+    } else if (v.id === "derelict" && v.x != null) box(EV_TYPES.derelict.hull(v), v.vx || 0);
+    else if (v.id === "convoy" && (v.st === "run" || v.st === "safe")) box(EV_TYPES.convoy.rect(v), v.vx || 0);
+  }
+  return [ax * V.push, ay * V.push];
+}
+// what this escort shoots at (null: nothing in range)
+function wingTarget(w, A) {
+  let best = null, bd = 46;
+  for (const r of rocks) {                         // a meteor closing in on it comes first
+    const rx = wdx(r.x - w.x), ry = wdy(r.y - w.y), d = Math.hypot(rx, ry) - ROCK_SIZES[r.size] / 2;
+    if (d < bd && rx * (r.vx - w.vx) + ry * (r.vy - w.vy) < 0) { bd = d; best = r; }
+  }
+  if (best) return best;
+  bd = A.range;
+  const near = (o, x, y, wt = 1) => { const d = wdist(w.x, w.y, x, y) * wt; if (d < bd) { bd = d; best = o; } };
+  for (const e of raiders) if (raiderSafe(e)) near(e, e.x, wrapY(e.y), bossPart(e) ? 0.6 : 1);
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y);
+  if (boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y);
+  if (best) return best;
+  bd = A.range * 0.8;
+  for (const r of rocks) near(r, r.x, r.y);
+  return best;
+}
+function wingShoot(w, A, dt) {
+  w.gun -= dt;
+  const t = wingTarget(w, A);
+  let want = Math.hypot(w.vx, w.vy) > 25 ? Math.atan2(w.vx, -w.vy) : wingHead;   // no target: nose where it flies
+  let shoot = null;
+  if (t) {                                         // lead the target a little
+    const dx = wdx(t.x - w.x), dy = wdy((t === boss ? t.y : wrapY(t.y)) - w.y), lt = Math.hypot(dx, dy) / A.shotSpeed * (A.lead || 0);
+    const ax = dx + (t.vx || 0) * lt, ay = dy + (t.vy || 0) * lt;
+    want = Math.atan2(ax, -ay); shoot = Math.atan2(ay, ax);
+  }
+  w.a += clamp(angTo(w.a, want), -12 * dt, 12 * dt);
+  if (shoot == null || w.gun > 0 || w.inT > 0 || Math.abs(angTo(w.a, want)) > 0.45) return;
+  w.gun = A.gap * rnd(0.9, 1.1);
+  const nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed;
+  shots.push({ x: wrapX(w.x + nx * 5), y: wrapY(w.y + ny * 5), vx: Math.cos(shoot) * spd, vy: Math.sin(shoot) * spd,
+    life: A.range / spd + 0.1, look: A.look, dmg: weaponPower() * (A.dmg || 1), o: 1, ab: 1, wm: 1, use: w.use });
+  sfx.orbShot();
+}
+function wingHit(w) {
+  if (w.inv > 0) return;
+  w.hp--; w.inv = 0.6; w.flash = 0.2;
+  if (w.hp > 0) { explode(w.x, w.y, "#5dff8a", 10, 40); sfx.bump(); return; }
+  explode(w.x, w.y, "#5dff8a", 16, 55); explode(w.x, w.y, "#ffb04a", 10, 40); sfx.orbLost();
+  w.gone = true; w.outT = 0;                       // shot down: no warp-out ring
+}
+function wingLeave(w) {
+  if (w.gone) return;
+  w.gone = true; w.outT = 0.35;
+  explode(w.x, w.y, "#bfffd0", 8, 35);
+  playSound("wingOut");
+}
+// one escort touching things: alien shots and rams hurt it; it breaks a meteor it can't dodge
+function wingTouch(w, A) {
+  abCtx = w.use;
+  for (const q of eshots) if (q.life > 0 && wdist(q.x, q.y, w.x, w.y) < A.r + 1 + (q.big || 0) * 0.5) { q.life = 0; wingHit(w); break; }
+  if (!w.gone) {
+    const i = hitRock(w.x, w.y, A.r - 1);
+    if (i >= 0) { if (!chipRock(i)) scoreBreak(i, w.vx, w.vy, "ability"); wingHit(w); }
+  }
+  if (!w.gone) for (const e of raiders) {
+    if (!raiderSafe(e) || wdist(w.x, w.y, e.x, wrapY(e.y)) > enemyRadius(e) + A.r - 1) continue;
+    abHitRaider(e, weaponPower() * 2);
+    if (!raiderDef(e.kind).harmless) wingHit(w);
+    break;
+  }
+  if (!w.gone) for (const f of flitters) if (flitHit(f, w.x, w.y, A.r + 1)) killFlitter(f, true, false);   // larvae just pop
+  if (!w.gone && boss && boss.entered && !boss.ghost && bossRect(w.x, w.y, A.r)) wingHit(w);
+  if (!w.gone) for (const c of comets) if (cometOn(c) && wdist(w.x, w.y, c.x, c.y) < A.r + 4) { wingHit(w); break; }
+  abCtx = null;
+  for (const v of evRuns()) {                      // the hulls are solid (they bump off, no harm)
+    if (v.won) continue;
+    if (v.id === "derelict" && v.x != null) evBoxPush(w, A.r, EV_TYPES.derelict.hull(v), 0.5, v.vx || 0);
+    else if (v.id === "convoy" && (v.st === "run" || v.st === "safe")) evBoxPush(w, A.r, EV_TYPES.convoy.rect(v), 0.5, v.vx || 0);
+  }
+}
+function updateWingmen(dt) {
+  if (!wingmen.length) return;
+  const live = ship && ship.alive && state === "play" && !paths && !slide && !depot;
+  if (live) wingHead += clamp(angTo(wingHead, ship.a), -3.5 * dt, 3.5 * dt);   // the formation swings round smoothly
+  for (const w of wingmen) {
+    if (w.gone) { w.outT -= dt; continue; }
+    const A = w.A;
+    w.t -= dt;
+    if (w.inT > 0) w.inT -= dt;
+    if (w.inv > 0) w.inv -= dt;
+    if (w.flash > 0) w.flash -= dt;
+    if (!live || w.t <= 0) { wingLeave(w); continue; }
+    // fly: toward its slot (matching your speed), plus the push away from anything in its way
+    const p = wingSlot(A, w.side, w.row, wingHead), top = A.speed + S().topSpeed * A.follow;
+    let dvx = (ship.warping > 0 ? 0 : ship.vx) + wdx(p.x - w.x) * A.hold, dvy = (ship.warping > 0 ? 0 : ship.vy) + wdy(p.y - w.y) * A.hold;
+    const dl = Math.hypot(dvx, dvy);
+    if (dl > top) { dvx *= top / dl; dvy *= top / dl; }
+    const [ax, ay] = wingAvoid(w, A);
+    let fx = (dvx - w.vx) * 6 + ax, fy = (dvy - w.vy) * 6 + ay;
+    const fl = Math.hypot(fx, fy), amax = A.accel * (ax || ay ? 1.8 : 1);
+    if (fl > amax) { fx *= amax / fl; fy *= amax / fl; }
+    w.vx += fx * dt; w.vy += fy * dt;
+    const sp = Math.hypot(w.vx, w.vy), cap = top * 1.2;
+    if (sp > cap) { w.vx *= cap / sp; w.vy *= cap / sp; }
+    w.x = wrapX(w.x + w.vx * dt); w.y = wrapY(w.y + w.vy * dt);
+    w.thrust = Math.min(1, Math.hypot(fx, fy) / A.accel);
+    if (w.thrust > 0.25 && Math.random() < dt * 40) {   // engine sparks
+      const nx = Math.sin(w.a), ny = -Math.cos(w.a);
+      particles.push({ x: w.x - nx * 5 + rnd(-1, 1), y: w.y - ny * 5 + rnd(-1, 1), vx: -nx * rnd(20, 50), vy: -ny * rnd(20, 50), life: rnd(0.1, 0.25), color: Math.random() < 0.5 ? "#ffb04a" : "#ffffff" });
+    }
+    wingShoot(w, A, dt);
+    wingTouch(w, A);
+  }
+  wingmen = wingmen.filter(w => !w.gone || w.outT > 0);
+}
+function drawWingmen(p) {
+  for (const w of wingmen) {
+    if (w.gone) {                                  // warping out: a ring closing in
+      if (w.outT > 0) pixRing(w.x, w.y, 1 + w.outT / 0.35 * 10, "#bfffd0", 16);
+      continue;
+    }
+    if (w.inT > 0) {                               // warping in: a ring closing on it, the ship flickering in
+      pixRing(w.x, w.y, 3 + w.inT / w.A.warpIn * 14, "#bfffd0", 20);
+      if (Math.floor(time * 30) % 2) continue;
+    }
+    if (w.inv > 0 && Math.floor(time * 14) % 2) continue;
+    if (w.t < 1.5 && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.5;   // about to leave: it blinks
+    drawWrapped(shipSprite(p, w.a, null, w.A.sprite), w.x, w.y);
+    ctx.globalAlpha = 1;
+    if (w.hp > 1 && Math.floor(time * 3) % 3) pixRing(w.x, w.y, 7, "#5dff8a", 16);   // its shield
+  }
+}
+
+// ---------- HOLO DECOY (type decoy) ----------
+// A hologram of your ship stays where you were (drifting on A.carry x your speed, slowing by A.drag /s)
+// for A.secs. While it is out the aliens (updateEnemy), the alphas (updateAlpha) and the boss's aimed guns
+// (bossAim) see it as your ship: main.js runs them inside asDecoy(), which puts your ship's position,
+// speed and heading where the decoy is, and puts them back after. Real hits still check your real ship.
+// It soaks up A.hp alien shots, then bursts (or when its time is up) as a mini nova.
+let decoy = null, decoySave = null;
+const realShip = () => decoySave || ship;                 // your ship's real position, even inside asDecoy()
+const aimPt = () => decoy && ship && ship.alive ? decoy : ship;   // what alien guns aim at
+function useDecoy(A) {
+  if (!ship) return false;
+  decoy = { A, x: ship.x, y: ship.y, vx: ship.vx * A.carry, vy: ship.vy * A.carry, a: ship.a, t: A.secs, hp: A.hp, flash: 0,
+    blast: { id: A.id, radius: A.radius, secs: A.blastSecs, push: A.push, bossDamage: A.bossDamage, blastSound: A.blastSound } };
+  explode(ship.x, ship.y, "#7fe0ff", 10, 35);
+}
+function asDecoy(fn, dt) {
+  const D = decoy, s = ship;
+  if (!D || !s || !s.alive) return fn(dt);
+  const R = decoySave = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, a: s.a };
+  s.x = D.x; s.y = D.y; s.vx = D.vx; s.vy = D.vy; s.a = D.a;
+  try { fn(dt); }
+  finally { decoySave = null; s.x = R.x; s.y = R.y; s.vx = R.vx; s.vy = R.vy; s.a = R.a; }
+}
+// a hit on your ship from inside asDecoy() (an alpha ramming you): taken where your ship really is
+function hurtReal(cause) {
+  const R = decoySave, s = ship;
+  if (!R) return hurt(cause);
+  const D = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, a: s.a };
+  s.x = R.x; s.y = R.y; s.vx = R.vx; s.vy = R.vy; s.a = R.a;
+  try { hurt(cause); }
+  finally { if (decoySave) { s.x = D.x; s.y = D.y; s.vx = D.vx; s.vy = D.vy; s.a = D.a; } }
+}
+function decoyPop() {
+  const D = decoy;
+  decoy = null;
+  if (D) startMiniNova(D.blast, D.x, D.y);
+}
+function updateDecoy(dt) {
+  const D = decoy;
+  if (!D) return;
+  if (!ship || !ship.alive || state !== "play" || paths || slide) { decoy = null; return; }
+  D.t -= dt;
+  if (D.flash > 0) D.flash -= dt;
+  const k = Math.exp(-D.A.drag * dt);
+  D.vx *= k; D.vy *= k;
+  D.x = wrapX(D.x + D.vx * dt); D.y = wrapY(D.y + D.vy * dt);
+  for (const q of eshots) if (q.life > 0 && wdist(q.x, q.y, D.x, D.y) < 5 + (q.big || 0) * 0.5) {
+    q.life = 0; D.hp--; D.flash = 0.15; explode(q.x, q.y, "#7fe0ff", 5, 30); sfx.beamHit();
+  }
+  if (D.t <= 0 || D.hp <= 0) decoyPop();
+}
+function drawDecoy(p) {
+  const D = decoy;
+  if (!D) return;
+  const end = D.t < 1.2, blink = Math.floor(time * (end ? 16 : 8)) % 2;
+  ctx.globalAlpha = D.flash > 0 ? 0.9 : 0.35 + 0.2 * blink;
+  const jx = Math.floor(time * 20) % 7 === 0 ? 1 : 0;      // a hologram's glitch now and then
+  drawWrapped(shipSprite(p, D.a), D.x + jx, D.y);
+  ctx.globalAlpha = 1;
+  if (blink) pixRing(D.x, D.y, 8, "#7fe0ff", 14, 1, time * 3);
+}
+
+// ---------- STASIS FIELD (type stasis) ----------
+// A bubble where you cast it, growing to A.radius px in A.grow s, for A.secs. Meteors, aliens (not the
+// boss's relays or pylons), larvae and alien shots inside it are pinned where they were caught: put
+// back there every frame after everything else has moved (main.js calls updateStasis late), with no
+// speed, guns held. Things that drift in later freeze too. When it ends, meteors, larvae and shots
+// get their old speed back; aliens just fly on.
+let stasis = null;
+function useStasis(A) {
+  if (!ship) return false;
+  stasis = { A, x: ship.x, y: ship.y, t: A.secs, age: 0, R: 0, pin: new Map() };
+}
+function stasisCatch(F, o, x, y, size, kind) {
+  if (F.pin.has(o) || wdist(F.x, F.y, x, y) > F.R + size) return;
+  F.pin.set(o, { x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, k: kind, shoot: Math.max(o.shoot || 0, 0.6) });
+  if (kind !== "shot") explode(x, y, "#bfe8ff", 3, 18);
+}
+function stasisRelease() {
+  const F = stasis;
+  stasis = null;
+  if (!F) return;
+  for (const [o, P] of F.pin) if (P.k !== "raider") { o.vx = P.vx; o.vy = P.vy; }
+}
+function updateStasis(dt) {
+  const F = stasis;
+  if (!F) return;
+  F.t -= dt; F.age += dt;
+  if (F.t <= 0 || state !== "play" || paths || slide) { stasisRelease(); return; }
+  F.R = F.A.radius * Math.min(1, F.age / (F.A.grow || 0.01));
+  for (const r of rocks) stasisCatch(F, r, r.x, r.y, ROCK_SIZES[r.size] * 0.3, "rock");
+  for (const e of raiders) if (raiderSafe(e) && !bossPart(e)) stasisCatch(F, e, e.x, wrapY(e.y), enemyRadius(e), "raider");
+  for (const f of flitters) if (!f.dead) stasisCatch(F, f, f.x, f.y, 2, "flit");
+  for (const q of eshots) if (q.life > 0) stasisCatch(F, q, q.x, q.y, 0, "shot");
+  for (const [o, P] of F.pin) {
+    o.x = P.x; o.y = P.y; o.vx = 0; o.vy = 0;
+    if (P.k === "shot") o.life += dt;              // a frozen shot doesn't burn out
+    else if (P.k === "raider") { o.shoot = P.shoot; o.tell = false; }   // its gun is held
+  }
+}
+function drawStasis(p) {
+  const F = stasis;
+  if (!F) return;
+  const fade = Math.min(1, F.t / 0.6), on = fade > 0.5 || Math.floor(time * 12) % 2;
+  if (!on) return;
+  ctx.globalAlpha = 0.09 * fade; ctx.fillStyle = "#7fc8ff";
+  ctx.beginPath(); ctx.arc(Math.round(F.x), Math.round(F.y) + TOP, F.R, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  pixRing(F.x, F.y, F.R, "#bfe8ff", 64, 1, -time * 0.4);
+  pixRing(F.x, F.y, Math.max(0, F.R - 3), "#ffffff", 12, 1, -time * 0.4);     // the clock's ticks
+  for (const [o, P] of F.pin) if (P.k === "raider" && raiders.includes(o)) pixRing(o.x, wrapY(o.y), enemyRadius(o) + 2, "#bfe8ff", 10, 1, time);
+}
+
+// ---------- OVERDRIVE (type overdrive) ----------
+// For A.secs every main-gun shot is the gun's signature shot (like a weapon cache), the gun fires A.gapMul
+// x as far apart, and A.extraShots more of your shots may be in flight (fire() in game/player.js).
+// Its shots don't charge your buttons.
+let abOver = null;
+function useOverdrive(A) {
+  if (!ship) return false;
+  abOver = { A, t: A.secs };
+  fireTimer = 0;
+  explode(ship.x, ship.y, "#ffd23a", 10, 40);
+}
+function updateOverdrive(dt) {
+  if (!abOver) return;
+  if (!ship || !ship.alive) { abOver = null; return; }
+  abOver.t -= dt;
+  if (abOver.t <= 0) abOver = null;
+}
+function drawOverdrive() {
+  if (!abOver || !ship || !ship.alive || ship.warping > 0) return;
+  const fl = Math.floor(time * 20) % 2, end = abOver.t < 1 && Math.floor(time * 10) % 2;
+  if (end) return;
+  pixRing(ship.x, ship.y, 8 + fl, "#ffd23a", 14, 1, time * 7);
+  pixRing(ship.x, ship.y, 10 - fl, "#ff6a10", 10, 1, -time * 6);
+}
+// everything above, drawn over the field (game/draw.js)
+function drawB83(p) { drawStasis(p); drawDecoy(p); drawWingmen(p); drawOverdrive(); }
+function clearB83() { wingmen = []; decoy = null; decoySave = null; abOver = null; stasisRelease(); }
 
 // the controller's two ability buttons read these
 function slotInfo(i) {

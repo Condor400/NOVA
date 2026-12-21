@@ -49,8 +49,9 @@ function sprite(name, p, flip) {
 
 // The ship sprite turned to one of CFG.shipHeadings headings (nearest-pixel, so it stays crisp).
 const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
-function shipSprite(p, angle, hid) {
-  const hull = SHIPS.find(h => h.id === hid) || hullNow();
+// spr (b83): turn this sprite instead of the hull's (the Wingmen's escort Sparrow)
+function shipSprite(p, angle, hid, spr) {
+  const hull = spr ? { id: "spr:" + spr, sprite: spr, name: spr } : SHIPS.find(h => h.id === hid) || hullNow();
   const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
   const k = "shipR|" + hull.id + "|" + p.id + "|" + f;
   let c = spriteCache.get(k);

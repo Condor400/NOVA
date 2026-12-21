@@ -143,7 +143,7 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Add a weapon type.** Add an entry to `weapons` (`count`, `spread`, `speedMul`, `lifeMul`, `gapMul`, `look`, `sound`) and set `weapon: "<id>"` on a ship. There is a commented-out `scatter` example. For a new projectile look, add an entry to `looks` that uses the style `bolt`, `dot` or `plasma`. A new style needs a draw function in `SHOT_STYLES` in the game code.
 
-**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `spread`, `arc`, `warp`) with its own numbers, name and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`), then put its id in a ship's `abilities` pair. It shows up in the Hangar and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
+**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `arc`, `ram`, `warp`, `wing`, `decoy`, `stasis`, `overdrive`) with its own numbers, name and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`), then put its id in a ship's `abilities` pair. It shows up in the Hangar and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
 
 **Add an enemy.** Add an entry to `enemies` with `ai` (`cruise`, `weave` or `lancer`), `fire`, `points`, `fromWave` and `weight`. Then add its `<sprite>0` and `<sprite>1` frames to `SPRITES` and its four colors (main, dark, hi, deep) to `PALETTE.colors.enemy`. A new movement pattern needs a function in `RAIDER_AI` in the game code.
 
