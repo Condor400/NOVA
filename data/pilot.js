@@ -71,6 +71,7 @@ const PILOT = {
     { id: "gyre", name: "SAUCER ACE", tier: 2, desc: "DOWN THE GYRE WITHOUT TAKING A HIT" },   // b65: the alpha (game/alphas.js)
     { id: "matron", name: "BROOD BREAKER", tier: 2, desc: "DOWN THE BROOD MATRON BEFORE ANY OF ITS BROOD GROWS INTO A DRONE" },   // b70
     { id: "beetle", name: "FLANKER", tier: 2, desc: "DOWN THE SIEGE BEETLE WITHOUT TAKING A HIT" },   // b70
+    { id: "stalker", name: "MATADOR", tier: 2, desc: "DOWN THE STALKER WITHOUT TAKING A HIT" },   // b82: the second fast alpha
     { id: "commander", name: "COMMANDER DOWN", tier: 1, desc: "DOWN A FORMATION COMMANDER WHILE ITS WING STILL FLIES" },
     { id: "phase", name: "PHASE STRIKE", tier: 0, desc: "DOWN AN ALIEN WITHIN 2 SECONDS OF A PHASE WARP" },
     // FEATS

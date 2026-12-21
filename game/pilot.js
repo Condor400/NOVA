@@ -37,6 +37,9 @@ const CODEX = [
   ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE ALIEN", name: a.name + " ELITE", col: a.col, lore: a.lore })),
   ...AREAS.types.map(a => ({ key: "area." + a.id, kind: "AREA", name: a.name, col: a.col, lore: a.lore })),
   ...(ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.map(k => ({ key: "alpha." + k, kind: "ALPHA", name: ENEMY_DATA.alphas[k].name, col: ENEMY_COL[k][0], lore: ENEMY_DATA.alphas[k].lore })) : []),   // b65/b70
+  // b82: the Brood Matron and the Siege Beetle are big elites now (keys kept, so the Codex you already have stays)
+  ...(ENEMY_DATA.alphas && ENEMY_DATA.alphas.bigElites ? [{ key: "bigelite", kind: "ELITE ALIEN", name: "BIG ELITES", col: "#ffd23a", lore: ENEMY_DATA.alphas.bigElites.lore },
+    ...ENEMY_DATA.alphas.bigElites.kinds.map(k => ({ key: "alpha." + k, kind: "BIG ELITE", name: ENEMY_DATA.alphas[k].name, col: ENEMY_COL[k][0], lore: ENEMY_DATA.alphas[k].lore }))] : []),
   ...Object.keys(ENEMIES).filter(k => ENEMIES[k].lore && !ENEMIES[k].bossOnly).map(k => ({ key: "caste." + k, kind: "ALIEN CASTE", name: ENEMIES[k].name, col: (ENEMY_COL[k] || ENEMY_COL.manta)[0], lore: ENEMIES[k].lore })),   // b71: the Mender
   { key: "formation", kind: "ALIEN FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
   { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
