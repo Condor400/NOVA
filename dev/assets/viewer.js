@@ -276,6 +276,10 @@
     ram: ["useDrive", "updateDrive"],
     warp: ["doWarp", "warpBeside", "warpClear", "startMiniNova", "updateMiniNovas"],
     custom: ["addAbility", "useCustom", "updateCustomFx", "drawCustomFx"],
+    wing: ["useWing", "wingSlot", "wingAvoid", "wingTarget", "wingShoot", "wingTouch", "wingHit", "wingLeave", "updateWingmen", "drawWingmen"],
+    decoy: ["useDecoy", "asDecoy", "hurtReal", "decoyPop", "updateDecoy", "drawDecoy"],
+    stasis: ["useStasis", "stasisCatch", "stasisRelease", "updateStasis", "drawStasis"],
+    overdrive: ["useOverdrive", "updateOverdrive", "drawOverdrive"],
   };
   const SHARED_CODE = ["useSlot", "abilityReady", "abHitRaider", "slotInfo"];
   for (const A of CFG.abilities || []) add({

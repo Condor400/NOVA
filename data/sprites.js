@@ -67,6 +67,21 @@ const SPRITES = {
               E: "#ffb04a", 
               F: "#011d57" } },
    
+    // b83 WINGMEN: the Sparrow delta in escort green (its own colors, so you never mistake one for your ship)
+    ship_wingman: { rows: [
+    ".....W.....",
+    ".....A.....",
+    "....WAD....",
+    "....AGD....",
+    "...WAGMD...",
+    "..WAMMMMD..",
+    ".WAMMcMMMD.",
+    "WAMMDEDMMDK",
+    "AMK.KEK.KDK",
+    ".K...E...K.",
+    "..........." ],
+    colors: { W: "#ffffff", A: "#e2ffe8", M: "#8fd4a4", D: "#4c8a62", K: "#24402e", G: "#1f6a46", c: "#2ab86a", E: "#ffb04a" } },
+
     ship_sparrow2: { rows: [
             
     ".....M.....",
@@ -685,4 +700,8 @@ const ABILITY_ART = {
   warp:   ["C.....C", ".C.W.C.", "...W...", "CWWWWWC", "...W...", ".C.W.C.", "C.....C"],
   drive:  ["......W", "....WW.", "..WWW..", ".CWWW..", "CCWW...", "CC.....", "C......"],
   arc:    ["....WW.", "...WW..", "..WW...", ".CWWWC.", "...WW..", "..WW...", ".WW...."],
+  wing:   ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...W..."],   // b83: you and two escorts
+  decoy:  ["..C.C..", ".C...C.", "C..W..C", "..WWW..", ".WWWWW.", "W..W..W", "...W..."],   // b83: a ship and its flickering ghost
+  stasis: [".CCCCC.", "C..W..C", "C..W..C", "C..WWWC", "C.....C", "C.....C", ".CCCCC."],   // b83: a frozen clock
+  overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."],   // b83: a hail of shots
 };

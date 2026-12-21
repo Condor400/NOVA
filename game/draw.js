@@ -522,6 +522,7 @@ function draw() {
   drawSigFx(0);                                    // signature shot trails (game/sigfx.js)
   for (const s of shots) drawShot(s, p);
   drawCustomFx(p);                                 // custom abilities (custom/abilities/*.js)
+  drawB83(p);                                      // b83: Stasis Field, Holo Decoy, Wingmen, Overdrive (game/abilities.js)
   drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
   drawFlare();                                     // a solar flare in a boss fight (game/enemies.js)
   

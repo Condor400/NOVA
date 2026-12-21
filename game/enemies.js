@@ -949,8 +949,9 @@ function harrowTroops(b, kinds) {
 function harrowVolley(b, H) {
   const V = H.volley, spd = RAID.shotSpeed * V.speed * SEC().shotSpeed, out = [];
   for (const e of harrowWing(H)) {
-    let dx = wdx(ship.x - e.x), dy = wdy(ship.y - e.y);
-    if (V.lead) { const t = Math.hypot(dx, dy) / spd * V.lead; dx += ship.vx * t; dy += ship.vy * t; }
+    const T = aimPt();                             // b83: a Holo Decoy draws the volley
+    let dx = wdx(T.x - e.x), dy = wdy(T.y - e.y);
+    if (V.lead) { const t = Math.hypot(dx, dy) / spd * V.lead; dx += T.vx * t; dy += T.vy * t; }
     const a = Math.atan2(dy, dx);
     eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss", col: e.kind, barb: 1 });
     out.push(eshots[eshots.length - 1]);
@@ -1080,8 +1081,9 @@ function drawBossFx(p) {
 // the angle from a boss to your ship, leading it: lead 1 aims where you will be when the shot
 // arrives if you keep flying the same way, 0 aims at where you are now
 function bossAim(b, spd, lead = 0) {
-  let dx = wdx(ship.x - b.x), dy = wdy(ship.y - b.y - 3);
-  if (lead > 0) { const t = Math.hypot(dx, dy) / Math.max(1, spd) * lead; dx += ship.vx * t; dy += ship.vy * t; }
+  const T = aimPt();                               // b83: a Holo Decoy draws the boss's aim
+  let dx = wdx(T.x - b.x), dy = wdy(T.y - b.y - 3);
+  if (lead > 0) { const t = Math.hypot(dx, dy) / Math.max(1, spd) * lead; dx += T.vx * t; dy += T.vy * t; }
   return Math.atan2(dy, dx);
 }
 function spawnBoss(force) {

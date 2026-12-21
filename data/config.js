@@ -222,19 +222,19 @@ const NOVA_CONFIG = {
     // b69 (Connor): the starter is a plain, average fighter: no signature shot, but a good main gun.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
-      weapon: "autocannon", abilities: ["arc", "warp"],
+      weapon: "autocannon", abilities: ["wing", "warp"],          // b83 (Connor): Wingmen (was Arc)
       boons: { compact: 4, engine: 5, velocity: 4, gyro: 2, rapid: 1, barrel: 3, range: 4, shield: 1, brake: 1 },
       sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard",
       lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SIGNATURE TRICK AND NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE AND AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
-      weapon: "rapid", abilities: ["drive", "warp"],          // b29: Comet Drive (was Plasma Volley)
+      weapon: "rapid", abilities: ["drive", "overdrive"],     // b29: Comet Drive (was Plasma Volley); b83: Overdrive (was Warp)
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
       sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light",
       lore: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT." },
     
      { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
-      weapon: "accelerator", abilities: ["lance", "storm"],
+      weapon: "accelerator", abilities: ["lance", "decoy"],   // b83: Holo Decoy (was Shard Storm)
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
       sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",
       lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER BOUNTY CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
@@ -247,7 +247,7 @@ const NOVA_CONFIG = {
       lore: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION." },
     
      { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
-      weapon: "repeater", abilities: ["lance", "arc"],
+      weapon: "repeater", abilities: ["stasis", "arc"],       // b83: Stasis Field (was Photon Lance)
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },   // b48 (Connor: better guns on the slow ships): barrel 1 -> 3
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
       sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy",
@@ -453,6 +453,7 @@ const NOVA_CONFIG = {
     // the guns' own bolts (Dec 2026): streak = a line behind the head (len px, w = head size)
     auto:   { style: "streak", head: "#ffffff", trail: "#7fd8ff", len: 6, w: 1 },
     autoLaser: { style: "streak", head: "#e8ffff", trail: "#22d8ff", len: 5, w: 2, glow: "#1a8cff" },   // b78 SPARROW: short cyan laser bolt
+    wingLaser: { style: "streak", head: "#f0fff0", trail: "#5dff8a", len: 4, w: 1, glow: "#1a8c4a" },   // b83 WINGMEN: a thin green laser
     needle: { style: "streak", head: "#fff6a0", trail: "#ffb43a", len: 4, w: 1 },
     rail:   { style: "streak", head: "#ffffff", trail: "#62eaff", len: 9, w: 1, glow: "#2a7cff" },
     laser:  { style: "streak", head: "#ffd0ff", trail: "#ff4fd8", len: 5, w: 2 },
@@ -482,6 +483,10 @@ const NOVA_CONFIG = {
   //   arc     a field that zaps shots and chains lightning (secs, radius, gap, links, bossDamage...)
   //   ram     COMET DRIVE: fly unhittable at speed, smashing what you touch (speed, secs, radius, dmg...)
   //   warp    jump next to an enemy and release a mini nova on landing (cooldown: its own timer, no charges)
+  //   wing    WINGMEN: allied fighters warp in and fly escort for secs (count, slot, speed, avoid, gap, range...)
+  //   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
+  //   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
+  //   overdrive OVERDRIVE: every main-gun shot is the signature shot and fires faster for secs (gapMul...)
   // Abilities are NOT picked by the player (Dec 2026, Connor): every ship carries a fixed
   // pair, ships[].abilities in section 3, one on each controller button. Each button keeps
   // its own charges (every kill charges both); using one never spends the other's.
@@ -562,6 +567,43 @@ const NOVA_CONFIG = {
       // b29b (Connor: out of control after it, sporadic turns near the end): the stick turns it at
       // turnMul x the normal rate, it burns no fuel, and its last exitSecs ease down to top speed
       turnMul: 0.4, exitSecs: 0.35 },
+     
+    // b83 (Connor's pick from the ally/ability brainstorm). WINGMEN: count Sparrows (sprite) warp in beside
+    // you (warpIn s) and fly escort for secs, holding slot [across, back] px off your heading. They fly
+    // like a light ship (speed px/s top, plus your own top speed x follow; accel px/s/s) and keep clear of
+    // meteors, aliens, comets, the boss and every sector event (avoid: look s ahead, margin px, push).
+    // Sector events can't hurt them. Guns: one shot every gap s at the nearest alien within range px
+    // (a meteor about to hit them first, else any meteor in range when no alien is near), weapon power
+    // x dmg a shot. hp: hits they take (alien shots, rams) before they go down; the first is a shield.
+    // Their kills don't charge your buttons (they are an ability).
+    { id: "wing", type: "wing", name: "WINGMEN", label: "WING", icon: "wing", sound: "wingCall", stat: "wingmen",
+      desc: "TWO ESCORT FIGHTERS WARP IN AND FIGHT BESIDE YOU",
+      help: "TWO SPARROW ESCORTS WARP IN AT YOUR WINGS AND FLY IN FORMATION FOR A WHILE. THEY SHOOT THE ALIENS NEAR YOU, BLAST METEORS IN THEIR WAY AND STEER CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. EACH HAS A SHIELD AND CAN TAKE TWO HITS.",
+      count: 2, secs: 10, warpIn: 0.35, sprite: "ship_wingman", slot: [20, 7],
+      speed: 120, follow: 1.25, accel: 520, hold: 4,
+      avoid: { look: 0.7, margin: 8, push: 900, hole: 2.6, beam: 12 },
+      gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 2, r: 4 },
+    // HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
+    // for secs. Aliens, alphas and boss guns aim at it and chase it instead of you. It soaks up hp alien
+    // shots, then pops (or when secs run out) as a mini nova: radius/blastSecs/push/bossDamage.
+    { id: "decoy", type: "decoy", name: "HOLO DECOY", label: "DECOY", icon: "eye", sound: "holoDecoy", stat: "holo decoy",
+      desc: "A HOLOGRAM DRAWS FIRE, THEN BURSTS",
+      help: "YOUR FRAME LEAVES A HOLOGRAM OF ITSELF BEHIND. FOR A FEW SECONDS THE ALIENS, THEIR ALPHAS AND THE BOSS'S GUNS CHASE IT AND SHOOT AT IT INSTEAD OF YOU. WHEN ITS TIME RUNS OUT, OR IT HAS SOAKED UP ENOUGH SHOTS, IT BURSTS LIKE A SMALL NOVA.",
+      secs: 5, carry: 0.5, drag: 1.5, hp: 6,
+      radius: 56, blastSecs: 0.35, push: 40, bossDamage: 2, blastSound: "novaPulse" },
+    // STASIS FIELD: a bubble where you cast it, growing to radius px over grow s. For secs everything
+    // inside (meteors, aliens, larvae, alien shots) is frozen in place; whatever drifts in freezes too.
+    // The boss, its relays and pylons, alphas and comets are not caught. When it ends things move on as before.
+    { id: "stasis", type: "stasis", name: "STASIS FIELD", label: "STASIS", icon: "clock", sound: "stasisField", stat: "stasis field",
+      desc: "FREEZE EVERYTHING AROUND YOU IN PLACE",
+      help: "A BUBBLE OF FROZEN TIME OPENS WHERE YOU ARE. METEORS, ALIENS, LARVAE AND ALIEN SHOTS INSIDE IT STOP DEAD AND STAY STOPPED UNTIL IT FADES, AND ANYTHING THAT DRIFTS IN FREEZES TOO. YOU CAN STILL MOVE AND SHOOT. THE BOSS AND ALPHAS ARE TOO STRONG TO HOLD.",
+      secs: 3.5, radius: 70, grow: 0.25 },
+    // OVERDRIVE: for secs every main-gun shot is the gun's signature shot (like a weapon cache) and the gun
+    // fires gapMul x as often apart; up to extraShots more of your shots may be in flight. Its shots don't charge.
+    { id: "overdrive", type: "overdrive", name: "OVERDRIVE", label: "OVER", icon: "fire", sound: "overdrive", stat: "overdrive",
+      desc: "EVERY SHOT A SIGNATURE SHOT, FASTER",
+      help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: EVERY SHOT IS ITS SIGNATURE SHOT AND IT FIRES MUCH FASTER. ITS SHOTS DON'T CHARGE YOUR ABILITIES.",
+      secs: 5, gapMul: 0.6, extraShots: 4 },
   ],
 
   // ===================================================================

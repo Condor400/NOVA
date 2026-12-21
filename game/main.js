@@ -56,14 +56,18 @@ function update(dt) {
   updateNova(dt);
   updateSeekers(dt);
   updateCustomFx(dt);                                // custom abilities (custom/abilities/*.js)
+  updateOverdrive(dt);                               // b83: Overdrive, Holo Decoy, Wingmen (game/abilities.js)
+  updateDecoy(dt);
+  updateWingmen(dt);
   updateOrbiters(dt);
   updateFlitters(dt);
-  updateEnemy(dt);
+  asDecoy(updateEnemy, dt);                          // b83: with a Holo Decoy out, the aliens and alphas see it as your ship
   updateBoss(dt);
-  updateAlpha(dt);                                   // b65/b70: the alpha mini boss (game/alphas.js)
+  asDecoy(updateAlpha, dt);                          // b65/b70: the alpha mini boss (game/alphas.js)
   updateComets(dt);
   updateRockField(dt);
   updateEvent(dt);                                   // a sector event: black hole, pulsar, convoy... (game/events.js)
+  updateStasis(dt);                                  // b83: Stasis Field pins what it holds, after everything else moved
   subStepShots(dt);
   if (state !== "play") return;
 
