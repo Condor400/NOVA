@@ -200,8 +200,9 @@ const ENEMY_DATA = {
   //     shot, leading you by lead), then boostSecs at boostMul x top turning boostTurn x, then swingSecs turning
   //     swingTurn x (the overshoot window), then back to stalking
   //   phase 2 below half hp: rageTop x top, rageSpin x spin, rageGap x gap, rageBurst more shots
-  //   avoids (Connor): your abilities don't touch it; it steers clear of a black hole within holeAvoid x its pull radius
-  //   and of pulsar beams (beamAvoid px of room); a live beam that catches it does pulsarDmg once per pulsarCool s
+  //   abilities: true (b87, Connor): your abilities hurt it, by their boss numbers (bossDamage, at most bossHits). Nova
+  //   Pulse can't pull it and Stasis can't pin it. It steers clear of a black hole within holeAvoid x its pull radius and
+  //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
   // b70 (Connor: "create 2 more of those mini-bosses, never more than 1 at a time"): three alphas take turns in `order`,
   // at waves `at` past every `every` (3, 6, 8, 11, 13, 16 ...), never on a boss wave; only one flies at a time.
@@ -226,13 +227,14 @@ const ENEMY_DATA = {
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
-      holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      abilities: true,                               // b87 (Connor): abilities damage it again; gravity and space events don't
+      holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 0, pulsarCool: 0.6,
       // b81 (Connor, Sparrow export: the Gyre rammed from behind with no warning, then again right after the respawn):
       // it no longer beelines in silently at closeIn (unused now): when ready and within ramFrom px, its rim flashes red for
       // ramTell s (coasting, ramTellThrust), then it charges for ramSecs at x ramMul speed. After any ram that lands it
       // breaks off: flies away for breakSecs, then stalks again. Touching it still hurts at any time (PR 125).
       ramFrom: 90, ramTell: 0.45, ramTellThrust: 0, ramSecs: 0.8, ramMul: 1.25, ramTurn: 0.6, breakSecs: 3,
-      lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. IT KNOWS YOUR TRICKS: ABILITIES NEVER CATCH IT." },
+      lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. NO GRAVITY WELL HOLDS IT AND NO STAR BURNS IT, BUT YOUR ABILITIES DO." },
     // b70 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
     // (orbit rad, wander rad at wanderRate), top px/s, turn / faceTurn rad/s, accel px/s/s, backOff x speed when you get close.
     //   sacs egg sacs (sacHp hits each, sacR px, sacOut px from its middle, sacAng rad apart round its back). Each hatches a

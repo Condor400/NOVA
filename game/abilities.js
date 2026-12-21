@@ -176,6 +176,8 @@ function novaBlast(n) {
     n.hit.add(boss); boss.nv = n.id;
     hitBoss(abBossDmg(A), boss.x, boss.y, false);
   }
+  const al = alphaAb();                            // b87: the Gyre takes the boss damage (it is never pulled)
+  if (al && touches(al, al.x, al.y, al.D.r)) { n.hit.add(al); abHitAlpha(abBossDmg(A)); }
   for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; n.hit.add(s); s.life = 0; }
   for (const g of gems) if (!g.home && wdist(n.x, n.y, g.x, g.y) <= R) g.home = 1;   // b63: the blast sends gems to your ship
   abCtx = null;
@@ -211,7 +213,7 @@ function abHitRaider(e, dmg) {
 // (bossHits per storm), and only then meteors. A meteor the Maw is reeling in is shoved
 // toward its mouth instead of broken.
 const shardLive = o => !!o && (rocks.includes(o) || (raiders.includes(o) && raiderSafe(o)) ||
-  (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost));
+  (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost) || o === alphaAb());
 function stormPickTarget(s) {
   const aimed = o => { let c = 0; for (const q of seekers) if (q !== s && q.life > 0 && q.tgt === o) c++; return c; };
   let best = null, bd = Infinity;
@@ -223,6 +225,8 @@ function stormPickTarget(s) {
   const power = Math.max(1, weaponPower());
   for (const e of raiders) if (raiderSafe(e) && e.x >= 0 && e.x <= FW) consider(e, e.x, e.y, Math.max(1, Math.ceil(e.hp / power)), bossPart(e) ? 0.4 : 1);
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) consider(f, f.x, f.y, 1);
+  const al = alphaAb();                            // b87: the Gyre, bossHits per storm
+  if (al && (!s.cap || s.cap.n < s.cap.max)) consider(al, al.x, al.y, s.cap ? s.cap.max - s.cap.n : 3);
   if (best) return best;
   if (boss && boss.entered && !boss.ghost && (!s.cap || s.cap.n < s.cap.max)) consider(boss, boss.x, boss.y, s.cap ? s.cap.max - s.cap.n : 3);
   if (best) return best;
@@ -250,6 +254,12 @@ function shardStrike(s) {
   }
   for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); return true; }
   for (const e of raiders) if (raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 2) { abHitRaider(e, weaponPower()); return true; }
+  const al = alphaAb();
+  if (al && wdist(s.x, s.y, al.x, al.y) < al.D.r + 2) {
+    if (s.cap && s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; }
+    if (s.cap) s.cap.n++;
+    abHitAlpha(abBossDmg(s.A)); return true;
+  }
   if (boss && boss.entered && bossRect(s.x, s.y, 1)) {
     if (s.cap && s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; }   // spent shards fizzle on the hull
     if (hitBoss(abBossDmg(s.A), s.x, s.y, false)) { if (s.cap) s.cap.n++; return true; }
@@ -281,7 +291,7 @@ function updateSeekers(dt) {
         if (s.guard <= 0) launchShard(s, ox, oy);
         continue;
       }
-      if (!shardLive(s.tgt) || (s.tgt === boss && s.cap && s.cap.n >= s.cap.max)) s.tgt = stormPickTarget(s);
+      if (!shardLive(s.tgt) || ((s.tgt === boss || s.tgt === alpha) && s.cap && s.cap.n >= s.cap.max)) s.tgt = stormPickTarget(s);
       if (s.tgt) {
         const a = Math.atan2(wdy(s.tgt.y - s.y), wdx(s.tgt.x - s.x)), k = Math.min(1, h * A.homing);
         s.vx += (Math.cos(a) * A.speed - s.vx) * k;
@@ -313,6 +323,7 @@ function lanceTarget(A) {
   if (best) return best;
   for (const e of raiders) if (raiderSafe(e)) near(e, e.x, e.y, enemyRadius(e));
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y, 2);
+  const al = alphaAb(); if (al) near(al, al.x, al.y, al.D.r);
   if (boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h);
   if (best) return best;
   for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2);
@@ -343,6 +354,8 @@ function lanceStrike() {
   }
   for (const e of raiders.slice()) if (raiderSafe(e) && lanceOn(e.x, e.y, enemyRadius(e))) abHitRaider(e, power);
   if (boss && lance.bossN < (A.bossHits || 99) && lanceOn(boss.x, boss.y, bossDef().h) && hitBoss(power + A.bossBonus, boss.x, boss.y, false)) lance.bossN++;
+  const al = alphaAb();
+  if (al && lance.bossN < (A.bossHits || 99) && lanceOn(al.x, al.y, al.D.r)) { lance.bossN++; abHitAlpha(power + A.bossBonus); }
   for (const c of comets.slice()) if (cometOn(c) && lanceOn(c.x, c.y, 5)) killComet(c, true, false);
   for (const m of mines.slice()) if (m.t < MINE_LIFE && lanceOn(m.x, m.y, 3)) killMine(m, true);
   for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && lanceOn(f.x, f.y, 3)) killFlitter(f, true, false);
@@ -379,6 +392,7 @@ function arcNext(x, y, R, hit, noBoss) {
   for (const e of raiders) if (raiderSafe(e)) near(e, e.x, wrapY(e.y), enemyRadius(e), "raider", bossPart(e) ? 40 : 0);
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y, 2, "flitter");
   for (const c of comets) if (cometOn(c)) near(c, c.x, c.y, 4, "comet");
+  const al = alphaAb(); if (!noBoss && al) near(al, al.x, al.y, al.D.r, "alpha");
   if (!noBoss && boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h, "boss");
   if (best) return best;
   for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2, "rock", r.meal ? 40 : 0);
@@ -402,6 +416,7 @@ function arcChain(F) {
     else if (k === "flitter") killFlitter(o, true, false);
     else if (k === "comet") killComet(o, true, false);
     else if (k === "boss") { if (hitBoss(abBossDmg(A), o.x, o.y, false)) F.bossN++; }
+    else if (k === "alpha") { F.bossN++; abHitAlpha(abBossDmg(A)); }
     else if (k === "rock") {
       const i = rocks.indexOf(o), n0 = rocks.length - 1;
       if (o.meal) mawFeed(o, o);
@@ -475,6 +490,8 @@ function updateDrive(dt) {
   if (!drive.boss && boss && boss.entered && bossRect(s.x, s.y, R)) {
     drive.boss = true; hitBoss(abBossDmg(A), s.x, s.y, false); explode(s.x, s.y, "#ffb43a", 16, 60); sfx.big();
   }
+  const al = alphaAb();
+  if (al && !hit.has(al) && wdist(s.x, s.y, al.x, al.y) < R + al.D.r) { hit.add(al); abHitAlpha(abBossDmg(A)); explode(s.x, s.y, "#ffb43a", 16, 60); sfx.big(); }
   abCtx = null;
   for (let k = 0; k < 3; k++)                      // its tail of fire
     particles.push({ x: s.x - ux * 4 + rnd(-2, 2), y: s.y - uy * 4 + rnd(-2, 2), vx: -ux * rnd(40, 90) + rnd(-20, 20), vy: -uy * rnd(40, 90) + rnd(-20, 20),
