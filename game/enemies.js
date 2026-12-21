@@ -159,6 +159,7 @@ function updateRocks(dt) {
     const r = rocks[i];
     if (r.flash > 0) r.flash -= dt;
     if (r.meal && !(boss && boss.kind === "maw" && boss.inhale > 0)) r.meal = false;   // b23: only while the Maw is inhaling
+    if (r.spat > 0 && (r.spat -= dt) <= 0) { r.vx *= r.spatKeep || 0.25; r.vy *= r.spatKeep || 0.25; }   // b76: a spat-back meteor slows to a drift
     if (r.size === SMALL) {                         // small meteors leave the field instead of wrapping
       r.x += r.vx * dt; r.y += r.vy * dt;
       const m = ROCK_SIZES[SMALL] / 2 + 1;

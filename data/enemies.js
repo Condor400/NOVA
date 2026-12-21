@@ -302,11 +302,21 @@ const ENEMY_DATA = {
   // the Maw: warps in, drifts, fires fans of three, and now and then
   // inhales, dragging your ship toward it, then spits a wider fan
   maw: {
-    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 24, hpStep: 7, w: 24, h: 14,   // hp was 18/6 (died in 10s, Dec 15 playtest); 22 -> 24 in b23
+    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 24, hpStep: 7, w: 32, h: 15,   // b76: 36x18 art, w/h its hit box   // hp was 18/6 (died in 10s, Dec 15 playtest); 22 -> 24 in b23
     points: 6000, gems: 7, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
     // b3: faster fans (5 wide below half hp), inhales more often and pulls harder, wider spit
-    shotGap: [1.35, 1.0], fan: 3, fanRage: 5, fanSpread: 0.22, shotSpeed: 1.0, lead: 0.35,   // was 1.7/1.25, speed 0.85
-    inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100], spit: 7, spitSpread: 0.6,                // was 4, [55, 80], 5, 0.5; b23: every 3rd -> 4th, 2.2 -> 3 s
+    shotGap: [1.35, 1.0], shotSpeed: 1.0, lead: 0.35,
+    inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100],                                          // b23: every 4th attack, 3 s
+    // b76 (Connor's boss rework: no more fan shots): each attack is a STREAM of n barbs (rageN below half hp), gap s
+    // apart, each one aimed at you again, so it chases you instead of filling a cone
+    stream: { n: 3, gap: 0.16, rageN: 4 },
+    // b76 SPIT-BACK, its one deadly attack (replaces the 7-shot spit fan): if its meal isn't swallowed when the breath
+    // ends, it fires that meteor back at you at speed px/s, after the spitTell (the red tell on its mouth and the meteor).
+    // The meteor flies fast for fast s, then slows to keep x that speed. No meal left: one big barb (big px) instead.
+    spitBack: { speed: 130, fast: 1.6, keep: 0.25, big: 2 },
+    core: { x: 0, y: 3, r: 7 },                        // its core, deep in the mouth (heartbeat glow, the tell, the weak point)
+    // b76 PLATES: chitin scales torn off at each choke (sprite, x/y px from its top left); meal.phases - 1 of them
+    plates: [{ sprite: "maw_plate", x: 3, y: 6 }, { sprite: "maw_plate", x: 15, y: 1 }, { sprite: "maw_plate", x: 27, y: 6 }],
     // b23 MEAL (Connor, Dec 16 2026: boss fights need mechanics, not stats; b22 Maws died in 14-16 s).
     // Its hide shrugs off most damage: only armor of each hit gets through. When it inhales it also
     // reels in up to meal.n big/XL meteors within meal.range px (none near: it drags one in from the
@@ -323,16 +333,16 @@ const ENEMY_DATA = {
     // field is ~250 px tall, so the inhale dragged the ship into its mouth and the spit hit point blank):
     // pull scales down on fields shorter than pullRefH px (iPad unchanged), the last spitTell s of each
     // inhale stop pulling and flash red before the spit, it warps in on the far side from the ship,
-    // and the first Maw of a run (turn 1, like BOSS.first) keeps 3-shot fans and spits 5.
+    // and the first Maw of a run (turn 1, like BOSS.first) is gentler (b76: shorter streams, a slower spit-back).
     pullRefH: 400, spitTell: 0.5,
     // b63 movement (Connor's pick): steers toward a goal wandering on smooth noise over the upper field (top..low),
     // darting and gliding, instead of sliding between waypoints at drift px/s (drift is no longer used).
     // speed px/s, turn rad/s, accel px/s/s, rage x speed below half hp. See bossWander() in game/bosses.js.
     move: { speed: 30, turn: 1.4, accel: 30, wanderRate: 0.25, slowR: 30, rage: 1.3,
             burst: [1.6, [0.5, 0.9]], glide: [0.55, [0.9, 1.8]] },
-    first: { fanRage: 3, spit: 5, spitSpread: 0.45 },
+    first: { stream: { n: 2, gap: 0.2, rageN: 3 }, spitBack: { speed: 105, fast: 1.6, keep: 0.25, big: 2 } },
     meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 2 },
-    lore: "NOBODY BUILT THE MAW. FLEET SURVEYORS FOUND IT FEEDING AT THE EDGE OF A VOID RIFT, SWALLOWING ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR TO DRIVE IT INTO THE MOUTH BEFORE THE BREATH ENDS, AND THE MAW CHOKES. STRIKE ITS WEAK POINT THEN.",
+    lore: "NOBODY BUILT THE MAW. IT IS THE VETCH ELDER, THE FEEDER THE BROOD CROSSED THE RIFT TO SERVE, AND IT SWALLOWS ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR INTO THE MOUTH BEFORE THE BREATH ENDS AND IT CHOKES, SO STRIKE THE CORE IN ITS THROAT. FAIL, AND WHEN ITS MOUTH FLASHES RED IT SPITS THAT METEOR BACK AT YOU.",
   },
   // the Spindle: streaks across the sky to enter, then hangs near the top;
   // it marks a line through your ship and dashes along it, firing pairs between dashes

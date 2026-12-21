@@ -39,7 +39,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Nova Bolt impact), tuned in `CFG.sigFx`. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
-| `game/bosses.js` | The Maw and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
+| `game/bosses.js` | The Maw (meal, choke, aimed barb streams, spit-back) and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They take turns leading waves 3, 6, 8, 11, 13 ... between the bosses, one at a time. Tuning in `ENEMY_DATA.alphas`. |
 | `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
