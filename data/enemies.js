@@ -190,11 +190,11 @@ const ENEMY_DATA = {
   // at waves `at` past every `every` (3, 6, 8, 11, 13, 16 ...), never on a boss wave; only one flies at a time.
   // Every alpha: hp (+hpStep each later visit of that alpha), r px, enter px/s flying in, points x visit, gems, xp,
   // down = its kill callout, rageText = its banner at half hp, holeAvoid / beamAvoid / pulsarDmg / pulsarCool as below.
-  // b81 (Connor: "another fast mini-boss like the Gyre; Siege Beetle and Brood Matron should be elites"): the mini bosses
+  // b82 (Connor: "another fast mini-boss like the Gyre; Siege Beetle and Brood Matron should be elites"): the mini bosses
 // are now the two fast hunters, the Gyre and the Stalker, taking turns on the alpha waves. The Matron and the Beetle
 // became BIG ELITES (bigElites below): rarer, a little weaker, and they turn up on other waves instead.
   alphas: { fromWave: 3, every: 5, at: [3, 1], delay: [3, 5], order: ["gyre", "stalker"],
-    // b81 BIG ELITES: on a wave with no boss and no mini boss, from fromWave, odds chance + perWave x (wave - fromWave), up
+    // b82 BIG ELITES: on a wave with no boss and no mini boss, from fromWave, odds chance + perWave x (wave - fromWave), up
     // to max, times the area's and heat's elites, one of kinds (never the same one twice running) joins the wave delay [s]
     // in. It uses its own entry below, then its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp).
     // Only one big elite or mini boss flies at a time, and the wave waits for it like any alien.
@@ -251,7 +251,7 @@ const ENEMY_DATA = {
       gap: [2.4, 3.4], firstShot: [2, 3], rageGap: 0.8,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
       lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. BUT IT TURNS SLOWLY, AND WHEN IT PLANTS ITS FEET TO FIRE IT DOESN'T TURN AT ALL. GET ROUND IT. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES." },
-    // b81 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
+    // b82 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
     // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,
     // drifting (orbit, wander at wanderRate). When its cooldown (gap [s], firstRun for the first) is up and you are within
     // range px it DECLOAKS: tell s (red ring, it brakes to tellSlow x and aims at you, leading by lead s), then LUNGES in a

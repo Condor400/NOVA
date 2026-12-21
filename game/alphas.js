@@ -14,19 +14,19 @@
    b70 THE SIEGE BEETLE: a domed beetle that always turns its armoured face to you. Hits on the front glance off;
    the sides hurt it and the glowing rear vent hurts it double. It turns slower than you can circle it, and it stops
    turning while it charges and fires its one heavy shot: that is when you swing round behind it.
-   b81 (Connor): the mini bosses are the fast hunters, the Gyre and THE STALKER (a cloaked Ravager alpha: it circles you
+   b82 (Connor): the mini bosses are the fast hunters, the Gyre and THE STALKER (a cloaked Ravager alpha: it circles you
    as a shimmer your shots pass through, then decloaks, flares red and lunges; after each lunge it hangs dazed and solid,
    and a lunge into a meteor hurts it). The Matron and the Beetle became BIG ELITES (ENEMY_DATA.alphas.bigElites): they
    share the same slot but turn up by chance on waves with no boss or mini boss, a little weaker.
    Each type is an entry in ALPHA_TYPES: spawn, update, hit (a player shot), draw. Tuning: ENEMY_DATA.alphas. */
 const ALPHA = ENEMY_DATA.alphas;
-let alpha = null, alphaT = 0, alphaNext = null, bigLast = null;   // alphaNext: the big elite planned for this wave (b81)
+let alpha = null, alphaT = 0, alphaNext = null, bigLast = null;   // alphaNext: the big elite planned for this wave (b82)
 const BIG = ALPHA && ALPHA.bigElites;
 const alphaAt = () => [].concat(ALPHA ? ALPHA.at : []);
 const isAlphaWave = w => !!ALPHA && w >= ALPHA.fromWave && alphaAt().some(a => w % ALPHA.every === a % ALPHA.every) && !isBossWave(w);
 // how many alpha waves came before wave w (the turn order and each alpha's visit number come from it, so a resumed run agrees)
 function alphaIndex(w) { let n = 0; for (let k = ALPHA.fromWave; k < w; k++) if (isAlphaWave(k)) n++; return n; }
-// at each new wave: does an alpha lead it? (b81: else, maybe a big elite joins it)
+// at each new wave: does an alpha lead it? (b82: else, maybe a big elite joins it)
 function planAlpha() {
   alpha = null; alphaNext = null; alphaT = 0;
   if (state === "title") return;
@@ -43,7 +43,7 @@ const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function spawnAlpha(kind) {
   const i = alphaIndex(wave), O = ALPHA.order;
   kind = kind || alphaNext || O[i % O.length];
-  // b81: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
+  // b82: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
   const elite = isBigElite(kind), D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : ALPHA[kind], T = ALPHA_TYPES[kind];
   const visit = elite ? 1 + Math.floor(Math.max(0, wave - BIG.fromWave) / BIG.hpEvery) : Math.floor(i / O.length) + 1, hp = D.hp + D.hpStep * (visit - 1), P = entrySpot();
   alpha = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max: hp, t: 0, st: "in", stT: 0,
@@ -437,7 +437,7 @@ function beetleBody(g, G, x, y) {
   }
 }
 
-// ======================= b81 THE STALKER =======================
+// ======================= b82 THE STALKER =======================
 // states: in -> stalk (cloaked) -> tell (decloaked, red ring, aiming) -> lunge -> daze -> stalk ...
 // g.cloak: 1 fully cloaked .. 0 fully seen (eases at cloakSecs). Cloaked, it is phased: shots pass through, it can't ram.
 const stalkerSolid = g => g.st === "tell" || g.st === "lunge" || g.st === "daze" || g.st === "in";

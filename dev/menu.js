@@ -40,7 +40,7 @@ function devButtons() {
     let y = 58 + Math.ceil(kinds.length / 3) * 20;
     ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
     y += 19;
-    // b70 (rows 19 apart so the alpha row fits); b81: the mini bosses, then the big elites, then COMET and FLITTERS
+    // b70 (rows 19 apart so the alpha row fits); b82: the mini bosses, then the big elites, then COMET and FLITTERS
     // fill the rest of the row (ELITE moved down beside GEM so the page still fits)
     const AK = ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.concat(ENEMY_DATA.alphas.bigElites ? ENEMY_DATA.alphas.bigElites.kinds : []) : [];
     const SP = AK.map(k => [ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", "").replace("SIEGE ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss }])
