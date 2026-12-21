@@ -199,6 +199,11 @@ const ENEMY_DATA = {
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      // b81 (Connor, Sparrow export: the Gyre rammed from behind with no warning, then again right after the respawn):
+      // it no longer beelines in silently at closeIn (unused now): when ready and within ramFrom px, its rim flashes red for
+      // ramTell s (coasting, ramTellThrust), then it charges for ramSecs at x ramMul speed. After any ram that lands it
+      // breaks off: flies away for breakSecs, then stalks again. Touching it still hurts at any time (PR 125).
+      ramFrom: 90, ramTell: 0.45, ramTellThrust: 0, ramSecs: 0.8, ramMul: 1.25, ramTurn: 0.6, breakSecs: 3,
       lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. IT KNOWS YOUR TRICKS: ABILITIES NEVER CATCH IT." },
     // b70 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
     // (orbit rad, wander rad at wanderRate), top px/s, turn / faceTurn rad/s, accel px/s/s, backOff x speed when you get close.
