@@ -81,6 +81,13 @@ const NOVA_CONFIG = {
   // Each frame is built once per ship and color, so more costs a little memory.
   shipHeadings: 64,                    // (was 32 before Dec 20 2026)
 
+  // The engine exhaust (b77, game/draw.js drawExhaust). Each "E" pixel at the
+  // bottom of a ship sprite is a nozzle, so twin-engine ships get two plumes.
+  //   len: flame length in px at [no, full] thrust     width: half-width at the nozzle, [no, full] thrust
+  //   twin: size of each plume on a ship with 2+ nozzles   flicker: how much the length dances (0..1)
+  //   embers: sparks shed per second per nozzle at full thrust, and how long they glow (s)
+  exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
+
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
   balance: 76,
 

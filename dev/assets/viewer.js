@@ -77,7 +77,7 @@
         const a = (st.heading || 0) / HEADINGS * TAU, spr = shipSprite(p, a, hid);
         if (!S.exhaust) return spr;
         const n = Math.max(spr.width, 35) | 1, c = (n - 1) / 2;   // room for the longest flame on any heading
-        return drawInto(n, n, () => { time = st.t || 0; drawExhaust(c, c, a, EXHAUST[S.exhaust][1], p); drawWrapped(spr, c, c); });
+        return drawInto(n, n, () => { time = st.t || 0; drawExhaust(c, c, a, EXHAUST[S.exhaust][1], p, hid); drawWrapped(spr, c, c); });
       },
       sheet: Array.from({ length: HEADINGS }, (_, i) => ({ heading: i })),
       info: h ? [h.cls + (h.lines ? "  ·  " + h.lines.join(" ") : ""), "weapon " + (h.weapon || "-") + "  ·  hull " + (h.hull || "-") + "  ·  orbiters " + ((h.orbiters || []).join(", ") || "none")] : [],
