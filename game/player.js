@@ -156,11 +156,7 @@ function steer(dt) {
     }
     thrustSnd -= dt;
     if (thrustSnd <= 0) { thrustSnd = 0.07; shipSfx("thrust", null, 1, thrust); }
-    if (Math.random() < 0.6) {
-      const bx = s.x - Math.sin(s.a) * 5, by = s.y + Math.cos(s.a) * 5;
-      particles.push({ x: bx, y: by, vx: s.vx * 0.5 - Math.sin(s.a + rnd(-0.4, 0.4)) * 50, vy: s.vy * 0.5 + Math.cos(s.a + rnd(-0.4, 0.4)) * 50,
-        life: 0.12 + Math.random() * 0.12, color: Math.random() < 0.5 ? PLAYER_COL : "#ffffff" });
-    }
+    exhaustEmbers(s, thrust, dt);              // b77: sparks off the engines (game/draw.js)
   }
   if (!PHYS.on) {                              // the old model: hard cap at top speed, flat drag
     const sp = Math.hypot(s.vx, s.vy);

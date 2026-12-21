@@ -338,41 +338,77 @@ function drawHUD(p) {
   }
 }
 
-// the ship's engine flame behind a ship at (x, y) in play space, heading a, thrust 0..1
-// (also drawn by the asset viewer's EXHAUST button, dev/assets/viewer.js)
-function drawExhaust(x, y, a, thrust, p) {
-  const bx = x - Math.sin(a) * 6, by = y + Math.cos(a) * 6;
-  thrust = clamp(thrust, 0, 1);
-  const pulse = 0.5 + 0.5 * Math.sin(time * 34);
-  const flick = Math.floor(time * 34) % 2;
-  const flame = PALETTE.colors.flame.map(c => colorOf(c, p));
-  const dx = -Math.sin(a), dy = Math.cos(a);
-  const px = Math.cos(a), py = Math.sin(a);
-  const length = 3 + Math.round(thrust * 4) + (flick && thrust > 0.7 ? 1 : 0);
-
-  // Broad, hot engine root, tucked just beneath the hull.
-  ctx.fillStyle = flame[0];
-  ctx.fillRect(Math.round(bx), Math.round(by) + TOP, 2, 2);
-
-  // A tapered pixel plume: white-hot near the nozzle, violet at the tip.
-  for (let k = 1; k <= length; k++) {
-    const spread = k < 3 ? 1 : k < 5 && pulse > 0.42 ? 1 : 0;
-    const fx = Math.round(bx + dx * (k + 1)), fy = Math.round(by + dy * (k + 1)) + TOP;
-    ctx.fillStyle = k < 3 ? flame[1] : flame[2];
-    ctx.fillRect(fx, fy, 1, 1);
-    if (spread) {
-      const side = k < 3 ? 1 : (flick ? 1 : -1);
-      ctx.fillRect(Math.round(fx + px * side), Math.round(fy + py * side), 1, 1);
-      if (k === 2 && thrust > 0.65)
-        ctx.fillRect(Math.round(fx - px * side), Math.round(fy - py * side), 1, 1);
-    }
+// ---------- the engine exhaust (b77) ----------
+// Nozzles come from the sprite: the lowest "E" pixel in each column (data/sprites.js), cached per hull.
+// Each is {x: across, y: back} from the sprite's center, in sprite pixels.
+const exhaustMountCache = new Map();
+function exhaustMounts(hid) {
+  const hull = SHIPS.find(h => h.id === hid) || hullNow() || {};
+  let m = exhaustMountCache.get(hull.id);
+  if (m) return m;
+  const def = SPR[hull.sprite] || SPR.ship_arrow, n = def.rows.length, half = (n - 1) / 2;
+  m = [];
+  for (let c = 0; c < n; c++) {
+    let r = -1;
+    for (let y = 0; y < n; y++) if (def.rows[y][c] === "E") r = y;
+    if (r >= 0) m.push({ x: c - half, y: r - half + 0.5, n });
   }
+  if (!m.length) m.push({ x: 0, y: half - 0.5, n });
+  exhaustMountCache.set(hull.id, m);
+  return m;
+}
+const EXH_DEEP = "#5c45b4";
+// a cheap repeatable 0..1 noise for the flame's flicker
+const exhNoise = (i, j) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h); };
 
-  // A small cyan edge flicker makes the exhaust feel energetic without adding glow blur.
-  if (thrust > 0.65 && flick) {
-    const d = length + 1;
-    ctx.fillStyle = flame[0];
-    ctx.fillRect(Math.round(bx + dx * d), Math.round(by + dy * d) + TOP, 1, 1);
+// the ship's engine flame behind a ship at (x, y) in play space, heading a, thrust 0..1, hull hid (default: the ship flown)
+// (also drawn by the asset viewer's EXHAUST button, dev/assets/viewer.js)
+// One plume per nozzle: a white-hot core, then cyan, violet, and a dithered deep-violet tip, all plain fillRects.
+function drawExhaust(x, y, a, thrust, p, hid) {
+  thrust = clamp(thrust, 0, 1);
+  if (thrust <= 0) return;
+  const X = CFG.exhaust, mounts = exhaustMounts(hid), sc = mounts.length > 1 ? X.twin : 1;
+  const ux = -Math.sin(a), uy = Math.cos(a);       // backwards, out of the nozzle
+  const vx = Math.cos(a), vy = Math.sin(a);        // across
+  const out = mounts[0].n + 4, oh = (out - 1) / 2; // the ship sprite's canvas: match where drawWrapped puts it
+  const ox = Math.round(x - out / 2) + oh, oy = Math.round(y - out / 2) + oh;
+  const fr = Math.floor(time * 30);                // flicker frames
+  const fl = PALETTE.colors.flame.map(c => colorOf(c, p));   // [cyan, white, violet]
+  mounts.forEach((m, mi) => {
+    const L = sc * (X.len[0] + (X.len[1] - X.len[0]) * thrust) * (1 - X.flicker + 2 * X.flicker * exhNoise(fr, mi));
+    const W = sc * (X.width[0] + (X.width[1] - X.width[0]) * thrust);
+    const nx = ox + vx * m.x + ux * m.y, ny = oy + vy * m.x + uy * m.y;    // the nozzle, in pixel-center space
+    const tx = nx + ux * L, ty = ny + uy * L, r = W + 1;
+    const x0 = Math.floor(Math.min(nx, tx) - r), x1 = Math.ceil(Math.max(nx, tx) + r);
+    const y0 = Math.floor(Math.min(ny, ty) - r), y1 = Math.ceil(Math.max(ny, ty) + r);
+    for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
+      const qx = px - nx, qy = py - ny, s = qx * ux + qy * uy, t = qx * vx + qy * vy;
+      if (s < -0.5 || s > L) continue;
+      const f = Math.max(0, s) / L;
+      const w = W * Math.pow(1 - f, 0.6) * (0.85 + 0.3 * exhNoise(fr + mi * 7, Math.round(s)));   // tapered, and it ripples
+      if (Math.abs(t) > w + 0.35) continue;
+      const heat = 1 - f * 0.95 - (Math.abs(t) / (W + 0.5)) * 0.45 + (exhNoise(fr, px * 3 + py) - 0.5) * 0.22 + thrust * 0.12;
+      if (heat < 0.3 && (px + py + fr) & 1) continue;    // the cool tip breaks up into a dither
+      ctx.fillStyle = heat > 0.8 ? fl[1] : heat > 0.58 ? fl[0] : heat > 0.36 ? fl[2] : EXH_DEEP;
+      ctx.fillRect(px, py + TOP, 1, 1);
+    }
+  });
+}
+// sparks shed by the engines while thrusting (game/player.js): they stay where they are left, so they trail
+function exhaustEmbers(s, thrust, dt) {
+  const X = CFG.exhaust, mounts = exhaustMounts(), sc = mounts.length > 1 ? X.twin : 1;
+  const ux = -Math.sin(s.a), uy = Math.cos(s.a), vx = Math.cos(s.a), vy = Math.sin(s.a);
+  const L = sc * (X.len[0] + (X.len[1] - X.len[0]) * thrust);
+  for (const m of mounts) {
+    let n = X.embers * thrust * dt;
+    for (; n > 0; n--) {
+      if (n < 1 && Math.random() > n) break;
+      const d = m.y + L * rnd(0.4, 0.9), sp = rnd(25, 60) * (0.5 + thrust), side = rnd(-1, 1) * 0.35;
+      const c = Math.random();
+      particles.push({ x: s.x + vx * m.x + ux * d, y: s.y + vy * m.x + uy * d,
+        vx: s.vx * 0.4 + (ux + vx * side) * sp, vy: s.vy * 0.4 + (uy + vy * side) * sp,
+        life: rnd(X.emberLife[0], X.emberLife[1]), color: c < 0.15 ? "#ffffff" : c < 0.55 ? PLAYER_COL : c < 0.85 ? VIOLET : EXH_DEEP });
+    }
   }
 }
 
