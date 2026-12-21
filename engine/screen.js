@@ -22,12 +22,15 @@ let OX = 0, OY = 0;
 // tap targets: US is the biggest whole number that still fits the field.
 // UX, UY: where that bigger screen's top left sits on the field.
 let US = 1, UX = 0, UY = 0;
-// size of one game pixel in css px: NOVA_CONFIG.pixelScale, or pixelScaleDuo on the
-// iPhone Duo's inner display (matched by the window's short side, CFG.duoScreen).
+// size of one game pixel in css px: NOVA_CONFIG.pixelScale, pixelScaleDuo on the
+// iPhone Duo's inner display, or pixelScaleSmall on its front screen and phones
+// (matched by the window's short side, CFG.duoScreen / CFG.smallScreen).
 // Read at every layout, so folding or unfolding picks the right one.
 function pixelCss() {
   const d = CFG.duoScreen, short = Math.min(window.innerWidth, window.innerHeight);
   if (d && CFG.pixelScaleDuo > 0 && short >= d.shortMin && short <= d.shortMax) return CFG.pixelScaleDuo;
+  const sm = CFG.smallScreen;
+  if (sm && CFG.pixelScaleSmall > 0 && short <= sm.shortMax) return CFG.pixelScaleSmall;
   return CFG.pixelScale;
 }
 const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
