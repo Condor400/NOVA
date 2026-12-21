@@ -164,6 +164,11 @@
     (D, h, ph) => ({ a: h, st: ph === "open" ? "tell" : "walk", recoil: 0 }),
     D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  face turns " + D.turn + " rad/s  ·  front " + Math.round(D.shellArc * 114.6) + " deg glances  ·  rear vent x" + D.ventMul,
           "ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, vent lit (firing)"]);
+  // b81: the Stalker (stalkerBody); SHEET's last frame shows it cloaked (only its shimmer)
+  if (typeof stalkerBody === "function") alphaView("stalker", stalkerBody,
+    (D, h, ph) => ({ a: h, nz: 0, cloak: ph === "open" ? 1 : 0, st: ph === "open" ? "stalk" : "in" }),
+    D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  top " + D.top + " px/s  ·  lunge " + D.lunge + " px/s  ·  dazed " + D.dazeSecs + " s after each lunge",
+          "ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, cloaked"]);
 
   // single sprites: orbiters, then the rest (pickups, HUD) and any new sprite
   const inPairs = k => /[01]$/.test(k) && pairs.includes(k.slice(0, -1));

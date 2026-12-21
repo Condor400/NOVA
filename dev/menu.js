@@ -40,11 +40,13 @@ function devButtons() {
     let y = 58 + Math.ceil(kinds.length / 3) * 20;
     ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
     y += 19;
-    if (ENEMY_DATA.alphas) { ENEMY_DATA.alphas.order.slice(0, 3).forEach((k, i) => third(y, i, ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss })); y += 19; }   // b70 (rows 19 apart so the alpha row fits)
-    third(y, 0, "COMET", devSpawnComet, { off: !play });
-    third(y, 1, "FLITTERS", devSpawnFlock, { off: !play });
-    third(y, 2, "ELITE", devSpawnElite, { off: !play });
-    y += 22;
+    // b70 (rows 19 apart so the alpha row fits); b81: the mini bosses, then the big elites, then COMET and FLITTERS
+    // fill the rest of the row (ELITE moved down beside GEM so the page still fits)
+    const AK = ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.concat(ENEMY_DATA.alphas.bigElites ? ENEMY_DATA.alphas.bigElites.kinds : []) : [];
+    const SP = AK.map(k => [ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", "").replace("SIEGE ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss }])
+      .concat([["COMET", devSpawnComet, { off: !play }], ["FLITTERS", devSpawnFlock, { off: !play }]]);
+    SP.forEach((b, i) => third(y + Math.floor(i / 3) * 19, i % 3, b[0], b[1], b[2]));
+    y += Math.ceil(SP.length / 3) * 19 + 3;
     third(y, 0, "COLOSSAL", () => devSpawnRock(COLOSSAL), { off: !run });
     third(y, 1, "HUGE", () => devSpawnRock(HUGE), { off: !run });
     third(y, 2, "XL METEOR", () => devSpawnRock(XL), { off: !run });
@@ -55,6 +57,7 @@ function devButtons() {
     y += 19;
     third(y, 0, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
     third(y, 1, "GEM", devSpawnGem, { off: !alive });
+    third(y, 2, "ELITE", devSpawnElite, { off: !play });
     y += 22;
     half(y, 0, "CLEAR METEORS", devClearRocks, { off: !run });
     half(y, 1, "CLEAR RAIDERS", devClearRaiders, { off: !run });

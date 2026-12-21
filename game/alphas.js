@@ -14,29 +14,44 @@
    b70 THE SIEGE BEETLE: a domed beetle that always turns its armoured face to you. Hits on the front glance off;
    the sides hurt it and the glowing rear vent hurts it double. It turns slower than you can circle it, and it stops
    turning while it charges and fires its one heavy shot: that is when you swing round behind it.
+   b81 (Connor): the mini bosses are the fast hunters, the Gyre and THE STALKER (a cloaked Ravager alpha: it circles you
+   as a shimmer your shots pass through, then decloaks, flares red and lunges; after each lunge it hangs dazed and solid,
+   and a lunge into a meteor hurts it). The Matron and the Beetle became BIG ELITES (ENEMY_DATA.alphas.bigElites): they
+   share the same slot but turn up by chance on waves with no boss or mini boss, a little weaker.
    Each type is an entry in ALPHA_TYPES: spawn, update, hit (a player shot), draw. Tuning: ENEMY_DATA.alphas. */
 const ALPHA = ENEMY_DATA.alphas;
-let alpha = null, alphaT = 0;
+let alpha = null, alphaT = 0, alphaNext = null, bigLast = null;   // alphaNext: the big elite planned for this wave (b81)
+const BIG = ALPHA && ALPHA.bigElites;
 const alphaAt = () => [].concat(ALPHA ? ALPHA.at : []);
 const isAlphaWave = w => !!ALPHA && w >= ALPHA.fromWave && alphaAt().some(a => w % ALPHA.every === a % ALPHA.every) && !isBossWave(w);
 // how many alpha waves came before wave w (the turn order and each alpha's visit number come from it, so a resumed run agrees)
 function alphaIndex(w) { let n = 0; for (let k = ALPHA.fromWave; k < w; k++) if (isAlphaWave(k)) n++; return n; }
-// at each new wave: does an alpha lead it?
+// at each new wave: does an alpha lead it? (b81: else, maybe a big elite joins it)
 function planAlpha() {
-  alpha = null;
-  alphaT = state !== "title" && isAlphaWave(wave) ? rnd(ALPHA.delay[0], ALPHA.delay[1]) : 0;
+  alpha = null; alphaNext = null; alphaT = 0;
+  if (state === "title") return;
+  if (isAlphaWave(wave)) { alphaT = rnd(ALPHA.delay[0], ALPHA.delay[1]); return; }
+  if (BIG && wave >= BIG.fromWave && !isBossWave(wave) && Math.random() < Math.min(BIG.max, BIG.chance + BIG.perWave * (wave - BIG.fromWave)) * SEC().elites) {
+    const ks = BIG.kinds.length > 1 ? BIG.kinds.filter(k => k !== bigLast) : BIG.kinds;
+    alphaNext = bigLast = ks[Math.floor(Math.random() * ks.length)];
+    alphaT = rnd(BIG.delay[0], BIG.delay[1]);
+  }
 }
+const isBigElite = kind => !!BIG && BIG.kinds.includes(kind);
 const alphaBusy = () => !!alpha || alphaT > 0;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function spawnAlpha(kind) {
   const i = alphaIndex(wave), O = ALPHA.order;
-  kind = kind || O[i % O.length];
-  const D = ALPHA[kind], T = ALPHA_TYPES[kind], visit = Math.floor(i / O.length) + 1, hp = D.hp + D.hpStep * (visit - 1), P = entrySpot();
+  kind = kind || alphaNext || O[i % O.length];
+  // b81: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
+  const elite = isBigElite(kind), D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : ALPHA[kind], T = ALPHA_TYPES[kind];
+  const visit = elite ? 1 + Math.floor(Math.max(0, wave - BIG.fromWave) / BIG.hpEvery) : Math.floor(i / O.length) + 1, hp = D.hp + D.hpStep * (visit - 1), P = entrySpot();
   alpha = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max: hp, t: 0, st: "in", stT: 0,
-    flash: 0, pcool: 0, in: !P.horiz, rage: false, touched: false, visit };
+    flash: 0, pcool: 0, in: !P.horiz, rage: false, touched: false, visit, elite };
   T.spawn(alpha, D);
   codexSee("alpha." + kind);
-  bannerText = D.name; bannerText2 = ""; bannerTimer = 1.2; sfx.comet();   // b66 (Connor: more mini, less boss): a short call-out, no boss fanfare
+  if (elite) codexSee("bigelite");
+  bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name; bannerText2 = ""; bannerTimer = 1.2; sfx.comet();   // b66 (Connor: more mini, less boss): a short call-out, no boss fanfare
 }
 function updateAlpha(dt) {
   if (alphaT > 0 && state === "play" && !clearing) { alphaT -= dt; if (alphaT <= 0 && !alpha) spawnAlpha(); }   // never two at once
@@ -134,7 +149,7 @@ function drawAlpha() {
   }
   if (g.tell) drawTell(g.x, g.y, G.r, g.tellK || 0);
   // b66 (Connor: more mini, less boss): no boss hull bar; a small one under it while it is hurt
-  if (g.hp < g.max && state !== "title") {
+  if (g.hp < g.max && state !== "title" && !(T.hideBar && T.hideBar(g))) {
     const w = 14, x = Math.round(g.x - w / 2), y = Math.round(g.y + G.r * (G.barY || 0.45) + 4) + TOP;
     ctx.fillStyle = "#333333"; ctx.fillRect(x, y, w, 1);
     ctx.fillStyle = T.barRed && T.barRed(g) ? "#ff3048" : ENEMY_COL[g.kind][0]; ctx.fillRect(x, y, Math.round(w * clamp(g.hp / g.max, 0, 1)), 1);
@@ -407,5 +422,122 @@ function beetleBody(g, G, x, y) {
     for (const k of [-1, 1]) ctx.fillRect(Math.round(cx + c * (R + 1) - s * k * 2.5), Math.round(cy + s * (R + 1) + c * k * 2.5), 1, 1);
     ctx.fillStyle = g.tell ? (on ? "#ffffff" : "#ff3048") : hivePulse > 0.3 ? "#ffffff" : C[0];
     ctx.fillRect(Math.round(cx + c * R * 0.4), Math.round(cy + s * R * 0.4), 1, 1);
+  }
+}
+
+// ======================= b81 THE STALKER =======================
+// states: in -> stalk (cloaked) -> tell (decloaked, red ring, aiming) -> lunge -> daze -> stalk ...
+// g.cloak: 1 fully cloaked .. 0 fully seen (eases at cloakSecs). Cloaked, it is phased: shots pass through, it can't ram.
+const stalkerSolid = g => g.st === "tell" || g.st === "lunge" || g.st === "daze" || g.st === "in";
+ALPHA_TYPES.stalker = {
+  spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), band: rnd(G.band[0], G.band[1]), side: Math.random() < 0.5 ? -1 : 1, nz: rnd(0, 50),
+    cool: rnd(G.firstRun[0], G.firstRun[1]), cloak: 0, left: 0, la: 0 }); },
+  hit: (g, G, s) => stalkerSolid(g) && wdist(s.x, s.y, g.x, g.y) < G.r + 1 + (s.pad || 0) ? 1 : 0,
+  hideBar: g => g.cloak > 0.5,                       // no hull bar giving it away while it hides
+  body: (g, G, x, y) => stalkerBody(g, G, x, y),
+  update(g, G, dt, live) {
+    const dx = live ? wdx(ship.x - g.x) : 0, dy = live ? wdy(ship.y - g.y) : 0, d = Math.hypot(dx, dy);
+    const cloaked = g.st === "stalk";
+    g.cloak = clamp(g.cloak + (cloaked ? 1 : -4) * dt / G.cloakSecs, 0, 1);   // it decloaks fast, cloaks slowly
+    g.tell = false;
+    let want = g.a, top = G.top, turn = G.turn;
+    if (g.st === "in") {                                   // flying in, seen, then it fades out
+      want = g.in ? Math.atan2(g.vy, g.vx) : Math.atan2(PH / 2 - g.y, FW / 2 - g.x); top = G.enter;
+      if (g.t > G.enterSecs) g.st = "stalk";
+    } else if (!live) {                                    // no ship: it prowls lazily, hidden
+      if (g.st !== "stalk") g.st = "stalk";
+      want = Math.atan2(g.vy, g.vx) + 0.6; top *= 0.5;
+    } else if (g.st === "stalk") {                         // circling you at its band, cloaked
+      if (g.cool > 0) g.cool -= dt;
+      const t = g.nz + time * G.wanderRate, nz = Math.sin(t * 0.9) * 0.6 + Math.sin(t * 2.1 + 1) * 0.4;
+      const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) + g.side * G.orbit + nz * G.wander;
+      want = Math.atan2(wdy(ship.y + Math.sin(a) * g.band - g.y), wdx(ship.x + Math.cos(a) * g.band - g.x));
+      if (g.cool <= 0 && d < G.range) { g.st = "tell"; g.stT = G.tell; g.left = G.rageLunges && g.rage ? G.rageLunges : 1; tellSound(); }
+    } else if (g.st === "tell") {                          // decloaked: it brakes and aims (the red ring)
+      g.tell = true; g.tellK = 1 - g.stT / (g.left > 0 && g.tellLen ? g.tellLen : G.tell);
+      top *= G.tellSlow; want = bossAim(g, G.lunge, G.lead);
+      g.la = want;
+      if (g.stT <= 0) {                                    // the lunge: straight down the line it aimed, a little past you
+        g.st = "lunge"; g.stT = clamp((d + G.overshoot) / G.lunge, G.lungeMin, G.lungeMax);
+        g.vx = Math.cos(g.la) * G.lunge; g.vy = Math.sin(g.la) * G.lunge; sfx.bump();
+      }
+    } else if (g.st === "lunge") {
+      g.vx = Math.cos(g.la) * G.lunge; g.vy = Math.sin(g.la) * G.lunge;
+      if (Math.random() < dt * 60) particles.push({ x: g.x, y: g.y, vx: -g.vx * 0.15 + rnd(-10, 10), vy: -g.vy * 0.15 + rnd(-10, 10), life: 0.3, color: Math.random() < 0.5 ? "#ffffff" : G.col[0] });
+      const i = hitRock(g.x, g.y, G.r - 1);              // lured into a meteor: it smashes the rock and hurts itself
+      if (i >= 0) {
+        scoreBreak(i, g.vx * 0.3, g.vy * 0.3, "nocharge");
+        explode(g.x, g.y, G.col[0], 12, 45); popup(g.x, g.y - 10, "SMASH!");
+        stalkerDaze(g, G, G.rockDaze);
+        alphaDamage(g, G.rockDmg, false);
+        return;
+      }
+      if (g.stT <= 0) {
+        if (--g.left > 0) { g.st = "tell"; g.stT = g.tellLen = G.rageTell; tellSound(); }   // below half hp: again
+        else stalkerDaze(g, G, G.dazeSecs);
+      }
+    } else if (g.st === "daze") {                          // spent: it hangs there, solid and slow (your window)
+      top *= G.dazeSlow; turn *= 0.3;
+      if (g.stT <= 0) { g.st = "stalk"; g.tellLen = 0; g.cool = rnd(G.gap[0], G.gap[1]) * (g.rage ? G.rageGap : 1); }
+    }
+    if (g.st !== "lunge") {
+      want = alphaSteer(g, G, want);
+      hiveTurn(g, want, turn, top, G.accel, dt);
+      if (Math.hypot(g.vx, g.vy) > 4) g.a = Math.atan2(g.vy, g.vx);
+      if (g.st === "tell") g.a = g.la;                     // its mandibles point down the line it will take
+    } else g.a = g.la;
+    g.x += g.vx * dt; g.y += g.vy * dt;
+    // its ram: only while it is solid (tell, lunge); hitting you ends the lunge and it breaks off, dazed
+    if (live && g.in && (g.st === "lunge" || g.st === "tell") && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, ship.x, ship.y) < G.r + shipR() - 1) {
+      stalkerDaze(g, G, G.dazeSecs);
+      const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x));
+      g.vx = Math.cos(a) * 60; g.vy = Math.sin(a) * 60;
+      hurt("stalker");
+    }
+  },
+};
+function stalkerDaze(g, G, secs) {
+  g.st = "daze"; g.stT = secs; g.left = 0; g.tell = false;
+  const sp = Math.hypot(g.vx, g.vy), k = sp > 40 ? 40 / sp : 1; g.vx *= k; g.vy *= k;
+}
+// a hooked Ravager grown long: a pointed chitin body along its heading, two hooked mandibles ahead, an amber-red core.
+// Cloaked: only a faint shimmer of its rim. Dazed: stars wheel over it.
+function stalkerBody(g, G, x, y) {
+  const C = G.col, hit = g.flash > 0, c = Math.cos(g.a), s = Math.sin(g.a), cx = Math.round(x), cy = Math.round(y) + TOP, R = G.r + 1;
+  const seen = 1 - g.cloak, on = Math.floor(time * 14) % 2;
+  if (seen < 0.05) {                                 // fully cloaked: a few rim pixels shimmer where it is
+    ctx.fillStyle = "#cbb8ff";
+    for (let k = 0; k < 4; k++) {
+      const a = time * 3 + k * 1.57 + g.nz, f = Math.sin(time * 9 + k * 1.7);
+      if (f < 0) continue;
+      ctx.globalAlpha = 0.35 + 0.45 * f;
+      ctx.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * 0.6), 1, 1);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+  ctx.globalAlpha = 0.15 + 0.85 * seen;
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+    const u = i * c + j * s, v = -i * s + j * c;     // u: along its heading, v: across
+    const half = (R * 0.55) * (1 - Math.max(0, u) / (R + 0.5)) * (u < -R * 0.6 ? (R + u) / (R * 0.4) : 1);   // a dart: wide at the shoulders, pointed at the nose
+    if (Math.abs(v) > half + 0.2 || u > R || u < -R) continue;
+    ctx.fillStyle = hit ? "#ffffff" : Math.abs(v) > half - 0.9 ? "#cbb8ff" : (Math.abs(v) < 0.6 && u < -1) ? "#6a54a8" : "#2c2350";
+    ctx.fillRect(cx + i, cy + j, 1, 1);
+  }
+  if (!hit) {
+    ctx.fillStyle = "#cbb8ff";                       // two hooked mandibles past its nose
+    for (const k of [-1, 1]) {
+      ctx.fillRect(Math.round(cx + c * (R - 1) - s * k * 2.5), Math.round(cy + s * (R - 1) + c * k * 2.5), 1, 1);
+      ctx.fillRect(Math.round(cx + c * (R + 1) - s * k * 1.5), Math.round(cy + s * (R + 1) + c * k * 1.5), 1, 1);
+    }
+    ctx.fillStyle = g.tell ? (on ? "#ffffff" : "#ff3048") : g.st === "lunge" ? "#ffffff" : hivePulse > 0.3 ? C[2] : C[0];   // its core
+    const fx = Math.round(cx + c * 1.5), fy = Math.round(cy + s * 1.5);
+    ctx.fillRect(fx - 1, fy, 2, 1); ctx.fillRect(fx, fy - 1, 1, 2);
+  }
+  ctx.globalAlpha = 1;
+  if (g.st === "daze") for (let k = 0; k < 3; k++) {   // dazed: stars wheel over it
+    const a = time * 5 + k * 2.094, sx = Math.round(cx + Math.cos(a) * (G.r + 2)), sy = Math.round(cy - G.r + Math.sin(a) * 2);
+    ctx.fillStyle = (k + Math.floor(time * 8)) % 2 ? "#ffffff" : "#ffe14a";
+    ctx.fillRect(sx, sy - 1, 1, 3); ctx.fillRect(sx - 1, sy, 3, 1);
   }
 }

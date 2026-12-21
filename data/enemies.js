@@ -190,7 +190,18 @@ const ENEMY_DATA = {
   // at waves `at` past every `every` (3, 6, 8, 11, 13, 16 ...), never on a boss wave; only one flies at a time.
   // Every alpha: hp (+hpStep each later visit of that alpha), r px, enter px/s flying in, points x visit, gems, xp,
   // down = its kill callout, rageText = its banner at half hp, holeAvoid / beamAvoid / pulsarDmg / pulsarCool as below.
-  alphas: { fromWave: 3, every: 5, at: [3, 1], delay: [3, 5], order: ["gyre", "matron", "beetle"],
+  // b81 (Connor: "another fast mini-boss like the Gyre; Siege Beetle and Brood Matron should be elites"): the mini bosses
+// are now the two fast hunters, the Gyre and the Stalker, taking turns on the alpha waves. The Matron and the Beetle
+// became BIG ELITES (bigElites below): rarer, a little weaker, and they turn up on other waves instead.
+  alphas: { fromWave: 3, every: 5, at: [3, 1], delay: [3, 5], order: ["gyre", "stalker"],
+    // b81 BIG ELITES: on a wave with no boss and no mini boss, from fromWave, odds chance + perWave x (wave - fromWave), up
+    // to max, times the area's and heat's elites, one of kinds (never the same one twice running) joins the wave delay [s]
+    // in. It uses its own entry below, then its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp).
+    // Only one big elite or mini boss flies at a time, and the wave waits for it like any alien.
+    bigElites: { fromWave: 4, chance: 0.25, perWave: 0.025, max: 0.5, kinds: ["matron", "beetle"], delay: [4, 7], hpEvery: 10,
+      matron: { hp: 4, hpStep: 1, points: 1500, gems: 2, xp: 10 },
+      beetle: { hp: 6, hpStep: 2, points: 1500, gems: 2, xp: 10 },
+      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. A BROOD MATRON OR A SIEGE BEETLE CAN TURN UP IN ANY FIGHT NOW, NOT ONLY WHEN AN ALPHA LEADS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
     // b66 (Connor's playtest: "more mini, less boss"): smaller (r 9 -> 6), hp 12/+3 -> 6/+2,
     // 2-shot runs (3 below half hp), fewer points/gems, no boss bar or fanfare. Ramming restored to the b65 way (it rams any time).
     gyre: { name: "THE GYRE", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 6, hpStep: 2, r: 6, enter: 132, points: 2000, gems: 3, xp: 15,
@@ -234,7 +245,24 @@ const ENEMY_DATA = {
       range: 200, aimArc: 0.35, tell: 0.7, shots: 1, rageShots: 1, shotGap: 0.35, shotSpeed: 0.9, kick: 30, recoilSecs: 0.9,
       gap: [2.4, 3.4], firstShot: [2, 3], rageGap: 0.8,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. BUT IT TURNS SLOWLY, AND WHEN IT PLANTS ITS FEET TO FIRE IT DOESN'T TURN AT ALL. GET ROUND IT. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES." } },
+      lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. BUT IT TURNS SLOWLY, AND WHEN IT PLANTS ITS FEET TO FIRE IT DOESN'T TURN AT ALL. GET ROUND IT. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES." },
+    // b81 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
+    // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,
+    // drifting (orbit, wander at wanderRate). When its cooldown (gap [s], firstRun for the first) is up and you are within
+    // range px it DECLOAKS: tell s (red ring, it brakes to tellSlow x and aims at you, leading by lead s), then LUNGES in a
+    // straight line at lunge px/s for lungeMin..lungeMax s (it flies about overshoot px past where it aimed). Solid from the
+    // tell on: its ram hurts you, and your shots hit it. After a lunge it is DAZED dazeSecs at dazeSlow x speed, visible,
+    // then cloaks again over cloakSecs. Ramming you also ends the lunge (it breaks off and is dazed). A lunge that hits a
+    // meteor smashes it, does rockDmg to the Stalker and dazes it rockDaze s instead.
+    // Below half hp: rageLunges lunges in a row (the next one aims again after a short rageTell s), rageGap x gap.
+    stalker: { name: "THE STALKER", down: "STALKER DOWN", rageText: "IT HUNTS HARDER", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
+      hp: 6, hpStep: 2, r: 6, enter: 150, points: 2000, gems: 3, xp: 15, barY: 0.6,
+      top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
+      range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, rageTell: 0.5, tellSlow: 0.25, lead: 0.25,
+      lunge: 300, overshoot: 50, lungeMin: 0.35, lungeMax: 0.9, dazeSecs: 1.6, dazeSlow: 0.25, cloakSecs: 0.4,
+      rockDmg: 2, rockDaze: 2.6, rageLunges: 2, rageGap: 0.75,
+      holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      lore: "A RAVAGER THE HIVE KEPT FEEDING UNTIL ITS SHELL LEARNED TO BEND LIGHT. YOU WON'T SEE A STALKER, ONLY A SHIMMER CIRCLING YOU, AND YOUR SHOTS GO RIGHT THROUGH IT. THEN IT SHOWS ITSELF, FLARES RED AND LUNGES. SLIP ASIDE: AFTER EVERY LUNGE IT HANGS THERE DAZED AND SOLID. THAT IS YOUR WINDOW. LEAD IT INTO A ROCK AND IT HURTS ITSELF." } },
   // b77 (Connor: make the Harrow the strongest): the Spindle comes first (wave 5), the Maw second, and the Harrow last
   // as the climax (wave 15), growing stronger each time it returns (boss.visits)
   bossOrder: ["spindle", "maw", "harrow"],
