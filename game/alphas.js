@@ -143,10 +143,8 @@ function drawAlpha() {
 const ALPHA_TYPES = {};
 
 // ======================= THE GYRE =======================
-const gyreRams = g => g.hp <= g.max * ALPHA.gyre.ramBelow;
 ALPHA_TYPES.gyre = {
   spawn(g, G) { Object.assign(g, { spin: 0, cool: rnd(G.firstRun[0], G.firstRun[1]), n: 0, ft: 0 }); },
-  barRed: gyreRams,
   hit: (g, G, s) => wdist(s.x, s.y, g.x, g.y) < G.r + 1 + (s.pad || 0) ? 1 : 0,
   body: (g, G, x, y) => gyreBody(g, G, x, y),
   update(g, G, dt, live) {
@@ -164,10 +162,7 @@ ALPHA_TYPES.gyre = {
       want = head + 0.8; thrust = 0.6;
     } else if (g.st === "stalk") {                         // work round behind you (where your nose isn't)
       const bx = ship.x - Math.sin(ship.a) * G.behind + ship.vx * G.leadSecs, by = ship.y + Math.cos(ship.a) * G.behind + ship.vy * G.leadSecs;
-      // b66 (Connor): it doesn't ram you until it is nearly dead (hp under ramBelow x its max); until then it keeps keepOff px
-      if (gyreRams(g)) want = d < G.closeIn ? toShip : Math.atan2(wdy(by - g.y), wdx(bx - g.x));
-      else if (d < G.keepOff) want = toShip + Math.PI + clamp(angTo(toShip + Math.PI, head), -1.2, 1.2);   // veer away, keeping its sense of turn
-      else want = Math.atan2(wdy(by - g.y), wdx(bx - g.x));
+      want = d < G.closeIn ? toShip : Math.atan2(wdy(by - g.y), wdx(bx - g.x));
       if (g.cool <= 0 && d < G.range && Math.abs(angTo(head, toShip)) < G.lineUp) {   // lined up: the tell
         g.st = "tell"; g.stT = G.tell; tellSound();
       }
@@ -192,8 +187,8 @@ ALPHA_TYPES.gyre = {
     const sp = sp0 + clamp(top * thrust - sp0, -G.brake * dt, G.accel * dt);
     g.vx = Math.cos(h) * sp; g.vy = Math.sin(h) * sp;
     g.x += g.vx * dt; g.y += g.vy * dt;
-    // ramming you hurts (it shrugs it off and bounces clear), but only once it is desperate (b66)
-    if (live && g.in && gyreRams(g) && g.t > G.enterSecs && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, ship.x, ship.y) < G.r + shipR() - 1) {
+    // ramming you hurts (it shrugs it off and bounces clear)
+    if (live && g.in && g.t > G.enterSecs && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, ship.x, ship.y) < G.r + shipR() - 1) {
       const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x));
       g.vx = Math.cos(a) * sp; g.vy = Math.sin(a) * sp;
       hurt("gyre");
