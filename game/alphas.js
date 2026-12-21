@@ -169,7 +169,7 @@ ALPHA_TYPES.gyre = {
     let top = G.top * (rage ? G.rageTop : 1), turn = G.turn, thrust = 1, want = head;
     const dx = live ? wdx(ship.x - g.x) : 0, dy = live ? wdy(ship.y - g.y) : 0, d = Math.hypot(dx, dy), toShip = Math.atan2(dy, dx);
     const shotSpd = RAID.shotSpeed * G.shotSpeed * SEC().shotSpeed;
-    g.tell = g.st === "tell"; g.tellK = 1 - g.stT / G.tell;
+    g.tell = g.st === "tell" || g.st === "ramTell"; g.tellK = 1 - g.stT / (g.st === "ramTell" ? G.ramTell : G.tell);
     if (g.st === "in") {                                   // flying in: straight onto the field
       want = g.in ? head : Math.atan2(PH / 2 - g.y, FW / 2 - g.x);
       if (g.t > G.enterSecs) g.st = "stalk";
@@ -177,10 +177,21 @@ ALPHA_TYPES.gyre = {
       want = head + 0.8; thrust = 0.6;
     } else if (g.st === "stalk") {                         // work round behind you (where your nose isn't)
       const bx = ship.x - Math.sin(ship.a) * G.behind + ship.vx * G.leadSecs, by = ship.y + Math.cos(ship.a) * G.behind + ship.vy * G.leadSecs;
-      want = d < G.closeIn ? toShip : Math.atan2(wdy(by - g.y), wdx(bx - g.x));
-      if (g.cool <= 0 && d < G.range && Math.abs(angTo(head, toShip)) < G.lineUp) {   // lined up: the tell
+      want = Math.atan2(wdy(by - g.y), wdx(bx - g.x));     // b81: no silent beeline at closeIn any more
+      if (g.cool <= 0 && d < G.ramFrom && !(d < G.range && Math.abs(angTo(head, toShip)) < G.lineUp)) {
+        g.st = "ramTell"; g.stT = G.ramTell; tellSound();  // b81: close behind you, it warns, then rams
+      } else if (g.cool <= 0 && d < G.range && Math.abs(angTo(head, toShip)) < G.lineUp) {   // lined up: the tell
         g.st = "tell"; g.stT = G.tell; tellSound();
       }
+    } else if (g.st === "ramTell") {                       // b81: rim flashes red, it eases off and lines up the ram
+      want = toShip; thrust = G.ramTellThrust;
+      if (g.stT <= 0) { g.st = "ram"; g.stT = G.ramSecs; }
+    } else if (g.st === "ram") {                           // the charge: fast, turning slowly
+      want = toShip; top *= G.ramMul; turn *= G.ramTurn;
+      if (g.stT <= 0) { g.st = "swing"; g.stT = G.swingSecs; }
+    } else if (g.st === "breakOff") {                      // b81: after a ram lands it flies clear of you for a while
+      want = Math.atan2(-dy, -dx);
+      if (g.stT <= 0) { g.st = "stalk"; g.cool = rnd(G.gap[0], G.gap[1]) * (rage ? G.rageGap : 1); }
     } else if (g.st === "tell") {                          // rim cores spin up: it eases off and lines up the run
       want = bossAim(g, shotSpd, G.lead); thrust = G.tellThrust;
       if (g.stT <= 0) { g.st = "fire"; g.n = G.burst + (rage ? G.rageBurst : 0); g.ft = 0; }
@@ -207,6 +218,7 @@ ALPHA_TYPES.gyre = {
       const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x));
       g.vx = Math.cos(a) * sp; g.vy = Math.sin(a) * sp;
       hurt("gyre");
+      g.st = "breakOff"; g.stT = G.breakSecs;            // b81: no second ram straight after the respawn
     }
   },
 };
@@ -224,7 +236,7 @@ function gyreBody(g, G, x, y) {
   for (let k = 0; k < n; k++) {                                 // rim cores, the near half bright
     const a = g.spin + k / n * Math.PI * 2, s = Math.sin(a), px = Math.round(cx + Math.cos(a) * (rx - 1)), py = Math.round(cy + s * (ry - 0.5));
     ctx.globalAlpha = s > 0 ? 1 : 0.45;
-    ctx.fillStyle = tell ? (on ? "#ffffff" : "#ff3048") : g.rage && on ? "#ffffff" : C[0];
+    ctx.fillStyle = tell || g.st === "ramTell" ? (on ? "#ffffff" : "#ff3048") : g.rage && on ? "#ffffff" : C[0];
     ctx.fillRect(px, py, s > 0 ? 2 : 1, 1);
   }
   ctx.globalAlpha = 1;
