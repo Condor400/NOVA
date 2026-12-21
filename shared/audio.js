@@ -12,8 +12,10 @@ let actx = null, muted = false, noiseBuf = null;
 // When full, the note that ends soonest is faded out fast (5 ms) to make room for the new one.
 let AUDIO_MAX_VOICES = 16;
 let voices = [];                                 // { end, g, src } for every note still playing or waiting to
+let voiceGrab = null;                            // while set (playNotes), every new note is added to it too
 function voiceTake(t, end, g, src) {
   const now = actx.currentTime;
+  if (voiceGrab) voiceGrab.push({ end, g, src });
   voices = voices.filter(v => v.end > now);
   while (voices.length >= AUDIO_MAX_VOICES) {
     let k = 0;
@@ -62,8 +64,23 @@ function noise(dur, vol = 0.12, freq = 2000, delay = 0) {
 // play a list of notes together: { tone, dur, wave, vol, slide, at },
 // { noise, vol, filter, at } or { arp: [Hz...], dur, wave, vol, step, slide, at }.
 // pitch scales every frequency, volMul every volume.
+// Returns the notes it started, so the sound can be cut short with stopNotes().
 function playNotes(notes, pitch = 1, volMul = 1) {
-  if (!actx || muted || !notes) return;
+  if (!actx || muted || !notes) return null;
+  const grab = voiceGrab = [];
+  try { playNoteList(notes, pitch, volMul); } finally { voiceGrab = null; }
+  return grab;
+}
+// fade out (time constant in seconds) the notes that playNotes() started; notes still waiting to start stay silent
+function stopNotes(list, fade = 0.012) {
+  if (!actx || !list) return;
+  const now = actx.currentTime;
+  for (const v of list) {
+    if (v.end <= now) continue;
+    try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, fade); v.src.stop(now + fade * 5); } catch (e) {}
+  }
+}
+function playNoteList(notes, pitch, volMul) {
   for (const n of notes) {
     const at = n.at || 0, vol = (n.vol != null ? n.vol : 0.05) * volMul;
     if (n.noise != null) noise(n.noise, vol, n.filter || 2000, at);

@@ -613,8 +613,8 @@ const raiderSafe = e => !e.escort && raiderOn(e) && e.age > RAID.safeSecs && !(e
 function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none while the sky already holds enough
   if (eshots.length >= enemyShotsMax()) return;
   spd *= SEC().shotSpeed;                          // HOT SHOTS heat
-  sfx.eshot();
   eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife, k: e.kind });
+  shotSound(playSound("eshot"), [eshots[eshots.length - 1]]);
 }
 // def.fire.early: before wave early.until its shots are slower
 const fireEarly = F => F.early && wave < F.early.until && state !== "title";
@@ -815,7 +815,7 @@ const BOSS_AI = {
         const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
         makeSwarm(b.x + Math.cos(a) * 8, b.y + Math.sin(a) * 8, Math.max(H.flitters, 3), Math.cos(a) * H.flitterSpeed, Math.sin(a) * H.flitterSpeed, true);   // b62: a small larva swarm
       }
-      else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; bossShot(b, bossAim(b, spd, H.lead), spd); sfx.eshot(); }
+      else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; shotSound(playSound("eshot"), [bossShot(b, bossAim(b, spd, H.lead), spd)]); }
     },
     // its sprite, and while the tell is on a blinking white glow under the hull where the shot comes from
     draw(b, p, img) {
@@ -880,6 +880,7 @@ const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - BOSS.patrolInse
 // a boss shot: aimed, never held back by the raiders' shot limit
 function bossShot(b, a, spd) {
   eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss" });
+  return eshots[eshots.length - 1];
 }
 // the angle from a boss to your ship, leading it: lead 1 aims where you will be when the shot
 // arrives if you keep flying the same way, 0 aims at where you are now
@@ -1208,7 +1209,7 @@ function clearHostiles(bossOnly) {
   for (const e of raiders) if (e.boss) { explode(e.x, e.y, raiderCol(e.kind, pal()), 8, 24); n++; }
   raiders = raiders.filter(e => !e.boss);
   for (const s of eshots) if (s.life > 0 && (!bossOnly || s.k === "boss")) { s.life = 0; explode(s.x, s.y, "#ffffff", 2, 12); }
-  eshots = eshots.filter(s => s.life > 0);
+  eshots = shotsLive(eshots);
   if (!bossOnly) { for (const m of mines) if (m.t < MINE_LIFE) { m.t = MINE_LIFE; explode(m.x, m.y, ENEMY_COL.flitter[0], 3, 12); } mines = []; }
   if (n) sfx.flit();
 }

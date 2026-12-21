@@ -591,7 +591,7 @@ function updateOrbiters(dt) {
     o.t = orbGap(c) * rnd(1 - ORB.jitter, 1 + ORB.jitter);
     const a = Math.atan2(wdy(best.y - p.y), wdx(best.x - p.x)), spd = orbShotSpeed(c);
     shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: reach / spd + CFG.orbiterShot.lifePad, o: 1, look: CFG.orbiterShot.look });
-    sfx.orbShot();
+    shotSound(playSound("orbShot"), [shots[shots.length - 1]]);
   });
 }
 function loseOrbiter(i, p, cause) {
