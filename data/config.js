@@ -362,7 +362,8 @@ const NOVA_CONFIG = {
     // b78 (Connor: buff it, slower with more range, short cyan laser bolts): gap 0.8 -> 1.1, range
     // 1.25 x 0.95 = 1.19 -> 1.5 x 1.15 = 1.73 (x1.45), faster bolts, +1 vs bosses and elites.
     autocannon:  { name: "AUTOCANNON",    tag: "LONG REACH, +1 VS HEAVIES", count: 1, spread: 0, speedMul: 1.6, lifeMul: 1.3, gapMul: 1.2,
-                   heavyDmg: 1, look: "autoLaser", sound: "laser2" },
+                   heavyDmg: 1, look: "autoLaser", sound: "laser2" }, 
+                              seek: { range: 120, turn: 1 },
 
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
