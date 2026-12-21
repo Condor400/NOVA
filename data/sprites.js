@@ -308,7 +308,12 @@ const SPRITES = {
     "WCW",
     "C.c",
     "WcW" ],
-    colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } },
+    colors: { C: "#ffd23f", c: "#a8782a", W: "#ffffff" } }, 
+  orbiter_player: { rows: [
+    ".B.",
+    "BWB",
+    ".B." ],
+    colors: { W: "#ffffff",  B: "player" } },
 
   // ---------------- raiders ----------------
   pylon0: { rows: [                // b76: the Spindle's SPORE POD (the b23 pylon): a chitin pod with a charged gold core
