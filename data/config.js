@@ -82,7 +82,7 @@ const NOVA_CONFIG = {
   shipHeadings: 64,                    // (was 32 before Dec 20 2026)
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 72,
+  balance: 76,
 
   // ===================================================================
   // 1. BASE SHIP STATS

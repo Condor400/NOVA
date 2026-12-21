@@ -96,8 +96,15 @@
     add({
       id: "pair:" + base, cat: boss ? "BOSSES" : "ENEMIES", name: (boss && boss.name) || (en && en.name) || EXTRA_NAMES[base] || base.toUpperCase(),
       sub: base + "0 / " + base + "1  ·  " + sizeOf(def), def, fps: 4, edit: { key: base, pair: true },
-      render: (p, st) => sprite(base + ((st.frame || 0) % 2), p, !!st.flip),
-      sheet: [{ frame: 0 }, { frame: 1 }],
+      render: (p, st) => {
+        const img = sprite(base + ((st.frame || 0) % 2), p, !!st.flip);
+        if (!boss || !boss.plates || st.bare) return img;   // b76: a boss with plates (the Harrow) is shown with them on
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        for (const P of boss.plates) g.drawImage(sprite(P.sprite, p, !!P.flip), P.x, P.y);
+        return c;
+      },
+      sheet: boss && boss.plates ? [{ frame: 0 }, { frame: 1 }, { frame: 0, bare: true }] : [{ frame: 0 }, { frame: 1 }],
       info: [en ? "hp " + en.hp + "  ·  speed " + en.speed + "  ·  r " + en.r + "  ·  ai " + en.ai + (en.fromWave ? "  ·  from wave " + en.fromWave : "") : "",
              boss ? "hp " + boss.hp + " (+" + boss.hpStep + " a return)" : "",
              (boss || en || {}).lore || ""].filter(Boolean),

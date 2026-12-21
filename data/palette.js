@@ -26,7 +26,7 @@ const PALETTE = {
       lancer:  ["#ffb03a", "#a8601a", "#ffe0a8", "#4a2808"],
       layer:   ["#f4f0ff", "#a89ad8", "#ffffff", "#3a2e6a"],
       flitter: ["#9dffb0", "#3aa858", "#e0ffe8", "#14441e"],
-      boss:    ["#ff557c", "#a52649", "#ffb4c6", "#561026"],
+      boss:    ["#f4f0ff", "#a89ad8", "#ffffff", "#3a2e6a"],   // b76: the Harrow's commander core (white = command, like the Overseer)
       maw:     ["#ff7a3a", "#a8401a", "#ffc8a0", "#561a08"],
       spindle: ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],
       gyre:    ["#ff9a3a", "#a8541a", "#ffd8b0", "#4a2208"],   // b65: the Gyre alpha (its rim cores and shots)

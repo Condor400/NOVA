@@ -34,7 +34,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/salvage.js` | Ship blueprints (5 named parts each), crate sources and favoured frames, scrap, fabricate and assembly prices. |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
-| `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework and the Harrow (with its shield relays), the solar flare boss event, comets, larva swarms. |
+| `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), the solar flare boss event, comets, larva swarms. |
 | `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Nova Bolt impact), tuned in `CFG.sigFx`. |

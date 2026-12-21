@@ -108,8 +108,8 @@ const ENEMY_DATA = {
     // b23: the Spindle's dash pylons (never spawned on their own; harmless: touching one pops it)
     pylon:   { name: "PYLON",   ai: "pylon",  r: 4, speed: 0, points: 100, xp: 1, hp: 1, weight: 0, noGem: true, bossOnly: true, harmless: true,
                sprite: "pylon", lore: "EACH TIME THE SPINDLE DASHES, ITS DRIVE SHEDS CHARGED PYLONS ALONG THE LINE, STILL TETHERED TO IT. SHOOT ONE AND THE CHARGE RUNS BACK UP THE TETHER, JOLTING IT. POP THE WHOLE SET AND IT OVERLOADS, STUNNED FOR A FEW SECONDS." },
-    relay:   { name: "RELAY",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, noGem: true, bossOnly: true,
-               sprite: "relay", lore: "THREE RELAY DRONES ORBIT THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE FLY, YOUR SHOTS SPARK OFF. EACH ONE YOU DOWN WEAKENS THE SHIELD AND SLOWS IT. THEY COME BACK IF YOU WAIT, AND IT CALLS THEM ALL BACK AS ITS HULL BREAKS." },
+    relay:   { name: "NERVE NODE",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, noGem: true, bossOnly: true,
+               sprite: "relay", lore: "THREE NERVE NODES HANG ON LIVING TENDRILS ROUND THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE PULSE, YOUR SHOTS SPARK OFF. EACH ONE YOU POP WEAKENS THE SHIELD AND SLOWS IT. THEY REGROW IF YOU WAIT, AND IT GROWS THEM ALL BACK AS ITS HULL BREAKS, UNTIL ITS LAST STAND." },
   },
   shellCol: ["#cbb8ff", "#6a54a8"],                    // b63: chitin plates (def.shell): light rim, dark plate
   // b71 REGROUP (Connor, from the rework doc): from fromWave, an alien of these castes that takes a hit and lives pulls
@@ -234,53 +234,67 @@ const ENEMY_DATA = {
       lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. BUT IT TURNS SLOWLY, AND WHEN IT PLANTS ITS FEET TO FIRE IT DOESN'T TURN AT ALL. GET ROUND IT. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES." } },
   bossOrder: ["harrow", "maw", "spindle"],
   bossShotLife: 1.4,                                   // every boss shot flies this many times as long as a raider shot (RAID.shotLife)
-  bossGemLife: 3,                                      // a boss's gems last this many seconds longer than usual
+  bossGemLife: 3,
+  // b76 shared boss kit: ichor [main, dark] (Vetch blood: chips off plates, the break-up), and the break-up itself:
+  // secs long, a burst every every s along the hull, then the core goes in a last flash
+  ichor: ["#9dffb0", "#3aa858"],
+  bossWreck: { secs: 1.2, every: 0.09 },                                      // a boss's gems last this many seconds longer than usual
   boss: {
-    id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET TENDER ONCE, BUILT TO HAUL ORE BETWEEN THE BELTS. THE RAIDERS GUTTED IT, BOLTED ON GUNS AND A FLIGHT DECK, AND NOW IT LEADS THEIR RAIDS. IT NEVER COMES ALONE: ITS MANTA ESCORT FLIES IN BESIDE IT. ONE AIMED SHOT AT A TIME. PATIENT. RELENTLESS.",
+    id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET ORE TENDER ONCE. THE RAIDERS GUTTED IT, AND THEN THE VETCH ATE THE RAIDERS AND GREW INTO THE HULL. NOW A COMMANDER CORE BEATS WHERE THE BRIDGE WAS, THREE NERVE NODES FEED ITS SHIELD, AND ITS DECK STILL LAUNCHES DRONES. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT ONCE. THIN THEM OUT, OR PUT A ROCK BETWEEN YOU.",
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
-    shotGap: [1.15, 0.8],                              // seconds between shots (calm, below half hp); was 1.5 / 1.1
-    w: 28, h: 12, points: 5000, gems: 6, xp: 30,   // b40: gems 3 -> 6 (gems are the one currency; feat shards gone)
+    shotGap: [1.15, 0.8],                              // seconds between attacks (calm, below half hp)
+    // b76 (Connor's boss rework, the Vetch era): a 40x16 Vetch-grown ore tender. w/h is its hit box (a little inside the art)
+    w: 38, h: 14, points: 5000, gems: 6, xp: 30,
     enterDelay: 2.5, home: 40,
-    // patrol: phase rate [calm, enraged] (see harrowRate), patrolInset px kept from the side edges, and a
-    // bob of bob px up and down at bobRate x the patrol rate. firstAttack: s after it spawns to its first move.
-    patrolRate: [0.5, 0.7], patrolInset: 50,
-    bob: 10, bobRate: 2.6, firstAttack: 2.2,
-    drift: [0.7, 0.8],                                 // b62: patrol speed x (drift[0] + drift[1] x noise -1..1): eases, stops, doubles back
-    flitterSpeed: 20,                                  // px/s its Flitters are released at
-    // it flies in from a random point on a random edge (no safe spot to camp) to its patrol near
-    // the top: at least enterSpeed px/s, and fast enough to arrive within enterSecs
+    patrolInset: 50,                                   // px kept from the side edges (its relay ring stays on screen)
+    firstAttack: 2.2,                                  // s after it arrives to its first move
+    // it flies in from a random point on a random edge (no safe spot to camp) to a spot near the top:
+    // at least enterSpeed px/s, and fast enough to arrive within enterSecs
     enterSpeed: 110, enterSecs: 1.5,
     contactGrace: 0.5,                                 // it can't ram you while flying in, nor for this long after it arrives
-    flittersEvery: 4, flitters: 1,                     // every 4th attack calls 1 Flitter instead (was 5th)
-    shotSpeed: 1.15, lead: 0.5,                        // was 0.9; lead: aims this much ahead of where you are flying
-    rageWing: 2,                                       // at half hp it calls this many more Mantas
-    // b3 (Dec 15 playtest: 4 boss fights, no hits, first Harrow down in 13s): bosses got meaner, not
-    // tougher. Faster aimed shots that lead you, never held back by the raiders' shot limit; hp unchanged
-    // Mantas that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
+    shotSpeed: 1.15, lead: 0.5,                        // its aimed barb: speed x a raider shot, lead: aims this much ahead of you
+    rageWing: 2,                                       // at half hp it calls this many more Drones
+    // b76 MOVEMENT (no more patrol rail): it steers with bossWander() (game/bosses.js) inside a box share x the lane
+    // wide, the lane being patrolInset from the sides and home .. low x the field tall. Every reloc [min, max] s the box
+    // moves to another part of the sky and it glides there in one long curve. relaySlow() still slows it.
+    move: { speed: 40, turn: 1.6, accel: 40, wanderRate: 0.3, slowR: 30, rage: 1.3,
+            burst: [1.6, [0.5, 0.9]], glide: [0.6, [0.9, 1.8]], low: 0.42, share: 0.45, reloc: [8, 14] },
+    // b76 ATTACKS: it runs through cycle (rage: rageCycle) one step per shotGap. shot = one aimed barb. launch = its deck
+    // drops deck.n Drones (never more than deck.cap of its own alive). volley = COMMAND VOLLEY, its one deadly attack:
+    // its core flickers red with threads to every Drone it commands (volley.tell s, the red tell ring), then each of
+    // them fires one barb at you at once (speed x a raider shot, lead like above). With no Drone to command, it launches.
+    cycle: ["shot", "shot", "shot", "launch", "shot", "shot", "volley"],
+    rageCycle: ["shot", "shot", "launch", "shot", "volley"],
+    deck: { n: 2, cap: 2 },
+    volley: { tell: 0.5, speed: 1.0, lead: 0.3 },
+    core: { x: 0, y: -2, r: 7 },                       // its commander core (px from its center): heartbeat glow, tell ring
+    // b76 PLATES: each hull phase you break tears off the next plate (sprite, x/y px from its top left, flip), in order;
+    // a fight with phases relay phases uses the first phases - 1 of them, so the last phase is always bare chitin
+    plates: [{ sprite: "harrow_plate", x: 0, y: 5 }, { sprite: "harrow_plate", x: 31, y: 5, flip: true }, { sprite: "harrow_plateT", x: 13, y: 2 }],
+    lastStand: true,                                   // b76: in its last phase the nerve nodes it loses don't come back
+    // Drones that fly in with it: 2 on one side, 1 on the other, then break off and fly as usual
     escort: { kind: "manta", pair: 2, single: 1, gap: 22, step: 13 },
-    // b18 RELAYS (Connor, Dec 16 2026): n drones orbit it (radius r px, spin rad/s) and feed its shield.
-    // Its damage taken goes by how many still fly: shield[alive] (all 3 up: shots spark off). Each relay
-    // you kill slows its patrol and its attacks by slow. Once all are down, they come back after respawn s
-    // (the clock only runs while the shield is fully down, so a slow ship never falls behind).
-    // phases: every 1/phases of its hull you break, it calls all its relays back (they fly out from the
-    // hull over deploy s and can't be hit until out), so a strong ship can't skip them: the fight is
-    // gated by relays, not by hp. Aim: ~30-45 s fights on fresh and maxed ships alike.
-    // b62 (Connor: Nova Pulse / Warp popped every relay at once): the relays orbit wider (r 24 -> 46 px, squashed to
-    // squash x r up and down so they stay on screen), so one blast near the hull catches one or two, not all three.
-    // patrolInset 30 -> 50 keeps the wide ring on screen at the sides.
+    // b18 RELAYS (b76: drawn as NERVE NODES on living tendrils): n nodes orbit it (radius r px, spin rad/s) and feed its
+    // shield. Its damage taken goes by how many still fly: shield[alive] (all 3 up: shots spark off). Each node you kill
+    // slows its flying and its attacks by slow. Once all are down, they come back after respawn s (the clock only runs
+    // while the shield is fully down). phases: every 1/phases of its hull you break, it calls all its nodes back (they
+    // fly out from the hull over deploy s and can't be hit until out), so the fight is gated by nodes, not by hp.
+    // b62 (Connor: Nova Pulse / Warp popped every relay at once): the ring is wide (r 46, squashed to squash x r up and
+    // down so it stays on screen), so one blast near the hull catches one or two, not all three.
     relays: { n: 3, hp: 3, r: 46, squash: 0.55, spin: 1.3, deploy: 3, respawn: 9, shield: [1, 0.4, 0.15, 0], slow: 0.15, phases: 4 },
-    // b10 (Dec 16 2026, Connor on a fresh Nova Prime: first Harrow 0-3, "far faster than my ship, its shots
-    // cover an area until one catches me"): its FIRST fight (wave 5) uses these instead. Later Harrows unchanged.
-    //   patrolMax / rageMax: top patrol speed as a share of the base ship's top speed (CFG.stats.topSpeed)
-    //     (on a wide screen the old patrol topped ~130 px/s, ~185 enraged: faster than a 116 px/s ship)
-    //   tell: seconds it glows before each shot (a flash under the hull), so you can see it coming
-    //   shots are slower, lead you less and come further apart; a smaller escort and rage wing
+    // b10 (Connor on a fresh Nova Prime: the first Harrow was too fast with shots that cover an area): its FIRST fight
+    // (wave 5) uses these instead. Slower flying, slower barbs that lead you less, a longer cycle, a smaller deck and escort.
+    // b76: no more tell before its ordinary shots (Connor: tells only on deadly attacks); the volley keeps its tell.
     first: {
-      patrolMax: 0.5, rageMax: 0.65, enterSpeed: 90, enterSecs: 2.2,
-      shotGap: [1.7, 1.25], shotSpeed: 0.95, lead: 0.15, tell: 0.45, rageWing: 1,
+      enterSpeed: 90, enterSecs: 2.2,
+      shotGap: [1.7, 1.25], shotSpeed: 0.95, lead: 0.15, rageWing: 1,
+      move: { speed: 30, turn: 1.4, accel: 30, wanderRate: 0.25, slowR: 30, rage: 1.2,
+              burst: [1.5, [0.5, 0.9]], glide: [0.6, [0.9, 1.8]], low: 0.4, share: 0.4, reloc: [10, 16] },
+      cycle: ["shot", "shot", "shot", "launch", "shot", "shot", "shot", "volley"],
+      rageCycle: ["shot", "shot", "launch", "shot", "shot", "volley"],
+      deck: { n: 1, cap: 2 },
+      volley: { tell: 0.5, speed: 0.85, lead: 0 },
       escort: { kind: "manta", pair: 1, single: 1, gap: 22, step: 13 },
-      // b16 had an every-4-hits barrier here; b18 replaced it with the relays below (Connor: boss fights
-      // need mechanics, not speed, hp or shot stats, so one boss works for fresh and maxed ships)
       hp: 15,
       relays: { hp: 2, spin: 0.9, deploy: 2.5, respawn: 11, phases: 3 },
     },
