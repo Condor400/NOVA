@@ -69,7 +69,8 @@ const SOUNDS = {
   novaCannonGravity:   [{ tone: 100, dur: 0.104, wave: "sawtooth", vol: 0.035, slide: 30 }, { tone: 448, dur: 0.064, wave: "sawtooth", vol: 0.035, slide: 30, at: 0.05 }, { tone: 400, dur: 0.22, wave: "triangle", vol: 0.038, slide: 22, at: 0.035 }, { tone: 770, dur: 0.122, wave: "sine", vol: 0.023, slide: 53, at: 0.14 }, { tone: 79, dur: 0.305, wave: "sine", vol: 0.004, slide: 6000 }],   // Connor, Dec 2026: library only, not on a gun yet
   twinLaser:           [{ tone: 1750, dur: 0.06, wave: "square", vol: 0.022, slide: 500 }, { tone: 1250, dur: 0.06, wave: "square", vol: 0.022, slide: 350, at: 0.055 }],
   overchargedBeam:     [{ tone: 180, dur: 0.35, wave: "sawtooth", vol: 0.035, slide: 1200 }, { tone: 850, dur: 0.25, wave: "triangle", vol: 0.03, slide: 180, at: 0.08 }, { tone: 2200, dur: 0.12, wave: "sine", vol: 0.02, slide: 500, at: 0.24 }],
-  droneShot:           [{ tone: 1600, dur: 0.04, wave: "square", vol: 0.012, slide: 800 }],
+  droneShot:           [{ tone: 1600, dur: 0.04, wave: "square", vol: 0.012, slide: 800 }], 
+  laser2:              [{ tone: 5732, dur: 0.6, wave: "sawtooth", vol: 0.071, slide: 76, at: 0.04 }, { tone: 1607, dur: 0.426, wave: "triangle", vol: 0.067, slide: 29 }, { tone: 1780, dur: 0.313, wave: "sine", vol: 0.038, slide: 59, atk: 0.073, dec: 0.196, sus: 0.76, rel: 0.06 }, { tone: 6000, dur: 0.646, wave: "sine", vol: 0.014, slide: 59 }],
 
   // -------- sector events (b38, game/events.js) --------
   evPortal:            [{ tone: 300, dur: 0.18, wave: "sine", vol: 0.04, slide: 1400 }, { tone: 1400, dur: 0.12, wave: "triangle", vol: 0.025, slide: 300, at: 0.1 }],
