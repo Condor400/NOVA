@@ -227,7 +227,8 @@ function fire() {
   if (w.charged) gunCount++;
   const life0 = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1), n = Math.max(1, w.count || 1);
   // where it leaves: the sprite's gun muzzles in turn (b80), else the nose (TWIN LASER: left and right of it in turn)
-  const mounts = gunMounts(), mz = mounts.length ? mounts[gunMuzzle++ % mounts.length] : null;
+  // (a charged shot with nose: true leaves the nose and skips its turn, so the twin guns still alternate)
+  const mounts = C && C.nose ? [] : gunMounts(), mz = mounts.length ? mounts[gunMuzzle++ % mounts.length] : null;
   const side = mz ? mz.x : w.alternate ? (gunSide = -gunSide) * w.alternate : 0, ahead = mz ? 1 - mz.y : 6;
   const fired = [];
   for (let i = 0; i < n; i++) {
