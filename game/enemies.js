@@ -762,9 +762,10 @@ function killMine(m, byPlayer) {
 }
 
 // ---------- the Harrow (boss ship, every 5th wave) ----------
-// Flies in fast from a random point on a random edge (top, bottom, left or right) with a Manta
-// escort, then drifts side to side near the top. It fires one aimed shot at a time and
-// sometimes calls a Flitter; a little quicker once it's half broken.
+// b76 (Connor's boss rework): the Vetch-grown ore tender, the hive's commander. Flies in fast from a random edge with
+// a Drone escort, then steers and wanders over the top of the sky (bossWander), now and then gliding to another part
+// of it. Its nerve nodes (the b18 relays) feed its shield. It fires one aimed barb at a time, launches Drones from its
+// deck, and its one deadly attack, the COMMAND VOLLEY, makes every Drone it commands fire at you at once.
 const isBossWave = w => w % BOSS.every === 0;
 // the bosses take turns: the Harrow, the Maw, the Spindle, then the Harrow again (ENEMY_DATA.bossOrder)
 const BOSS_TYPES = { harrow: BOSS, maw: ENEMY_DATA.maw, spindle: ENEMY_DATA.spindle };
@@ -774,67 +775,67 @@ const bossNext = () => bossDef({ kind: bossKind(wave + 1) });
 // REGISTRY: what each boss does. spawn(b) sets it up, update(b, dt, rage) moves and attacks,
 // draw(b, p, img) is optional (default: its sprite). b.entered: it can be hit once true.
 const BOSS_AI = {
-  // flies in fast from a random edge with its Manta escort, patrols near the top,
-  // one aimed shot at a time, and now and then calls a Flitter
   harrow: {
     spawn(b) {
-      const side = (Math.random() * 4) | 0, ph = rnd(-1.2, 1.2), at = bossPatrol(ph), out = BOSS.w / 2 + 4;
+      const H = b.def = harrowDef(b.turn), L = harrowLane(H), out = BOSS.w / 2 + 4, side = (Math.random() * 4) | 0;
+      const at = { x: rnd(L[0] + 20, L[1] - 20), y: rnd(L[2], (L[2] + L[3]) / 2) };   // where it arrives
       b.x = side === 2 ? -out : side === 3 ? FW + out : rnd(FW * 0.15, FW * 0.85);
       b.y = side === 0 ? -out : side === 1 ? PH + out : rnd(PH * 0.1, PH * 0.6);
-      const d = Math.hypot(at.x - b.x, at.y - b.y) || 1, H = b.def = harrowDef(b.turn);
-      Object.assign(b, { atk: BOSS.firstAttack, ph0: ph, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(H.enterSpeed, d / H.enterSecs) });
-      if (H.relays) Object.assign(b, { ang: 0, slots: Array(H.relays.n).fill(null), back: Array(H.relays.n).fill(0), gate: b.max * (1 - 1 / H.relays.phases) });
+      const d = Math.hypot(at.x - b.x, at.y - b.y) || 1;
+      Object.assign(b, { atk: BOSS.firstAttack, at, dx: (at.x - b.x) / d, dy: (at.y - b.y) / d, spd: Math.max(H.enterSpeed, d / H.enterSecs),
+        vx: 0, vy: 0, cx: at.x, rt: rnd(H.move.reloc[0], H.move.reloc[1]), vt: 0, shed: 0 });
+      if (H.relays) Object.assign(b, { ang: 0, slots: Array(H.relays.n).fill(null), back: Array(H.relays.n).fill(0), gate: b.max * (1 - 1 / H.relays.phases),
+        nPlates: Math.min((H.plates || []).length, H.relays.phases - 1) });
       spawnEscort(b);
     },
     update(b, dt, rage) {
-      const H = b.def || BOSS;
-      if (!b.entered) {                              // fly in fast to its spot on the patrol
-        const at = bossPatrol(b.ph0), dx = at.x - b.x, dy = at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
-        if (d <= step) { b.x = at.x; b.y = at.y; b.entered = true; b.ph = b.ph0; b.grace = BOSS.contactGrace || 0; deployRelays(b); }
+      const H = b.def || BOSS, M = H.move, live = ship && ship.alive && state === "play";
+      if (!b.entered) {                              // fly in fast to its spot
+        const dx = b.at.x - b.x, dy = b.at.y - b.y, d = Math.hypot(dx, dy), step = b.spd * dt;
+        if (d <= step) { b.x = b.at.x; b.y = b.at.y; b.entered = true; b.grace = BOSS.contactGrace || 0; b.vx = b.dx * b.spd * 0.3; b.vy = b.dy * b.spd * 0.3; deployRelays(b); }
         else { b.x += dx / d * step; b.y += dy / d * step; }
-      } else {                                       // patrol along its edge (smoothly from where it arrived)
-        // b62 (Connor: boss movement too easy to predict): its patrol speed drifts on smooth noise, now and then
-        // easing to a stop and doubling back, instead of sweeping side to side at one pace
-        const drift = (BOSS.drift || [1, 0]), nz = Math.sin(time * 0.83 + b.ph0 * 3) * 0.6 + Math.sin(time * 0.31 + 1.3) * 0.4;
-        b.ph += dt * harrowRate(H, rage) * relaySlow(b) * (drift[0] + drift[1] * nz);
-        const at = bossPatrol(b.ph); b.x = at.x; b.y = at.y;
+      } else {                                       // steer and wander in its box; every so often the box moves (a long glide)
+        const L = harrowLane(H), half = (L[1] - L[0]) * M.share / 2;
+        if ((b.rt -= dt) <= 0) { b.rt = rnd(M.reloc[0], M.reloc[1]); b.cx = harrowRelocate(b, L, half); }
+        b.cx = clamp(b.cx, L[0] + half, L[1] - half);
+        bossWander(b, M, [b.cx - half, b.cx + half, L[2], L[3]], dt, (rage ? M.rage || 1 : 1) * relaySlow(b), L);
       }
-      if (b.slots && b.entered) {                    // its relays orbit; left fully open too long, it calls them back
+      if (b.slots && b.entered) {                    // its nodes orbit; left fully open too long, it regrows them (not in its last stand)
         b.ang += dt * H.relays.spin;
-        if (!relaysUp(b)) b.back.forEach((t, k) => { if (!b.slots[k] && t > 0 && (b.back[k] -= dt) <= 0) deployRelays(b, k); });
+        if (!relaysUp(b) && !(H.lastStand && b.gate <= 0)) b.back.forEach((t, k) => { if (!b.slots[k] && t > 0 && (b.back[k] -= dt) <= 0) deployRelays(b, k); });
       }
-      if (!b.entered || !(ship && ship.alive && state === "play")) return;
+      if (b.vt > 0) {                                // the COMMAND VOLLEY's tell is running
+        if (!live) { b.vt = 0; return; }
+        b.vt -= dt; b.tellK = 1 - b.vt / H.volley.tell;
+        if (b.vt <= 0) harrowVolley(b, H);
+        return;
+      }
+      if (!b.entered || !live) return;
       b.atk -= dt * relaySlow(b);
-      // the tell (first fight): it glows for H.tell s before a shot (not before calling a Flitter)
-      b.tell = H.tell && b.atk <= H.tell && b.step % H.flittersEvery !== H.flittersEvery - 1;
       if (b.atk > 0) return;
-      b.atk = H.shotGap[rage ? 1 : 0]; b.tell = false;
-      // one aimed shot at a time (no bursts, fans, rings or mines); every 5th move calls a Flitter instead
-      if (rage && !b.wing && H.rageWing) { b.wing = true; spawnEscort(b, H.rageWing); }   // half broken: it calls more Mantas
-      if (b.step++ % H.flittersEvery === H.flittersEvery - 1) {
-        const a = Math.atan2(PH / 2 - b.y, FW / 2 - b.x);     // released toward the middle of the field
-        makeSwarm(b.x + Math.cos(a) * 8, b.y + Math.sin(a) * 8, Math.max(H.flitters, 3), Math.cos(a) * H.flitterSpeed, Math.sin(a) * H.flitterSpeed, true);   // b62: a small larva swarm
-      }
+      b.atk = H.shotGap[rage ? 1 : 0];
+      if (rage && !b.wing && H.rageWing) { b.wing = true; spawnEscort(b, H.rageWing); }   // half broken: it calls more Drones
+      const cyc = rage && H.rageCycle ? H.rageCycle : H.cycle;
+      let step = cyc[b.step++ % cyc.length];
+      if (step === "volley" && !harrowWing().length) step = "launch";       // nobody to command: it launches some instead
+      if (step === "launch" && harrowDeck() >= H.deck.cap) step = "shot";
+      if (step === "volley") { b.vt = H.volley.tell; b.tellK = 0; tellSound(); }
+      else if (step === "launch") harrowLaunch(b, H);
       else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; shotSound(playSound("eshot"), [bossShot(b, bossAim(b, spd, H.lead), spd)]); }
     },
-    // its sprite, and while the tell is on a blinking white glow under the hull where the shot comes from
+    // nerve nodes on living tendrils, its shield ring, the hull with its plates, the core on the heartbeat, the volley tell
     draw(b, p, img) {
-      const up = relaysUp(b);
-      if (up) {                                      // relays feed its shield: a dotted tether to each, a ring that thins as they fall
-        const col = ENEMY_COL.relay[0];
-        for (const e of b.slots) if (e && raiders.includes(e)) {
-          const n = Math.max(2, Math.round(Math.hypot(e.x - b.x, e.y - b.y) / 3)), o = (time * 6) % 1;
-          ctx.fillStyle = e.deploy > 0 ? "#ffffff" : col;
-          for (let k = 1; k < n; k++) { const t = (k + o) / n; ctx.fillRect(Math.round(b.x + (e.x - b.x) * t), Math.round(b.y + (e.y - b.y) * t) + TOP, 1, 1); }
-        }
-        const full = up === b.def.relays.n;
-        if (full || Math.floor(time * (up === 1 ? 6 : 10)) % 3) pixRing(b.x, b.y, b.def.w / 2 + 3, full && Math.floor(time * 8) % 2 ? "#ffffff" : col, 14 * up, 1, time * 0.8);
+      const up = relaysUp(b), H = b.def || BOSS, col = ENEMY_COL.relay;
+      if (b.slots) for (const e of b.slots) if (e && raiders.includes(e)) drawTendril(b.x, b.y, e.x, e.y, e.deploy > 0 ? "#ffffff" : col[0], col[1], 1.5);
+      if (up) {
+        const full = up === H.relays.n;
+        if (full || Math.floor(time * (up === 1 ? 6 : 10)) % 3) pixRing(b.x, b.y, H.w / 2 + 4, full && Math.floor(time * 8) % 2 ? "#ffffff" : col[0], 18 * up, 1, time * 0.8, 0, H.relays.squash);
       }
-      if (b.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
-      ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
-      if (b.tell && Math.floor(time * 16) % 2) {
-        const x = Math.round(b.x), y = Math.round(b.y + 3) + TOP;
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, y, 3, 3); ctx.fillRect(x - 3, y + 1, 7, 1); ctx.fillRect(x, y - 1, 1, 5);
+      drawBossBody(b, img);
+      if (b.vt > 0) {                                // COMMAND VOLLEY: threads from the core to every Drone it commands, a red ring on each
+        const c = bossCore(b), on = Math.floor(b.tellK * 6) % 2 === 0;
+        for (const e of harrowWing()) { drawTendril(c.x, c.y, e.x, e.y, on ? "#ff3048" : "#ffffff", "#ffffff", 1); drawTell(e.x, e.y, enemyRadius(e), b.tellK); }
+        drawTell(c.x, c.y, H.core.r, b.tellK);
       }
       return true;
     },
@@ -842,12 +843,51 @@ const BOSS_AI = {
 };
 // the Harrow's numbers for this visit: its first fight (turn 1) takes BOSS.first over the rest
 const harrowDef = turn => turn === 1 && BOSS.first ? { ...BOSS, ...BOSS.first, relays: BOSS.relays && { ...BOSS.relays, ...BOSS.first.relays } } : BOSS;
-// ---------- the Harrow's shield relays (b18) ----------
-// how many relays fly round it now (b.slots holds each one, null once it is down)
+// the part of the sky it flies in: [x0, x1, y0, y1] (near the top, clear of the touch controls)
+const harrowLane = H => [BOSS.patrolInset, FW - BOSS.patrolInset, BOSS.home, Math.max(BOSS.home + 20, PH * H.move.low)];
+// a new place for its box: another third of the lane, leaning away from where you are
+function harrowRelocate(b, L, half) {
+  const lo = L[0] + half, hi = L[1] - half, spots = [lo, (lo + hi) / 2, hi].filter(x => Math.abs(x - b.cx) > (hi - lo) / 4);
+  if (!spots.length) return rnd(lo, hi);
+  const sx = ship && ship.alive ? ship.x : FW / 2;
+  spots.sort((u, v) => Math.abs(v - sx) - Math.abs(u - sx));    // farthest from you first, but not always
+  return Math.random() < 0.6 ? spots[0] : spots[spots.length - 1];
+}
+// the Drones it commands (its escort, rage wing and deck launches, once they are flying free)
+const harrowWing = () => raiders.filter(e => e.boss && e.kind === BOSS.escort.kind && !e.escort && raiderOn(e) && !e.gone);
+const harrowDeck = () => raiders.reduce((n, e) => n + (e.deck && !e.gone ? 1 : 0), 0);
+// its deck opens under the hull and drops deck.n Drones that peel off left and right
+function harrowLaunch(b, H) {
+  const kind = BOSS.escort.kind, R = ENEMIES[kind], n = Math.min(H.deck.n, H.deck.cap - harrowDeck());
+  for (let k = 0; k < n; k++) {
+    const sgn = k % 2 ? 1 : -1;
+    raiders.push({ kind, x: b.x + sgn * 6, y: wrapY(b.y + 7), vx: sgn * R.speed * 0.8, vy: R.speed * 0.5, turn: rnd(0.8, 1.8), shoot: rnd(1, 1.6),
+      age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null, hp: R.hp || 1, flash: 0, boss: true, deck: true, in: true });
+  }
+  explode(b.x, b.y + 7, ENEMY_COL[kind][0], 8, 30); playSound("eshot");
+}
+// COMMAND VOLLEY: every Drone it commands fires one barb at you at once
+function harrowVolley(b, H) {
+  const V = H.volley, spd = RAID.shotSpeed * V.speed * SEC().shotSpeed, out = [];
+  for (const e of harrowWing()) {
+    let dx = wdx(ship.x - e.x), dy = wdy(ship.y - e.y);
+    if (V.lead) { const t = Math.hypot(dx, dy) / spd * V.lead; dx += ship.vx * t; dy += ship.vy * t; }
+    const a = Math.atan2(dy, dx);
+    eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss", col: e.kind, barb: 1 });
+    out.push(eshots[eshots.length - 1]);
+    e.shoot = Math.max(e.shoot, 1);                   // it just fired: no ordinary shot right after
+    spark(e.x, e.y, "#ffffff", 4, 20, 0.2);
+  }
+  const c = bossCore(b); explode(c.x, c.y, "#ff3048", 6, 30);
+  if (out.length) shotSound(playSound("eshot"), out);
+  statPower("harrow volley");
+}
+// ---------- the Harrow's nerve nodes (the b18 shield relays) ----------
+// how many nodes fly round it now (b.slots holds each one, null once it is down)
 const relaysUp = b => b && b.slots ? b.slots.filter(e => e && raiders.includes(e)).length : 0;
-// each relay down slows its patrol and its attacks (relays.slow each)
+// each node down slows its flying and its attacks (relays.slow each)
 const relaySlow = b => b.slots ? 1 - b.def.relays.slow * (b.def.relays.n - relaysUp(b)) : 1;
-// send out relays from the hull: one slot k, or every empty slot (on arrival and at each phase)
+// send out nodes from the hull: one slot k, or every empty slot (on arrival and at each phase)
 function deployRelays(b, k) {
   const RL = b.def && b.def.relays;
   if (!RL || !b.slots) return;
@@ -859,7 +899,7 @@ function deployRelays(b, k) {
   }
   codexSee("relay");
 }
-// a relay is down (shot, rammed or hit by a comet): its shield drops a step, and it comes back later
+// a node is down (shot, rammed or hit by a comet): its shield drops a step, and it comes back later
 function relayDown(e) {
   const b = boss;
   if (!b || !b.slots || b.slots[e.slot] !== e) return;
@@ -868,19 +908,95 @@ function relayDown(e) {
   popup(b.x, b.y - 12, up ? "SHIELD " + up + "/" + b.def.relays.n : "SHIELD DOWN!");
   if (!up) { explode(b.x, b.y, ENEMY_COL.relay[0], 18, 50); playSound("bossHit", 0.5); }
 }
-// how fast its patrol phase runs: 0.5 (0.7 enraged), but with patrolMax / rageMax (first fight) never
-// faster than that share of the base ship's top speed (peak patrol speed = rate x half the patrol width)
-function harrowRate(H, rage) {
-  const rate = BOSS.patrolRate[rage ? 1 : 0], cap = rage ? H.rageMax : H.patrolMax;
-  return cap ? Math.min(rate, cap * CFG.stats.topSpeed.base / Math.max(1, FW / 2 - BOSS.patrolInset)) : rate;
-}
-// where the Harrow patrols at phase ph (near the top, clear of the touch controls)
-// b62: the bob mixes two unrelated sines, so it never settles into one rhythm
-const bossPatrol = ph => ({ x: FW / 2 + Math.sin(ph) * (FW / 2 - BOSS.patrolInset), y: BOSS.home + (Math.sin(ph * BOSS.bobRate) * 0.6 + Math.sin(ph * BOSS.bobRate * 0.43 + 1.7) * 0.4) * BOSS.bob });
-// a boss shot: aimed, never held back by the raiders' shot limit
+// a boss shot: aimed, never held back by the raiders' shot limit. b76: a Vetch barb in the boss's own color
 function bossShot(b, a, spd) {
-  eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss" });
+  eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss", col: b.kind, barb: 1 });
   return eshots[eshots.length - 1];
+}
+// ---------- b76 the shared boss kit: core, plates, tendrils, debris and the break-up ----------
+// where its core is (def.core: px from its center); the heartbeat glow and the deadly tell sit there
+function bossCore(b) { const C = (b.def || bossDef(b)).core || { x: 0, y: 0 }; return { x: b.x + C.x, y: b.y + C.y }; }
+// the hull: its sprite (blinking when hit), its plates still on (def.plates, b.shed torn off so far), the core on the heartbeat
+function drawBossBody(b, img) {
+  const D = b.def || bossDef(b), x0 = Math.round(b.x - img.width / 2), y0 = Math.round(b.y - img.height / 2) + TOP, p = pal();
+  if (b.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
+  ctx.drawImage(img, x0, y0);
+  if (D.plates) for (let k = b.shed || 0; k < (b.nPlates || 0); k++) { const P = D.plates[k]; ctx.drawImage(sprite(P.sprite, p, !!P.flip), x0 + P.x, y0 + P.y); }
+  ctx.globalAlpha = 1;
+  if (D.core && hivePulse > 0) {
+    const c = bossCore(b), cx = Math.round(c.x), cy = Math.round(c.y) + TOP;
+    ctx.globalAlpha = hivePulse * 0.8; ctx.fillStyle = "#ffffff";
+    ctx.fillRect(cx - 2, cy, 5, 1); ctx.fillRect(cx, cy - 2, 1, 5); ctx.fillRect(cx - 1, cy - 1, 3, 3);
+    ctx.globalAlpha = 1;
+  }
+}
+// a living tendril from (x0, y0) to (x1, y1): a wavy line of pixels that writhes
+function drawTendril(x0, y0, x1, y1, col, col2, amp = 2) {
+  const dx = wdx(x1 - x0), dy = wdy(y1 - y0), l = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.round(l / 2));
+  for (let k = 1; k < n; k++) {
+    const f = k / n, w = Math.sin(f * Math.PI) * Math.sin(time * 9 + f * 7) * amp;
+    ctx.fillStyle = (k + Math.floor(time * 12)) % 4 ? col : col2;
+    ctx.fillRect(Math.round(wrapX(x0 + dx * f - dy / l * w)), Math.round(wrapY(y0 + dy * f + dx / l * w)) + TOP, 1, 1);
+  }
+}
+// pieces thrown off a boss (a torn plate, its hull in the break-up): they tumble and fade
+let bossBits = [], bossWreck = null;
+function throwBit(name, flip, x, y, vx, vy) {
+  if (bossBits.length >= 12) bossBits.shift();
+  bossBits.push({ name, flip, x, y, vx, vy, a: 0, va: rnd(-5, 5), t: 1.4 });
+}
+// a phase is broken: the next plate tears off (with chitin chips and a spray of ichor)
+function bossShed(b) {
+  const D = b.def || bossDef(b);
+  if (!D.plates || (b.shed || 0) >= (b.nPlates || 0)) return;
+  const P = D.plates[b.shed++], img = sprite(P.sprite, pal(), !!P.flip), body = sprite(D.sprite + "0", pal(), false);
+  const x = b.x - body.width / 2 + P.x + img.width / 2, y = b.y - body.height / 2 + P.y + img.height / 2;
+  throwBit(P.sprite, !!P.flip, x, y, (x - b.x) * 2.5 + rnd(-10, 10), rnd(-40, -15));
+  const SC = ENEMY_DATA.shellCol || ["#cbb8ff", "#6a54a8"], I = ENEMY_DATA.ichor;
+  explode(x, y, "#c8ccd6", 10, 40); explode(x, y, SC[0], 6, 30); explode(x, y, I[0], 8, 35);
+  sfx.chip(); playSound("bossHit", 0.5);
+}
+// the boss is down: it shudders and bursts along its body for a moment (looks only: the kill, points and drops are already done)
+function startBossWreck(b) {
+  const D = bossDef(b);
+  bossWreck = { name: D.sprite, x: b.x, y: b.y, w: D.w, h: D.h, t: 0, pop: 0, col: (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0] };
+  if (D.plates) for (let k = b.shed || 0; k < (b.nPlates || 0); k++) {   // any plates still on fly off at once
+    const P = D.plates[k], img = sprite(P.sprite, pal(), !!P.flip), body = sprite(D.sprite + "0", pal(), false);
+    const x = b.x - body.width / 2 + P.x + img.width / 2, y = b.y - body.height / 2 + P.y + img.height / 2;
+    throwBit(P.sprite, !!P.flip, x, y, (x - b.x) * 3 + rnd(-15, 15), rnd(-50, -10));
+  }
+  b.shed = b.nPlates;
+}
+function updateBossFx(dt) {
+  for (const o of bossBits) { o.t -= dt; o.x += o.vx * dt; o.y += o.vy * dt; o.vy += 60 * dt; o.a += o.va * dt; }
+  bossBits = bossBits.filter(o => o.t > 0);
+  const W = bossWreck, B = ENEMY_DATA.bossWreck;
+  if (!W) return;
+  W.t += dt; W.pop -= dt;
+  if (W.pop <= 0 && W.t < B.secs) {                // bursts of ichor and core light along the hull
+    W.pop = B.every;
+    const x = W.x + rnd(-W.w / 2, W.w / 2), y = W.y + rnd(-W.h / 2, W.h / 2), I = ENEMY_DATA.ichor;
+    explode(x, y, Math.random() < 0.5 ? I[0] : W.col, 10, 40); explode(x, y, Math.random() < 0.5 ? "#ffffff" : I[1], 5, 25);
+    sfx.chip();
+  }
+  if (W.t >= B.secs) {                             // the last flash: the core goes
+    for (let k = 0; k < 3; k++) explode(W.x + rnd(-6, 6), W.y + rnd(-3, 3), k ? ENEMY_DATA.ichor[0] : "#ffffff", 24, 70);
+    bossWreck = null;
+  }
+}
+function drawBossFx(p) {
+  for (const o of bossBits) {
+    const img = sprite(o.name, p, o.flip);
+    ctx.globalAlpha = Math.min(1, o.t / 0.5);
+    ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y) + TOP); ctx.rotate(o.a); ctx.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2)); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  const W = bossWreck;
+  if (!W) return;
+  const img = sprite(W.name + (Math.floor(time * 6) % 2), p, false), f = W.t / ENEMY_DATA.bossWreck.secs;
+  ctx.globalAlpha = Math.floor(time * 24) % 2 ? 1 - f * 0.6 : 0.35;
+  ctx.drawImage(img, Math.round(W.x - img.width / 2 + rnd(-1, 1) * (1 + f * 2)), Math.round(W.y - img.height / 2 + rnd(-1, 1)) + TOP);
+  ctx.globalAlpha = 1;
 }
 // the angle from a boss to your ship, leading it: lead 1 aims where you will be when the shot
 // arrives if you keep flying the same way, 0 aims at where you are now
@@ -939,6 +1055,7 @@ function escortFly(e) {
 }
 const bossRect = (x, y, pad = 0) => { if (!boss || boss.ghost) return false; const D = bossDef(); return Math.abs(wdx(x - boss.x)) < D.w / 2 + pad && Math.abs(wdy(y - boss.y)) < D.h / 2 + pad; };
 function updateBoss(dt) {
+  updateBossFx(dt);                                  // b76: torn plates and a boss's break-up
   if (bossT > 0 && state === "play" && !clearing) { bossT -= dt; if (bossT <= 0) spawnBoss(); }
   if (!boss) return;
   const b = boss;
@@ -946,7 +1063,7 @@ function updateBoss(dt) {
   if (b.grace > 0) b.grace -= dt;
   updateFlare(b, dt);
   if (b.zaps) b.zaps = b.zaps.filter(z => (z.t -= dt) > 0);   // a Spindle pylon's shock bolts fade
-  if (b.stun > 0) { b.stun -= dt; b.tell = false; return; }   // a solar flare: it holds still and holds fire
+  if (b.stun > 0) { b.stun -= dt; b.tell = false; b.vt = 0; return; }   // a solar flare: it holds still and holds fire
   (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
@@ -959,8 +1076,8 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
     if (boss.gate > 0 && boss.hp - dmg <= boss.gate) {   // a phase is broken: it stops there and calls every relay back
       dmg = boss.hp - boss.gate; boss.gate -= boss.max / RL.phases;
       if (boss.gate < 1e-6) boss.gate = 0;
-      deployRelays(boss);
-      bannerText = "RELAYS RETURNING"; bannerText2 = ""; bannerTimer = 1.2;
+      deployRelays(boss); bossShed(boss);
+      bannerText = boss.gate > 0 || !boss.def.lastStand ? "NODES REGROWING" : "LAST STAND!"; bannerText2 = boss.gate > 0 || !boss.def.lastStand ? "" : "NO MORE NODES"; bannerTimer = 1.2;
     }
   }
   const ai = BOSS_AI[boss.kind], d0 = dmg;
@@ -973,7 +1090,8 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
 }
 function killBoss(chargeAbility = true) {
   const b = boss, D = bossDef(), n = Math.max(1, Math.floor(wave / BOSS.every)), pts = D.points * n;
-  for (let k = 0; k < 4; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
+  for (let k = 0; k < 2; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
+  startBossWreck(b);                               // b76: it shudders and bursts apart for a moment
   for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + ENEMY_DATA.bossGemLife });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
   dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length, wave });   // b41: every boss drops salvage (data/salvage.js)

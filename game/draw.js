@@ -432,7 +432,7 @@ function draw() {
     ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through; a broken wingman blinks
     ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(ey - img.height / 2) + TOP);
     ctx.globalAlpha = 1;
-    if (!e.relay && !e.pylon && hivePulse > 0 && ea > 0.5) {   // b62: its core glows on the hive heartbeat
+    if (!e.pylon && hivePulse > 0 && ea > 0.5) {   // b62: its core glows on the hive heartbeat
       ctx.globalAlpha = hivePulse * 0.7; ctx.fillStyle = "#ffffff";
       const cx = Math.round(e.x), cy = Math.round(ey) + TOP; ctx.fillRect(cx - 1, cy, 3, 1); ctx.fillRect(cx, cy - 1, 1, 3);
       ctx.globalAlpha = 1;
@@ -466,6 +466,7 @@ function draw() {
     }
     if (ai && ai.over) ai.over(boss, p);             // drawn over its sprite (the Maw's weak point)
   }
+  drawBossFx(p);                                    // b76: torn plates tumbling off, a boss's break-up
   for (const f of flitters) {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
     const w = swarmWarn(f.fl);                       // b62: about to hatch into a Drone: blinks faster and faster
@@ -528,6 +529,15 @@ for (const s of seekers) {
 
 
   for (const s of eshots) {
+    if (s.barb) {                                  // b76: a boss's Vetch barb: a white-hot head on a short tail in its color
+      const l = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / l, uy = s.vy / l, C = ENEMY_COL[s.col] || ENEMY_COL.boss, fl = Math.floor(time * 16) % 2;
+      for (let k = 3; k >= 0; k--) {
+        ctx.fillStyle = k === 0 ? "#ffffff" : k === 1 ? (fl ? "#ffffff" : C[0]) : k === 2 ? C[0] : C[1];
+        const sz = k < 2 ? 2 : 1;
+        ctx.fillRect(Math.round(s.x - ux * k * 1.6) - (sz >> 1), Math.round(s.y - uy * k * 1.6) - (sz >> 1) + TOP, sz, sz);
+      }
+      continue;
+    }
     const b = s.big || 0, x = Math.round(s.x), y = Math.round(s.y) + TOP;   // b70: an alpha's heavy round (big) is a fatter blob
     ctx.fillStyle = Math.floor(time * 16) % 2 ? "#ffffff" : raiderCol(s.k, p);
     ctx.fillRect(x - 1 - b, y, 3 + b * 2, 1);

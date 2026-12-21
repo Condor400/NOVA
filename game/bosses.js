@@ -8,7 +8,7 @@
 // acceleration, like the aliens) toward a goal that wanders on smooth noise inside their lane, in a burst/glide
 // rhythm, so the gaps between their attacks can't be timed. M = def.move: speed px/s, turn rad/s, accel px/s/s,
 // wanderRate, burst/glide [x speed, [s min, max]], slowR px (eases in near its goal). box = [x0, x1, y0, y1].
-function bossWander(b, M, box, dt, k = 1) {
+function bossWander(b, M, box, dt, k = 1, keep = box) {   // keep: the box it may not leave (b76: the Harrow's goal box moves inside its lane)
   if (!b.mv) b.mv = { f: [rnd(0.5, 0.9), rnd(1.2, 1.9), rnd(0.4, 0.8), rnd(1.1, 1.7)], p: [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)], burst: false, bt: rnd(0.4, 1) };
   const mv = b.mv, t = time * (M.wanderRate || 0.3);
   const nx = Math.sin(t * mv.f[0] + mv.p[0]) * 0.6 + Math.sin(t * mv.f[1] + mv.p[1]) * 0.4;
@@ -19,7 +19,7 @@ function bossWander(b, M, box, dt, k = 1) {
   const dx = gx - b.x, dy = gy - b.y, d = Math.hypot(dx, dy);
   b.vx = b.vx || 0; b.vy = b.vy || 0;
   hiveTurn(b, Math.atan2(dy, dx), M.turn || 2, sp * Math.min(1, d / (M.slowR || 20)), (M.accel || 60) * k, dt);
-  b.x = clamp(b.x + b.vx * dt, box[0], box[1]); b.y = clamp(b.y + b.vy * dt, box[2], box[3]);
+  b.x = clamp(b.x + b.vx * dt, keep[0], keep[1]); b.y = clamp(b.y + b.vy * dt, keep[2], keep[3]);
 }
 
 // ---------- the Maw ----------
