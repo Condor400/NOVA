@@ -22,8 +22,14 @@ function playSound(name, pitch = 1, volMul = 1) {
 // Dec 2026 (Connor): a shot's sound ends with the shot. shotSound(notes, shots) ties a fire sound to the
 // shots fired with it; when the last of them is gone (it hit something, was used up or ran out)
 // shotGone() fades the rest of the sound out fast instead of letting it ring on.
+// Only long sounds are cut (Connor, Dec 21 2026): a fire sound shorter than SHOT_SOUND_CUT_MIN seconds
+// always plays out, so quick blips keep their full snap; longer ones (like laser2) end with the shot.
+const SHOT_SOUND_CUT_MIN = 0.3;
 function shotSound(notes, list) {
   if (!notes || !notes.length || !list.length) return;
+  let end = 0;
+  for (const p of notes) end = Math.max(end, p.end);
+  if (end - actx.currentTime < SHOT_SOUND_CUT_MIN) return;
   const snd = { notes, n: list.length };
   for (const s of list) s.snd = snd;
 }
