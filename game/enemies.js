@@ -818,7 +818,7 @@ const BOSS_AI = {
       if (rage && !b.wing && H.rageWing) { b.wing = true; spawnEscort(b, H.rageWing); }   // half broken: it calls more Drones
       const cyc = rage && H.rageCycle ? H.rageCycle : H.cycle;
       let step = cyc[b.step++ % cyc.length];
-      if (step === "volley" && !harrowWing().length) step = "launch";       // nobody to command: it launches some instead
+      if (step === "volley" && !harrowWing(H).length) step = "launch";       // nobody to command: it launches some instead
       if (step === "launch" && harrowDeck() >= H.deck.cap) step = "shot";
       if (step === "volley") { b.vt = H.volley.tell; b.tellK = 0; tellSound(); }
       else if (step === "launch") harrowLaunch(b, H);
@@ -835,7 +835,7 @@ const BOSS_AI = {
       drawBossBody(b, img);
       if (b.vt > 0) {                                // COMMAND VOLLEY: threads from the core to every Drone it commands, a red ring on each
         const c = bossCore(b), on = Math.floor(b.tellK * 6) % 2 === 0;
-        for (const e of harrowWing()) { drawTendril(c.x, c.y, e.x, e.y, on ? "#ff3048" : "#ffffff", "#ffffff", 1); drawTell(e.x, e.y, enemyRadius(e), b.tellK); }
+        for (const e of harrowWing(H)) { drawTendril(c.x, c.y, e.x, e.y, on ? "#ff3048" : "#ffffff", "#ffffff", 1); drawTell(e.x, e.y, enemyRadius(e), b.tellK); }
         drawTell(c.x, c.y, H.core.r, b.tellK);
       }
       return true;
@@ -843,7 +843,11 @@ const BOSS_AI = {
   },
 };
 // the Harrow's numbers for this visit: its first fight (turn 1) takes BOSS.first over the rest
-const harrowDef = turn => turn === 1 && BOSS.first ? { ...BOSS, ...BOSS.first, relays: BOSS.relays && { ...BOSS.relays, ...BOSS.first.relays } } : BOSS;
+// b77: and each return after that takes the next of BOSS.visits (the last one repeats): more nodes, troops and volley
+function harrowDef(turn) {
+  const V = BOSS.visits || [], extra = turn === 1 ? BOSS.first : turn > 1 && V.length ? V[Math.min(turn - 2, V.length - 1)] : null;
+  return extra ? { ...BOSS, ...extra, relays: { ...BOSS.relays, ...(extra.relays || {}) } } : BOSS;
+}
 // the part of the sky it flies in: [x0, x1, y0, y1] (near the top, clear of the touch controls)
 const harrowLane = H => [BOSS.patrolInset, FW - BOSS.patrolInset, BOSS.home, Math.max(BOSS.home + 20, PH * H.move.low)];
 // a new place for its box: another third of the lane, leaning away from where you are
@@ -854,23 +858,33 @@ function harrowRelocate(b, L, half) {
   spots.sort((u, v) => Math.abs(v - sx) - Math.abs(u - sx));    // farthest from you first, but not always
   return Math.random() < 0.6 ? spots[0] : spots[spots.length - 1];
 }
-// the Drones it commands (its escort, rage wing and deck launches, once they are flying free)
-const harrowWing = () => raiders.filter(e => e.boss && e.kind === BOSS.escort.kind && !e.escort && raiderOn(e) && !e.gone);
+// the Drones it commands (its escort, rage wing and deck launches, once they are flying free). b77 volley.all: every
+// Drone on screen answers it, at most volley.max, nearest you first
+function harrowWing(H = (boss && boss.def) || BOSS) {
+  const V = H.volley || {}, w = raiders.filter(e => (V.all || e.boss) && e.kind === BOSS.escort.kind && !e.escort && raiderOn(e) && !e.gone);
+  if (!V.max || w.length <= V.max || !ship) return w;
+  return w.sort((a, c) => wdist(a.x, a.y, ship.x, ship.y) - wdist(c.x, c.y, ship.x, ship.y)).slice(0, V.max);
+}
 const harrowDeck = () => raiders.reduce((n, e) => n + (e.deck && !e.gone ? 1 : 0), 0);
-// its deck opens under the hull and drops deck.n Drones that peel off left and right
+// its deck opens under the hull and drops deck.n troops (b77: in turn from deck.kinds) that peel off left and right
 function harrowLaunch(b, H) {
-  const kind = BOSS.escort.kind, R = ENEMIES[kind], n = Math.min(H.deck.n, H.deck.cap - harrowDeck());
-  for (let k = 0; k < n; k++) {
-    const sgn = k % 2 ? 1 : -1;
-    raiders.push({ kind, x: b.x + sgn * 6, y: wrapY(b.y + 7), vx: sgn * R.speed * 0.8, vy: R.speed * 0.5, turn: rnd(0.8, 1.8), shoot: rnd(1, 1.6),
+  harrowTroops(b, Array.from({ length: Math.min(H.deck.n, H.deck.cap - harrowDeck()) }, () => {
+    const K = H.deck.kinds || [BOSS.escort.kind]; return K[(b.launched = (b.launched || 0) + 1) % K.length];
+  }));
+}
+// b77 TROOPS: drop these kinds from its deck (deck launches, and a squad each time a hull phase breaks)
+function harrowTroops(b, kinds) {
+  kinds.forEach((kind, k) => {
+    const R = ENEMIES[kind] || ENEMIES[BOSS.escort.kind], sgn = k % 2 ? 1 : -1;
+    raiders.push({ kind, x: b.x + sgn * (6 + (k >> 1) * 5), y: wrapY(b.y + 7), vx: sgn * R.speed * 0.8, vy: R.speed * 0.5, turn: rnd(0.8, 1.8), shoot: rnd(1, 1.6),
       age: RAID.safeSecs, dash: 0, aim: 0, leave: false, snd: k * 0.1, grp: null, hp: R.hp || 1, flash: 0, boss: true, deck: true, in: true });
-  }
-  explode(b.x, b.y + 7, ENEMY_COL[kind][0], 8, 30); playSound("eshot");
+  });
+  if (kinds.length) { explode(b.x, b.y + 7, ENEMY_COL[kinds[0]] ? ENEMY_COL[kinds[0]][0] : "#ffffff", 8 + kinds.length * 2, 30); playSound("eshot"); }
 }
 // COMMAND VOLLEY: every Drone it commands fires one barb at you at once
 function harrowVolley(b, H) {
   const V = H.volley, spd = RAID.shotSpeed * V.speed * SEC().shotSpeed, out = [];
-  for (const e of harrowWing()) {
+  for (const e of harrowWing(H)) {
     let dx = wdx(ship.x - e.x), dy = wdy(ship.y - e.y);
     if (V.lead) { const t = Math.hypot(dx, dy) / spd * V.lead; dx += ship.vx * t; dy += ship.vy * t; }
     const a = Math.atan2(dy, dx);
@@ -1078,6 +1092,7 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
       dmg = boss.hp - boss.gate; boss.gate -= boss.max / RL.phases;
       if (boss.gate < 1e-6) boss.gate = 0;
       deployRelays(boss); bossShed(boss);
+      if (boss.def.squad) harrowTroops(boss, boss.def.squad);   // b77: a broken phase sends a squad from its deck
       bannerText = boss.gate > 0 || !boss.def.lastStand ? "NODES REGROWING" : "LAST STAND!"; bannerText2 = boss.gate > 0 || !boss.def.lastStand ? "" : "NO MORE NODES"; bannerTimer = 1.2;
     }
   }
