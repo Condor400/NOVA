@@ -45,7 +45,7 @@ const NOVA_CONFIG = {
   // screen has 2 device pixels per point, so these give every game pixel
   // the same whole number of device pixels and keep edges sharp.
   // ===================================================================
-  pixelScale: 1.75,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
+  pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
 
   // Pixel scale for the iPhone Duo's inner display, used instead of
   // pixelScale when the game's window matches it (checked again whenever the
@@ -220,7 +220,7 @@ const NOVA_CONFIG = {
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["wing", "warp"],          // b83 (Connor): Wingmen (was Arc)
-      boons: { compact: 4, engine: 5, velocity: 4, gyro: 2, rapid: 1, barrel: 3, range: 4, shield: 1, brake: 1 },
+      boons: { compact: 4, engine: 5, velocity: 4, gyro: 4, rapid: 1, barrel: 3, range: 4, shield: 1, brake: 1, glide: 1 },
       sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard",
       lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SIGNATURE TRICK AND NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE AND AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
     
@@ -238,7 +238,7 @@ const NOVA_CONFIG = {
     
      { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin", abilities: ["nova", "warp"],
-      boons: { engine: 7, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 2, novac: 2, chain: 2 },
+      boons: { engine: 7, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 4, novac: 2, chain: 2, shield: 1 },
       mods: { shotLife: { pct: -0.15 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light",
       lore: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION." },
