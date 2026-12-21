@@ -167,8 +167,10 @@ function touchLayout() {
   if (!touch.cfg) return;
   const vw = window.innerWidth, vh = window.innerHeight;
   const sf = (typeof screenGeo !== "undefined" && screenGeo) || { sT: 0, sR: 0, sB: 0, sL: 0 };
-  const left = sf.sL + 12, right = vw - sf.sR - 12, bottom = vh - sf.sB - 12;
   const land = vw > vh * 1.05, n = cabSlotCount(), topBand = sf.sT + TOUCH_TOP_BAND;
+  // landscape: the controls sit down in the bottom corners, over the home-bar inset
+  // (taps there are fine; Connor, Dec 2026, on the iPhone Duo)
+  const left = sf.sL + 12, right = vw - sf.sR - 12, bottom = vh - (land ? 0 : sf.sB) - 12;
   const half = Math.round(vw / 2);
   // the stick's drawn home: meters along the edge, the resting stick just inside them
   const home = { x: left, y: bottom - 200, w: 300, h: 200 };
