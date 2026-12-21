@@ -7,23 +7,29 @@
    call unlockAudio() from a touch handler.
    ===================================================================== */
 let actx = null, muted = false, noiseBuf = null;
-// Voice cap: at most AUDIO_MAX_VOICES notes sound at once (a game can set it lower or higher).
+// Voice cap: at most AUDIO_MAX_VOICES sounds play at once (a game can set it lower or higher).
+// A sound is everything one playNotes() call starts, with all its parts, or one lone tone() or noise().
 // A big chain of explosions used to start dozens of oscillators together, which crackles on iOS.
-// When full, the note that ends soonest is faded out fast (5 ms) to make room for the new one.
+// When full, the sound that ends soonest is faded out fast (5 ms), all its parts together, to make room.
 let AUDIO_MAX_VOICES = 16;
-let voices = [];                                 // { end, g, src } for every note still playing or waiting to
-let voiceGrab = null;                            // while set (playNotes), every new note is added to it too
-function voiceTake(t, end, g, src) {
+let voices = [];                                 // { end, parts: [{ end, g, src }] } for every sound still playing or waiting to
+let voiceGrab = null;                            // while set (playNotes), new notes join this sound instead of making their own
+function voiceRoom() {
   const now = actx.currentTime;
-  if (voiceGrab) voiceGrab.push({ end, g, src });
   voices = voices.filter(v => v.end > now);
   while (voices.length >= AUDIO_MAX_VOICES) {
     let k = 0;
     for (let i = 1; i < voices.length; i++) if (voices[i].end < voices[k].end) k = i;
-    const v = voices.splice(k, 1)[0];
-    try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, 0.005); v.src.stop(now + 0.03); } catch (e) {}
+    for (const p of voices.splice(k, 1)[0].parts) {
+      try { p.g.gain.cancelScheduledValues(now); p.g.gain.setTargetAtTime(0, now, 0.005); p.src.stop(now + 0.03); } catch (e) {}
+    }
   }
-  voices.push({ end, g, src });
+}
+function voiceTake(t, end, g, src) {
+  const part = { end, g, src };
+  if (voiceGrab) { voiceGrab.parts.push(part); voiceGrab.end = Math.max(voiceGrab.end, end); return; }
+  voiceRoom();
+  voices.push({ end, parts: [part] });
 }
 try { muted = localStorage.getItem("arcade.muted") === "1"; } catch (e) {}
 function unlockAudio() {
@@ -67,9 +73,11 @@ function noise(dur, vol = 0.12, freq = 2000, delay = 0) {
 // Returns the notes it started, so the sound can be cut short with stopNotes().
 function playNotes(notes, pitch = 1, volMul = 1) {
   if (!actx || muted || !notes) return null;
-  const grab = voiceGrab = [];
+  voiceRoom();
+  const grab = voiceGrab = { end: 0, parts: [] };
   try { playNoteList(notes, pitch, volMul); } finally { voiceGrab = null; }
-  return grab;
+  if (grab.parts.length) voices.push(grab);
+  return grab.parts;
 }
 // fade out (time constant in seconds) the notes that playNotes() started; notes still waiting to start stay silent
 function stopNotes(list, fade = 0.012) {
