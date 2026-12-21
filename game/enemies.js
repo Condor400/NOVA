@@ -614,8 +614,8 @@ const raiderSafe = e => !e.escort && raiderOn(e) && e.age > RAID.safeSecs && !(e
 function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none while the sky already holds enough
   if (eshots.length >= enemyShotsMax()) return;
   spd *= SEC().shotSpeed;                          // HOT SHOTS heat
+  sfx.eshot();
   eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife, k: e.kind });
-  shotSound(playSound("eshot"), [eshots[eshots.length - 1]]);
 }
 // def.fire.early: before wave early.until its shots are slower
 const fireEarly = F => F.early && wave < F.early.until && state !== "title";
@@ -822,7 +822,7 @@ const BOSS_AI = {
       if (step === "launch" && harrowDeck() >= H.deck.cap) step = "shot";
       if (step === "volley") { b.vt = H.volley.tell; b.tellK = 0; tellSound(); }
       else if (step === "launch") harrowLaunch(b, H);
-      else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; shotSound(playSound("eshot"), [bossShot(b, bossAim(b, spd, H.lead), spd)]); }
+      else { const spd = RAID.shotSpeed * H.shotSpeed * SEC().shotSpeed; bossShot(b, bossAim(b, spd, H.lead), spd); sfx.eshot(); }
     },
     // nerve nodes on living tendrils, its shield ring, the hull with its plates, the core on the heartbeat, the volley tell
     draw(b, p, img) {
@@ -894,7 +894,7 @@ function harrowVolley(b, H) {
     spark(e.x, e.y, "#ffffff", 4, 20, 0.2);
   }
   const c = bossCore(b); explode(c.x, c.y, "#ff3048", 6, 30);
-  if (out.length) shotSound(playSound("eshot"), out);
+  if (out.length) sfx.eshot();
   statPower("harrow volley");
 }
 // ---------- the Harrow's nerve nodes (the b18 shield relays) ----------
@@ -1343,7 +1343,7 @@ function clearHostiles(bossOnly) {
   for (const e of raiders) if (e.boss) { explode(e.x, e.y, raiderCol(e.kind, pal()), 8, 24); n++; }
   raiders = raiders.filter(e => !e.boss);
   for (const s of eshots) if (s.life > 0 && (!bossOnly || s.k === "boss")) { s.life = 0; explode(s.x, s.y, "#ffffff", 2, 12); }
-  eshots = shotsLive(eshots);
+  eshots = eshots.filter(s => s.life > 0);
   if (!bossOnly) { for (const m of mines) if (m.t < MINE_LIFE) { m.t = MINE_LIFE; explode(m.x, m.y, ENEMY_COL.flitter[0], 3, 12); } mines = []; }
   if (n) sfx.flit();
 }

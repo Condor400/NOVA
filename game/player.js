@@ -230,7 +230,6 @@ function fire() {
   // (a charged shot with nose: true leaves the nose and skips its turn, so the twin guns still alternate)
   const mounts = C && C.nose ? [] : gunMounts(), mz = mounts.length ? mounts[gunMuzzle++ % mounts.length] : null;
   const side = mz ? mz.x : w.alternate ? (gunSide = -gunSide) * w.alternate : 0, ahead = mz ? 1 - mz.y : 6;
-  const fired = [];
   for (let i = 0; i < n; i++) {
     const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0), cx = Math.cos(a) * side, cy = Math.sin(a) * side;
     const x0 = wrapX(s.x + Math.sin(a) * ahead + cx), y0 = wrapY(s.y - Math.cos(a) * ahead + cy), vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd;
@@ -241,11 +240,10 @@ function fire() {
       pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null,
       nvFx: C && C.name === "NOVA BOLT" ? 1 : 0,
       nvPhase: C && C.name === "NOVA BOLT" ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
-    fired.push(shots[shots.length - 1]);
   }
   statShot(n);
-  if (C) { shotSound(playSound(C.sound), fired); explode(s.x + Math.sin(s.a) * (ahead + 1) + Math.cos(s.a) * side, s.y - Math.cos(s.a) * (ahead + 1) + Math.sin(s.a) * side, C.burst || "#ffffff", 4, 30); }
-  else shotSound(shipSfx("fire", w.sound), fired);   // the sound ends when its shot does
+  if (C) { playSound(C.sound); explode(s.x + Math.sin(s.a) * (ahead + 1) + Math.cos(s.a) * side, s.y - Math.cos(s.a) * (ahead + 1) + Math.sin(s.a) * side, C.burst || "#ffffff", 4, 30); }
+  else shipSfx("fire", w.sound);
 }
 // Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.
 // Each enemy on screen (raiders and Flitters, else the boss) offers 8 spots A.landGap px off its

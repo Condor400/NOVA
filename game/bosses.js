@@ -128,7 +128,7 @@ BOSS_AI.maw = {
     if (b.sq > 0 && (b.sqT -= dt) <= 0) {                  // b76 STREAM: one barb at a time, each aimed again
       b.sq--; b.sqT = D.stream.gap;
       const c = bossCore(b), s1 = bossShot(b, bossAim(b, spd, D.lead), spd); s1.x = c.x; s1.y = c.y;
-      shotSound(playSound("eshot"), [s1]);
+      sfx.eshot();
     }
     b.atk -= dt;
     if (b.atk > 0) return;
@@ -288,12 +288,12 @@ BOSS_AI.spindle = {
     b.ph = Math.asin(clamp((b.x - FW / 2) / (FW / 2 - 40), -1, 1));   // where its next glide back in aims from
     if (!live) return;
     const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, aim = () => bossAim(b, spd, D.lead);
-    if (b.pairT > 0) { b.pairT -= dt; if (b.pairT <= 0) { shotSound(playSound("eshot"), [bossShot(b, aim(), spd)]); } }
+    if (b.pairT > 0) { b.pairT -= dt; if (b.pairT <= 0) { bossShot(b, aim(), spd); sfx.eshot(); } }
     b.atk -= dt;
     if (b.atk > 0) return;
     b.atk = D.shotGap[rage ? 1 : 0];
     if (++b.step % (rage && D.dashEveryRage ? D.dashEveryRage : D.dashEvery) === 0) { b.mode = "exit"; b.dir = b.x < FW / 2 ? -1 : 1; return; }
-    shotSound(playSound("eshot"), [bossShot(b, aim(), spd)]); b.pairT = D.pair;
+    bossShot(b, aim(), spd); sfx.eshot(); b.pairT = D.pair;
   },
   draw(b, p, img) {
     drawSlipstream(b);

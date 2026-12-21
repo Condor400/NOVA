@@ -15,8 +15,7 @@ let AUDIO_MAX_VOICES = 16;
 let voices = [];                                 // { end, parts: [{ end, g, srcs }] } for every sound still playing or waiting to
 let voiceGrab = null;                            // while set (playNotes), new notes join this sound instead of making their own
 // fade a note's gain p to silence from wherever it is now. cancelScheduledValues alone drops the
-// fade-out ramp in progress, so the note snaps back to full volume first: a shot stopped late in its
-// sound (on a derelict's hull or the convoy at close range) came out louder instead of quieter.
+// fade-out ramp in progress, so the note would snap back to full volume first and come out louder.
 function gainHush(p, now, fade) {
   if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now);
   else { const v = p.value; p.cancelScheduledValues(now); p.setValueAtTime(v, now); }
@@ -123,7 +122,7 @@ function lfo(rate, depth, params, t) {
   return l;
 }
 // from: the sound so far. Adds CRUSH/DRIVE, TREMOLO and the envelope, ending in g (the note's own volume,
-// which the voice cap and stopNotes fade: so nothing may feed g.gain but the envelope).
+// which the voice cap fades: so nothing may feed g.gain but the envelope).
 function voiceFx(from, g, fx, t, dur, vol, srcs) {
   let out = from;
   if (fx.crush || fx.drive) { const w = actx.createWaveShaper(); w.curve = shaperCurve(fx.crush || 0, fx.drive || 0); out.connect(w); out = w; }
@@ -179,23 +178,12 @@ const hasFx = n => NOTE_FX.some(k => n[k] != null);
 // Any note can also carry effects (see the top of data/sounds.js): pw, vib/vibRate, trem/tremRate,
 // fm/fmRatio, detune, atk/dec/sus/rel, fType/sweep/q (noise), echo/echoes/echoVol, crush, drive.
 // pitch scales every frequency, volMul every volume.
-// Returns the notes it started, so the sound can be cut short with stopNotes().
 function playNotes(notes, pitch = 1, volMul = 1) {
-  if (!actx || muted || !notes) return null;
+  if (!actx || muted || !notes) return;
   voiceRoom();
   const grab = voiceGrab = { end: 0, parts: [] };
   try { playNoteList(notes, pitch, volMul); } finally { voiceGrab = null; }
   if (grab.parts.length) voices.push(grab);
-  return grab.parts;
-}
-// fade out (time constant in seconds) the notes that playNotes() started; notes still waiting to start stay silent
-function stopNotes(list, fade = 0.012) {
-  if (!actx || !list) return;
-  const now = actx.currentTime;
-  for (const v of list) {
-    if (v.end <= now) continue;
-    try { gainHush(v.g.gain, now, fade); for (const x of v.srcs) x.stop(now + fade * 5); } catch (e) {}
-  }
 }
 function playNoteList(notes, pitch, volMul) {
   for (const n of notes) {

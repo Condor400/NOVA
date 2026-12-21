@@ -14,7 +14,7 @@ function moveShots(list, dt) {
     if (s.nvFx && s.life > 0) novaAfterTrail(s, dt);   // the Nova Bolt's afterimage (game/sigfx.js)
     if (s.fx && s.life > 0) sigTrail(s, dt);          // signature shot trails (game/sigfx.js)
   }
-  return shotsLive(list);
+  return list.filter(s => s.life > 0);
 }
 // b43 HUNTER BOLT (weapons[].charged.seek {range, turn}): turn toward the nearest raider, Flitter, comet or boss
 function seekShot(s, k, dt) {
@@ -157,7 +157,7 @@ function collide() {
   let landed = 0;                                    // run stats: main-gun shots that hit something
   for (const s of shot0) if (s.life <= 0 && s.g) landed++;   // (a kill can swap the shots list mid-loop)
   if (landed) statShotHit(landed);
-  shots = shotsLive(shots);
+  shots = shots.filter(s => s.life > 0);
 
   // raider shots break meteors too (no points)
   for (const s of eshots) {
@@ -166,7 +166,7 @@ function collide() {
     if (i >= 0 && rocks[i].meal) continue;            // the Maw's own shots pass through its meal
     if (i >= 0) { if (!chipRock(i)) breakRock(i, s.vx, s.vy); s.life = 0; }
   }
-  eshots = shotsLive(eshots);
+  eshots = eshots.filter(s => s.life > 0);
 
   // raider vs meteor (a Lancer mid-dash smashes through)
   for (const e of raiders.slice()) {
@@ -199,7 +199,7 @@ function collide() {
     const f = flitters.find(f => flitHit(f, p.x, p.y, ORB.hit.flitter));
     if (f) { statBy = "orb"; killFlitter(f, true); statBy = ""; }   // b62 (Connor): larvae are harmless, a drone just pops them
   }
-  eshots = shotsLive(eshots);
+  eshots = eshots.filter(s => s.life > 0);
 
   // b62 (Connor): ramming larvae does no harm to the ship, its orbiters or its shield: they just pop (the whole chain)
   for (const f of flitters) if (flitHit(f, ship.x, ship.y, shipR() + CFG.hits.flitterShip)) killFlitter(f, true);
