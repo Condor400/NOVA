@@ -15,7 +15,8 @@ const MENU = {
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
-      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, pp: pursePart, haul: haulStops, buffs: runBuffs, plate: depotPlate, sc: chainSave() };     // the sector's area and heat (game/paths.js)
+      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, pp: pursePart, haul: haulStops, buffs: runBuffs, plate: depotPlate, sc: chainSave(),
+      job: depotJob, intel: depotIntel, hold: depotHold };   // Dec 21 2026: the depot's contract, counter item and HOLD     // the sector's area and heat (game/paths.js)
     // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run
     // stats and lost the gate pick (b3 fix)
@@ -48,6 +49,10 @@ const MENU = {
     gemPurse = Math.max(0, s.purse | 0); haulStops = clamp(s.haul | 0, 0, 20);
     pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : []; depotPlate = !!s.plate;
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
+    const sj = s.job, J = sj && JOB[sj.id];
+    depotJob = J ? { id: sj.id, n: clamp(sj.n | 0, 0, J.need), done: !!sj.done } : null;
+    depotIntel = INTEL[s.intel] && s.intel !== "cost" ? s.intel : null;
+    depotHold = typeof s.hold === "string" ? s.hold : null;
     statsDirty();
     spawnWave();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
@@ -145,7 +150,8 @@ const MENU = {
       "#ELITE ALIENS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", an alien sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Drones, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP and always drop gems. Hive Lanes and ELITE GUARD heat bring more of them.",
       "#SUPPLY DEPOTS",
-      "Every gem you collect is counted (GEMS at the top left) and kept for the next SUPPLY DEPOT. A depot comes once every 5 sectors, right after each boss: a calm stop with a station. Fly into the station to spend gems. SERVICES (spare ship, overcharge, drone refit, barrier plate) are always on sale; the STOCK below is 4 upgrades and charms picked for your ship that change every stop and last the rest of the run (charms only while you have a free charm slot). RESTOCK swaps the stock for a few gems. LEAVE takes you to the next sector's three gates.",
+      "Every gem you collect is counted (GEMS at the top left) and kept for the next SUPPLY DEPOT. A depot comes once every 5 sectors, right after each boss: a calm stop with a station. Fly into the station to spend gems. SERVICES (spare ship, overcharge, drone refit, barrier plate) are always on sale; the STOCK below is 4 upgrades and charms picked for your ship that change every stop and last the rest of the run (charms only while you have a free charm slot). RESTOCK swaps the stock for a few gems. HOLD keeps one stock row for the next stop. Select a stat upgrade to see your stat before and after. LEAVE takes you to the next sector's three gates.",
+      "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot pays its gems into your purse.",
       "#CODEX",
       "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",
     ] },

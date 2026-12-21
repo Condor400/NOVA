@@ -106,6 +106,7 @@ const chalText = c => CHAL[c.id].text.replace("{n}", chalGoal(c));
 // something happened that challenges may count. best challenges keep the highest value seen.
 function pilotEvent(ev, n = 1) {
   if (state === "title") return;
+  jobEvent(ev, n);                                 // a depot contract counts the same events (game/depot.js)
   pilot.chal.forEach((c, i) => {
     const t = CHAL[c.id];
     if (t.ev !== ev) return;

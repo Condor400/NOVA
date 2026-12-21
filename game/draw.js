@@ -748,11 +748,13 @@ function drawBox(p) {
     text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
     text("RESTOCK BEFORE " + bossNext().name, W / 2, 60, "#ffffff", 1, "center");
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
+    if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");
   } else if (paths && state === "play") {
     text("CHOOSE YOUR PATH", W / 2, 44, "#ffffff", 2, "center");
     text("FLY INTO A GATE", W / 2, 60, p.hud, 1, "center");
-    if (isBossWave(wave + 1)) text(bossNext().name + " WAITS IN EVERY SECTOR", W / 2, 70, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
+    if (isBossWave(wave + 1)) text(bossNext().name + " WAITS IN EVERY SECTOR" + (intelFor(bossKind(wave + 1)) ? ". " + intelFor(bossKind(wave + 1)).name + " READY" : ""), W / 2, 70, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
+    if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
   } else if (depot && state === "play") {
     if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
   } else if (clearing && (state === "play" || state === "dying")) {

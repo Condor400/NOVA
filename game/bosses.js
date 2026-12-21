@@ -80,7 +80,7 @@ function mawChoke(b, r) {                              // it swallowed its meal:
   const step = b.max / M.phases;
   if (b.gate == null) b.gate = b.max - step;
   b.gate = Math.max(0, b.gate - step); b.bite = step;   // the next phase line opens; this choke can take one phase
-  b.inhale = 0; b.told = false; b.chokeEnd = b.t + M.choke; b.stun = Math.max(b.stun || 0, M.choke); b.atk = ENEMY_DATA.maw.shotGap[0];
+  b.inhale = 0; b.told = false; b.chokeEnd = b.t + M.choke * ((b.intel && b.intel.chokeMul) || 1); b.stun = Math.max(b.stun || 0, b.chokeEnd - b.t);   // BITTER BAIT (depot intel) b.atk = ENEMY_DATA.maw.shotGap[0];
   explode(b.x, b.y, ENEMY_COL.maw[0], 26, 70); explode(b.x, b.y, "#ffffff", 12, 45);
   playSound("bossHit", 0.4); sfx.big();
   bannerText = "IT'S CHOKING!"; bannerText2 = "HIT THE WEAK POINT"; bannerTimer = 1.4;
@@ -372,9 +372,10 @@ function drawSlipstream(b) {
 function dropPylons(b) {
   const P = ENEMY_DATA.spindle.pylons;
   clearPylons(b);
-  b.pyl = []; b.pylT = P.life; b.pylN = P.n;
-  for (let k = 0; k < P.n; k++) {
-    const x = FW * (k + 1) / (P.n + 1) + rnd(-12, 12);
+  const n = Math.max(1, P.n - ((b.intel && b.intel.pods) | 0));   // SPORE PRIMER (depot intel): fewer pods to a set
+  b.pyl = []; b.pylT = P.life; b.pylN = n;
+  for (let k = 0; k < n; k++) {
+    const x = FW * (k + 1) / (n + 1) + rnd(-12, 12);
     const e = { kind: "pylon", x, y: dashY(b.line, x), vx: 0, vy: 0, turn: 9, shoot: 9, age: RAID.safeSecs, dash: 0, aim: 0,
       leave: false, snd: 9, grp: null, hp: 1, flash: 0, boss: true, pylon: true, in: true };
     raiders.push(e); b.pyl.push(e);

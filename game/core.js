@@ -135,10 +135,11 @@ let evBoosts = {};          // b56: timed upgrade caches from a derelict, { id: 
 function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
-  return statCache = computeStats({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-    upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs: state === "title" ? null : runBuffs,
-    boosts: state === "title" ? null : evBoosts });
+  return statCache = computeStats(statOpts(state === "title" ? null : runBuffs));
 }
+// what S() works the stats out from; buffs = depot items (the depot's before/after line passes one more)
+const statOpts = buffs => ({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
+  upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs, boosts: state === "title" ? null : evBoosts });
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own plus this run's cards
 const bl = id => ((hullNow().boons || {})[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);
