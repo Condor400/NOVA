@@ -9,7 +9,21 @@
      { tone: Hz, dur, wave, vol, slide: Hz to glide to, at: delay s }
      { noise: dur, vol, filter: Hz (lowpass), at: delay s }
      { arp: [Hz, ...], dur, wave, vol, step: s between notes, slide: ratio, at }
-   wave: square, triangle, sawtooth or sine.
+   wave: square, triangle, sawtooth, sine or pulse.
+
+   EFFECTS: any note can add these (leave one out and it's off):
+     pw: 0.05-0.5        pulse width, for wave "pulse" (0.5 = square, thin = nasal)
+     vib: cents, vibRate: Hz        VIBRATO, the pitch wobbles (100 cents = 1 semitone)
+     trem: 0-1, tremRate: Hz        TREMOLO, the volume wobbles (1 = all the way down)
+     fm: depth, fmRatio: x          FM, a hidden sine at fmRatio x the pitch bends it (bells, metal)
+     detune: cents                  CHORUS, a second copy a little sharp (thick, buzzy)
+     atk, dec, sus: 0-1, rel        ENVELOPE in seconds: fade in over atk; with sus, fall to
+                                    sus x vol over dec, hold, then fade out over the last rel
+     fType: "lowpass" | "bandpass" | "highpass", sweep: Hz, q   noise FILTER: its kind,
+                                    the Hz it glides to from filter, and how sharp it is
+     echo: s, echoes: count, echoVol: 0-1     ECHO, repeats echo s apart, each echoVol as loud
+     crush: bits 1-8, drive: 1-30   CRUSH (grainy 8-bit steps) and DRIVE (soft clipping grit)
+   The asset viewer's SOUND MAKER has a slider for each.
 
    WHO USES WHICH SOUND
    - Ships pick their own sounds by name (fire, hit, boost, thrust, death,
