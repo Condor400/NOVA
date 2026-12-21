@@ -73,12 +73,20 @@
     add({
       id: "ship:" + spr, cat: "SHIPS", name: h ? h.name : spr.toUpperCase(), sub: spr + (h ? "  ·  " + h.id : "  ·  no ship uses it yet"),
       def, turn: "ship", fps: 8, edit: { key: spr },
-      render: (p, st) => shipSprite(p, (st.heading || 0) / HEADINGS * TAU, hid),
+      render: (p, st) => {
+        const a = (st.heading || 0) / HEADINGS * TAU, spr = shipSprite(p, a, hid);
+        if (!S.exhaust) return spr;
+        const n = Math.max(spr.width, 35) | 1, c = (n - 1) / 2;   // room for the longest flame on any heading
+        return drawInto(n, n, () => { time = st.t || 0; drawExhaust(c, c, a, EXHAUST[S.exhaust][1], p); drawWrapped(spr, c, c); });
+      },
       sheet: Array.from({ length: HEADINGS }, (_, i) => ({ heading: i })),
       info: h ? [h.cls + (h.lines ? "  ·  " + h.lines.join(" ") : ""), "weapon " + (h.weapon || "-") + "  ·  hull " + (h.hull || "-") + "  ·  orbiters " + ((h.orbiters || []).join(", ") || "none")] : [],
       sounds: snd,
     });
   }
+
+  // the SHIPS tab's EXHAUST button: [label, thrust 0..1] drawn by the game's drawExhaust (game/draw.js)
+  const EXHAUST = [["OFF", 0], ["HALF", 0.5], ["FULL", 1]];
 
   // two-frame sprites (<name>0, <name>1): enemies and bosses
   const pairs = Object.keys(SPRITES).filter(k => /0$/.test(k) && SPRITES[k.slice(0, -1) + "1"]).map(k => k.slice(0, -1));
@@ -282,10 +290,11 @@
   });
 
   // ---------- state ----------
-  const S = Object.assign({ cat: "SHIPS", sel: {}, zoom: 0, pal: 0, anim: true, sheet: false, grid: false, bg: 0, flip: false, turn: 0, seed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ cat: "SHIPS", sel: {}, zoom: 0, pal: 0, anim: true, exhaust: 0, sheet: false, grid: false, bg: 0, flip: false, turn: 0, seed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch (e) { return {}; } })());
   const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} };
   if (!CATS.includes(S.cat)) S.cat = "SHIPS";
   if (!PALETTES[S.pal]) S.pal = 0;
+  if (!EXHAUST[S.exhaust]) S.exhaust = 0;
   const pal = () => PALETTES[S.pal] || PALETTES[0];
   const shotSpeed = a => S.shotV || a.gameSpeed || 180;     // S.shotV 0 = the gun's own speed
   const inCat = c => assets.filter(a => a.cat === c);
@@ -682,6 +691,8 @@
       btn(String(shotSpeed(a)), false, () => {}),
       btn("+", false, () => { S.shotV = Math.min(2000, shotSpeed(a) + (shotSpeed(a) >= 200 ? 20 : 10)); }),
       btn("GAME " + a.gameSpeed, !S.shotV || S.shotV === a.gameSpeed, () => { S.shotV = 0; }));
+    if (a && a.turn === "ship") box.append(el("span", { className: "sep" }),
+      btn("EXHAUST: " + EXHAUST[S.exhaust][0], S.exhaust > 0, () => { S.exhaust = (S.exhaust + 1) % EXHAUST.length; renderList(); }));
     if (a && a.seeded) box.append(btn("NEW SHAPE (" + S.seed + ")", false, () => { S.seed = 1 + Math.floor(Math.random() * 999); renderList(); }));
     if (a && a.edit && spriteEd) box.append(el("span", { className: "sep" }), el("button", { className: "on", textContent: "✎ EDIT SPRITE",
       onclick: () => { S.cat = EDITOR; save(); renderAll(); spriteEd.open(a.edit.key, !!a.edit.pair); } }));
