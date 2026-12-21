@@ -11,7 +11,12 @@
    PALETTE.shipColors, so their rows only use those letters:
      W white  A hull light  M hull mid  D hull shadow  K deepest/seams
      C cyan   c cyan shade  G canopy    B violet  b violet shade  E engine
-   The game turns them to 32 headings, so keep them square and centered.
+     N gun muzzle
+   The game turns them to CFG.shipHeadings headings, so keep them square and
+   centered (any odd size; 9x9 up to 13x13). Hardpoints come from the rows:
+     E  the lowest E in each column is an engine nozzle: two or more = twin exhaust
+     N  each N is a gun muzzle. With two or more the main gun fires from them in
+        turn, left to right (alternating twin fire). None: shots leave the nose.
 
    Enemy sprites have two animation frames, <name>0 and <name>1, and use
      H enemy hi  A enemy main  B enemy dark  D enemy deep  W white  K black
@@ -152,6 +157,79 @@ const SPRITES = {
     "AMMKEK.KEKMDK",
     ".AK.E...E.KD.",
     "............." ] },
+
+  // ---- 13x13 twin-gun frames (b80): N marks a gun muzzle (shots alternate between them), each
+  // lowest E in a column is an engine nozzle. Not on a ship yet: pick one with USE ON SHIP or ships[].sprite.
+  ship_talon: { rows: [   // TALON: twin gun booms, twin engines
+    "..N.......N..",
+    "..K.......K..",
+    "..AW..W..MD..",
+    "..AM.WCD.MD..",
+    "..AM.AGD.MD..",
+    "..AMWAGMDMD..",
+    ".WAMAMGMMMDD.",
+    "WAMMMMcMMMMDK",
+    "AMBbMMMMMBbDK",
+    "AMMKMDKDMKMDK",
+    ".AKEK...KEKD.",
+    "..KE.....EK..",
+    "............." ] },
+  ship_kestrel: { rows: [   // KESTREL: swept interceptor, wing-root guns, twin engines
+    "......W......",
+    "......C......",
+    ".....WCD.....",
+    ".....AGD.....",
+    "...N.AGD.N...",
+    "...KWAGMDK...",
+    "..WAMAcMMMD..",
+    ".WAMMMMMMMMD.",
+    "WAMBbMMMMBbDK",
+    "AMMMKMKMKMMDK",
+    ".AK.KEKEK.KD.",
+    ".....E.E.....",
+    "............." ] },
+  ship_vanguard: { rows: [   // VANGUARD: broad gunship, shoulder guns, twin engines
+    ".............",
+    "...N.....N...",
+    "...K..W..K...",
+    "..WAM.C.MDD..",
+    "..AAMWCDMMD..",
+    "..AAMAGMMMD..",
+    ".WAMMAGMMMDD.",
+    "WAMMMMGMMMMDK",
+    "ADDDDDcDDDDDK",
+    "AMBbMMMMMBbDK",
+    "AMMKEKMKEKMDK",
+    ".AK.E...E.KD.",
+    "....E...E...." ] },
+  ship_lynx: { rows: [   // LYNX: forward-swept wings, wingtip guns, twin engines
+    "N...........N",
+    "K...........K",
+    "AW....W....MD",
+    ".AW...C...MD.",
+    ".AMW.WCD.MD..",
+    "..AMWAGMDMD..",
+    "..AMAMGMMMD..",
+    "...AMMcMMD...",
+    "...AMBMbMD...",
+    "..WAMKMKMDK..",
+    "..AK.E.E.KD..",
+    ".....E.E.....",
+    "............." ] },
+  ship_corsair: { rows: [   // CORSAIR: twin hulls, a gun and an engine on each
+    "..N.......N..",
+    "..K.......K..",
+    ".WAD.....WMD.",
+    ".AMD.....AMD.",
+    ".AMD..W..AMD.",
+    ".AMDWACDDAMD.",
+    ".AMMAAGMMMMD.",
+    ".AMDMMcMMAMD.",
+    ".AMD.BMb.AMD.",
+    ".AMD.KKK.AMD.",
+    ".AKD.....AKD.",
+    "..E.......E..",
+    "..E.......E.." ] },
 
   // ---------------- HUD and pickups ----------------
   mini: { rows: [                  // a spare ship in the HUD

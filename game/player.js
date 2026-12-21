@@ -195,7 +195,20 @@ function updateShip(dt) {
   if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
-let gunSide = 1, gunCount = 0;                         // gunCount: shots fired toward the next charged bolt (NOVA CANNON)
+// b80: gun muzzles come from the sprite: every "N" pixel (data/sprites.js), left to right, cached per hull.
+// Each is {x: across, y: back} from the sprite's center, in sprite pixels. Two or more: the gun fires from them in turn.
+const gunMountCache = new Map();
+function gunMounts() {
+  const hull = hullNow() || {};
+  let m = gunMountCache.get(hull.id);
+  if (m) return m;
+  const def = SPR[hull.sprite] || SPR.ship_arrow, n = def.rows.length, half = (n - 1) / 2;
+  m = [];
+  for (let c = 0; c < n; c++) for (let y = 0; y < n; y++) if (def.rows[y][c] === "N") m.push({ x: c - half, y: y - half });
+  gunMountCache.set(hull.id, m);
+  return m;
+}
+let gunSide = 1, gunCount = 0, gunMuzzle = 0;                         // gunCount: shots fired toward the next charged bolt (NOVA CANNON)
 const gunChargedNext = w => !!(w && w.charged) && (overdrive > 0 || gunCount % w.charged.every === w.charged.every - 1);   // b38: a weapon cache makes every shot one
 // b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
 function edgeSecs(x, y, vx, vy) {
@@ -213,11 +226,13 @@ function fire() {
   const C = gunChargedNext(w) ? w.charged : null;   // NOVA CANNON: every Nth shot is a nova bolt
   if (w.charged) gunCount++;
   const life0 = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1), n = Math.max(1, w.count || 1);
-  const side = w.alternate ? (gunSide = -gunSide) * w.alternate : 0;   // TWIN LASER: left and right of the nose in turn
+  // where it leaves: the sprite's gun muzzles in turn (b80), else the nose (TWIN LASER: left and right of it in turn)
+  const mounts = gunMounts(), mz = mounts.length ? mounts[gunMuzzle++ % mounts.length] : null;
+  const side = mz ? mz.x : w.alternate ? (gunSide = -gunSide) * w.alternate : 0, ahead = mz ? 1 - mz.y : 6;
   const fired = [];
   for (let i = 0; i < n; i++) {
     const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0), cx = Math.cos(a) * side, cy = Math.sin(a) * side;
-    const x0 = wrapX(s.x + Math.sin(a) * 6 + cx), y0 = wrapY(s.y - Math.cos(a) * 6 + cy), vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd;
+    const x0 = wrapX(s.x + Math.sin(a) * ahead + cx), y0 = wrapY(s.y - Math.cos(a) * ahead + cy), vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd;
     const life = shotLifeFor(C, life0, x0, y0, vx, vy);
     shots.push({ x: x0, y: y0,
       vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
@@ -228,7 +243,7 @@ function fire() {
     fired.push(shots[shots.length - 1]);
   }
   statShot(n);
-  if (C) { shotSound(playSound(C.sound), fired); explode(s.x + Math.sin(s.a) * 7, s.y - Math.cos(s.a) * 7, C.burst || "#ffffff", 4, 30); }
+  if (C) { shotSound(playSound(C.sound), fired); explode(s.x + Math.sin(s.a) * (ahead + 1) + Math.cos(s.a) * side, s.y - Math.cos(s.a) * (ahead + 1) + Math.sin(s.a) * side, C.burst || "#ffffff", 4, 30); }
   else shotSound(shipSfx("fire", w.sound), fired);   // the sound ends when its shot does
 }
 // Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.

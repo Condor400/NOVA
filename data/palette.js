@@ -65,5 +65,6 @@ const PALETTE = {
     B: "violet",         // violet trim
     b: "#5c45b4",        // violet trim in shadow
     E: "#ffb04a",        // engine glow
+    N: "#ffe08a",        // gun muzzle (b80: shots leave from these pixels)
   },
 };
