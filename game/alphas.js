@@ -228,6 +228,7 @@ function matronGrowSacs(g, G) {
 const matronSacsLeft = g => g.sacs.filter(s => s.hp > 0).length;
 function matronSacHit(g, G, sac, s) {
   sac.hp -= 1; sac.flash = 0.1; sfx.raiderHit();
+  g.stag = Math.max(g.stag || 0, G.staggerSecs || 0);   // b79: every hit makes it falter
   if (sac.hp > 0) return;
   const P = matronSacPos(g, G, g.sacs.indexOf(sac));
   explode(P.x, P.y, ENEMY_COL.flitter[0], 14, 45); explode(P.x, P.y, "#ffffff", 6, 25); sfx.chip();
@@ -247,15 +248,17 @@ ALPHA_TYPES.matron = {
     for (let k = 0; k < g.sacs.length; k++) {
       const sac = g.sacs[k]; if (sac.hp <= 0) continue;
       const P = matronSacPos(g, G, k);
-      if (wdist(s.x, s.y, P.x, P.y) < G.sacR + 1 + pad) return { sac };
+      if (wdist(s.x, s.y, P.x, P.y) < G.sacR + 1 + (G.sacPad || 0) + pad) return { sac };
     }
     if (wdist(s.x, s.y, g.x, g.y) >= G.r + 1 + pad) return 0;
+    g.stag = Math.max(g.stag || 0, G.staggerSecs || 0);   // b79: a hit on its body (even a glance) makes it falter
     return g.open > 0 ? (wdist(s.x, s.y, g.x, g.y) < G.coreR + 1 + pad ? G.coreMul : 1) : "glance";   // shut: its hide turns shots
   },
   body: (g, G, x, y) => matronBody(g, G, x, y),
   update(g, G, dt, live) {
     for (const s of g.sacs) if (s.flash > 0) s.flash -= dt;
     if (g.stun > 0) g.stun -= dt;
+    if (g.stag > 0) g.stag -= dt;
     if (g.open > 0) { g.open -= dt; if (g.open <= 0) { matronGrowSacs(g, G); explode(g.x, g.y, ENEMY_COL.flitter[0], 10, 30); sfx.flock(); popup(g.x, g.y - 12, "THE SACS GROW BACK"); } }
     // its brood: a swarm of its own that matured spoils BROOD BREAKER
     g.broods = g.broods.filter(fl => { if (fl.grew) g.touched = true; return flitters.some(f => !f.dead && f.fl === fl); });
@@ -292,10 +295,11 @@ ALPHA_TYPES.matron = {
     if (busy) top *= g.open > 0 ? G.openSlow : 0.1;  // reeling or open: barely moves
     if (g.st === "tell") top *= 0.4;
     want = alphaSteer(g, G, want);
-    hiveTurn(g, want, G.turn, top, G.accel, dt);
+    const held = g.stun > 0 || g.stag > 0;           // b79: stunned or faltering, it can't turn (its sacs hold still)
+    hiveTurn(g, want, held ? 0 : G.turn, top, G.accel, dt);
     g.x += g.vx * dt; g.y += g.vy * dt;
     // it faces where it flies, turning slowly (so its sacs swing round behind it)
-    if (Math.hypot(g.vx, g.vy) > 4) g.hd += clamp(angTo(g.hd, Math.atan2(g.vy, g.vx)), -G.faceTurn * dt, G.faceTurn * dt);
+    if (!held && Math.hypot(g.vx, g.vy) > 4) g.hd += clamp(angTo(g.hd, Math.atan2(g.vy, g.vx)), -G.faceTurn * dt, G.faceTurn * dt);
   },
   die(g) {                                           // its brood dies with it
     for (const f of flitters) if (!f.dead && g.broods.includes(f.fl)) { f.dead = true; explode(f.x, f.y, ENEMY_COL.flitter[2], 4, 16); }
@@ -326,6 +330,12 @@ function matronBody(g, G, x, y) {
     ctx.fillRect(px - r + 1, py - r, r * 2 - 1, r * 2 + 1); ctx.fillRect(px - r, py - r + 1, r * 2 + 1, r * 2 - 1);
     ctx.fillStyle = sac.flash > 0 ? "#ffffff" : FC[2]; ctx.fillRect(px - 1, py - 1, 1, 1);
     if (sac.hp < G.sacHp) { ctx.fillStyle = FC[3]; ctx.fillRect(px, py, 1, 1); ctx.fillRect(px + 1, py - 1, 1, 1); }   // cracked
+  }
+  // b79: stunned: stars wheel over its head
+  if (stun) for (let k = 0; k < 3; k++) {
+    const a = time * 5 + k * 2.094, sx = Math.round(cx + Math.cos(a) * (G.r + 2)), sy = Math.round(cy - G.r + Math.sin(a) * 2);
+    ctx.fillStyle = (k + Math.floor(time * 8)) % 2 ? "#ffffff" : "#ffe14a";
+    ctx.fillRect(sx, sy - 1, 1, 3); ctx.fillRect(sx - 1, sy, 3, 1);
   }
   // while open: a countdown ring round the core
   if (open) pixRing(cx, cy - TOP, G.r + 3, C[0], Math.max(4, Math.round(24 * g.open / G.openSecs)), 1, time * 3);
