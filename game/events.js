@@ -18,7 +18,7 @@
    lights use the "lighter" blend so they add up like real light. */
 
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
-let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b72) a convoy. Never both in one wave
+let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b75) a convoy. Never both in one wave
 let overdrive = 0;           // a weapon-energy cache: every main-gun shot is the signature shot for this many s
 const EV_FADE = 1;           // s to fade out after the wave is won
 // b64 THE STAR CHAIN (AREAS.chain): what a survived supernova left behind, following you for a few waves.
@@ -108,7 +108,7 @@ function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.be
 // the supernova's last breath: the heartbeat goes silent
 const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
 // b56 (Connor): a derelict can drift in on any normal wave, never on a boss wave.
-// b72 (Connor): the convoy is a random encounter too. One roll a wave (AREAS.encounterRoll), then one of
+// b75 (Connor): the convoy is a random encounter too. One roll a wave (AREAS.encounterRoll), then one of
 // the heat rows marked random (weight, fromWave), never the same one two waves running: a wave gets a
 // derelict or a convoy, never both. It turns up arrive[0..1] s into the wave.
 let encLast = null;
@@ -211,6 +211,72 @@ function evGlow(x, y, r, stops, a = 1, add = false) {
 function evLine(x0, y0, x1, y1, w, col, a) {
   ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.globalAlpha = 1;
+}
+// ---------- b75: the black hole's lens without reading the screen back ----------
+// lensMap(R, E2): for every pixel of a 2R x 2R square round the hole, the pixel its light comes from
+// (a point lens with Einstein ring^2 = E2, eased to no bend at R), or -1 where nothing bends.
+// Kept for the last few sizes: the hole only rebuilds it when it grows, feeds or fades.
+const lensMaps = new Map(), lensFalls = new Map();
+// the part of the bend that depends only on the lens size R: e / r^2 per pixel (-1 where nothing bends)
+function lensFall(R) {
+  let g = lensFalls.get(R);
+  if (g) return g;
+  const S = 2 * R, R2 = R * R;
+  g = new Float32Array(S * S).fill(-1);
+  for (let py = 0; py < S; py++) {
+    const dy = py - R + 0.5;
+    for (let px = 0; px < S; px++) {
+      const dx = px - R + 0.5, r2 = dx * dx + dy * dy;
+      if (r2 >= R2 || r2 < 0.25) continue;
+      const f = 1 - Math.sqrt(r2) / R;
+      g[py * S + px] = f * f * (3 - 2 * f) / r2;
+    }
+  }
+  if (lensFalls.size >= 4) lensFalls.delete(lensFalls.keys().next().value);
+  lensFalls.set(R, g);
+  return g;
+}
+function lensMap(R, E2) {
+  E2 = Math.round(E2);
+  const k = R + "|" + E2;
+  let M = lensMaps.get(k);
+  if (M) return M;
+  const S = 2 * R, g = lensFall(R), x = new Int16Array(S * S).fill(-1), y = new Int16Array(S * S), idx = new Int32Array(S * S).fill(-1);
+  for (let py = 0, i = 0; py < S; py++) {
+    const dy = py - R + 0.5;
+    for (let px = 0; px < S; px++, i++) {
+      if (g[i] < 0) continue;
+      const q = 1 - E2 * g[i], sx = Math.floor((px - R + 0.5) * q) + R, sy = Math.floor(dy * q) + R;   // q = source radius / r
+      x[i] = sx; y[i] = sy;
+      if (sx >= 0 && sy >= 0 && sx < S && sy < S) idx[i] = sy * S + sx;   // the whole square on the field: one lookup
+    }
+  }
+  M = { S, x, y, idx };
+  if (lensMaps.size >= 8) lensMaps.delete(lensMaps.keys().next().value);
+  lensMaps.set(k, M);
+  return M;
+}
+// While a black hole bends light, draw() paints the sky behind it (black, the event's back layer, stars and,
+// with lens.rocks, the meteors) into lensBg instead of the screen; the lens bends it there, then it is
+// copied onto the screen in one go (lensEnd). willReadFrequently keeps lensBg in plain memory, where
+// reading its pixels is cheap.
+const lensBg = { c: null, g: null, on: false };
+function lensBegin() {
+  const L = evt && evt.T.warp && evt.E.lens;
+  if (!L || !L.on || slide || !evDrawOk() || ctx !== fieldCtx) return;
+  if (!lensBg.c) {
+    lensBg.c = document.createElement("canvas");
+    lensBg.g = lensBg.c.getContext("2d", { willReadFrequently: true });
+  }
+  if (lensBg.c.width !== FW || lensBg.c.height !== FH) { lensBg.c.width = FW; lensBg.c.height = FH; }
+  lensBg.g.imageSmoothingEnabled = false;
+  lensBg.g.setTransform(1, 0, 0, 1, 0, 0); lensBg.g.globalAlpha = 1; lensBg.g.globalCompositeOperation = "source-over";
+  lensBg.on = true; ctx = lensBg.g;
+}
+function lensEnd() {
+  if (!lensBg.on) return;
+  lensBg.on = false; ctx = fieldCtx;
+  ctx.drawImage(lensBg.c, 0, TOP, FW, PH, 0, TOP, FW, PH);
 }
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; };
 function spark(x, y, col, n, spd, life = 0.5, tw = false) {
@@ -420,33 +486,45 @@ const EV_TYPES = {
     // b55: gravitational lensing, done on the pixels already drawn under it (stars, haze and maybe meteors):
     // each pixel within reach shows the light from r - ring^2 / r toward the hole (a point lens), eased to
     // no bend at the edge; inside the ring it shows what is on the far side.
+    // b75: the bend is the same every frame for a given lens size, so where each pixel takes its light from is
+    // worked out once (lensMap, centred on a whole pixel) and only looked up per frame. The pixels are read
+    // from lensBg, a hidden canvas the sky behind the hole is drawn into this frame (lensBegin in draw()),
+    // so nothing is ever read back from the screen (that made the iPad's graphics chip stop and wait).
     warpAt(v, E) {
       const L = E.lens;
       if (!L || !L.on) return;
-      const R = Math.round(Math.min(v.R * L.reach, L.maxR)), cx = v.x, cy = v.y + TOP;
-      const x0 = Math.max(0, Math.floor(cx - R)), y0 = Math.max(TOP, Math.floor(cy - R));
-      const x1 = Math.min(FW, Math.ceil(cx + R)), y1 = Math.min(FH, Math.ceil(cy + R)), w = x1 - x0, h = y1 - y0;
+      const R = Math.round(Math.min(v.R * L.reach, L.maxR));
+      if (R < 1) return;
+      const Ein = v.h * L.ring, E2 = Ein * Ein * v.fade, M = lensMap(R, E2), S = M.S;
+      const ox = Math.round(v.x) - R, oy = Math.round(v.y + TOP) - R;      // the square's top left on the field
+      const bx0 = Math.max(0, -ox), by0 = Math.max(0, TOP - oy), bx1 = Math.min(S, FW - ox), by1 = Math.min(S, FH - oy);
+      const w = bx1 - bx0, h = by1 - by0;
       if (w <= 0 || h <= 0) return;
       let img;
-      try { img = ctx.getImageData(x0, y0, w, h); } catch (e) { return; }
-      const src = img.data, n = w * h * 4;
-      if (!this.buf || this.buf.length < n) this.buf = new Uint8ClampedArray(n);
-      const out = this.buf; out.set(src);
-      const Ein = v.h * L.ring, E2 = Ein * Ein * v.fade, R2 = R * R;
+      try { img = ctx.getImageData(ox + bx0, oy + by0, w, h); } catch (e) { return; }
+      const src = new Uint32Array(img.data.buffer), n = w * h;
+      if (w === S && h === S) {                                 // the whole lens is on the field: straight lookups into a second image
+        if (!this.out || this.out.width !== S) this.out = ctx.createImageData(S, S);
+        const o32 = new Uint32Array(this.out.data.buffer), id = M.idx;
+        for (let i = 0; i < n; i++) { const j = id[i]; o32[i] = j < 0 ? src[i] : src[j]; }
+        ctx.putImageData(this.out, ox, oy);
+        return;
+      }
+      if (!this.buf32 || this.buf32.length < n) this.buf32 = new Uint32Array(n);
+      const out = this.buf32; out.set(src);
+      const mx = M.x, my = M.y;
       for (let py = 0; py < h; py++) {
-        const dy = y0 + py + 0.5 - cy;
+        const row = (py + by0) * S + bx0, o = py * w;
         for (let px = 0; px < w; px++) {
-          const dx = x0 + px + 0.5 - cx, r2 = dx * dx + dy * dy;
-          if (r2 >= R2 || r2 < 0.25) continue;
-          const r = Math.sqrt(r2), f = 1 - r / R, e = f * f * (3 - 2 * f), q = 1 - E2 / r2 * e;   // q = source radius / r
-          const sx = Math.floor(cx + dx * q) - x0, sy = Math.floor(cy + dy * q) - y0;
-          if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
-          const o = (py * w + px) * 4, s = (sy * w + sx) * 4;
-          out[o] = src[s]; out[o + 1] = src[s + 1]; out[o + 2] = src[s + 2]; out[o + 3] = src[s + 3];
+          const sx = mx[row + px] - bx0;
+          if (sx < -bx0) continue;                             // no bend here (outside the lens)
+          const sy = my[row + px] - by0;
+          if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue; // its light comes from off the field
+          out[o + px] = src[sy * w + sx];
         }
       }
       src.set(out.subarray(0, n));
-      ctx.putImageData(img, x0, y0);
+      ctx.putImageData(img, ox + bx0, oy + by0);
     },
     // something falls in: it streaks round the horizon in a spiral, and the hole grows a little
     swallow(v, E, x, y, col, n) {
@@ -1212,9 +1290,9 @@ const EV_TYPES = {
       v.dir = Math.random() < 0.5 ? 1 : -1; v.w = E.w; v.h = E.h; v.wait = E.arrive ? rnd(E.arrive[0], E.arrive[1]) : 3;
       v.x = v.dir > 0 ? -v.w / 2 - 2 : FW + v.w / 2 + 2; v.y = rnd(PH * 0.3, PH * 0.6); v.vx = E.speed * v.dir;
       v.hp = E.hp; v.flash = 0; v.st = "wait"; v.shield = 0; v.paid = false; v.boost = false; v.since = 0; v.ff = 0;   // ff: friendly damage taken this second
-      v.pods = []; v.dropT = E.drops ? E.drops.first : 0;   // b72: supply pods it throws out for you
+      v.pods = []; v.dropT = E.drops ? E.drops.first : 0;   // b75: supply pods it throws out for you
     },
-    // b72 (Connor): the hauler helps its escort: now and then it throws out a SUPPLY POD (shield, ability
+    // b75 (Connor): the hauler helps its escort: now and then it throws out a SUPPLY POD (shield, ability
     // charge or a special weapon: the derelict's caches, AREAS.events.derelict.cacheTypes). Fly into it.
     dropPod(v, E) {
       const D = E.drops, kinds = Object.keys(D.kinds).filter(k => AREAS.events.derelict.cacheTypes[k]);
@@ -1272,7 +1350,7 @@ const EV_TYPES = {
       this.pods(v, E, dt);
       if (v.st === "wait") {
         if (!live) return;
-        if ((v.wait -= dt) <= 0) {                   // b72: a random encounter, so it says so as it comes in
+        if ((v.wait -= dt) <= 0) {                   // b75: a random encounter, so it says so as it comes in
           v.wait = 0; v.st = "run"; sfx.horn();
           codexSee("event.convoy"); statPower("event convoy");
           bannerText = "CONVOY INBOUND"; bannerText2 = "PROTECT THE HAULER"; bannerTimer = 1.8;
@@ -1286,7 +1364,7 @@ const EV_TYPES = {
       v.x += v.vx * dt;
       // the engines: a hot trail; smoke once it's hurt
       const tail = v.x - v.dir * v.w / 2;
-      // b72 (Connor): nw = no wrap. While it is still coming in (or going out) its tail is off the field,
+      // b75 (Connor): nw = no wrap. While it is still coming in (or going out) its tail is off the field,
       // and the exhaust used to wrap and show up on the far side
       if (Math.random() < dt * (v.boost ? 60 : 25)) particles.push({ x: tail, y: v.y + rnd(-2, 2), vx: -v.dir * rnd(30, 60), vy: rnd(-6, 6), life: rnd(0.15, 0.35), color: Math.random() < 0.5 ? "#7fe0ff" : "#ffffff", nw: true });
       if (v.hp <= E.hp / 2 && Math.random() < dt * 10) particles.push({ x: v.x + rnd(-v.w / 3, v.w / 3), y: v.y - 2, vx: rnd(-6, 6), vy: -rnd(8, 18), life: rnd(0.5, 1), color: "#6a6a78", nw: true });
@@ -1310,7 +1388,7 @@ const EV_TYPES = {
       for (const c of comets) if (v.st === "run" && cometOn(c) && this.inRect(v, c.x, c.y, 2)) { killComet(c, false, false, false); this.damage(v, E, E.cometDmg, c.x, c.y); }
     },
     clear(v, E) {                                    // the wave is won: the hauler is through, under escort
-      if (v.st !== "run") return;                    // b72: one that never turned up pays nothing
+      if (v.st !== "run") return;                    // b75: one that never turned up pays nothing
       v.boost = true; this.pay(v, E);
     },
     // b39: your shots hit it (ability bolts too), for a little capped damage
@@ -1358,7 +1436,7 @@ const EV_TYPES = {
       ctx.fillRect(bx, by, Math.round(bw * clamp(v.hp / E.hp, 0, 1)), 2);
       if (v.since < 3.5 && Math.floor(time * 4) % 2) text("PROTECT", x, by - 8, "#4aff8a", 1, "center");
     },
-    // b72: a supply pod: a little canister in its kind's colour, blinking as it runs out
+    // b75: a supply pod: a little canister in its kind's colour, blinking as it runs out
     drawPods(v, E) {
       const CT = AREAS.events.derelict.cacheTypes;
       for (const p of v.pods) {
@@ -1373,7 +1451,7 @@ const EV_TYPES = {
       }
     },
     hud(v, E) {
-      if (v.st !== "wait" || v.won || v.wait > (E.warnSecs || 3) || Math.floor(time * 6) % 2) return;   // b72: only in the last few s
+      if (v.st !== "wait" || v.won || v.wait > (E.warnSecs || 3) || Math.floor(time * 6) % 2) return;   // b75: only in the last few s
       const ax = v.dir > 0 ? 3 : FW - 4, ay = Math.round(v.y) + TOP;
       ctx.fillStyle = "#4aff8a";
       for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);

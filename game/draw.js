@@ -341,12 +341,14 @@ function drawHUD(p) {
 function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
+  lensBegin();                                     // b75: a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
+  if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
   novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
   if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
   drawEventBack();                                 // b38: a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
-  else drawLayer(stars, rocks, p, 0, 0);
+  else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
   if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
   for (const g of gems) {
