@@ -96,11 +96,11 @@ const NOVA_CONFIG = {
   // ===================================================================
   stats: {
     // flight
-    thrust:       { base: 155,  min: 20,  label: "THRUST" },     // px/s² at full thrust (raised with the fuel tank, Dec 2026: was 100)
-    topSpeed:     { base: 125,  min: 30,  label: "SPEED" },      // px/s (was 105)
-    fuel:         { base: 6,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below; was 2.4, Dec 15 playtest: dry half the run)
+    thrust:       { base: 165,  min: 20,  label: "THRUST" },     // px/s² at full thrust (raised with the fuel tank, Dec 2026: was 100)
+    topSpeed:     { base: 135,  min: 30,  label: "SPEED" },      // px/s (was 105)
+    fuel:         { base: 5,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below; was 2.4, Dec 15 playtest: dry half the run)
     fuelRegen:    { base: 5,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle; was 0.8, then 1.4 to b3)
-    turnRate:     { base: 2.8,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
+    turnRate:     { base: 3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
     drag:         { base: 0.55,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift (b4: was 0.6, more glide on every ship)
     coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
     hitRadius:    { base: 4,  min: 2,   label: "SIZE" },       // px; smaller is harder to hit
@@ -363,10 +363,9 @@ const NOVA_CONFIG = {
     // b78 (Connor: buff it, slower with more range, short cyan laser bolts): gap 0.8 -> 1.1, range
     // 1.25 x 0.95 = 1.19 -> 1.5 x 1.15 = 1.73 (x1.45), faster bolts, +1 vs bosses and elites.
     autocannon:  { name: "AUTOCANNON", tag: "LONG REACH, +1 VS HEAVIES", 
-                   count: 1, spread: 0, speedMul: 1.6, lifeMul: 1.3, gapMul: 1.2,
+                   count: 2, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
-                   charged: { every: 4, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" },
-                              seek: { range: 160, turn: 0.75 } },
+                   seek: { range: 80, turn: 0.67 } },
 
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
@@ -398,8 +397,8 @@ const NOVA_CONFIG = {
   novaFx: {
     core:  { on: true, spin: 46,          // rad/s the bright spot runs around the 3x3 core
              flareRate: 0.9, flareFrac: 0.14 },  // magnetic flares: ~0.9 a second, lit 14% of the time (white center, violet shell)
-    helix: { on: true, len: 9, amp: 1.6, twist: 1.1, spin: 38, alpha: 0.95 },  // two strands winding along the rear jet
-    jets:  { on: true, rear: 11, front: 4, pulse: 14, jitter: 0.35, alpha: 0.9 }, // px long; pulse = rad/s; jitter = chance a jet pixel wanders 1px
+    helix: { on: true, len: 15, amp: 1.6, twist: 1.1, spin: 38, alpha: 0.95 },  // two strands winding along the rear jet
+    jets:  { on: true, rear: 18, front: 8, pulse: 20, jitter: 0.35, alpha: 0.9 }, // px long; pulse = rad/s; jitter = chance a jet pixel wanders 1px
     lens:  { on: true, radius: 24,         // px: stars and particles inside this bend around the bolt
              ring: 5,                      // px: the Einstein ring, where stars right behind the bolt end up
              minor: 0.4,                   // brightness of the faint second image on the far side (the "split")
@@ -450,7 +449,7 @@ const NOVA_CONFIG = {
     // NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
     // falls in for an instant, then a white flash and two rings (cyan inside violet) with sparks
     novaBolt: { on: true,
-      boom:  { on: true, collapseSecs: 0.07, collapseR: 7, flashSecs: 0.12, ringSecs: 0.28, ringR: 13, sparks: 8, speed: 80,
+      boom:  { on: true, collapseSecs: 0.07, collapseR: 7, flashSecs: 0.12, ringSecs: 0.28, ringR: 14, sparks: 11, speed: 80,
                ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff"],
                ringRamp: ["#ffffff", "#d0b0ff", "#a070ff", "#6a4cff"] } },
   },
@@ -711,7 +710,7 @@ const NOVA_CONFIG = {
   // 9. ECONOMY, PLAYER AND PROGRESSION
   // ===================================================================
   player: {
-    startLives: 2, maxLives: 6, extraLifeEvery: 0,        // extraLifeEvery: score per extra ship, 0 = none
+    startLives: 3, maxLives: 7, extraLifeEvery: 0,        // extraLifeEvery: score per extra ship, 0 = none
     invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes
     warpInvulnSecs: 1,                               // can't be hit for this long after a WARP jump lands
     // seconds you can't be hit after something saves you from a hit
