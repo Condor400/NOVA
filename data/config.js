@@ -89,7 +89,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 84,
+  balance: 85,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -568,20 +568,22 @@ const NOVA_CONFIG = {
       // turnMul x the normal rate, it burns no fuel, and its last exitSecs ease down to top speed
       turnMul: 0.4, exitSecs: 0.35 },
      
-    // b83 (Connor's pick from the ally/ability brainstorm). WINGMEN: count Sparrows (sprite) warp in beside
-    // you (warpIn s) and fly escort for secs, holding slot [across, back] px off your heading. They fly
-    // like a light ship (speed px/s top, plus your own top speed x follow; accel px/s/s) and keep clear of
-    // meteors, aliens, comets, the boss and every sector event (avoid: look s ahead, margin px, push).
-    // Sector events can't hurt them. Guns: one shot every gap s at the nearest alien within range px
-    // (a meteor about to hit them first, else any meteor in range when no alien is near), weapon power
-    // x dmg a shot. hp: hits they take (alien shots, rams) before they go down; the first is a shield.
-    // Their kills don't charge your buttons (they are an ability).
+    // b83 (Connor's pick from the ally/ability brainstorm). WINGMEN; b85 (Connor): their own ships. count
+    // Sparrows (sprite) fly in from the screen edge nearest you (spread px apart, enterMul x speed) and hunt
+    // for secs, then fly out across the nearest edge. Each picks its own alien and strafes round it at
+    // standoff px; with none on screen it patrols escort px round you. They fly like a light ship (speed
+    // px/s top, plus your own top speed x follow; accel px/s/s; hold: how hard they close on their goal)
+    // and keep clear of meteors, aliens, comets, the boss and every sector event (avoid: look s ahead,
+    // margin px, push). Sector events can't hurt them. Guns: one shot every gap s at the nearest alien
+    // within range px (a meteor about to hit them first, else any meteor in range when no alien is near),
+    // weapon power x dmg a shot. hp: hits they take (alien shots, rams) before they go down; the first is
+    // a shield. Their kills don't charge your buttons (they are an ability).
     { id: "wing", type: "wing", name: "WINGMEN", label: "WING", icon: "wing", sound: "wingCall", stat: "wingmen",
-      desc: "TWO ESCORT FIGHTERS WARP IN AND FIGHT BESIDE YOU",
-      help: "TWO SPARROW ESCORTS WARP IN AT YOUR WINGS AND FLY IN FORMATION FOR A WHILE. THEY SHOOT THE ALIENS NEAR YOU, BLAST METEORS IN THEIR WAY AND STEER CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. EACH HAS A SHIELD AND CAN TAKE TWO HITS.",
-      count: 2, secs: 10, warpIn: 0.35, sprite: "ship_wingman", slot: [20, 7],
-      speed: 120, follow: 1.25, accel: 520, hold: 4,
-      avoid: { look: 0.7, margin: 8, push: 900, hole: 2.6, beam: 12 },
+      desc: "TWO ESCORT FIGHTERS FLY IN AND HUNT ALIENS",
+      help: "TWO SPARROW FIGHTERS FLY IN FROM THE EDGE OF THE SCREEN NEAREST YOU. EACH ONE HUNTS ALIENS ON ITS OWN, CIRCLING ITS TARGET AND BLASTING METEORS IN ITS WAY, AND STEERS CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. WITH NO ALIENS LEFT THEY PATROL AROUND YOU. WHEN THEIR TIME IS UP THEY FLY OFF THE SCREEN. EACH HAS A SHIELD AND CAN TAKE TWO HITS.",
+      count: 2, secs: 10, sprite: "ship_wingman", spread: 30, enterMul: 1.5,
+      speed: 110, follow: 0.8, accel: 520, hold: 2.5, standoff: 55, escort: 40,
+      avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
       gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 2, r: 4 },
     // HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
     // for secs. Aliens, alphas and boss guns aim at it and chase it instead of you. It soaks up hp alien

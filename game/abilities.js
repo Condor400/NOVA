@@ -487,35 +487,79 @@ function updateDrive(dt) {
 // =====================================================================
 
 // ---------- WINGMEN (type wing) ----------
-// A.count escort Sparrows warp in beside you and fly formation for A.secs: each holds a slot A.slot
-// [across, back] px off your heading (smoothed, so a quick turn doesn't fling them about), flying like
-// a light ship (accel px/s/s, top speed A.speed + your top speed x A.follow). Steering keeps clear of
+// b85 (Connor: "their own ships that fly independently, enter the screen when activated, exit when the
+// timer ends"): A.count escort Sparrows fly in from the screen edge nearest you, each hunts on its own
+// for A.secs, then flies out across the nearest edge. Each picks its own alien (near it and near you,
+// relays and pylons first, not the one its partner is on) and strafes round it at A.standoff px; with no
+// alien on screen it patrols round you at A.escort px. They fly like a light ship (accel px/s/s, top speed
+// A.speed + your top speed x A.follow, x A.enterMul flying in and out). Steering keeps clear of
 // everything solid: meteors, aliens, comets, mines, the boss and alphas (by where each will be in up to
 // avoid.look s), and every sector event (the black hole's horizon, pulsar beams and core, wormhole
 // mouths, the supernova's star, the derelict's and the convoy's hulls). Events can't hurt them anyway.
 // They shoot: a meteor closing in on them first, else the nearest alien in range, else (no alien
 // near) a meteor in range. Hits: alien shots and rams; A.hp (the first is a shield).
-let wingmen = [], wingHead = 0;
-const wingLive = () => wingmen.some(w => !w.gone);
-function wingSlot(A, side, row, h) {               // where this escort wants to be: across to one side, back behind your nose
-  const across = A.slot[0] * side * (1 + (row - 1) * 0.6), back = A.slot[1] * row;
-  return { x: wrapX(ship.x + Math.cos(h) * across - Math.sin(h) * back), y: wrapY(ship.y + Math.sin(h) * across + Math.cos(h) * back) };
-}
+// w.ph: "in" (flying onto the screen, no wrap), "hunt", "out" (flying off it, no wrap)
+let wingmen = [];
+const wingLive = () => wingmen.some(w => !w.gone && w.ph !== "out");
+const wingOnScreen = (w, pad = 0) => w.x > -pad && w.x < FW + pad && w.y > -pad && w.y < PH + pad;
 function useWing(A) {
   if (!ship || paths || slide || depot) return false;   // not while the gates are open: nothing is spent
   wingmen = wingmen.filter(w => !w.gone);
-  wingHead = ship.a;
-  const use = medalAbUse(A);
+  // the edge nearest you: they arrive where you are
+  const edges = [["left", ship.x], ["right", FW - ship.x], ["top", ship.y], ["bottom", PH - ship.y]].sort((p, q) => p[1] - q[1]);
+  const edge = edges[0][0], use = medalAbUse(A), sp = A.speed * A.enterMul;
   for (let k = 0; k < A.count; k++) {
-    const side = k % 2 ? 1 : -1, row = Math.floor(k / 2) + 1, p = wingSlot(A, side, row, wingHead);
-    wingmen.push({ A, use, side, row, x: p.x, y: p.y, vx: ship.vx, vy: ship.vy, a: ship.a, t: A.secs, inT: A.warpIn,
-      hp: A.hp, gun: rnd(0.15, A.gap) + A.warpIn, inv: 0, flash: 0, thrust: 0, gone: false, outT: 0 });
-    explode(p.x, p.y, "#5dff8a", 10, 40); explode(p.x, p.y, "#ffffff", 4, 25);
+    const side = k % 2 ? 1 : -1, off = side * A.spread * (1 + Math.floor(k / 2));
+    let x, y, vx = 0, vy = 0;
+    if (edge === "left" || edge === "right") { x = edge === "left" ? -10 : FW + 10; y = clamp(ship.y + off, 20, PH - 20); vx = edge === "left" ? sp : -sp; }
+    else { y = edge === "top" ? -10 : PH + 10; x = clamp(ship.x + off, 20, FW - 20); vy = edge === "top" ? sp : -sp; }
+    wingmen.push({ A, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", t: A.secs, hp: A.hp, gun: rnd(0.1, A.gap),
+      inv: 0, flash: 0, thrust: 1, gone: false, outT: 0, tgt: null, look: 0, orb: rnd(0, Math.PI * 2) });
   }
+}
+// the alien this wingman hunts: near it and near you, boss parts first, not its partner's
+function wingHunt(w, A) {
+  let best = null, bs = Infinity;
+  const taken = o => wingmen.some(q => q !== w && !q.gone && q.tgt === o);
+  const score = (o, x, y, wt = 1) => {
+    const sc = (wdist(w.x, w.y, x, y) + 0.6 * wdist(ship.x, ship.y, x, y)) * wt + (taken(o) ? 90 : 0);
+    if (sc < bs) { bs = sc; best = o; }
+  };
+  for (const e of raiders) if (raiderSafe(e) && e.x >= 0 && e.x <= FW) score(e, e.x, wrapY(e.y), bossPart(e) ? 0.5 : 1);
+  for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) score(f, f.x, f.y, 1.3);
+  if (boss && boss.entered && !boss.ghost) score(boss, boss.x, boss.y, 1.2);
+  return best;
+}
+const wingTgtLive = o => !!o && ((raiders.includes(o) && raiderSafe(o)) || (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost));
+// where it wants to be now (field coordinates; flying in or out: not wrapped)
+function wingGoal(w, A, dt) {
+  if (w.ph === "out") return w.exit;
+  if (w.ph === "in") {                             // onto the screen, toward you
+    return { x: clamp(ship.x + Math.cos(w.orb) * A.escort, 30, FW - 30), y: clamp(ship.y + Math.sin(w.orb) * A.escort, 30, PH - 30) };
+  }
+  w.look -= dt;
+  if (w.look <= 0 || !wingTgtLive(w.tgt)) { w.tgt = wingHunt(w, A); w.look = 0.6; }
+  const t = w.tgt;
+  if (t) {                                         // strafe round it at standoff px
+    const ty = t === boss ? t.y : wrapY(t.y), R = A.standoff + (t === boss ? bossDef().h : 0);
+    const a = Math.atan2(wdy(w.y - ty), wdx(w.x - t.x)) + w.side * 0.6;
+    return { x: wrapX(t.x + Math.cos(a) * R), y: wrapY(ty + Math.sin(a) * R), vx: t.vx || 0, vy: t.vy || 0 };
+  }
+  w.orb += w.side * 0.7 * dt;                      // nothing to hunt: patrol round you
+  return { x: wrapX(ship.x + Math.cos(w.orb) * A.escort), y: wrapY(ship.y + Math.sin(w.orb) * A.escort), vx: ship.vx, vy: ship.vy };
+}
+// time's up: head out across the nearest edge
+function wingLeave(w) {
+  if (w.gone || w.ph === "out") return;
+  const e = [[w.x, -40, w.y], [FW - w.x, FW + 40, w.y], [w.y, w.x, -40], [PH - w.y, w.x, PH + 40]];
+  const k = [0, 1, 2, 3].sort((i, j) => e[i][0] - e[j][0])[0];
+  w.ph = "out"; w.exit = k < 2 ? { x: e[k][1], y: w.y } : { x: w.x, y: e[k][2] };
+  w.tgt = null;
+  playSound("wingOut");
 }
 // the push away from what this escort is about to fly into (px/s/s)
 function wingAvoid(w, A) {
-  const V = A.avoid, look = V.look, m = V.margin + A.r;
+  const V = A.avoid, look = V.look, m = V.margin + A.r + Math.hypot(w.vx, w.vy) * (V.speedMargin || 0);   // b85: more room the faster it flies
   let ax = 0, ay = 0;
   // o at (ox, oy) moving (ovx, ovy), radius rad: where will it be closest to us in the next `look` s?
   const dodge = (ox, oy, ovx, ovy, rad, k = 1) => {
@@ -610,8 +654,8 @@ function wingTarget(w, A) {
 }
 function wingShoot(w, A, dt) {
   w.gun -= dt;
-  const t = wingTarget(w, A);
-  let want = Math.hypot(w.vx, w.vy) > 25 ? Math.atan2(w.vx, -w.vy) : wingHead;   // no target: nose where it flies
+  const t = w.ph === "hunt" ? wingTarget(w, A) : null;   // no shots flying in or out
+  let want = Math.hypot(w.vx, w.vy) > 25 ? Math.atan2(w.vx, -w.vy) : w.a;   // no target: nose where it flies
   let shoot = null;
   if (t) {                                         // lead the target a little
     const dx = wdx(t.x - w.x), dy = wdy((t === boss ? t.y : wrapY(t.y)) - w.y), lt = Math.hypot(dx, dy) / A.shotSpeed * (A.lead || 0);
@@ -619,7 +663,7 @@ function wingShoot(w, A, dt) {
     want = Math.atan2(ax, -ay); shoot = Math.atan2(ay, ax);
   }
   w.a += clamp(angTo(w.a, want), -12 * dt, 12 * dt);
-  if (shoot == null || w.gun > 0 || w.inT > 0 || Math.abs(angTo(w.a, want)) > 0.45) return;
+  if (shoot == null || w.gun > 0 || Math.abs(angTo(w.a, want)) > 0.45) return;
   w.gun = A.gap * rnd(0.9, 1.1);
   const nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed;
   shots.push({ x: wrapX(w.x + nx * 5), y: wrapY(w.y + ny * 5), vx: Math.cos(shoot) * spd, vy: Math.sin(shoot) * spd,
@@ -632,12 +676,6 @@ function wingHit(w) {
   if (w.hp > 0) { explode(w.x, w.y, "#5dff8a", 10, 40); sfx.bump(); return; }
   explode(w.x, w.y, "#5dff8a", 16, 55); explode(w.x, w.y, "#ffb04a", 10, 40); sfx.orbLost();
   w.gone = true; w.outT = 0;                       // shot down: no warp-out ring
-}
-function wingLeave(w) {
-  if (w.gone) return;
-  w.gone = true; w.outT = 0.35;
-  explode(w.x, w.y, "#bfffd0", 8, 35);
-  playSound("wingOut");
 }
 // one escort touching things: alien shots and rams hurt it; it breaks a meteor it can't dodge
 function wingTouch(w, A) {
@@ -666,51 +704,50 @@ function wingTouch(w, A) {
 function updateWingmen(dt) {
   if (!wingmen.length) return;
   const live = ship && ship.alive && state === "play" && !paths && !slide && !depot;
-  if (live) wingHead += clamp(angTo(wingHead, ship.a), -3.5 * dt, 3.5 * dt);   // the formation swings round smoothly
   for (const w of wingmen) {
     if (w.gone) { w.outT -= dt; continue; }
     const A = w.A;
-    w.t -= dt;
-    if (w.inT > 0) w.inT -= dt;
+    if (w.ph === "hunt") w.t -= dt;
     if (w.inv > 0) w.inv -= dt;
     if (w.flash > 0) w.flash -= dt;
-    if (!live || w.t <= 0) { wingLeave(w); continue; }
-    // fly: toward its slot (matching your speed), plus the push away from anything in its way
-    const p = wingSlot(A, w.side, w.row, wingHead), top = A.speed + S().topSpeed * A.follow;
-    let dvx = (ship.warping > 0 ? 0 : ship.vx) + wdx(p.x - w.x) * A.hold, dvy = (ship.warping > 0 ? 0 : ship.vy) + wdy(p.y - w.y) * A.hold;
+    if (!live || w.t <= 0) wingLeave(w);
+    // fly toward its goal (matching the goal's speed), plus the push away from anything in its way
+    const G = wingGoal(w, A, dt), wrapped = w.ph === "hunt";
+    const top = (A.speed + S().topSpeed * A.follow) * (wrapped ? 1 : A.enterMul);
+    const gx = wrapped ? wdx(G.x - w.x) : G.x - w.x, gy = wrapped ? wdy(G.y - w.y) : G.y - w.y;
+    let dvx = (G.vx || 0) + gx * A.hold, dvy = (G.vy || 0) + gy * A.hold;
+    if (!wrapped) { const g = Math.hypot(gx, gy) || 1; dvx = gx / g * top; dvy = gy / g * top; }   // in or out: full speed
     const dl = Math.hypot(dvx, dvy);
     if (dl > top) { dvx *= top / dl; dvy *= top / dl; }
     const [ax, ay] = wingAvoid(w, A);
-    let fx = (dvx - w.vx) * 6 + ax, fy = (dvy - w.vy) * 6 + ay;
+    const yieldK = 6 / (1 + 2 * Math.hypot(ax, ay) / A.avoid.push);   // b85: dodging comes before chasing its goal
+    let fx = (dvx - w.vx) * yieldK + ax, fy = (dvy - w.vy) * yieldK + ay;
     const fl = Math.hypot(fx, fy), amax = A.accel * (ax || ay ? 1.8 : 1);
     if (fl > amax) { fx *= amax / fl; fy *= amax / fl; }
     w.vx += fx * dt; w.vy += fy * dt;
     const sp = Math.hypot(w.vx, w.vy), cap = top * 1.2;
     if (sp > cap) { w.vx *= cap / sp; w.vy *= cap / sp; }
-    w.x = wrapX(w.x + w.vx * dt); w.y = wrapY(w.y + w.vy * dt);
-    w.thrust = Math.min(1, Math.hypot(fx, fy) / A.accel);
+    w.x += w.vx * dt; w.y += w.vy * dt;
+    if (wrapped) { w.x = wrapX(w.x); w.y = wrapY(w.y); }
+    else if (w.ph === "in" && wingOnScreen(w, -6)) w.ph = "hunt";            // fully on the screen: it wraps like you now
+    else if (w.ph === "out" && !wingOnScreen(w, 12)) { w.gone = true; w.outT = 0; continue; }   // off the screen: gone
+    w.thrust = Math.min(1, Math.hypot(fx, fy) / A.accel + (wrapped ? 0 : 0.5));
     if (w.thrust > 0.25 && Math.random() < dt * 40) {   // engine sparks
       const nx = Math.sin(w.a), ny = -Math.cos(w.a);
-      particles.push({ x: w.x - nx * 5 + rnd(-1, 1), y: w.y - ny * 5 + rnd(-1, 1), vx: -nx * rnd(20, 50), vy: -ny * rnd(20, 50), life: rnd(0.1, 0.25), color: Math.random() < 0.5 ? "#ffb04a" : "#ffffff" });
+      particles.push({ x: w.x - nx * 5 + rnd(-1, 1), y: w.y - ny * 5 + rnd(-1, 1), vx: -nx * rnd(20, 50), vy: -ny * rnd(20, 50), life: rnd(0.1, 0.25), color: Math.random() < 0.5 ? "#ffb04a" : "#ffffff", nw: !wrapped });
     }
     wingShoot(w, A, dt);
-    wingTouch(w, A);
+    if (wingOnScreen(w)) wingTouch(w, A);
   }
   wingmen = wingmen.filter(w => !w.gone || w.outT > 0);
 }
 function drawWingmen(p) {
   for (const w of wingmen) {
-    if (w.gone) {                                  // warping out: a ring closing in
-      if (w.outT > 0) pixRing(w.x, w.y, 1 + w.outT / 0.35 * 10, "#bfffd0", 16);
-      continue;
-    }
-    if (w.inT > 0) {                               // warping in: a ring closing on it, the ship flickering in
-      pixRing(w.x, w.y, 3 + w.inT / w.A.warpIn * 14, "#bfffd0", 20);
-      if (Math.floor(time * 30) % 2) continue;
-    }
-    if (w.inv > 0 && Math.floor(time * 14) % 2) continue;
-    if (w.t < 1.5 && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.5;   // about to leave: it blinks
-    drawWrapped(shipSprite(p, w.a, null, w.A.sprite), w.x, w.y);
+    if (w.gone || (w.inv > 0 && Math.floor(time * 14) % 2)) continue;
+    if (w.ph === "hunt" && w.t < 1.5 && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.6;   // about to leave: it blinks
+    const img = shipSprite(p, w.a, null, w.A.sprite);
+    if (w.ph === "hunt") drawWrapped(img, w.x, w.y);
+    else ctx.drawImage(img, Math.round(w.x - img.width / 2), Math.round(w.y - img.height / 2) + TOP);   // half off the edge: no wrap
     ctx.globalAlpha = 1;
     if (w.hp > 1 && Math.floor(time * 3) % 3) pixRing(w.x, w.y, 7, "#5dff8a", 16);   // its shield
   }
