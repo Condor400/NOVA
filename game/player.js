@@ -263,6 +263,7 @@ function warpBeside(A) {
   const foes = [];
   for (const e of raiders) if (raiderSafe(e) && e.x >= 0 && e.x <= FW) foes.push({ o: e, r: enemyRadius(e) });
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) foes.push({ o: f, r: 2 });
+  const al = alphaAb(); if (al) foes.push({ o: al, r: al.D.r });   // b87: the Gyre
   if (!foes.length && boss && boss.entered && !boss.ghost) foes.push({ o: boss, r: bossDef().h });
   let best = null, bestS = -1e9;
   for (const { o, r } of foes.slice(0, 16)) {

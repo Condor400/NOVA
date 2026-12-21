@@ -2,8 +2,10 @@
 /* NOVA: alphas (b65 mini bosses, from the alien rework doc)
    An alpha is an oversized Vetch that leads one wave between bosses (ENEMY_DATA.alphas.at: waves 3, 6, 8, 11, 13 ...),
    with the normal aliens still flying. Only one alpha ever flies at a time, and the wave isn't won until it is down.
-   They take turns (ENEMY_DATA.alphas.order). Every alpha shrugs off your abilities (Connor: the Gyre avoids them),
-   steers clear of a black hole's pull and of pulsar beams, and a beam that does catch it only scorches it.
+   They take turns (ENEMY_DATA.alphas.order). An alpha steers clear of a black hole's pull and of pulsar beams, and a beam
+   that does catch it only scorches it (pulsarDmg; the Gyre takes nothing). Nothing can pull or pin an alpha.
+   b87 (Connor): your abilities hurt an alpha whose entry says abilities: true (the Gyre), by their boss numbers
+   (bossDamage, at most bossHits); the others still shrug them off.
    THE GYRE (Connor's saucer): a living disc that dogfights you. It flies like your ship (heading, thrust, top speed,
    turn rate) but faster and with a wider turn, works round behind you, and when it has you lined up its rim cores
    spin up (the red tell), it fires a short aimed burst and boosts past. Then it must swing round: that wide turn is
@@ -82,7 +84,7 @@ function alphaAvoid(g, G) {
           const side = Math.sign(bx * wdy(g.y - v.y) - by * wdx(g.x - v.x)) || 1, k2 = (1 - q.d / (W + G.r + G.beamAvoid)) * 2;
           ax += -by * side * k2; ay += bx * side * k2;
         }
-        if (v.ph === "on" && q.d < W + G.r && g.pcool <= 0) {   // caught: scorched, not destroyed
+        if (v.ph === "on" && G.pulsarDmg > 0 && q.d < W + G.r && g.pcool <= 0) {   // caught: scorched, not destroyed
           g.pcool = G.pulsarCool; spark(g.x, g.y, "#bff4ff", 10, 50); alphaDamage(g, G.pulsarDmg, false);
         }
       }
@@ -102,13 +104,18 @@ function alphaFire(g, a, spd, big) {
   eshots.push({ x: g.x, y: g.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: g.kind, big: big || 0 });
   sfx.eshot();
 }
-// a player shot (or orbiter shot) vs the alpha; ability bolts pass by it (alphas avoid abilities). true if it was used up.
+// b87: the alpha your abilities can hurt right now (its entry has abilities: true), or null
+const alphaAb = () => alpha && alpha.in && alpha.D.abilities ? alpha : null;
+// an ability hits it (never charges your buttons)
+function abHitAlpha(dmg) { const g = alphaAb(); if (g) alphaDamage(g, dmg, false); }
+// a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities. true if it was used up.
 function alphaShot(s, W, T, chg) {
   const g = alpha;
-  if (!g || !g.in || s.ab) return false;
+  if (!g || !g.in || (s.ab && !g.D.abilities)) return false;
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; "glance": sparked off; a number: that many x damage
   if (!res) return false;
   s.life = 0;
+  if (s.cap) { if (s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; } s.cap.n++; }   // an ability's spent bolts fizzle, as on a boss
   if (res === "glance") { spark(s.x, s.y, "#ffffff", 4, 40, 0.25); sfx.bump(); return true; }
   if (s.burst) sigBoom(s);
   if (T && T.splash) splashAt(s.x, s.y, T.splash, chg, null, T);
