@@ -122,7 +122,7 @@ function updatePaths(dt) {
     P.crumble += P.gap;
   }
   if (P.t < AREAS.gate.openSecs || !ship || !ship.alive || ship.warping > 0) return;
-  if (P.autoDepot) { if (P.t >= AREAS.gate.openSecs + AREAS.depot.aheadSecs) takeDepotGate(); return; }             // before a boss: down to the depot first
+  if (P.autoDepot) { if (depotDiveNow(P, dt)) takeDepotGate(); return; }             // after a boss: down to the depot (once the loot is in)
   for (const g of P.gates) {
     const r = gateRect(g.side), [dx, dy] = GATE_DIR[g.side];
     const heading = ship.vx * dx + ship.vy * dy > 0;         // flying out through it, not drifting past
@@ -136,10 +136,27 @@ function updatePaths(dt) {
     if (ship.vy >= AREAS.gate.bottom.minSpeed && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y) takeDepotGate();
   }
 }
+// after a boss wave: is it time to dive to the depot? Not while gems or crates are still on the field (up to
+// depot.loot.maxSecs), unless the ship dives through the bottom gate to go now
+const lootLeft = () => gems.length > 0;
+const lootSecsLeft = P => AREAS.depot.loot.maxSecs - (P.t - AREAS.gate.openSecs);
+const lootWait = P => P.autoDepot && lootLeft() && lootSecsLeft(P) > 0;
+function depotDiveNow(P, dt) {
+  const L = AREAS.depot.loot;
+  if (lootLeft()) { P.lootIdle = 0; P.looted = true; } else P.lootIdle = (P.lootIdle || 0) + dt;
+  if (P.t - AREAS.gate.openSecs < AREAS.depot.aheadSecs) return false;   // "SUPPLY DEPOT AHEAD" shows first
+  if (!lootLeft()) return P.lootIdle >= L.settleSecs || !P.looted;       // no loot at all: off at once, as before
+  if (lootSecsLeft(P) <= 0) return true;
+  const r = gateRect("bottom");
+  return ship.vy >= AREAS.gate.bottom.minSpeed && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y;
+}
+let depotSwept = null;                                      // what the dive swept up, for the depot's arrival banner
 // the bottom gate: a side trip down to the Supply Depot. The three gates wait for you.
 function takeDepotGate() {
   endEvent();
   const back = { gates: paths.gates, area: area.id, heat: areaHeat.map(h => h.id) };
+  const nc = gems.filter(g => g.crate).length;
+  depotSwept = gems.length ? { gems: gems.length - nc, crates: nc } : null;
   for (const gem of gems) collectGem(gem);
   gems = [];
   const old = { rocks, stars, pal: pal() }, sx = ship.x, sy = ship.y, E = AREAS.enterPx;
@@ -201,7 +218,17 @@ function updateSlide(dt) {
   ship.x = s.ex; ship.y = s.ey; ship.vx = s.dx * 30; ship.vy = s.dy * 30; ship.thrust = 0;
   ship.inv = Math.max(ship.inv, AREAS.safeSecs);
   if (s.back) { paths = s.back; return; }                    // back from the depot: the same three gates
-  if (area.depot) { bannerText = area.name; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2; return; }
+  if (area.depot) {
+    const w = depotSwept; depotSwept = null;
+    bannerText = area.name; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
+    if (w) {                                                 // leftovers were swept up on the dive: say so
+      const bits = [];
+      if (w.gems) bits.push(w.gems + (w.gems > 1 ? " GEMS" : " GEM"));
+      if (w.crates) bits.push(w.crates + (w.crates > 1 ? " SHIP PARTS" : " SHIP PART"));
+      bannerText2 = "PICKED UP " + bits.join(" + ") + " ON THE WAY"; bannerTimer = 3;
+    }
+    return;
+  }
   bannerText = "WAVE " + wave + "  " + area.name;
   bannerText2 = (areaHeat.length ? areaHeat.map(h => h.name).join(" + ") + "   " : "") + "SCORE " + mulText(sector.score);
   bannerTimer = 2.2;
@@ -283,6 +310,21 @@ function drawDepotGate(P) {
   text(g.area.short || g.area.name, FW / 2, ly, col, 1, "center");
   text(live ? "YOU HOLD " + gemPurse + " GEMS" : "COLLECT GEMS TO TRADE", FW / 2, ly + 8, live ? "#ffffff" : "#777777", 1, "center");
   if (live) text("DIVE IN, THEN COME BACK", FW / 2, ly + 16, "#9a98b8", 1, "center");
+}
+// after a boss, while loot is on the field: the bottom gate to skip the wait, with the time left draining from it
+function drawLootGate(P) {
+  const B = AREAS.gate.bottom, r = gateRect("bottom"), col = DEPOT_AREA.col, yb = TOP + PH;
+  const k = clamp(lootSecsLeft(P) / AREAS.depot.loot.maxSecs, 0, 1);
+  const len = Math.round(r.w * k), a0 = Math.round(FW / 2 - len / 2);
+  ctx.fillStyle = "#3c5a5a"; ctx.fillRect(r.x, yb - 2, r.w, 2);
+  for (let i = 0; i < len; i++) { ctx.fillStyle = (i + Math.floor(time * 20)) % 6 < 3 ? "#ffffff" : col; ctx.fillRect(a0 + i, yb - 2, 1, 2); }
+  ctx.globalAlpha = 0.2 + 0.1 * (Math.floor(time * 6) % 2); ctx.fillStyle = col;
+  ctx.fillRect(r.x, yb - 2 - B.reach, r.w, B.reach); ctx.globalAlpha = 1;
+  for (let c = 0; c < 3; c++) {                             // chevrons pointing down
+    const d = 10 + c * 4 - (Math.floor(time * 8) % 4), cy = yb - d;
+    ctx.fillStyle = c === 0 ? "#ffffff" : col;
+    for (let j = -2; j <= 2; j++) ctx.fillRect(Math.round(FW / 2 + j), cy - Math.abs(j), 1, 1);
+  }
 }
 // the sector change: the old sector slides out as the new one slides in
 function drawSlideLayers(drawLayer) {

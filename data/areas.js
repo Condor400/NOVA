@@ -98,6 +98,10 @@ const AREAS = {
     repeatWeight: 0.35,   // x the odds of something offered at the last stop (or before a RESTOCK)
     restockCost: 2, restockStep: 1,
     aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the gates' openSecs) before the dive
+    // Dec 21 2026 (Connor: don't miss gems and crates after a boss): while loot is still on the field the dive
+    // waits, up to maxSecs after the gates open; it goes settleSecs after the last piece is picked up (or fades),
+    // and diving through the bottom gate (gate.bottom rect and minSpeed) goes at once. Anything left is still swept up.
+    loot: { maxSecs: 10, settleSecs: 1.2 },
     // the station: stationR px (b33: was 11), sitting stationY of the way down the field (b33: was 0.4,
     // too close to where the ship comes in), and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,

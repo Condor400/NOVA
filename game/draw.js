@@ -388,6 +388,7 @@ function draw() {
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
   if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
+  else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs) drawLootGate(paths);   // ...once the loot is in (game/paths.js)
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
@@ -693,6 +694,11 @@ function drawBox(p) {
       prBox(GO_TITLE.x, GO_TITLE.y, GO_TITLE.w, GO_TITLE.h, "#0b1725", "#527087");
       text("TITLE", GO_TITLE.x + GO_TITLE.w / 2, GO_TITLE.y + 6, "#d9e8ff", 1, "center");
     }
+  } else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs && state === "play") {
+    text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
+    text("SUPPLY DEPOT IN " + Math.ceil(lootSecsLeft(paths)), W / 2, 60, "#ffffff", 1, "center");
+    text("DIVE DOWN TO GO NOW", W / 2, 68, "#9a98b8", 1, "center");
+    if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (paths && paths.autoDepot && state === "play") {
     text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
     text("RESTOCK BEFORE " + bossNext().name, W / 2, 60, "#ffffff", 1, "center");
