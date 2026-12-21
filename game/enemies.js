@@ -194,15 +194,19 @@ const RAIDER_AI = {
   // range band and drifts on smooth noise; darts and glides; flocks, flanks and gives meteors room; may jink
   // a shot. Turn rate and acceleration are capped, so every move is a curve and none repeats.
   hive(e, R, dt, toShip, live) {
-    const M0 = R.move || {}, mv = hiveInit(e, M0), SW = e.swarm && swarm ? M0.swarm : null, M = SW ? swarmMove(M0) : M0;
+    const M0 = R.move || {}, mv = hiveInit(e, M0), swarm = swarmOf(e), SW = swarm ? M0.swarm : null, M = SW ? swarmMove(M0) : M0;
+    const RLY = swarm && swarm.rally && SWARM.rally, joinS = !swarm && e.in && live && !e.lead && !e.cmd && SWARM.draw && swarms[e.kind];   // b83: an Overseer's rally; a swarm draws in its kin
+    if (e.scat > 0) e.scat -= dt;
     let gx, gy;
     if (!e.in) { const v = e.ent === "top" || e.ent === "bottom"; gx = v ? e.x : FW / 2; gy = v ? PH / 2 : e.y; }   // flying in: straight onto the field (not the short way round the wrap)
     else if (live) {
       const dx = wdx(e.x - ship.x), dy = wdy(e.y - ship.y);
       const a = Math.atan2(dy, dx) + (SW ? swarm.side : mv.side) * (M.orbit || 0.5) + hiveNoise(mv, M) * (M.wander || 0);
-      const band = SW ? (mv.sband = mv.sband || rnd(SW.band[0], SW.band[1])) : mv.band;
+      const band = SW && SW.band ? (mv.sband = mv.sband || rnd(SW.band[0], SW.band[1])) : mv.band;
       gx = ship.x + Math.cos(a) * band; gy = ship.y + Math.sin(a) * band;
-      if (SW) { gx += wdx(swarm.x - e.x) * SW.coh; gy += wdy(swarm.y - e.y) * SW.coh; }   // b70: the swarm packs together
+      if (SW && SW.sweep && swarm.tx != null) { gx = e.x + wdx(swarm.tx - e.x); gy = e.y + wdy(swarm.ty - e.y); }   // b83: a school flies its sweep
+      if (SW) { const k = Math.min(0.9, SW.coh * (RLY ? RLY.coh : 1)); gx += wdx(swarm.x - e.x) * k; gy += wdy(swarm.y - e.y) * k; }   // b70: the swarm packs together
+      else if (joinS && !(e.scat > 0) && !(e.rg > 0)) { gx = e.x + wdx(joinS.x - e.x); gy = e.y + wdy(joinS.y - e.y); }   // b83: fly in to join it
       if (M.pack) { const P = packMiddle(e); if (P) { gx += wdx(P.x - gx) * M.pack; gy += wdy(P.y - gy) * M.pack; } }   // b71: a Mender stays near the pack
       if (e.rg > 0) { const G = regroupGoal(e, mv, dx, dy); gx = G.x; gy = G.y; }   // b71: wounded: pull back first
     } else { const a = Math.atan2(e.vy, e.vx) + hiveNoise(mv, M) * 1.5; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; }
@@ -215,7 +219,7 @@ const RAIDER_AI = {
     [ux, uy] = hiveSteer(e, M, ux, uy);
     // b70: a Drone flock darts and glides as one (flock.sync: the group shares one rhythm)
     const rh = M.flock && M.flock.sync && e.grp ? (e.grp.rh = e.grp.rh || { burst: false, bt: rnd(0.2, 1) }) : mv;
-    const sp = R.speed * hiveRhythm(rh, M, dt) * (SW ? SW.speed : 1) * (e.rg > 0 ? REGROUP.speed : 1) * (d < 18 ? 0.6 + d / 45 : 1);
+    const sp = R.speed * hiveRhythm(rh, M, dt) * (SW ? SW.speed * (RLY ? RLY.speed : 1) : joinS && !(e.scat > 0) ? SWARM.draw.speed : 1) * (e.rg > 0 ? REGROUP.speed : 1) * (d < 18 ? 0.6 + d / 45 : 1);
     hiveMove(e, M, ux * sp, uy * sp, dt);
     if (e.fired) { e.fired = false; if (M.relocate && live) { const s = Math.random() < 0.5 ? 1 : -1; e.vx += -Math.sin(toShip) * s * M.relocate; e.vy += Math.cos(toShip) * s * M.relocate; } }
     hiveJink(e, R, M, mv, dt);
@@ -421,37 +425,94 @@ function mendTick(e, R, dt) {
   e.mendTo = best; e.mendT = MD.beam;
   spark(best.x, wrapY(best.y), ENEMY_COL.mender[0], 8, 25, 0.4); tone(880, 0.08, "sine", 0.025, 1320);
 }
-// ---------- b70 STINGER SWARM (move.swarm): 3 or more Stingers in range pack up and circle you as one ----------
-let swarm = null;                                  // { side, x, y, vt (s to the next volley), n }
+// ---------- b70/b83 SWARMS (move.swarm on any hive caste; ENEMY_DATA.swarms for rally, bonus, draw) ----------
+// Stingers (b70): 3 or more in range pack up, circle you as one and fire in volleys.
+// Drones (b83): 4 or more school up and sweep across your path; a kill scatters them.
+const SWARM = ENEMY_DATA.swarms || {};
+let swarms = {};                                   // kind -> { kind, side, x, y, n, vt (volleys), tx, ty, st (sweeps), rally, kill, kc }
+const swarmCool = {};                              // kind -> time a new swarm may form again
+const SWARM_KINDS = Object.keys(ENEMIES).filter(k => ENEMIES[k].move && ENEMIES[k].move.swarm);
+const swarmOf = e => e.swarm ? swarms[e.kind] || null : null;
 const swarmCache = new Map();
-const swarmMove = M => { let m = swarmCache.get(M); if (!m) { m = Object.assign({}, M, { sep: M.swarm.sep, orbit: M.swarm.orbit }); swarmCache.set(M, m); } return m; };
-function updateSwarm(dt, live) {
-  const SW = ENEMIES.needle && ENEMIES.needle.move && ENEMIES.needle.move.swarm;
-  const st = SW && live ? raiders.filter(e => e.kind === "needle" && e.in && !e.lead) : [];
+const swarmMove = M => { let m = swarmCache.get(M); if (!m) { m = Object.assign({}, M, { sep: M.swarm.sep, orbit: M.swarm.orbit || M.orbit }); swarmCache.set(M, m); } return m; };
+// a living rally caste (Overseer) close enough to (x, y) to boost a swarm there, or null
+function swarmRally(x, y) {
+  const RL = SWARM.rally;
+  if (!RL) return null;
+  for (const o of raiders) if (o.kind === RL.kind && o.in && o.hp > 0 && wdist(o.x, o.y, x, y) < RL.range) return o;
+  return null;
+}
+function updateSwarms(dt, live) { for (const k of SWARM_KINDS) updateSwarm(k, dt, live); }
+function updateSwarm(kind, dt, live) {
+  const SW = ENEMIES[kind].move.swarm, RL = SWARM.rally;
+  const st = live && wave >= (SW.fromWave || 1) ? raiders.filter(e => e.kind === kind && e.in && !e.lead && !e.cmd && !(e.scat > 0)) : [];
   const within = r => st.filter(e => wdist(e.x, e.y, ship.x, ship.y) < r);
-  const was = swarm;
-  if (!SW || !live) swarm = null;
-  else if (!swarm) {
+  const mid = m => { let cx = 0, cy = 0; for (const e of m) { cx += wdx(e.x - ship.x); cy += wdy(e.y - ship.y); } return { x: wrapX(ship.x + cx / (m.length || 1)), y: wrapY(ship.y + cy / (m.length || 1)) }; };
+  const was = swarms[kind];
+  let S = was;
+  if (!st.length) S = null;
+  else if (!S) {
     const n = within(SW.range);
-    if (n.length >= SW.need) {                     // it forms: they all circle the way most of them already were
-      const side = n.reduce((t, e) => t + (e.mv ? e.mv.side : 0), 0) >= 0 ? 1 : -1;
-      swarm = { side, x: 0, y: 0, vt: SW.firstVolley, n: 0 };
-      let cx = 0, cy = 0; for (const e of n) { cx += wdx(e.x - ship.x); cy += wdy(e.y - ship.y); }
-      popup(wrapX(ship.x + cx / n.length), wrapY(ship.y + cy / n.length) - 6, "SWARM!"); tellSound();
+    if (n.length >= SW.need - (RL ? RL.need : 0) && time >= (swarmCool[kind] || 0)) {
+      const c = mid(n), rally = swarmRally(c.x, c.y);
+      if (n.length >= SW.need - (rally ? RL.need : 0)) {   // it forms: they all circle the way most of them already were
+        const side = n.reduce((t, e) => t + (e.mv ? e.mv.side : 0), 0) >= 0 ? 1 : -1;
+        S = { kind, side, x: c.x, y: c.y, n: 0, vt: SW.firstVolley || 0, volley: !!SW.volley, quiet: !!SW.quiet, st: 0, rally, kill: -9 };
+        if (SW.call) popup(c.x, c.y - 6, SW.call);
+        if (SW.callSound) tellSound();
+      }
     }
-  } else if (within(SW.range * SW.hold).length < SW.keep) swarm = null;
-  const mem = swarm ? within(SW.range * SW.hold) : [];
-  for (const e of st) e.swarm = mem.includes(e);
-  if (was && !swarm) for (const e of raiders) if (e.kind === "needle") { e.swarm = false; if (e.shoot > 50) e.shoot = rnd(0.4, 0.9); }   // broken up: back to their own timing
-  if (!swarm) return;
-  let cx = 0, cy = 0; for (const e of mem) { cx += wdx(e.x - ship.x); cy += wdy(e.y - ship.y); }
-  swarm.x = wrapX(ship.x + cx / (mem.length || 1)); swarm.y = wrapY(ship.y + cy / (mem.length || 1)); swarm.n = mem.length;
-  // volleys: the swarm's shots come together, one after another ripple s apart, each with its full tell
-  swarm.vt -= dt;
-  if (swarm.vt <= 0) {
-    swarm.vt = rnd(SW.volley[0], SW.volley[1]) * fireSlow();
-    mem.forEach((e, k) => { e.shoot = tellSecs(ENEMIES.needle.fire) + k * SW.ripple; e.told = false; });
+  } else if (within(SW.range * SW.hold).length < SW.keep) S = null;
+  swarms[kind] = S;
+  const mem = S ? within(SW.range * SW.hold) : [];
+  for (const e of raiders) if (e.kind === kind) e.swarm = mem.includes(e);
+  if (was && !S) swarmEnd(was, SW);
+  if (!S) return;
+  const c = mid(mem); S.x = c.x; S.y = c.y; S.n = mem.length;
+  S.rally = swarmRally(S.x, S.y);
+  if (SW.sweep) {                                  // b83: a school sweeps across your path, pass after pass
+    const W = SW.sweep;
+    S.st -= dt;
+    if (S.st <= 0 || S.tx == null || wdist(S.x, S.y, S.tx, S.ty) < W.near) {
+      const px = ship.x + ship.vx * W.lead, py = ship.y + ship.vy * W.lead, dx = wdx(px - S.x), dy = wdy(py - S.y), d = Math.hypot(dx, dy) || 1;
+      S.side = -S.side; const miss = rnd(W.miss[0], W.miss[1]) * S.side;
+      S.tx = wrapX(px + dx / d * W.pass - dy / d * miss); S.ty = wrapY(py + dy / d * W.pass + dx / d * miss); S.st = W.secs;
+    }
   }
+  if (S.volley) {                                  // volleys: the swarm's shots come together, one after another ripple s apart, each with its full tell
+    S.vt -= dt;
+    if (S.vt <= 0) {
+      S.vt = rnd(SW.volley[0], SW.volley[1]) * fireSlow();
+      mem.forEach((e, k) => { e.shoot = tellSecs(ENEMIES[kind].fire) + k * SW.ripple; e.told = false; });
+    }
+  }
+}
+// a swarm is over: its members go back to their own timing; broken by a kill just now, it pays the SCATTERED bonus
+function swarmEnd(S, SW) {
+  for (const e of raiders) if (e.kind === S.kind) { e.swarm = false; if (e.shoot > 50) e.shoot = rnd(0.4, 0.9); }
+  swarmCool[S.kind] = time + (SW.reform || 0);
+  if (time - S.kill > 0.6 || state !== "play") return;
+  const B = SWARM.bonus;
+  if (!B) return;
+  popup(S.x, S.y - 6, B.text || "SCATTERED");
+  const n = Math.round((B.gems || 0) * SEC().gems);
+  for (let k = 0; k < n; k++) gems.push({ x: wrapX(S.x + rnd(-5, 5)), y: wrapY(S.y + rnd(-5, 5)), vx: rnd(-20, 20), vy: rnd(-20, 20), life: gemLife() });
+  if (S.kc && B.charge) chargeSlot1(CFG.charge.raider * B.charge);
+  spark(S.x, S.y, "#ffffff", 10, 45, 0.4); tone(660, 0.1, "square", 0.03, 1320);
+}
+// one of a swarm died (called before it leaves raiders): mark the kill; a school (move.swarm.scatter) breaks up at once
+function swarmKilled(e, byPlayer, chargeAbility) {
+  const S = swarmOf(e);
+  if (!S) return;
+  if (byPlayer) { S.kill = time; S.kc = chargeAbility; }
+  const SC = ENEMIES[e.kind].move.swarm.scatter;
+  if (!SC || !byPlayer) return;
+  for (const o of raiders) if (o !== e && o.kind === e.kind && o.swarm) {
+    const dx = wdx(o.x - e.x), dy = wdy(o.y - e.y), d = Math.hypot(dx, dy) || 1;
+    o.vx += dx / d * SC.kick; o.vy += dy / d * SC.kick; o.scat = SC.secs;
+  }
+  swarms[e.kind] = null; e.swarm = false;
+  swarmEnd(S, ENEMIES[e.kind].move.swarm);
 }
 let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
 const stackExtra = () => Math.min(RAID.stackMax || 0, Math.floor(stackT / (RAID.stackEvery || 1e9)));
@@ -637,7 +698,8 @@ function entryY(left, top = RAID.spawnMargin, bottom = RAID.spawnMargin) {
 // a raider's gun (def.fire): aim "player" (with a spread that can tighten) or "random"
 function raiderFire(e, R, toShip) {
   const F = R.fire || {};
-  e.shoot = e.swarm && swarm ? 99 : rnd(F.gap[0], F.gap[1]) * fireSlow(); e.fired = true;   // b70: a swarming Stinger waits for the swarm's next volley
+  const S = swarmOf(e);
+  e.shoot = S && S.volley ? 99 : rnd(F.gap[0], F.gap[1]) * fireSlow(); e.fired = true;   // b70: a swarming Stinger waits for the swarm's next volley
   const spd = RAID.shotSpeed * (fireEarly(F) ? F.early.speed : F.speed || 1);
   if (F.aim === "player") {
     let err = F.spread || 0;
@@ -652,7 +714,7 @@ function updateEnemy(dt) {
   }
   const live = ship && ship.alive && state === "play";
   if (state === "play" && !clearing) stackT += dt;
-  updateSwarm(dt, live);                           // b70: Stinger swarms
+  updateSwarms(dt, live);                          // b70/b83: Stinger swarms, Drone schools
   for (const e of raiders) {
     if (e.escort && escortFly(e)) continue;      // still flying in beside the Harrow
     e.age += dt;
@@ -664,6 +726,7 @@ function updateEnemy(dt) {
     const fires = e.lead && formFly(e, dt) ? true : ai(e, R, dt, toShip, live);   // a wingman flies in formation
     if (R.mend) mendTick(e, R, dt);                // b71: a Mender threads its tendril into the wounded
     if (e.broken > 0) { e.broken -= dt; e.shoot = Math.max(e.shoot, 0.2); }    // a broken wing holds its fire
+    if (e.swarm && swarms[e.kind] && swarms[e.kind].quiet) e.shoot = Math.max(e.shoot, 0.4);   // b83: a Drone school doesn't shoot
     if (R.ai !== "ravager") e.tell = false;
     if (e.cmd) {                                   // b62: its wing's V turns with it, smoothly
       const h = Math.atan2(e.vy, e.vx), d = Math.atan2(Math.sin(h - (e.hd || 0)), Math.cos(h - (e.hd || 0)));
@@ -748,6 +811,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     medalKill("raider", e); pilotEvent("raider");
     if (chargeAbility) chargeSlot1(CFG.charge.raider);
   }
+  swarmKilled(e, byPlayer, chargeAbility);        // b83: a kill in a swarm (a school scatters; SCATTERED bonus)
   raiders = raiders.filter(x => x !== e);
   if (e.relay) relayDown(e);
   if (e.pylon) pylonDown(e);
