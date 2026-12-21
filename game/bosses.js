@@ -206,19 +206,21 @@ function dashLine(D, live) {
   return { px, py, tn };
 }
 // its hull phase: how many plates it has shed (spindle.shedAt: share of hp left at which each one tears off)
+// the Spindle's numbers for this visit: its first fight (turn 1, now the run's first boss) takes spindle.first (b77)
+const spindleDef = b => b.turn === 1 && ENEMY_DATA.spindle.first ? { ...ENEMY_DATA.spindle, ...ENEMY_DATA.spindle.first } : ENEMY_DATA.spindle;
 function spindleShedCheck(b) {
-  const D = ENEMY_DATA.spindle;
+  const D = b.def || ENEMY_DATA.spindle;
   while ((b.shed || 0) < (b.nPlates || 0) && b.hp / b.max <= D.shedAt[b.shed]) bossShed(b);
 }
 BOSS_AI.spindle = {
   spawn(b) {
-    const D = ENEMY_DATA.spindle, dir = Math.random() < 0.5 ? 1 : -1;
+    const D = b.def = spindleDef(b), dir = Math.random() < 0.5 ? 1 : -1;
     b.mode = "streak"; b.dir = dir; b.x = dir > 0 ? -30 : FW + 30; b.y = PH * 0.3; b.ghost = true; b.ph = 0; b.atk = 1.6; b.pairT = 0;
     b.shed = 0; b.nPlates = Math.min((D.plates || []).length, D.shedAt.length); b.wakes = [];
     shipSfx("boost");
   },
   update(b, dt, rage) {
-    const D = ENEMY_DATA.spindle, live = ship && ship.alive && state === "play", off = x => x < -24 || x > FW + 24;
+    const D = b.def || ENEMY_DATA.spindle, live = ship && ship.alive && state === "play", off = x => x < -24 || x > FW + 24;
     if (b.pyl && (b.pylT -= dt) <= 0) clearPylons(b);
     spindleShedCheck(b);
     spindleWake(b, D, dt, live);
@@ -296,8 +298,8 @@ BOSS_AI.spindle = {
   draw(b, p, img) {
     drawSlipstream(b);
     drawPylonLinks(b);
-    if (b.mode === "warn") { drawDashTell(b.line, b.dir, 1 - b.warn / ENEMY_DATA.spindle.warnSecs); return true; }
-    if (b.next) drawDashTell(b.next, -b.dir, b.next.t / ENEMY_DATA.spindle.warnSecs);   // the chained line, marked while it still runs
+    if (b.mode === "warn") { drawDashTell(b.line, b.dir, 1 - b.warn / (b.def || ENEMY_DATA.spindle).warnSecs); return true; }
+    if (b.next) drawDashTell(b.next, -b.dir, b.next.t / (b.def || ENEMY_DATA.spindle).warnSecs);   // the chained line, marked while it still runs
     if (b.mode === "streak" || b.mode === "dash") {        // afterimages behind it
       for (let k = 3; k >= 1; k--) {
         ctx.globalAlpha = 0.15 * (4 - k);

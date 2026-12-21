@@ -235,7 +235,9 @@ const ENEMY_DATA = {
       gap: [2.4, 3.4], firstShot: [2, 3], rageGap: 0.8,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
       lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. BUT IT TURNS SLOWLY, AND WHEN IT PLANTS ITS FEET TO FIRE IT DOESN'T TURN AT ALL. GET ROUND IT. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES." } },
-  bossOrder: ["harrow", "maw", "spindle"],
+  // b77 (Connor: make the Harrow the strongest): the Spindle comes first (wave 5), the Maw second, and the Harrow last
+  // as the climax (wave 15), growing stronger each time it returns (boss.visits)
+  bossOrder: ["spindle", "maw", "harrow"],
   bossShotLife: 1.4,                                   // every boss shot flies this many times as long as a raider shot (RAID.shotLife)
   bossGemLife: 3,
   // b76 shared boss kit: ichor [main, dark] (Vetch blood: chips off plates, the break-up), and the break-up itself:
@@ -247,7 +249,7 @@ const ENEMY_DATA = {
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
     shotGap: [1.15, 0.8],                              // seconds between attacks (calm, below half hp)
     // b76 (Connor's boss rework, the Vetch era): a 40x16 Vetch-grown ore tender. w/h is its hit box (a little inside the art)
-    w: 38, h: 14, points: 5000, gems: 6, xp: 30,
+    w: 38, h: 14, points: 7000, gems: 8, xp: 45,       // b77: the strongest boss pays the most (was the Spindle's)
     enterDelay: 2.5, home: 40,
     patrolInset: 50,                                   // px kept from the side edges (its relay ring stays on screen)
     firstAttack: 2.2,                                  // s after it arrives to its first move
@@ -268,7 +270,20 @@ const ENEMY_DATA = {
     // them fires one barb at you at once (speed x a raider shot, lead like above). With no Drone to command, it launches.
     cycle: ["shot", "shot", "shot", "launch", "shot", "shot", "volley"],
     rageCycle: ["shot", "shot", "launch", "shot", "volley"],
-    deck: { n: 2, cap: 2 },
+    deck: { n: 2, cap: 2, kinds: ["manta"] },          // kinds: what it launches, in turn
+    // b77 TROOPS (Connor: it can spawn more troops): every time a hull phase breaks it also launches a squad from its deck
+    squad: ["manta", "manta"],
+    // b77 VISITS: each return adds layers (visits[0] = its 2nd fight, the last one repeats). relays merge into relays.
+    //   a 4th nerve node (the shield table gets a step), a bigger deck that also launches Weavers and Ravagers, squads
+    //   with them, a bigger rage wing, and a volley with all: every Drone on screen answers it, not just its own
+    //   (never more than volley.max of them, nearest you first)
+    visits: [
+      { relays: { n: 4, shield: [1, 0.5, 0.25, 0.1, 0] }, deck: { n: 3, cap: 4, kinds: ["manta", "manta", "skimmer"] },
+        squad: ["manta", "manta", "skimmer"], volley: { tell: 0.5, speed: 1.0, lead: 0.3, all: true, max: 6 }, rageWing: 3 },
+      { relays: { n: 4, shield: [1, 0.5, 0.25, 0.1, 0], respawn: 8 }, deck: { n: 3, cap: 5, kinds: ["manta", "skimmer", "lancer"] },
+        squad: ["manta", "manta", "skimmer", "lancer"], volley: { tell: 0.5, speed: 1.05, lead: 0.35, all: true, max: 7 }, rageWing: 3,
+        cycle: ["shot", "shot", "launch", "shot", "shot", "volley"], rageCycle: ["shot", "launch", "shot", "volley"] },
+    ],
     volley: { tell: 0.5, speed: 1.0, lead: 0.3 },
     core: { x: 0, y: -2, r: 7 },                       // its commander core (px from its center): heartbeat glow, tell ring
     // b76 PLATES: each hull phase you break tears off the next plate (sprite, x/y px from its top left, flip), in order;
@@ -288,18 +303,12 @@ const ENEMY_DATA = {
     // b10 (Connor on a fresh Nova Prime: the first Harrow was too fast with shots that cover an area): its FIRST fight
     // (wave 5) uses these instead. Slower flying, slower barbs that lead you less, a longer cycle, a smaller deck and escort.
     // b76: no more tell before its ordinary shots (Connor: tells only on deadly attacks); the volley keeps its tell.
+    // b77: its FIRST fight is now at wave 15 (the third boss), so it is only a little softer than the rest: slightly
+    // slower barbs that lead you less, fewer node hits and 3 hull phases. The volley keeps its tell.
     first: {
-      enterSpeed: 90, enterSecs: 2.2,
-      shotGap: [1.7, 1.25], shotSpeed: 0.95, lead: 0.15, rageWing: 1,
-      move: { speed: 30, turn: 1.4, accel: 30, wanderRate: 0.25, slowR: 30, rage: 1.2,
-              burst: [1.5, [0.5, 0.9]], glide: [0.6, [0.9, 1.8]], low: 0.4, share: 0.4, reloc: [10, 16] },
-      cycle: ["shot", "shot", "shot", "launch", "shot", "shot", "shot", "volley"],
-      rageCycle: ["shot", "shot", "launch", "shot", "shot", "volley"],
-      deck: { n: 1, cap: 2 },
-      volley: { tell: 0.5, speed: 0.85, lead: 0 },
-      escort: { kind: "manta", pair: 1, single: 1, gap: 22, step: 13 },
+      shotGap: [1.4, 1.0], shotSpeed: 1.05, lead: 0.3,
       hp: 15,
-      relays: { hp: 2, spin: 0.9, deploy: 2.5, respawn: 11, phases: 3 },
+      relays: { hp: 2, spin: 1.1, deploy: 2.5, respawn: 10, phases: 3 },
     },
   },
   // the Maw: warps in, drifts, fires fans of three, and now and then
@@ -351,7 +360,7 @@ const ENEMY_DATA = {
   // it marks a line through your ship and dashes along it, firing pairs between dashes
   spindle: {
     id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 36, h: 8,   // b76: 40x10 art, w/h its hit box
-    points: 7000, gems: 8, xp: 45, home: 34, streakSpeed: 420,
+    points: 5000, gems: 6, xp: 30, home: 34, streakSpeed: 420,   // b77: now the first boss (was the Harrow's pay)
     // b3: quicker pairs that lead you, less warning, dashes every 2nd attack below half hp, and a
     // dash sheds shots up and down from its line (one pair every dropPx px)
     shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,                  // was 1.4/1.0, 0.28, speed 1
@@ -387,6 +396,9 @@ const ENEMY_DATA = {
     core: { x: 0, y: -1, r: 5 },
     chain: { fromShed: 1, chance: 0.6, minWarn: 0.3 },
     slip: { life: 1.5, width: 9, align: 0.75, minSpeed: 30, push: 160, max: 1.4, drag: 0.5, decay: 60 },
+    // b77: its FIRST fight is now the run's first boss (wave 5, often a fresh ship): a little more warning, a slower dash,
+    // gentler slopes, no chained dash, slower pairs
+    first: { warnSecs: 0.65, dashSpeed: 200, angle: 0.35, chain: null, shotGap: [1.35, 1.0], shotSpeed: 1.0, lead: 0.3 },
     lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR, UNTIL THE VETCH CAUGHT IT. ITS PILOT IS STILL ABOARD, FUSED TO THE HULL, AND NEVER DOCKS. WHEN A LINE FLICKERS RED ACROSS THE SKY, GET OFF IT. ITS DRIVE SHEDS SPORE PODS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT. RIDE ITS WAKE AND IT THROWS YOU FASTER THAN YOUR ENGINE CAN.",
   },
   // the fast meteor: one streaks across now and then, roughly every 2-4 waves
