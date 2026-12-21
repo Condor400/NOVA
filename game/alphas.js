@@ -85,7 +85,7 @@ function alphaSteer(g, G, want) {
 // one aimed alpha shot (never held back by the aliens' shot limit)
 function alphaFire(g, a, spd, big) {
   eshots.push({ x: g.x, y: g.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: g.kind, big: big || 0 });
-  sfx.eshot();
+  shotSound(playSound("eshot"), [eshots[eshots.length - 1]]);
 }
 // a player shot (or orbiter shot) vs the alpha; ability bolts pass by it (alphas avoid abilities). true if it was used up.
 function alphaShot(s, W, T, chg) {

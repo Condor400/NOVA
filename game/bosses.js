@@ -112,8 +112,9 @@ BOSS_AI.maw = {
     b.atk = D.shotGap[rage ? 1 : 0];
     if (++b.step % D.inhaleEvery === 0) { b.inhale = D.inhaleSecs; sfx.comet(); if (D.meal) mawReel(b); return; }
     const fan = rage && D.fanRage ? D.fanRage : D.fan;
-    for (let k = 0; k < fan; k++) bossShot(b, aim + (k - (fan - 1) / 2) * D.fanSpread, spd);
-    sfx.eshot();
+    const fanShots = [];
+    for (let k = 0; k < fan; k++) fanShots.push(bossShot(b, aim + (k - (fan - 1) / 2) * D.fanSpread, spd));
+    shotSound(playSound("eshot"), fanShots);
   },
   draw(b, p, img) {
     const D = ENEMY_DATA.maw;
@@ -217,12 +218,12 @@ BOSS_AI.spindle = {
     b.ph = Math.asin(clamp((b.x - FW / 2) / (FW / 2 - 40), -1, 1));   // where its next glide back in aims from
     if (!live) return;
     const spd = RAID.shotSpeed * D.shotSpeed * SEC().shotSpeed, aim = () => bossAim(b, spd, D.lead);
-    if (b.pairT > 0) { b.pairT -= dt; if (b.pairT <= 0) { bossShot(b, aim(), spd); sfx.eshot(); } }
+    if (b.pairT > 0) { b.pairT -= dt; if (b.pairT <= 0) { shotSound(playSound("eshot"), [bossShot(b, aim(), spd)]); } }
     b.atk -= dt;
     if (b.atk > 0) return;
     b.atk = D.shotGap[rage ? 1 : 0];
     if (++b.step % (rage && D.dashEveryRage ? D.dashEveryRage : D.dashEvery) === 0) { b.mode = "exit"; b.dir = b.x < FW / 2 ? -1 : 1; return; }
-    bossShot(b, aim(), spd); sfx.eshot(); b.pairT = D.pair;
+    shotSound(playSound("eshot"), [bossShot(b, aim(), spd)]); b.pairT = D.pair;
   },
   draw(b, p, img) {
     const col = ENEMY_COL.spindle[0];
