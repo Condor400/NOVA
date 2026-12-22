@@ -646,9 +646,9 @@ const NOVA_CONFIG = {
       sigShip: "hull_sparrowCompact",   // b94: whose signature bolt (Skylark) they fire once WINGMAN ARMS gives them one
       // b87 (Connor: fluid, like a player): turn rad/s, grip (drift; lower slides more), attack runs that
       // break off breakAt px from the target for breakSecs, guns fire along the nose within cone rad
-      speed: 120, follow: 0.8, accel: 220, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
+      speed: 120, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
       avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-      gap: 0.34, range: 135, shotSpeed: 190, dmg: 1, lead: 0.8, look: "wingLaser", hp: 1, shield: 1, r: 4 },
+      gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 1, shield: 1, r: 4 },
     // b91 (Connor): wingmen flown by other fleet ships. Copy a wing entry and give it ship: a hull id (its
     // frame is drawn in fleet colors instead of sprite), its gun's look, and sig: every Nth shot is that
     // ship's signature bolt (+dmg, pierce hits, speedMul, lifeMul). pierce: hits a normal shot goes through.
