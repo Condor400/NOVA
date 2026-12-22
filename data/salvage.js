@@ -43,7 +43,7 @@ const SALVAGE = {
     elite:     { name: "ELITE ALIENS", ship: "hull_glider", chance: 0.03 },
     convoy:    { name: "CONVOYS",     ship: "hull_hauler",  crates: 1, perfect: true },
     derelict:  { name: "DERELICTS",   ship: "hull_hauler",  crates: 1 },      // its first SCRAP container
-    // clear: drops when the event's wave is cleared (b42: chance 0.5 -> 0.35 after the first export)
+    // clear: drops when the event's wave is cleared
     pulsar:    { name: "PULSARS",     ship: "hull_wisp",    chance: 0.35, clear: true },
     supernova: { name: "SUPERNOVAS",  ship: "hull_wisp",    chance: 0.35, clear: true },
   },

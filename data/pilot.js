@@ -13,7 +13,6 @@ const PILOT = {
   // MEDAL TIERS: how hard a medal is sets what it pays
   // ===================================================================
   tiers: [
-    // points cut Dec 15 2026 (were 250/750/2000/5000): medals were 39% of all score
     // scale: size of the medal's floating name over the kill (its points line is one size smaller, at least 1)
     { name: "BRONZE", col: "#d08a4a", points: 150, xp: 5, scale: 1 },
     { name: "SILVER", col: "#c8d4e4", points: 400, xp: 15, scale: 1 },
@@ -34,7 +33,6 @@ const PILOT = {
   // ===================================================================
   medals: [
     // MULTI-KILLS: chain = kills (raiders, comets, bosses) each within multiSecs of the last. Every step of a chain pays.
-    // (Dec 16 2026: chains go to 10; triple was silver and every kill past 3 paid a gold OVERDRIVE.)
     { id: "double", name: "DOUBLE DOWN", tier: 0, chain: 2, desc: "2 KILLS CLOSE TOGETHER" },
     { id: "triple", name: "TRIPLE THREAT", tier: 0, chain: 3, desc: "3 KILLS CLOSE TOGETHER" },
     { id: "overkill", name: "OVERDRIVE", tier: 1, chain: 4, desc: "4 KILLS CLOSE TOGETHER" },
@@ -45,7 +43,6 @@ const PILOT = {
     { id: "multi9", name: "EVENT HORIZON", tier: 3, chain: 9, desc: "9 KILLS CLOSE TOGETHER" },
     { id: "multi10", name: "BIG BANG", tier: 4, chain: 10, desc: "10 KILLS CLOSE TOGETHER" },
     // STREAKS: kills (raiders, comets, bosses) without losing a ship. Past the last one it comes again every streakRepeat kills.
-    // (Dec 16 2026: UNSTOPPABLE no longer repeats every 10; the higher streaks replace that.)
     { id: "streak5", name: "HOT STREAK", tier: 0, streak: 5, desc: "5 KILLS WITHOUT LOSING A SHIP" },
     { id: "streak10", name: "RAMPAGE", tier: 1, streak: 10, desc: "10 KILLS WITHOUT LOSING A SHIP" },
     { id: "streak20", name: "UNSTOPPABLE", tier: 2, streak: 20, desc: "20 KILLS WITHOUT LOSING A SHIP" },
@@ -105,12 +102,12 @@ const PILOT = {
   multiSecs: 1.5,                     // kills (raiders, comets, the Harrow) this close together chain
   streakRepeat: 50,                   // past the highest streak medal, it comes again every this many kills
   phaseSecs: 2,                       // PHASE STRIKE: seconds after a warp
-  longShot: 0.8,                      // LONG SHOT: the shot had flown this much of its range (was 0.6: it fired 325 times in one run)
+  longShot: 0.8,                      // LONG SHOT: the shot had flown this much of its range
   pointBlank: 22,                     // POINT BLANK: px from your ship
   avalanche: [10, 1.5],               // [pieces, seconds]
   flock: [4, 2],                      // [Flitters, seconds]
   prospector: 5,                      // gems in one sector
-  hoard: 25,                          // gems held at once (b34: was 15; gems now wait 5 waves for a depot)
+  hoard: 25,                          // gems held at once
 
   // ===================================================================
   // PILOT RANK NAMES: [from rank, name]. Every new rank pays gems into the vault.
@@ -118,7 +115,7 @@ const PILOT = {
   // ===================================================================
   rankNames: [[1, "CADET"], [3, "ENSIGN"], [5, "LIEUTENANT"], [8, "LT COMMANDER"], [11, "COMMANDER"], [14, "CAPTAIN"],
     [18, "COMMODORE"], [22, "REAR ADMIRAL"], [27, "VICE ADMIRAL"], [33, "ADMIRAL"], [40, "FLEET ADMIRAL"]],
-  rankReward: { base: 3, perRank: 0.2 },   // vault gems for reaching rank r: base + perRank x r, rounded down (b40: were shards)
+  rankReward: { base: 3, perRank: 0.2 },   // vault gems for reaching rank r: base + perRank x r, rounded down
 
   // ===================================================================
   // CHALLENGES: three at a time, kept across runs. n: the goal at each

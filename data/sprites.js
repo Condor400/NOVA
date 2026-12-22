@@ -278,7 +278,7 @@ const SPRITES = {
     colors: { W: "#ffffff", H: "#ffd4f5", A: "pal.gem", M: "#b02a98", B: "#5c1252" } },   // b63: one magenta gem everywhere
   // orbiters: color = type (attack a diamond, breaker a block, shield a ring);
   // level II adds white tips/corners. Breakers shoot meteors, attack enemies.
-  // b4: smaller (were 5x5 and 7x7); b26: all 3x3, level II too (Connor)
+  // all 3x3, level II too
   orbiter_attack1: { rows: [
     ".C.",
     "CWc",

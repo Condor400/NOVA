@@ -57,7 +57,7 @@ function codexSee(key) {
 // ---------- pilot rank ----------
 const rankTitle = (r = prRank()) => { let t = PILOT.rankNames[0][1]; for (const [from, name] of PILOT.rankNames) if (r >= from) t = name; return t; };
 const rankReward = r => Math.floor(PILOT.rankReward.base + PILOT.rankReward.perRank * r + 1e-6);
-// a new rank pays gems straight into the vault (b40: were shards), once per rank
+// a new rank pays gems straight into the vault, once per rank
 function pilotRankCheck() {
   const r = prRank();
   if (r <= pilot.seen) return;

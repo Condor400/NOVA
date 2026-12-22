@@ -354,7 +354,7 @@ const EV_TYPES = {
       if (v.gulp > 0) v.gulp -= dt;
       this.drift(v, E, dt);
       for (const m of v.motes) m.a += dt * v.dir * 5 * m.s / Math.pow(m.r, 1.5);
-      // b39 (Connor): a longer reach (falloff E.falloff, was 2) and more pull as it grows
+      // b39 (Connor): a longer reach (falloff E.falloff) and more pull as it grows
       const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (v.h - E.horizon) * E.growPull);
       const pull = (x, y) => { const dx = wdx(v.x - x), dy = wdy(v.y - y), d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k : 0 }; };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
@@ -895,7 +895,7 @@ const EV_TYPES = {
   // ------------------------------------------------------------------
   supernova: {
     start(v, E) {
-      const side = pickN(["left", "right"]);         // b64: the top-left or top-right corner (was any edge)
+      const side = pickN(["left", "right"]);         // b64: the top-left or top-right corner
       v.side = side;
       v.x = side === "left" ? -6 : FW + 6;
       v.y = -6;

@@ -75,8 +75,7 @@ const AREAS = {
   // clearing a boss wave takes you straight down to it (no
   // bottom gate any more), and LEAVE DEPOT brings you up to the next wave's
   // three gates. Gems you collect are counted (GEMS on the HUD) and carried
-  // between stops, so a stop has about 5 waves of gems to spend (~20 in the
-  // Dec 16 export: ~4 a wave incl. heat bounties).
+  // between stops, so a stop has about 5 waves of gems to spend.
   //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale
   //   (DRONE REFIT only on ships with orbiters).
   //   STOCK: stockOffer rows picked each stop from the stat items (mods) not yet
@@ -102,15 +101,15 @@ const AREAS = {
     // waits, up to maxSecs after the gates open; it goes settleSecs after the last piece is picked up (or fades),
     // and diving through the bottom gate (gate.bottom rect and minSpeed) goes at once. Anything left is still swept up.
     loot: { maxSecs: 10, settleSecs: 1.2 },
-    // the station: stationR px (b33: was 11), sitting stationY of the way down the field (b33: was 0.4,
-    // too close to where the ship comes in), and at least stationGap px below the entry point
+    // the station: stationR px, sitting stationY of the way down the field,
+    // clear of where the ship comes in, and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,
     items: [
-      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 16, max: 2, give: "life" },   // b4: was 8 (no more ships from score)
+      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 16, max: 2, give: "life" },
       { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 4, max: 9, give: "charge" },
       { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters", needs: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
-      // b34: were -6% x3, +6% x3, +15% x3 (18-45% in a run). Now 5% / 7.5% / 10% in total.
+      // 5% / 7.5% / 10% in total.
       { id: "cycler", name: "RAPID CYCLER", desc: "-2.5% FIRE GAP FOR THIS RUN", cost: 5, max: 2, mods: { fireGap: { pct: -0.025 } } },
       { id: "tune", name: "THRUSTER TUNE", desc: "+2.5% THRUST AND TOP SPEED, THIS RUN", cost: 3, max: 3, mods: { thrust: { pct: 0.025 }, topSpeed: { pct: 0.025 } } },
       { id: "fuelcell", name: "FUEL CELL", desc: "+5% FUEL TANK AND REFILL, THIS RUN", cost: 3, max: 2, mods: { fuel: { pct: 0.05 }, fuelRegen: { pct: 0.05 } } },
@@ -192,7 +191,7 @@ const AREAS = {
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 3, gems: 1, weight: 3 },
-    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 3, gems: 2, weight: 3 },   // b64: was from wave 6, weight 2 (it starts the chain now); b68: 4 -> 3 (no longer optional)
+    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 3, gems: 2, weight: 3 },
     // b56 (Connor: picked the derelict every time): no longer a gate event. It turns up at random on any
     // normal wave (AREAS.events.derelict.roll) beside whatever the gate carried. This row stays for the Codex.
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3, random: true },
@@ -208,7 +207,7 @@ const AREAS = {
   // bonus/bounty like heat, and has a Codex entry.
   // Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
-  eventRoll: [[12, 0.45], [7, 0.4], [3, 0.3]],     // [from wave, chance per wave] (b68: was per heat gate, 0.4/0.33/0.25)
+  eventRoll: [[12, 0.45], [7, 0.4], [3, 0.3]],     // [from wave, chance per wave]
   // b72: RANDOM ENCOUNTERS (heat rows marked random: the derelict, the convoy). One roll a wave, beside the event,
   // then one of them by weight. [from wave, chance per wave], first row that fits. Never on a boss wave.
   encounterRoll: [[12, 0.45], [6, 0.4], [3, 0.3]],
@@ -225,20 +224,17 @@ const AREAS = {
     // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
     blackhole: { pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
-      horizon: 10, horizonMax: 36,                 // px; it grows with every meal (b39: max was 12; b63: 8/18 -> 10/21, Connor: a little larger; b74: max 21 -> 36)
+      horizon: 10, horizonMax: 36,                 // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
       ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
-      falloff: 1.2,                                // b39 (Connor: stronger at distance): pull x (1 - d/pullR)^falloff (was ^2)
-      // b74 (Connor: it should grow much BIGGER as it eats, not hit its cap sooner): the caps go up, the per-meal steps
-      // stay close to before, so it keeps swelling all wave. Horizon max 21 -> 36, reach cap +70 -> +170, pull max x1.3 -> x2.2;
-      // all three now top out after ~60 meal points (b63 caps were hit after ~20-37)
+      falloff: 1.2,                                // pull x (1 - d/pullR)^falloff
+      // it keeps swelling all wave: horizon, reach and pull all top out after ~60 meal points
       growH: 0.4, growR: 3, growRMax: 170,         // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
       growPull: 0.05, growPullMax: 2.2,            // pull x (1 + growPull per px it has grown), at most growPullMax
       fling: 130,                                  // px/s outward after it touches your ship
       // b55 (Connor): a real slingshot. Falling in can push the ship past its top speed; climbing out the pull
       // only brakes you by outPull of its strength, so a close pass throws you out faster than your engine can.
-      // b63 (Connor: "my ship is still travelling at c somewhere"): a much smaller slingshot (max 1.8 -> 1.3, assist 260 -> 110),
-      // the boost wears off faster (drag 0.15 -> 0.5, decay 30 -> 80), and player.js now holds the ship to top speed + that allowance
+      // the boost wears off (drag, decay), and player.js holds the ship to top speed + that allowance
       sling: { max: 1.3,                           // the most it can throw you: x your ship's top speed
         assist: 110, assistFalloff: 2.5,           // px/s each second along your heading at the horizon, x (1 - d/pull radius)^assistFalloff
         assistMin: 0.7,                            // only while you fly faster than this x top speed (no help just drifting about)
@@ -250,13 +246,12 @@ const AREAS = {
       // up to shotBend px/s sideways at the horizon, falling off as (1 - d/reach)^shotFalloff, reach = pull radius x shotReach
       shotBend: 700, shotReach: 1.1, shotFalloff: 1,
       // b55 (Connor): it drifts slowly across the field during the wave, turning back off the edge margins
-      drift: [13, 19],                             // px/s, picked at random each time (b63: was 5-8, Connor: a little quicker)
+      drift: [13, 19],                             // px/s, picked at random each time
       driftWrap: true,                             // b63: it wraps round the edges (false: turns back off the margins)
       driftMargin: 0.14,                           // x the field's size: it stays this far in from every edge
       driftWobble: 0.25,                           // how much its heading weaves (radians)
       // b55 (Connor): gravitational lensing. Everything drawn behind it (stars, the haze and, with rocks on,
       // the meteors) is redrawn bent round it: a point lens with its Einstein ring at horizon x ring px.
-      // b63 (Connor): more warping: ring 2.3 -> 2.9, reach 0.6 -> 0.8, maxR 110 -> 150
       lens: { on: true, ring: 2.9,                 // x the horizon: where the light from straight behind it ends up
         reach: 0.8, maxR: 150,                     // bending fades to nothing at pull radius x reach (at most maxR px)
         rocks: true },                             // bend the meteors too (false: only stars and the haze)
@@ -279,7 +274,7 @@ const AREAS = {
       lore: "A NEUTRON STAR SPINNING FASTER THAN ANY ENGINE. TWICE EACH TURN ITS BEAMS CUT THE SKY CLEAN. ROCK STOPS THEM FOR A MOMENT. ALIENS CAUGHT IN THE LIGHT ARE GONE." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
-    // b39 (Connor: trick shots too hard): your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
+    // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
     // +boltDmg, pierce boltPierce), and your ship comes out with a speed kick and a PORTAL BURST (a small nova, once per burstCool s)
     wormholes: { r: 12, drift: 9, cool: 0.5, shotCatch: 0.95,
       boltDmg: 1, boltPierce: 1, boltLife: 1.1, boltSpeed: 240, seekRange: 170, seekTurn: 5,
@@ -292,7 +287,7 @@ const AREAS = {
     // a star on the edge counts down. Clear the wave before it blows (escapeGems), or hide in the
     // shadow of a big or XL meteor when the shockwave rolls across. b39 (Connor): it kills outright (no shield saves you). The blast clears raiders it catches.
     supernova: { fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
-      warn: 6, speed: 260, escapeGems: 3,          // b64: speed 150 -> 260 (Connor: a quicker blast, less time for cover to change)
+      warn: 6, speed: 260, escapeGems: 3,
       // b64 (Connor): it sits in one of the TOP CORNERS, and it is bigger: radius size[0] + size[1] as it swells
       size: [58, 32],
       // b64: the shadow of every big or XL meteor is LOCKED in place when it blows: if you were covered by a
@@ -323,7 +318,7 @@ const AREAS = {
       //   shield: shield up now   orbiters: lost orbiters come back
       caches: 2,
       cacheTypes: {
-        weapon:  { name: "WEAPON CACHE", desc: "SIGNATURE SHOTS", secs: 8, weight: 3, col: "#ffd23a", overdrive: true, charge: true },   // b89: 12 s before the bolts came on top of the rounds
+        weapon:  { name: "WEAPON CACHE", desc: "SIGNATURE SHOTS", secs: 8, weight: 3, col: "#ffd23a", overdrive: true, charge: true },
         rapid:   { name: "RAPID CYCLER", desc: "FIRE RATE UP", secs: 12, weight: 3, col: "#ff8a3a", mods: { fireGap: { mul: 0.6 }, shots: { add: 1 } } },
         heavy:   { name: "HEAVY ROUNDS", desc: "+1 DAMAGE, PIERCING", secs: 12, weight: 3, col: "#ff4a6a", mods: { damage: { add: 1 }, pierce: { add: 1 } } },
         scope:   { name: "LONG SCOPE", desc: "SHOT RANGE AND SPEED UP", secs: 15, weight: 2, col: "#7fe0ff", mods: { shotLife: { mul: 1.5 }, shotSpeed: { mul: 1.25 } } },
@@ -334,7 +329,7 @@ const AREAS = {
       lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY THE CONTAINERS HOLD GEMS, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },
     // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),
     // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for gems + points.
-    // b72 (Connor): a random encounter (AREAS.encounterRoll), hp 12 -> 24, and it HELPS you on the way across:
+    // b72 (Connor): a random encounter (AREAS.encounterRoll) and it HELPS you on the way across:
     //   drops: every [min, max] s (first after `first` s) it throws out a SUPPLY POD you fly into. kinds = the
     //   derelict's cacheTypes ids by weight: shield, ability charge and the special weapons. life: s before it fades.
     convoy: { speed: 15, w: 40, h: 14, hp: 24, arrive: [3, 10], warnSecs: 3, aimShare: 0.5,

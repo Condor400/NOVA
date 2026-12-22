@@ -139,7 +139,7 @@ function prXP(n) {
     beep(1320, 0.08);
   }
 }
-// a feat pays gems into the purse (b40: were shards)
+// a feat pays gems into the purse
 const prFeat = n => { if (state !== "title") earn(n, "feat"); };
 function prWaveReached(w) { if (w > prBest) { prBest = w; prSave(); } }
 // game over: the purse is lost (b40, Connor: bank it or lose it). prLastGain = gems lost, for the screen.
