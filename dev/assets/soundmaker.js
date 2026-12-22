@@ -34,10 +34,10 @@ window.novaSoundMaker = (function () {
   const F = {
     tone:   ["tone", "PITCH", 20, 6000, true, 1, "Hz"],
     slide:  ["slide", "SLIDE TO", 20, 6000, true, 1, "Hz", true],
-    dur:    ["dur", "LENGTH", 0.01, 1.5, true, 0.001, "s"],
+    dur:    ["dur", "LENGTH", 0.01, 3, true, 0.001, "s"],
     vol:    ["vol", "VOLUME", 0.002, 0.15, true, 0.001, ""],
     at:     ["at", "START AT", 0, 1.5, false, 0.005, "s"],
-    noise:  ["noise", "LENGTH", 0.01, 1.5, true, 0.001, "s"],
+    noise:  ["noise", "LENGTH", 0.01, 3, true, 0.001, "s"],
     filter: ["filter", "BRIGHTNESS", 80, 9000, true, 1, "Hz"],
     step:   ["step", "NOTE GAP", 0.01, 0.4, true, 0.001, "s"],
     aslide: ["slide", "BEND EACH", 0.25, 4, true, 0.01, "x", true],

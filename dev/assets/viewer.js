@@ -70,6 +70,7 @@
     const snd = [];
     if (h) for (const slot of ["fire", "thrust", "boost", "hit", "death"]) { const n = shipSoundName(slot, h); if (n) snd.push([slot.toUpperCase() + ": " + n, n]); }
     if (h && h.weapon && WEAPONS[h.weapon] && WEAPONS[h.weapon].charged && WEAPONS[h.weapon].charged.sound) snd.push(["CHARGED: " + WEAPONS[h.weapon].charged.sound, WEAPONS[h.weapon].charged.sound]);
+    if (h && h.weapon && WEAPONS[h.weapon] && WEAPONS[h.weapon].charged && WEAPONS[h.weapon].charged.flySound) snd.push(["IN FLIGHT: " + WEAPONS[h.weapon].charged.flySound, WEAPONS[h.weapon].charged.flySound]);
     add({
       id: "ship:" + spr, cat: "SHIPS", name: h ? h.name : spr.toUpperCase(), sub: spr + (h ? "  ·  " + h.id : "  ·  no ship uses it yet"),
       def, turn: "ship", fps: 8, edit: { key: spr },
