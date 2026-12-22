@@ -87,7 +87,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 97,
+  balance: 98,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -117,7 +117,7 @@ const NOVA_CONFIG = {
     chargeNeed:   { base: 36,   min: 22, round: "floor" },      // breaks (kill points) to fill one charge
     abilityPower: { base: 1,    min: 1, round: "floor" },       // damage of Photon Lance, Storm shards, Arc and Comet Drive on raiders
     // defense
-    shield:       { base: 0,    min: 0 },                       // > 0: a shield takes the first hit each wave
+    shield:       { base: 0,    min: 0 },                       // > 0: a shield takes the first hit each wave, and is back up after a respawn
     extraLives:   { base: 0,    min: 0, round: "round" },       // spare ships on top of economy.startLives
     ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s
     lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds

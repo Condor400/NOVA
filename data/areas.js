@@ -166,7 +166,7 @@ const AREAS = {
   //   bonus: added to the score multiplier (0.25 = +25%)
   //   needs: only offered when your ship has it ("shield", "orbiters")
   //   rockSpeed / shotSpeed / raiders / raiderDelay / rocks: multipliers
-  //   noShield: the Bulwark shield starts down   noOrbiters: lost orbiters don't come back this sector (not even from gems)
+  //   noShield: the ship's shield starts down (also after a respawn)   noOrbiters: lost orbiters don't come back this sector (not from gems or a respawn)
   //   noCharge: ability buttons don't charge this sector (kills, boon cards: nothing refills them)
   //   flitters: + Flitter flocks                 fromWave: earliest wave it can roll
   //   elites: x elite raider odds

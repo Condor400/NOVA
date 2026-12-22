@@ -40,6 +40,8 @@ function update(dt) {
       respawnWait += dt;
       if (centerClear() || respawnWait > PLR.respawn.maxWait) {      // wait for a clear spot in the middle
         lives--; ship = newShip(); shots = []; fireTimer = PLR.respawn.fireDelay; wingTimer = 0;
+        if (shipShieldReady()) { guardUp = true; guardSrc = "ship"; }   // the new ship comes with its shield up
+        if (!SEC().noOrbiters) fillOrbiters();     // and its full set of orbiters (unless NO RESUPPLY)
         for (const f of flitters) explode(f.x, f.y, ENEMY_COL.flitter[0], 4, 20);
         flitters = [];                             // the flock scatters while you were gone
         state = "play";
