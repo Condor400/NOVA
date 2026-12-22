@@ -900,7 +900,7 @@ function drawStasis(p) {
 }
 
 // ---------- OVERDRIVE (type overdrive) ----------
-// For A.secs every main-gun shot is the gun's signature shot (like a weapon cache), the gun fires A.gapMul
+// For A.secs every main-gun shot brings the gun's signature bolt (like a weapon cache), the gun fires A.gapMul
 // x as far apart, and A.extraShots more of your shots may be in flight (fire() in game/player.js).
 // Its shots don't charge your buttons.
 let abOver = null;

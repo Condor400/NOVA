@@ -19,7 +19,7 @@
 
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
 let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b75) a convoy. Never both in one wave
-let overdrive = 0;           // a weapon-energy cache: every main-gun shot is the signature shot for this many s
+let overdrive = 0;           // a weapon-energy cache: every main-gun shot brings a signature bolt for this many s
 const EV_FADE = 1;           // s to fade out after the wave is won
 // b64 THE STAR CHAIN (AREAS.chain): what a survived supernova left behind, following you for a few waves.
 // { stage: "blackhole" | "pulsar", left: waves still to come, carry: the black hole's size so far }. Saved with the run.

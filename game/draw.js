@@ -594,9 +594,10 @@ for (const s of seekers) {
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
     if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p);
     if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
-    if (!blink && gunChargedNext(gunWeapon()) && gunWeapon().charged.every > 1 && Math.floor(time * 8) % 2) {   // signature shot: the nose glows when the next shot is one
+    if (!blink && boltReady(gunWeapon()) && !gunWeapon().charged.only && Math.floor(time * 8) % 2) {   // an armed signature bolt glows on its wing: it goes with the next round
+      const q = wingAt(ship, wingSide);
       ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
-      ctx.fillRect(Math.round(ship.x + Math.sin(ship.a) * 6), Math.round(ship.y - Math.cos(ship.a) * 6) + TOP, 1, 1);
+      ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1);
     }
     orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false), q.x, q.y); });
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);

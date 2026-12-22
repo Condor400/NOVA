@@ -178,6 +178,7 @@ function updateShip(dt) {
   if (lastLightTimer > 0) lastLightTimer = Math.max(0, lastLightTimer - dt);
   if (s.inv > 0) s.inv -= dt;
   if (warpTimer > 0) warpTimer -= dt;
+  if (wingTimer > 0) wingTimer -= dt;                  // the wing racks re-arm, firing or not (b89)
   if (s.warping > 0) {
     s.warping -= dt;
     const t = s.warpTo;                                // jumping beside an enemy: land where it is now, not where it was
@@ -208,8 +209,33 @@ function gunMounts() {
   gunMountCache.set(hull.id, m);
   return m;
 }
-let gunSide = 1, gunCount = 0, gunMuzzle = 0;                         // gunCount: shots fired toward the next charged bolt (NOVA CANNON)
-const gunChargedNext = w => !!(w && w.charged) && (overdrive > 0 || !!abOver || gunCount % w.charged.every === w.charged.every - 1);   // b38: a weapon cache makes every shot one
+// b89 (Connor: signature bolts like the missiles under a jet's wings): the two wing racks, {x: across, y: back} from
+// the sprite's center: CFG.wingBolts.out of the way to the wingtip, on the sprite's widest row. ships[].wings overrides it.
+const wingMountCache = new Map();
+function wingMount() {
+  const hull = hullNow() || {};
+  let m = hull.wings || wingMountCache.get(hull.id);
+  if (m) return m;
+  const rows = (SPR[hull.sprite] || SPR.ship_arrow).rows, half = (rows.length - 1) / 2;
+  m = { x: 0, y: 0 };
+  rows.forEach((r, y) => {
+    const w = half - Math.min(r.search(/[^. ]/) < 0 ? half : r.search(/[^. ]/), half);
+    if (w > m.x) m = { x: w, y: y - half };
+  });
+  m.x = Math.max(1, Math.round(m.x * CFG.wingBolts.out));
+  wingMountCache.set(hull.id, m);
+  return m;
+}
+// where the next signature bolt hangs (side -1 left, 1 right), on the field
+function wingAt(s, side) {
+  const m = wingMount(), sin = Math.sin(s.a), cos = Math.cos(s.a);
+  return { x: wrapX(s.x + cos * m.x * side - sin * m.y), y: wrapY(s.y + sin * m.x * side + cos * m.y) };
+}
+let gunSide = 1, gunMuzzle = 0, wingTimer = 0, wingSide = -1;         // wingTimer: seconds until the next signature bolt is armed; wingSide: the wing it leaves
+// true when the next round takes a signature bolt with it: once it has re-armed, or always in a weapon cache (b38) or OVERDRIVE
+const boltReady = w => !!(w && w.charged) && (overdrive > 0 || !!abOver || wingTimer <= 0);
+// charged.rearm is for the base fire gap: whatever makes the ship fire faster re-arms its bolts faster too
+const rearmSecs = C => (C.rearm || 0) * S().fireGap / STAT_DEFS.fireGap.base;
 // b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
 function edgeSecs(x, y, vx, vy) {
   const tx = vx > 0 ? (FW - x) / vx : vx < 0 ? -x / vx : Infinity, ty = vy > 0 ? (PH - y) / vy : vy < 0 ? -y / vy : Infinity;
@@ -219,31 +245,44 @@ function edgeSecs(x, y, vx, vy) {
 function shotLifeFor(C, life, x, y, vx, vy) {
   return C && C.toEdge ? Math.max(life, edgeSecs(x, y, vx, vy)) : life;
 }
+// one shot of gun w from (x, y); C: its signature bolt (w.charged), else a normal round
+function gunShot(w, C, x, y, a) {
+  const s = ship, st = S(), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1);
+  const vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd, nv = C && C.name === "NOVA BOLT";
+  const life = shotLifeFor(C, st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), x, y, vx, vy);
+  shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
+    dmg: st.damage + (C ? C.dmg | 0 : 0), nc: w.chargesAbility === false || !!abOver, g: 1,
+    pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null,
+    nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
+}
+// The gun fires its round, and if a signature bolt is armed it drops off a wing with it, left and right in turn. Bolts
+// re-arm on their own clock (charged.rearm), firing or not, so after a pause the next shot always has one (b89, Connor). Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt
+// never holds the gun up; a bolt with no room waits on its rack for the next round.
 function fire() {
-  const s = ship, st = S(), w = gunWeapon();
-  if (shots.filter(x => !x.o).length >= st.shots + (abOver ? abOver.A.extraShots || 0 : 0)) return;   // b83: OVERDRIVE lets a few more fly
+  const s = ship, st = S(), w = gunWeapon(), room = st.shots + (abOver ? abOver.A.extraShots || 0 : 0);   // b83: OVERDRIVE lets a few more fly
+  const C = w.charged, only = !!C && !!C.only;   // only: a gun of nothing but signature bolts (NOVA LAUNCHER)
+  const flying = bolts => shots.filter(x => !x.o && !!x.c === bolts).length;
+  if (flying(only) >= room) return;
   fireTimer = st.fireGap * (w.gapMul || 1) * (abOver ? abOver.A.gapMul || 1 : 1);
-  const C = gunChargedNext(w) ? w.charged : null;   // NOVA CANNON: every Nth shot is a nova bolt
-  if (w.charged) gunCount++;
-  const life0 = st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1), n = Math.max(1, w.count || 1);
-  // where it leaves: the sprite's gun muzzles in turn (b80), else the nose (TWIN LASER: left and right of it in turn)
-  // (a charged shot with nose: true leaves the nose and skips its turn, so the twin guns still alternate)
-  const mounts = C && C.nose ? [] : gunMounts(), mz = mounts.length ? mounts[gunMuzzle++ % mounts.length] : null;
-  const side = mz ? mz.x : w.alternate ? (gunSide = -gunSide) * w.alternate : 0, ahead = mz ? 1 - mz.y : 6;
-  for (let i = 0; i < n; i++) {
-    const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0), cx = Math.cos(a) * side, cy = Math.sin(a) * side;
-    const x0 = wrapX(s.x + Math.sin(a) * ahead + cx), y0 = wrapY(s.y - Math.cos(a) * ahead + cy), vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd;
-    const life = shotLifeFor(C, life0, x0, y0, vx, vy);
-    shots.push({ x: x0, y: y0,
-      vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
-      dmg: st.damage + (C ? C.dmg | 0 : 0), nc: w.chargesAbility === false || !!abOver, g: 1,
-      pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null,
-      nvFx: C && C.name === "NOVA BOLT" ? 1 : 0,
-      nvPhase: C && C.name === "NOVA BOLT" ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
+  const bolt = C && (only || boltReady(w)) && (only || flying(true) < room);
+  if (!only) {
+    // where a round leaves: the sprite's gun muzzles in turn (b80), else the nose (TWIN LASER: left and right of it in turn)
+    const mounts = gunMounts(), mz = mounts.length ? mounts[gunMuzzle++ % mounts.length] : null, n = Math.max(1, w.count || 1);
+    const side = mz ? mz.x : w.alternate ? (gunSide = -gunSide) * w.alternate : 0, ahead = mz ? 1 - mz.y : 6;
+    for (let i = 0; i < n; i++) {
+      const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0);
+      gunShot(w, null, wrapX(s.x + Math.sin(a) * ahead + Math.cos(a) * side), wrapY(s.y - Math.cos(a) * ahead + Math.sin(a) * side), a);
+    }
+    statShot(n);
+    shipSfx("fire", w.sound);
   }
-  statShot(n);
-  if (C) { playSound(C.sound); explode(s.x + Math.sin(s.a) * (ahead + 1) + Math.cos(s.a) * side, s.y - Math.cos(s.a) * (ahead + 1) + Math.sin(s.a) * side, C.burst || "#ffffff", 4, 30); }
-  else shipSfx("fire", w.sound);
+  if (bolt) {
+    const q = wingAt(s, wingSide);
+    gunShot(w, C, q.x, q.y, s.a);
+    statShot(1);
+    playSound(C.sound); explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
+    wingSide = -wingSide; wingTimer = rearmSecs(C);
+  }
 }
 // Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.
 // Each enemy on screen (raiders and Flitters, else the boss) offers 8 spots A.landGap px off its
