@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 91,
+  balance: 92,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -623,20 +623,21 @@ const NOVA_CONFIG = {
     // ship's signature bolt (+dmg, pierce hits, speedMul, lifeMul). pierce: hits a normal shot goes through.
     // Picked so no escort pair is far stronger: Sparrows ~5.9 hits/s, Primes ~5 (+bolts, pierce, 3 hp, long
     // reach), Pulses ~7 (short reach, 1 hp, small and quick).
+    // b92 (Connor): count = how many ships come in (Prime and Pulse wingmen: 1, Sparrows: 2)
     // NOVA PRIME wingmen (on the Pulse): slower, tougher, long-range rails, a Nova Bolt every 4th shot
-    { id: "wingPrime", type: "wing", name: "PRIME WINGMEN", label: "WING", icon: "wing", sound: "wingCall", stat: "prime wingmen",
-      desc: "TWO NOVA PRIMES FLY IN AND HUNT ALIENS",
-      help: "TWO NOVA PRIME FLAGSHIPS FLY IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNT ALIENS ON THEIR OWN, EACH A DIFFERENT ONE. THEIR RAILS PIERCE AND REACH FAR, AND EVERY FOURTH SHOT IS A NOVA BOLT. THEY STEER CLEAR OF METEORS AND SPACE HAZARDS, AND FLY OFF WHEN THEIR TIME IS UP. EACH HAS TWO SHIELDS AND CAN TAKE THREE HITS.",
-      count: 2, secs: 10, ship: "hull_arrow", spread: 34, enterMul: 1.5,
+    { id: "wingPrime", type: "wing", name: "PRIME WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "prime wingmen",
+      desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
+      help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS RAILS PIERCE AND REACH FAR, AND EVERY FOURTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS.",
+      count: 1, secs: 10, ship: "hull_arrow", spread: 34, enterMul: 1.5,
       speed: 105, follow: 0.8, accel: 220, turn: 3.6, grip: 4.5, breakAt: 46, breakSecs: 0.8, cone: 0.2, escort: 50,
       avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
       gap: 0.5, range: 170, shotSpeed: 330, dmg: 1, pierce: 1, lead: 0.8, look: "rail", hp: 3, r: 5,
       sig: { every: 4, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 } },
     // PULSE wingmen (on Nova Prime): small, quick and fragile; short-range twin lasers, a Nova Bolt every 5th shot
-    { id: "wingPulse", type: "wing", name: "PULSE WINGMEN", label: "WING", icon: "wing", sound: "wingCall", stat: "pulse wingmen",
-      desc: "TWO PULSE STRIKERS DART IN AND HUNT ALIENS",
-      help: "TWO PULSE STRIKE FRAMES DART IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNT ALIENS ON THEIR OWN, EACH A DIFFERENT ONE. THEY ARE QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. THEY STEER CLEAR OF METEORS AND SPACE HAZARDS, AND FLY OFF WHEN THEIR TIME IS UP. ONE HIT TAKES EACH DOWN.",
-      count: 2, secs: 10, ship: "hull_wisp", spread: 26, enterMul: 1.6,
+    { id: "wingPulse", type: "wing", name: "PULSE WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "pulse wingmen",
+      desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
+      help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ONE HIT TAKES IT DOWN.",
+      count: 1, secs: 10, ship: "hull_wisp", spread: 26, enterMul: 1.6,
       speed: 140, follow: 0.8, accel: 320, turn: 5.2, grip: 6, breakAt: 30, breakSecs: 0.55, cone: 0.25, escort: 40,
       avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
       gap: 0.28, range: 100, shotSpeed: 290, dmg: 1, lead: 0.8, look: "laser", hp: 1, r: 3,
