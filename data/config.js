@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 88,
+  balance: 89,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -259,12 +259,12 @@ const NOVA_CONFIG = {
     
         // b43: the first PROTOTYPE (salvage phase 4). Never sold or fabricated whole: its HARROW CORE
        // drops only from the Harrow after wave 15 (data/salvage.js). Reverse-engineered from the
-      // Harrow's relay tech: a HUNTER CANNON whose every 3rd shot seeks, plus Nova Pulse + Arc.
+      // Harrow's relay tech: a HUNTER CANNON whose signature bolts seek, plus Nova Pulse + Arc.
     { id: "hull_harbinger", name: "HARBINGER", growth: 1.1, cls: "PROTOTYPE", lines: ["CAPTURED-TECH PROTOTYPE"],
       weapon: "hunter", abilities: ["nova", "arc"],
       boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2 },
       sprite: "ship_harbinger", orbiters: ["attack2", "shield1"], hull: "standard",
-      lore: "NO ONE IN THE FLEET DESIGNED THE HARBINGER. IT WAS PIECED TOGETHER FROM THE WRECKS OF THE HARROW, AROUND A CORE THAT STILL HUMS WITH THE RELAY SIGNAL THAT CALLED ITS SHIELDS. THE HUNTER CANNON LEARNED FROM THE HARROW TOO: EVERY THIRD BOLT PICKS ITS OWN TARGET. ONLY A FEW PILOTS HAVE FLOWN ONE, AND THEY ALL SAY THE SAME THING: IT FEELS LIKE THE SHIP IS LISTENING FOR SOMETHING." },
+      lore: "NO ONE IN THE FLEET DESIGNED THE HARBINGER. IT WAS PIECED TOGETHER FROM THE WRECKS OF THE HARROW, AROUND A CORE THAT STILL HUMS WITH THE RELAY SIGNAL THAT CALLED ITS SHIELDS. THE HUNTER CANNON LEARNED FROM THE HARROW TOO: THE BOLTS UNDER ITS WINGS PICK THEIR OWN TARGETS. ONLY A FEW PILOTS HAVE FLOWN ONE, AND THEY ALL SAY THE SAME THING: IT FEELS LIKE THE SHIP IS LISTENING FOR SOMETHING." },
 
     // b69 (Connor): NOVA PRIME is the 8th frame, the endgame FLAGSHIP. Never fabricated: all six
     // parts drop only from bosses late in a run (data/salvage.js). It keeps the NOVA CANNON for now.
@@ -306,9 +306,12 @@ const NOVA_CONFIG = {
     //   gemMul      x gem chance from small meteors it breaks
     //   alternate   px: shots leave from left and right of the nose in turn (on a sprite without gun muzzles)
     //   (b80: a ship sprite's N pixels are gun muzzles: with 2+ the gun fires from them in turn;
-    //    charged.nose: true = the charged shot leaves the nose instead and skips its turn)
-    //   charged     every Nth shot is a charged bolt with its own numbers (NOVA CANNON):
-    //               every, look, sound, speedMul/lifeMul (x the gun's), dmg (+ vs raiders/bosses),
+    //    signature bolts leave from under the wings instead, see wingBolts below)
+    //   charged     the gun's SIGNATURE BOLT. b89 (Connor): it no longer replaces every Nth round. It
+    //               re-arms on its own clock, firing or not, and leaves from under a wing together with the
+    //               next round, left and right in turn. So after a pause the next shot always has one.
+    //               rearm = seconds to re-arm at the base fire gap (0.25; a faster-firing ship re-arms faster),
+    //               or only: true = the gun fires nothing but these bolts. Its other numbers: look, sound, speedMul/lifeMul (x the gun's), dmg (+ vs raiders/bosses),
     //               pierceHits, pad (px added to its hit size), burst (impact flash color),
     //               name (shown in the Hangar), and overrides of the gun's crumble / gemMul,
     //               splash (px: small meteors in it break, raiders in it take 1 damage; b54, Connor: AOE on
@@ -319,35 +322,35 @@ const NOVA_CONFIG = {
     // has a signature shot now. The Nova Bolt stays the best all-round one.
     blaster:     { name: "BLASTER",       tag: "BALANCED ALL-ROUNDER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1,
                    look: "bolt", sound: "laserPulse" },
-    // COMET: every 6th shot a HOT ROUND, a long white-hot streak: much faster, +1 damage, bigger hit
-    rapid:       { name: "RAPID BLASTER", tag: "6TH SHOT: HOT ROUND", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
+    // COMET: a HOT ROUND from the wings, a long white-hot streak: much faster, +1 damage, bigger hit
+    rapid:       { name: "RAPID BLASTER", tag: "WING BOLT: HOT ROUND", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
                    look: "needle", sound: "rapidBlaster",
-                   charged: { every: 6, name: "HOT ROUND", fx: "hotRound", look: "hotRound", sound: "hotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
-    // WRAITH: every 3rd shot an OVERCHARGED RAIL: +1 damage and flies through 3 kills (normal shots 1)
-    accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, 3RD: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5, seek: { range: 120, turn: 2.2 },
+                   charged: { rearm: 1.35, name: "HOT ROUND", fx: "hotRound", look: "hotRound", sound: "hotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
+    // WRAITH: an OVERCHARGED RAIL from the wings: +1 damage and flies through 3 kills (normal shots 1)
+    accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, WING: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5, seek: { range: 120, turn: 2.2 },
                    pierceHits: 1, look: "rail", sound: "particleAccelerator",
-                   charged: { every: 3, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, splash: 10, burst: "#62eaff" } },
-    // PULSE: every 4th shot a NOVA BOLT
-    // Same +1 damage, pierce 2, hit size; every 4th (Prime every 3rd) so the Nova Cannon stays the best.
-    twin:        { name: "TWIN LASER",    tag: "CLOSE +1, 4TH: NOVA BOLT", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
+                   charged: { rearm: 1.65, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, splash: 10, burst: "#62eaff" } },
+    // PULSE: a NOVA BOLT from the wings
+    // Same +1 damage, pierce 2, hit size; it re-arms slower than Prime's, so the Nova Cannon stays the best.
+    twin:        { name: "TWIN LASER",    tag: "CLOSE +1, WING: NOVA BOLT", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
                    closeSecs: 0.16, closeDmg: 1, alternate: 2, look: "laser", sound: "twinLaser",
-                   charged: { every: 4, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
-    // AEGIS: every 4th shot a FLAK SHELL: bursts on impact, breaking small meteors and hitting
+                   charged: { rearm: 1.2, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
+    // AEGIS: a FLAK SHELL from the wings: bursts on impact, breaking small meteors and hitting
     // raiders round it for 1 (the heavy bonus still applies to what it hits)
     // b27 (Connor: the large ships' guns reach farther, fire slower, slower bolts): range x1.4
     // (0.75 x 1.75 = 1.31, was 0.85 x 1.1 = 0.94), gap 1.3 -> 1.45
-    repeater:    { name: "REPEATER",      tag: "+1 BOSS, 4TH: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45, seek: { range: 130, turn: 1.6 },   // b48 lifeMul 1.75 -> 2.1
+    repeater:    { name: "REPEATER",      tag: "+1 BOSS, WING: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45, seek: { range: 130, turn: 1.6 },   // b48 lifeMul 1.75 -> 2.1
                    heavyDmg: 1, look: "slug", sound: "heavyRepeater",
-                   charged: { every: 4, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
+                   charged: { rearm: 2, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
     // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
-    // Blaster, and every 4th shot is a NOVA BOLT: bigger, faster, +1 damage on raiders and
+    // Blaster, and the wings carry a NOVA BOLT: bigger, faster, +1 damage on raiders and
     // bosses, flies through one kill. About Blaster strength on a fresh ship; Prime's growth
     // (fire gap up to -40%) brings the nova bolts faster and faster late.
 
-    nova:        { name: "NOVA CANNON",   tag: "RAIL, EVERY 2ND: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
+    nova:        { name: "NOVA CANNON",   tag: "RAIL, WING: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
                    pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
-                   charged: { every: 2, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
-                            seek: { range: 180, turn: 0.5 }, nose: true } },   // b80: from the nose; the rails alternate between Prime's twin guns
+                   charged: { rearm: 0.95, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
+                            seek: { range: 180, turn: 0.5 } } },   // b80: the rails alternate between Prime's twin guns; b89: the bolts leave the wings
                             
     // b52 (Connor: "make Nova Bolt its own standalone weapon"): fires nothing but Nova Bolts.
     // Half the Nova Cannon's rate of fire (gapMul 2 x 1.3), each shot the Nova Cannon's bolt
@@ -356,7 +359,7 @@ const NOVA_CONFIG = {
     novabolt:    { name: "NOVA LAUNCHER", tag: "ONLY NOVA BOLTS, THEY SEEK", 
                    count: 1, spread: 0, speedMul: 2.24, lifeMul: 0.98, gapMul: 2.6,
                    look: "novaBolt", sound: "novaBolt",
-                   charged: { every: 1, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff",
+                   charged: { only: true, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff",
                               seek: { range: 220, turn: 1.5 } } },
 
     // b69 SPARROW (the starter, Connor: "plain, average, no signature shot, but a good primary weapon").
@@ -367,24 +370,29 @@ const NOVA_CONFIG = {
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
                    seek: { range: 60, turn: 0.67 } },
 
-    // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
+    // b43 HARBINGER (prototype): light bolts, and from the wings a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
    
-    hunter:      { name: "HUNTER CANNON", tag: "3RD SHOT: HUNTER BOLT SEEKS", 
+    hunter:      { name: "HUNTER CANNON", tag: "WING: HUNTER BOLT SEEKS", 
                    count: 1, spread: 0, speedMul: 1.05, lifeMul: 0.9, gapMul: 1.1,
                    look: "bolt", sound: "laserPulse",
-                   charged: { every: 3, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", 
+                   charged: { rearm: 1.2, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", 
                               speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
                               seek: { range: 140, turn: 4.5 } } },
    
     // b27 (Connor, large ships): range x1.4 (0.7 x 1.85 = 1.3, was 0.8 x 1.15 = 0.92), gap 1.15 -> 1.35
-    mining:      { name: "MINING LASER",  tag: "GEMS+, 4TH: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },   // b48 lifeMul 1.85 -> 2.2
+    mining:      { name: "MINING LASER",  tag: "GEMS+, WING: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },   // b48 lifeMul 1.85 -> 2.2
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
-                   // STARFORGE: every 4th shot a CORE DRILL: bores through 2 meteors or raiders, always
+                   // STARFORGE: a CORE DRILL from the wings: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
-                   charged: { every: 4, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, splash: 12, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
+                   charged: { rearm: 1.85, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, splash: 12, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
   },
    
+  // b89 SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. out = how far along the
+  // wing, 0 = the middle, 1 = the wingtip, on the widest row of the ship's sprite. To place them by hand
+  // on one ship, add wings: { x: 4, y: 1 } to it (sprite pixels from its center: x across, y back).
+  wingBolts: { out: 0.65 },
+
   // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
   // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
   // b47 NOVA BOLT neutron-star look (game/draw.js, the "nova" shot style). Only real Nova Bolts
@@ -496,7 +504,7 @@ const NOVA_CONFIG = {
   //   wing    WINGMEN: allied fighters warp in and fly escort for secs (count, slot, speed, avoid, gap, range...)
   //   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
   //   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
-  //   overdrive OVERDRIVE: every main-gun shot is the signature shot and fires faster for secs (gapMul...)
+  //   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
   // Abilities are NOT picked by the player (Dec 2026, Connor): every ship carries a fixed
   // pair, ships[].abilities in section 3, one on each controller button. Each button keeps
   // its own charges (every kill charges both); using one never spends the other's.
@@ -612,12 +620,12 @@ const NOVA_CONFIG = {
       desc: "FREEZE EVERYTHING AROUND YOU IN PLACE",
       help: "A BUBBLE OF FROZEN TIME OPENS WHERE YOU ARE. METEORS, ALIENS, LARVAE AND ALIEN SHOTS INSIDE IT STOP DEAD AND STAY STOPPED UNTIL IT FADES, AND ANYTHING THAT DRIFTS IN FREEZES TOO. YOU CAN STILL MOVE AND SHOOT. THE BOSS AND ALPHAS ARE TOO STRONG TO HOLD.",
       secs: 3.5, radius: 70, grow: 0.25 },
-    // OVERDRIVE: for secs every main-gun shot is the gun's signature shot (like a weapon cache) and the gun
+    // OVERDRIVE: for secs every main-gun shot brings the gun's signature bolt (like a weapon cache) and the gun
     // fires gapMul x as often apart; up to extraShots more of your shots may be in flight. Its shots don't charge.
     { id: "overdrive", type: "overdrive", name: "OVERDRIVE", label: "OVER", icon: "fire", sound: "overdrive", stat: "overdrive",
-      desc: "EVERY SHOT A SIGNATURE SHOT, FASTER",
-      help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: EVERY SHOT IS ITS SIGNATURE SHOT AND IT FIRES MUCH FASTER. ITS SHOTS DON'T CHARGE YOUR ABILITIES.",
-      secs: 5, gapMul: 0.6, extraShots: 4 },
+      desc: "A SIGNATURE BOLT WITH EVERY SHOT, FASTER",
+      help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES MUCH FASTER. ITS SHOTS DON'T CHARGE YOUR ABILITIES.",
+      secs: 5, gapMul: 0.8, extraShots: 4 },   // b89: gapMul was 0.6, before the bolts came on top of the rounds
   ],
 
   // ===================================================================

@@ -311,11 +311,11 @@ const AREAS = {
       gems: [3, 5], drones: 4, cacheSecs: 12, bump: 0.45,
       // UPGRADE CACHES (b56, Connor: more upgrades like the signature-shot one). Timed ones last secs and stack
       // with everything else (mods = stat mods while it lasts, like depot items). weapon = the old b38 cache.
-      //   overdrive: every main-gun shot is the signature shot   charge: abilities full + warp ready
+      //   overdrive: every main-gun shot brings a signature bolt   charge: abilities full + warp ready
       //   shield: shield up now   orbiters: lost orbiters come back
       caches: 2,
       cacheTypes: {
-        weapon:  { name: "WEAPON CACHE", desc: "SIGNATURE SHOTS", secs: 12, weight: 3, col: "#ffd23a", overdrive: true, charge: true },
+        weapon:  { name: "WEAPON CACHE", desc: "SIGNATURE SHOTS", secs: 8, weight: 3, col: "#ffd23a", overdrive: true, charge: true },   // b89: 12 s before the bolts came on top of the rounds
         rapid:   { name: "RAPID CYCLER", desc: "FIRE RATE UP", secs: 12, weight: 3, col: "#ff8a3a", mods: { fireGap: { mul: 0.6 }, shots: { add: 1 } } },
         heavy:   { name: "HEAVY ROUNDS", desc: "+1 DAMAGE, PIERCING", secs: 12, weight: 3, col: "#ff4a6a", mods: { damage: { add: 1 }, pierce: { add: 1 } } },
         scope:   { name: "LONG SCOPE", desc: "SHOT RANGE AND SPEED UP", secs: 15, weight: 2, col: "#7fe0ff", mods: { shotLife: { mul: 1.5 }, shotSpeed: { mul: 1.25 } } },

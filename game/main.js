@@ -39,7 +39,7 @@ function update(dt) {
       if (lives <= 1) { lives = 0; gameOver(); return; }
       respawnWait += dt;
       if (centerClear() || respawnWait > PLR.respawn.maxWait) {      // wait for a clear spot in the middle
-        lives--; ship = newShip(); shots = []; fireTimer = PLR.respawn.fireDelay;
+        lives--; ship = newShip(); shots = []; fireTimer = PLR.respawn.fireDelay; wingTimer = 0;
         for (const f of flitters) explode(f.x, f.y, ENEMY_COL.flitter[0], 4, 20);
         flitters = [];                             // the flock scatters while you were gone
         state = "play";
