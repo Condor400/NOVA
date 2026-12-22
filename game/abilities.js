@@ -546,7 +546,7 @@ function useWing(A) {
   // the edge nearest you: they arrive where you are
   const edges = [["left", ship.x], ["right", FW - ship.x], ["top", ship.y], ["bottom", PH - ship.y]].sort((p, q) => p[1] - q[1]);
   const edge = edges[0][0], use = medalAbUse(A), sp = A.speed * A.enterMul;
-  for (let k = 0; k < A.count; k++) {
+  for (let k = 0, n = A.count || 1; k < n; k++) {   // b95: count defaults to 1
     const side = k % 2 ? 1 : -1, off = side * A.spread * (1 + Math.floor(k / 2));
     let x, y, vx = 0, vy = 0;
     if (edge === "left" || edge === "right") { x = edge === "left" ? -10 : FW + 10; y = clamp(ship.y + off, 20, PH - 20); vx = edge === "left" ? sp : -sp; }
