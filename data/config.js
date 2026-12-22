@@ -97,7 +97,7 @@ const NOVA_CONFIG = {
   // ===================================================================
   stats: {
     // flight
-    thrust:       { base: 165,  min: 20,  label: "THRUST" },     // px/s² at full thrust
+    thrust:       { base: 150,  min: 20,  label: "THRUST" },     // px/s² at full thrust
     topSpeed:     { base: 135,  min: 30,  label: "SPEED" },      // px/s
     fuel:         { base: 5,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below)
     fuelRegen:    { base: 5,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle)
@@ -220,7 +220,7 @@ const NOVA_CONFIG = {
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["wing", "stasis"],
-      boons: { compact: 4, engine: 4, velocity: 4, gyro: 4, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1, glide: 1 },
+      boons: { compact: 4, engine: 5, velocity: 3, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, glide: 1 },
       sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard" },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
@@ -359,7 +359,7 @@ const NOVA_CONFIG = {
                    count: 1, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
                    seek: { range: 60, turn: 0.67 },
-                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", look: "skylark", sound: "skylark", flySound: "flySkylark", speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8" } },
+                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", toEdge: true, look: "skylark", sound: "skylark", flySound: "flySkylark", speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8" } },
 
     // b43 HARBINGER (prototype): light bolts, and from the wings a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
@@ -643,9 +643,9 @@ const NOVA_CONFIG = {
       sigShip: "hull_sparrowCompact",   // b94: whose signature bolt (Skylark) they fire once WINGMAN ARMS gives them one
       // b87 (Connor: fluid, like a player): turn rad/s, grip (drift; lower slides more), attack runs that
       // break off breakAt px from the target for breakSecs, guns fire along the nose within cone rad
-      speed: 120, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
+      speed: 120, follow: 0.8, accel: 220, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
       avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-      gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 1, shield: 1, r: 4 },
+      gap: 0.34, range: 135, shotSpeed: 190, dmg: 1, lead: 0.8, look: "wingLaser", hp: 1, shield: 1, r: 4 },
     // b91 (Connor): wingmen flown by other fleet ships. Copy a wing entry and give it ship: a hull id (its
     // frame is drawn in fleet colors instead of sprite), its gun's look, and sig: every Nth shot is that
     // ship's signature bolt (+dmg, pierce hits, speedMul, lifeMul). pierce: hits a normal shot goes through.
