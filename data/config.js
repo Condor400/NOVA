@@ -219,8 +219,8 @@ const NOVA_CONFIG = {
     // b69 (Connor): the starter is a plain, average fighter: no signature shot, but a good main gun.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
-      weapon: "autocannon", abilities: ["wing", "warp"],          // b83 (Connor): Wingmen (was Arc)
-      boons: { compact: 4, engine: 5, velocity: 4, gyro: 4, rapid: 1, barrel: 3, range: 4, shield: 1, brake: 1, glide: 1 },
+      weapon: "autocannon", abilities: ["wing", "stasis"],          // b83 (Connor): Wingmen (was Arc)
+      boons: { compact: 4, engine: 4, velocity: 4, gyro: 4, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1, glide: 1 },
       sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard",
       lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SIGNATURE TRICK AND NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE AND AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
     
@@ -365,7 +365,7 @@ const NOVA_CONFIG = {
     autocannon:  { name: "AUTOCANNON", tag: "LONG REACH, +1 VS HEAVIES", 
                    count: 2, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
-                   seek: { range: 80, turn: 0.67 } },
+                   seek: { range: 60, turn: 0.67 } },
 
     // b43 HARBINGER (prototype): light bolts, and every 3rd shot a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
@@ -594,7 +594,7 @@ const NOVA_CONFIG = {
       count: 2, secs: 10, sprite: "ship_wingman", spread: 30, enterMul: 1.5,
       // b87 (Connor: fluid, like a player): turn rad/s, grip (drift; lower slides more), attack runs that
       // break off breakAt px from the target for breakSecs, guns fire along the nose within cone rad
-      speed: 110, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
+      speed: 120, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
       avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
       gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 2, r: 4 },
     // HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
