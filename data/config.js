@@ -46,7 +46,7 @@ const NOVA_CONFIG = {
   // screen has 2 device pixels per point, so these give every game pixel
   // the same whole number of device pixels and keep edges sharp.
   // ===================================================================
-  pixelScale: 1.65,
+  pixelScale: 1.34,
 
   // Pixel scale for the iPhone Duo's inner display, used instead of
   // pixelScale when the game's window matches it (checked again whenever the
@@ -97,8 +97,8 @@ const NOVA_CONFIG = {
   // ===================================================================
   stats: {
     // flight
-    thrust:       { base: 150,  min: 20,  label: "THRUST" },     // px/s² at full thrust
-    topSpeed:     { base: 135,  min: 30,  label: "SPEED" },      // px/s
+    thrust:       { base: 160,  min: 20,  label: "THRUST" },     // px/s² at full thrust
+    topSpeed:     { base: 125,  min: 30,  label: "SPEED" },      // px/s
     fuel:         { base: 5,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below)
     fuelRegen:    { base: 5,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle)
     turnRate:     { base: 3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
@@ -266,7 +266,7 @@ const NOVA_CONFIG = {
       weapon: "nova", abilities: ["warp", "wingPulse"],
       boons: { engine: 6, velocity: 5, gyro: 4, rapid: 3, barrel: 3, range: 3, novac: 2, shield: 2, compact: 1, brake: 2 },
       mods: { hitRadius: { add: 0.8 } },             // hitRadius matches the 13x13 Kestrel frame, like Aegis
-      sprite: "ship_kestrel", orbiters: ["attack2", "shield2"], hull: "standard" },   // the Nova Cannon alternates between its twin guns
+      sprite: "ship_kestrel", orbiters: ["shield2"], hull: "standard" },   // the Nova Cannon alternates between its twin guns
   ],
 
   // ===================================================================
@@ -666,7 +666,7 @@ const NOVA_CONFIG = {
       speed: 105, follow: 0.8, accel: 220, turn: 3.6, grip: 4.5, breakAt: 46, breakSecs: 0.8, cone: 0.2, escort: 50,
       avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
       gap: 0.5, range: 170, shotSpeed: 330, dmg: 1, pierce: 1, lead: 0.8, look: "rail", hp: 1, shield: 2, r: 5,
-      sig: { every: 4, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 } },
+      sig: { every: 3, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 } },
     // PULSE wingmen (on Nova Prime): small, quick and fragile; short-range twin lasers, a Nova Bolt every 5th shot
     { id: "wingPulse", type: "wing", name: "PULSE WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "pulse wingman",
       desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
@@ -682,15 +682,15 @@ const NOVA_CONFIG = {
     { id: "decoy", type: "decoy", name: "HOLO DECOY", label: "DECOY", icon: "eye", sound: "holoDecoy", stat: "holo decoy",
       desc: "A HOLOGRAM DRAWS FIRE, THEN BURSTS",
       help: "YOUR FRAME LEAVES A HOLOGRAM OF ITSELF BEHIND. FOR A FEW SECONDS THE ALIENS, THEIR ALPHAS AND THE BOSS'S GUNS CHASE IT AND SHOOT AT IT INSTEAD OF YOU. WHEN ITS TIME RUNS OUT, OR IT HAS SOAKED UP ENOUGH SHOTS, IT BURSTS LIKE A SMALL NOVA.",
-      secs: 5, carry: 0.5, drag: 1.5, hp: 6,
-      radius: 56, blastSecs: 0.35, push: 40, bossDamage: 2, blastSound: "novaPulse" },
+      secs: 7, carry: 0.5, drag: 1.5, hp: 6,
+      radius: 56, blastSecs: 0.35, push: 80, bossDamage: 2, blastSound: "novaPulse" },
     // STASIS FIELD: a bubble where you cast it, growing to radius px over grow s. For secs everything
     // inside (meteors, aliens, larvae, alien shots) is frozen in place; whatever drifts in freezes too.
     // The boss, its relays and pylons, alphas and comets are not caught. When it ends things move on as before.
     { id: "stasis", type: "stasis", name: "STASIS FIELD", label: "STASIS", icon: "clock", sound: "stasisField", stat: "stasis field",
       desc: "FREEZE EVERYTHING AROUND YOU IN PLACE",
       help: "A BUBBLE OF FROZEN TIME OPENS WHERE YOU ARE. METEORS, ALIENS, LARVAE AND ALIEN SHOTS INSIDE IT STOP DEAD AND STAY STOPPED UNTIL IT FADES, AND ANYTHING THAT DRIFTS IN FREEZES TOO. YOU CAN STILL MOVE AND SHOOT. THE BOSS AND ALPHAS ARE TOO STRONG TO HOLD.",
-      secs: 3.5, radius: 70, grow: 0.25 },
+      secs: 12, radius: 120, grow: 4 },
     // OVERDRIVE: for secs every main-gun shot brings the gun's signature bolt (like a weapon cache) and the gun
     // fires gapMul x as often apart; up to extraShots more of your shots may be in flight. Its shots don't charge.
     { id: "overdrive", type: "overdrive", name: "OVERDRIVE", label: "OVER", icon: "fire", sound: "overdrive", stat: "overdrive",
