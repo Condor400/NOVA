@@ -60,12 +60,10 @@ const SPRITES = {
               D: "#62798f", 
               K: "#2c3a52", 
               C: "player", 
-              c: "#2a8fb8", 
-              G: "#1f5a96", 
+              c: "#2a8fb8",  
               B: "violet", 
               b: "#5c45b4", 
-              E: "#ffb04a", 
-              F: "#011d57" } },
+              E: "#ffb04a",} },
    
     // b83 WINGMEN: the Sparrow delta in escort green (its own colors, so you never mistake one for your ship)
     ship_wingman: { rows: [
