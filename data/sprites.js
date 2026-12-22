@@ -703,6 +703,8 @@ const ABILITY_ART = {
   drive:  ["......W", "....WW.", "..WWW..", ".CWWW..", "CCWW...", "CC.....", "C......"],
   arc:    ["....WW.", "...WW..", "..WW...", ".CWWWC.", "...WW..", "..WW...", ".WW...."],
   wing:   ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...W..."],   // b83: you and two escorts
+  wingPrime: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "..CWC.."],   // b91: Nova Prime escorts
+  wingPulse: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...C..."],   // b91: Pulse escorts
   decoy:  ["..C.C..", ".C...C.", "C..W..C", "..WWW..", ".WWWWW.", "W..W..W", "...W..."],   // b83: a ship and its flickering ghost
   stasis: [".CCCCC.", "C..W..C", "C..W..C", "C..WWWC", "C.....C", "C.....C", ".CCCCC."],   // b83: a frozen clock
   overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."],   // b83: a hail of shots

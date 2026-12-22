@@ -35,7 +35,7 @@ function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++)
 const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
 // an ability can't fire again while its own effect is still out (the other button can)
 const abilityBusy = A => A.type === "custom" ? customFx.some(f => f.A === A) : A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
-  A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : A.type === "wing" ? wingLive() : A.type === "decoy" ? !!decoy :
+  A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : A.type === "wing" ? wingLive(A) : A.type === "decoy" ? !!decoy :
   A.type === "stasis" ? !!stasis : A.type === "overdrive" ? !!abOver : false;
 // b19: weapon power above 1 (Resonance Array) also adds to the boss damage of the abilities
 // that don't deal weapon power (Nova Pulse, Shard Storm, Arc, Warp's mini nova), at most CFG.abilityBoss.powerCap
@@ -517,7 +517,7 @@ function updateDrive(dt) {
 // near) a meteor in range. Hits: alien shots and rams; A.hp (the first is a shield).
 // w.ph: "in" (flying onto the screen, no wrap), "hunt", "out" (flying off it, no wrap)
 let wingmen = [];
-const wingLive = () => wingmen.some(w => !w.gone && w.ph !== "out");
+const wingLive = A => wingmen.some(w => !w.gone && w.ph !== "out" && (!A || w.A === A));
 const wingOnScreen = (w, pad = 0) => w.x > -pad && w.x < FW + pad && w.y > -pad && w.y < PH + pad;
 function useWing(A) {
   if (!ship || paths || slide || depot) return false;   // not while the gates are open: nothing is spent
@@ -698,10 +698,19 @@ function wingShoot(w, A, dt) {
   const ax = dx + (t.vx || 0) * lt, ay = dy + (t.vy || 0) * lt, want = Math.atan2(ax, -ay);
   if (Math.abs(angTo(w.a, want)) > A.cone) return;
   w.gun = A.gap * rnd(0.9, 1.1);
-  const shoot = Math.atan2(ay, ax), nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed;
-  shots.push({ x: wrapX(w.x + nx * 5), y: wrapY(w.y + ny * 5), vx: Math.cos(shoot) * spd + w.vx * 0.3, vy: Math.sin(shoot) * spd + w.vy * 0.3,
-    life: A.range / spd + 0.1, look: A.look, dmg: weaponPower() * (A.dmg || 1), o: 1, ab: 1, wm: 1, use: w.use });
-  sfx.orbShot();
+  // b91: every sigEvery-th shot is its ship's signature bolt (A.ship's weapon's charged shot: its look,
+  // trail and burst), with sig.dmg more damage and sig.pierce hits through
+  const C = A.sig && A.ship ? (WEAPONS[(SHIPS.find(h => h.id === A.ship) || {}).weapon] || {}).charged : null;
+  const sig = C && (w.n = (w.n || 0) + 1) % A.sig.every === 0;
+  const shoot = Math.atan2(ay, ax), nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed * (sig ? A.sig.speedMul || 1 : 1);
+  const s0 = { x: wrapX(w.x + nx * 5), y: wrapY(w.y + ny * 5), vx: Math.cos(shoot) * spd + w.vx * 0.3, vy: Math.sin(shoot) * spd + w.vy * 0.3,
+    life: A.range / spd * (sig ? A.sig.lifeMul || 1 : 1) + 0.1, look: A.look, dmg: weaponPower() * (A.dmg || 1), pr: A.pierce | 0, o: 1, ab: 1, wm: 1, use: w.use };
+  if (sig) {
+    Object.assign(s0, { look: C.look || A.look, fx: C.fx || null, burst: C.burst || null, dmg: s0.dmg + (A.sig.dmg | 0), pr: A.sig.pierce | 0, pad: C.pad || 0,
+      nvFx: C.name === "NOVA BOLT" ? 1 : 0, nvPhase: rnd(0, Math.PI * 2), nvEmit: 0.025 });
+    playSound(C.sound, 0.6);
+  } else sfx.orbShot();
+  shots.push(s0);
 }
 function wingHit(w) {
   if (w.inv > 0) return;
@@ -778,7 +787,7 @@ function drawWingmen(p) {
   for (const w of wingmen) {
     if (w.gone || (w.inv > 0 && Math.floor(time * 14) % 2)) continue;
     if (w.ph === "hunt" && w.t < 1.5 && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.6;   // about to leave: it blinks
-    const img = shipSprite(p, w.a, null, w.A.sprite);
+    const img = w.A.sprite ? shipSprite(p, w.a, null, w.A.sprite) : shipSprite(p, w.a, w.A.ship);   // b91: or a fleet ship's own frame
     if (w.ph === "hunt") drawWrapped(img, w.x, w.y);
     else ctx.drawImage(img, Math.round(w.x - img.width / 2), Math.round(w.y - img.height / 2) + TOP);   // half off the edge: no wrap
     ctx.globalAlpha = 1;

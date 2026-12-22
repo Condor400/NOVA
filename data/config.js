@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 90,
+  balance: 91,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -237,7 +237,7 @@ const NOVA_CONFIG = {
       lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER BOUNTY CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
     
      { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
-      weapon: "twin", abilities: ["nova", "warp"],
+      weapon: "twin", abilities: ["nova", "wingPrime"],   // b91 (Connor): Nova Prime wingmen (was Warp)
       boons: { engine: 7, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 4, novac: 2, chain: 2, shield: 1 },
       mods: { shotLife: { pct: -0.15 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light",
@@ -270,7 +270,7 @@ const NOVA_CONFIG = {
     // parts drop only from bosses late in a run (data/salvage.js). It keeps the NOVA CANNON for now.
     // Strong even fresh (bigger boons, level II drones) and still the best grower (1.35).
     { id: "hull_arrow", name: "NOVA PRIME", growth: 1.35, cls: "FLAGSHIP", lines: ["THE ORIGINAL NOVA-FRAME"],
-      weapon: "nova", abilities: ["nova", "warp"],    // b21-b51 and b69: NOVA CANNON (b52-b68: NOVA LAUNCHER)
+      weapon: "nova", abilities: ["warp", "wingPulse"],    // b21-b51 and b69: NOVA CANNON (b52-b68: NOVA LAUNCHER); b91 (Connor): Warp + Pulse wingmen (was Nova Pulse + Warp)
       boons: { engine: 6, velocity: 5, gyro: 4, rapid: 3, barrel: 3, range: 3, novac: 2, shield: 2, compact: 1, brake: 2 },
       mods: { hitRadius: { add: 0.8 } },             // b80: SIZE 4.6 (5.0 less its compact boon) to match the 13x13 Kestrel frame, like Aegis
       sprite: "ship_kestrel", orbiters: ["attack2", "shield2"], hull: "standard",   // b80 (Connor): Kestrel frame, the Nova Cannon alternates between its twin guns (was ship_arrow)
@@ -618,6 +618,29 @@ const NOVA_CONFIG = {
       speed: 120, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
       avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
       gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 2, r: 4 },
+    // b91 (Connor): wingmen flown by other fleet ships. Copy a wing entry and give it ship: a hull id (its
+    // frame is drawn in fleet colors instead of sprite), its gun's look, and sig: every Nth shot is that
+    // ship's signature bolt (+dmg, pierce hits, speedMul, lifeMul). pierce: hits a normal shot goes through.
+    // Picked so no escort pair is far stronger: Sparrows ~5.9 hits/s, Primes ~5 (+bolts, pierce, 3 hp, long
+    // reach), Pulses ~7 (short reach, 1 hp, small and quick).
+    // NOVA PRIME wingmen (on the Pulse): slower, tougher, long-range rails, a Nova Bolt every 4th shot
+    { id: "wingPrime", type: "wing", name: "PRIME WINGMEN", label: "WING", icon: "wing", sound: "wingCall", stat: "prime wingmen",
+      desc: "TWO NOVA PRIMES FLY IN AND HUNT ALIENS",
+      help: "TWO NOVA PRIME FLAGSHIPS FLY IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNT ALIENS ON THEIR OWN, EACH A DIFFERENT ONE. THEIR RAILS PIERCE AND REACH FAR, AND EVERY FOURTH SHOT IS A NOVA BOLT. THEY STEER CLEAR OF METEORS AND SPACE HAZARDS, AND FLY OFF WHEN THEIR TIME IS UP. EACH HAS TWO SHIELDS AND CAN TAKE THREE HITS.",
+      count: 2, secs: 10, ship: "hull_arrow", spread: 34, enterMul: 1.5,
+      speed: 105, follow: 0.8, accel: 220, turn: 3.6, grip: 4.5, breakAt: 46, breakSecs: 0.8, cone: 0.2, escort: 50,
+      avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
+      gap: 0.5, range: 170, shotSpeed: 330, dmg: 1, pierce: 1, lead: 0.8, look: "rail", hp: 3, r: 5,
+      sig: { every: 4, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 } },
+    // PULSE wingmen (on Nova Prime): small, quick and fragile; short-range twin lasers, a Nova Bolt every 5th shot
+    { id: "wingPulse", type: "wing", name: "PULSE WINGMEN", label: "WING", icon: "wing", sound: "wingCall", stat: "pulse wingmen",
+      desc: "TWO PULSE STRIKERS DART IN AND HUNT ALIENS",
+      help: "TWO PULSE STRIKE FRAMES DART IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNT ALIENS ON THEIR OWN, EACH A DIFFERENT ONE. THEY ARE QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. THEY STEER CLEAR OF METEORS AND SPACE HAZARDS, AND FLY OFF WHEN THEIR TIME IS UP. ONE HIT TAKES EACH DOWN.",
+      count: 2, secs: 10, ship: "hull_wisp", spread: 26, enterMul: 1.6,
+      speed: 140, follow: 0.8, accel: 320, turn: 5.2, grip: 6, breakAt: 30, breakSecs: 0.55, cone: 0.25, escort: 40,
+      avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
+      gap: 0.28, range: 100, shotSpeed: 290, dmg: 1, lead: 0.8, look: "laser", hp: 1, r: 3,
+      sig: { every: 5, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 } },
     // HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
     // for secs. Aliens, alphas and boss guns aim at it and chase it instead of you. It soaks up hp alien
     // shots, then pops (or when secs run out) as a mini nova: radius/blastSecs/push/bossDamage.
