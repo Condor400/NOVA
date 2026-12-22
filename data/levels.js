@@ -78,7 +78,7 @@ const LEVELS = {
     //   bottom corner (the touch controls sit there)
     entry: { sides: { left: 1, right: 1, top: 1, bottom: 1 }, guarded: 0.45, splitGroup: 0.5, shipClear: 80, bottomInset: 0.24 },
     entryClear: 30,                                    // b62: an alien picks a height to fly in at with no meteor this close (px)
-    group3Chance: 0.5, groupSpacing: 30,               // from group3Wave a group is 3 strong this often; px between them (b63: 16 -> 30, Connor: tight groups died to one shot)
+    group3Chance: 0.5, groupSpacing: 30,               // from group3Wave a group is 3 strong this often; px between them
     turnGap: [0.7, 1.6], turnSlant: 0.7,               // cruisers turn every 0.7-1.6 s, climbing/diving at 0.7 x their speed
     firstShot: [0.6, 1.2], firstShotStep: 0.4,         // a new raider's first shot (each in a group waits firstShotStep more)
   },

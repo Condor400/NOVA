@@ -46,7 +46,7 @@ const NOVA_CONFIG = {
   // screen has 2 device pixels per point, so these give every game pixel
   // the same whole number of device pixels and keep edges sharp.
   // ===================================================================
-  pixelScale: 1.65,                    // (was 1.5; 2 from Dec 15 2026 playtest: fast Needles looked steppy)
+  pixelScale: 1.65,
 
   // Pixel scale for the iPhone Duo's inner display, used instead of
   // pixelScale when the game's window matches it (checked again whenever the
@@ -77,7 +77,7 @@ const NOVA_CONFIG = {
   // the exact heading. More frames = the nose matches where shots go more
   // closely (32: within 5.6 deg, 64: within 2.8 deg, 128: within 1.4 deg).
   // Each frame is built once per ship and color, so more costs a little memory.
-  shipHeadings: 64,                    // (was 32 before Dec 20 2026)
+  shipHeadings: 64,
 
   // The engine exhaust (b77, game/draw.js drawExhaust). Each "E" pixel at the
   // bottom of a ship sprite is a nozzle, so twin-engine ships get two plumes.
@@ -97,12 +97,12 @@ const NOVA_CONFIG = {
   // ===================================================================
   stats: {
     // flight
-    thrust:       { base: 165,  min: 20,  label: "THRUST" },     // px/s² at full thrust (raised with the fuel tank, Dec 2026: was 100)
-    topSpeed:     { base: 135,  min: 30,  label: "SPEED" },      // px/s (was 105)
-    fuel:         { base: 5,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below; was 2.4, Dec 15 playtest: dry half the run)
-    fuelRegen:    { base: 5,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle; was 0.8, then 1.4 to b3)
+    thrust:       { base: 165,  min: 20,  label: "THRUST" },     // px/s² at full thrust
+    topSpeed:     { base: 135,  min: 30,  label: "SPEED" },      // px/s
+    fuel:         { base: 5,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below)
+    fuelRegen:    { base: 5,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle)
     turnRate:     { base: 3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
-    drag:         { base: 0.55,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift (b4: was 0.6, more glide on every ship)
+    drag:         { base: 0.55,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift
     coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
     hitRadius:    { base: 4,  min: 2,   label: "SIZE" },       // px; smaller is harder to hit
     // main gun
@@ -114,13 +114,13 @@ const NOVA_CONFIG = {
     pierce:       { base: 0,    min: 0 },                       // > 0: shots fly through small meteors
     // ability slot
     charges:      { base: 1,    min: 1, round: "round", label: "CHARGES" },  // ability charges held at once
-    chargeNeed:   { base: 36,   min: 22, round: "floor" },      // breaks (kill points) to fill one charge (b4: was 40, min 18: abilities stay strong, used less often)
+    chargeNeed:   { base: 36,   min: 22, round: "floor" },      // breaks (kill points) to fill one charge
     abilityPower: { base: 1,    min: 1, round: "floor" },       // damage of Photon Lance, Storm shards, Arc and Comet Drive on raiders
     // defense
     shield:       { base: 0,    min: 0 },                       // > 0: a shield takes the first hit each wave
     extraLives:   { base: 0,    min: 0, round: "round" },       // spare ships on top of economy.startLives
-    ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s (b4: depot item, no longer a charm)
-    lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds (b4: depot item, no longer a charm)
+    ramCooldown:  { base: 0,    min: 0 },                       // > 0: ram small/medium meteors safely, every N s
+    lastLight:    { base: 0,    min: 0 },                       // > 0: negate one hit every N seconds
     // drones
     orbiterGap:   { base: 0.85, min: 0.2 },                     // seconds between orbiter shots
     orbiterRange: { base: 115,  min: 20 },                      // px
@@ -129,15 +129,15 @@ const NOVA_CONFIG = {
     // salvage
     gemChance:    { base: 0.05, min: 0, max: 1 },               // chance a small meteor leaves a gem (bigger ones never do)
     gemPoints:    { base: 150,  min: 0, round: "round" },
-    gemLife:      { base: 12,   min: 1 },                       // seconds before a gem fades (was 8: 70 of 185 faded in the Dec 15 playtest)
-    gemPickup:    { base: 11,   min: 2 },                       // pickup radius, px (b63: 7 -> 11, Connor: easier to pick up)
+    gemLife:      { base: 12,   min: 1 },                       // seconds before a gem fades
+    gemPickup:    { base: 11,   min: 2 },                       // pickup radius, px
     gemPull:      { base: 0,    min: 0 },                       // > 0: gems accelerate toward you (px/s²)
     gemPullCap:   { base: 90,   min: 0 },                       // top speed of pulled gems
     gemOrbiter:   { base: 2,    min: 1, round: "round" },       // gems that bring back one orbiter lost this sector
     // scoring and specials
     chainChance:  { base: 0,    min: 0, max: 1 },               // chance a broken big meteor's piece also crumbles
     raiderPoints: { base: 1,    min: 0 },                       // raider points multiplier
-    raiderGem:    { base: 0,    min: 0, max: 1 },               // extra chance a raider drops a gem (b3: was "any > 0 = always", 494 of 756 gems)
+    raiderGem:    { base: 0,    min: 0, max: 1 },               // extra chance a raider drops a gem
     needleBonus:  { base: 0,    min: 0 },                       // extra points for a Needle
     shatterShards:{ base: 0,    min: 0, round: "round" },       // seeking sparks from each small meteor you break
     raiderDelay:  { base: 1,    min: 0.2 },                     // multiplier on the time between raider arrivals
@@ -219,36 +219,36 @@ const NOVA_CONFIG = {
     // b69 (Connor): the starter is a plain, average fighter with a good main gun. b90 (Connor): and a SKYLARK bolt under each wing.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
-      weapon: "autocannon", abilities: ["wing", "stasis"],          // b83 (Connor): Wingmen (was Arc)
+      weapon: "autocannon", abilities: ["wing", "stasis"],
       boons: { compact: 4, engine: 4, velocity: 4, gyro: 4, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1, glide: 1 },
       sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard" },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
-      weapon: "rapid", abilities: ["drive", "overdrive"],     // b29: Comet Drive (was Plasma Volley); b83: Overdrive (was Warp)
+      weapon: "rapid", abilities: ["drive", "overdrive"],
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
       sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light" },
     
      { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
-      weapon: "accelerator", abilities: ["lance", "decoy"],   // b83: Holo Decoy (was Shard Storm)
+      weapon: "accelerator", abilities: ["lance", "decoy"],
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
       sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light" },
     
      { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
-      weapon: "twin", abilities: ["nova", "wingPrime"],   // b91 (Connor): Nova Prime wingmen (was Warp)
+      weapon: "twin", abilities: ["nova", "wingPrime"],
       boons: { engine: 7, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 4, novac: 2, chain: 2, shield: 1 },
       mods: { shotLife: { pct: -0.15 } },            // drawback: short range
       sprite: "ship_wisp", orbiters: [], hull: "light" },
     
      { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
-      weapon: "repeater", abilities: ["stasis", "arc"],       // b83: Stasis Field (was Photon Lance)
-      boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },   // b48 (Connor: better guns on the slow ships): barrel 1 -> 3
-      mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
+      weapon: "repeater", abilities: ["stasis", "arc"],
+      boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
+      mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; hitRadius matches its 13x13 sprite
       sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy" },
     
      { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining", abilities: ["storm", "warp"],
-      boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },   // b48: barrel 1 -> 3
-      mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
+      boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
+      mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; hitRadius matches its 13x13 sprite
       sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy" },
     
         // b43: the first PROTOTYPE (salvage phase 4). Never sold or fabricated whole: its HARROW CORE
@@ -263,10 +263,10 @@ const NOVA_CONFIG = {
     // parts drop only from bosses late in a run (data/salvage.js). It keeps the NOVA CANNON for now.
     // Strong even fresh (bigger boons, level II drones) and still the best grower (1.35).
     { id: "hull_arrow", name: "NOVA PRIME", growth: 1.35, cls: "FLAGSHIP", lines: ["THE ORIGINAL NOVA-FRAME"],
-      weapon: "nova", abilities: ["warp", "wingPulse"],    // b21-b51 and b69: NOVA CANNON (b52-b68: NOVA LAUNCHER); b91 (Connor): Warp + Pulse wingmen (was Nova Pulse + Warp)
+      weapon: "nova", abilities: ["warp", "wingPulse"],
       boons: { engine: 6, velocity: 5, gyro: 4, rapid: 3, barrel: 3, range: 3, novac: 2, shield: 2, compact: 1, brake: 2 },
-      mods: { hitRadius: { add: 0.8 } },             // b80: SIZE 4.6 (5.0 less its compact boon) to match the 13x13 Kestrel frame, like Aegis
-      sprite: "ship_kestrel", orbiters: ["attack2", "shield2"], hull: "standard" },   // b80 (Connor): Kestrel frame, the Nova Cannon alternates between its twin guns (was ship_arrow)
+      mods: { hitRadius: { add: 0.8 } },             // hitRadius matches the 13x13 Kestrel frame, like Aegis
+      sprite: "ship_kestrel", orbiters: ["attack2", "shield2"], hull: "standard" },   // the Nova Cannon alternates between its twin guns
   ],
 
   // ===================================================================
@@ -312,8 +312,7 @@ const NOVA_CONFIG = {
     //               flySound (b97: a longer sound started with the bolt; it always plays to its own end, so give it a
     //               fade-out and about the flight's length; leave it out for none),
     //               fx (its trail + impact explosion: a block in sigFx below)
-    // b22 (Connor: "every other weapon should be almost as good as" the Nova Cannon): every gun
-    // has a signature shot now. The Nova Bolt stays the best all-round one.
+    // Every gun has a signature shot; the Nova Bolt is meant to stay the best all-round one.
     blaster:     { name: "BLASTER",       tag: "BALANCED ALL-ROUNDER", count: 1, spread: 0, speedMul: 1, lifeMul: 1, gapMul: 1,
                    look: "bolt", sound: "laserPulse" },
     // COMET: a HOT ROUND from the wings, a long white-hot streak: much faster, +1 damage, bigger hit
@@ -331,15 +330,11 @@ const NOVA_CONFIG = {
                    charged: { rearm: 1.2, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" } },
     // AEGIS: a FLAK SHELL from the wings: bursts on impact, breaking small meteors and hitting
     // raiders round it for 1 (the heavy bonus still applies to what it hits)
-    // b27 (Connor: the large ships' guns reach farther, fire slower, slower bolts): range x1.4
-    // (0.75 x 1.75 = 1.31, was 0.85 x 1.1 = 0.94), gap 1.3 -> 1.45
-    repeater:    { name: "REPEATER",      tag: "+1 BOSS, WING: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45, seek: { range: 130, turn: 1.6 },   // b48 lifeMul 1.75 -> 2.1
+    repeater:    { name: "REPEATER",      tag: "+1 BOSS, WING: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45, seek: { range: 130, turn: 1.6 },
                    heavyDmg: 1, look: "slug", sound: "heavyRepeater",
                    charged: { rearm: 2, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", flySound: "flyFlakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
-    // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
-    // Blaster, and the wings carry a NOVA BOLT: bigger, faster, +1 damage on raiders and
-    // bosses, flies through one kill. About Blaster strength on a fresh ship; Prime's growth
-    // (fire gap up to -40%) brings the nova bolts faster and faster late.
+    // Light bolts a touch slower than the Blaster, and the wings carry a NOVA BOLT: bigger, faster,
+    // +1 damage on raiders and bosses, flies through one kill. Prime's growth brings them faster late.
 
     nova:        { name: "NOVA CANNON",   tag: "RAIL, WING: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
                    pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
@@ -357,8 +352,7 @@ const NOVA_CONFIG = {
                               seek: { range: 220, turn: 1.5 } } },
 
     // b69 SPARROW (the starter, Connor: "plain, average, but a good primary weapon").
-    // b78 (Connor: buff it, slower with more range, short cyan laser bolts): gap 0.8 -> 1.1, range
-    // 1.25 x 0.95 = 1.19 -> 1.5 x 1.15 = 1.73 (x1.45), faster bolts, +1 vs bosses and elites.
+    // A slower gun with long range: fast, short cyan laser bolts, +1 vs bosses and elites.
     // b90 (Connor: its own signature bolt, less powerful than the Nova Bolt but just as good to look at): the
     // SKYLARK, a bird of green light. +1 damage and a bigger hit; no pierce, no reach to the edge, slow to re-arm.
     autocannon:  { name: "AUTOCANNON", tag: "+1 HEAVIES, WING: SKYLARK", 
@@ -377,8 +371,7 @@ const NOVA_CONFIG = {
                               speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
                               seek: { range: 140, turn: 4.5 } } },
    
-    // b27 (Connor, large ships): range x1.4 (0.7 x 1.85 = 1.3, was 0.8 x 1.15 = 0.92), gap 1.15 -> 1.35
-    mining:      { name: "MINING LASER",  tag: "GEMS+, WING: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },   // b48 lifeMul 1.85 -> 2.2
+    mining:      { name: "MINING LASER",  tag: "GEMS+, WING: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: a CORE DRILL from the wings: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
@@ -575,7 +568,7 @@ const NOVA_CONFIG = {
     { id: "nova", type: "pulse", name: "NOVA PULSE", label: "NOVA", icon: "nova", sound: "novaPull", stat: "nova ring",
       desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",
       help: "YOUR FRAME DRAGS NEARBY METEORS AND ALIENS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS ALIENS. THE HARROW CANNOT BE PULLED.", 
-      // pull (b4: radius was 110; the blast radius stays): everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
+      // pull: everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
       // pullSpeed px/s and held just outside the orbiter ring (+ holdGap px), so nothing touches you.
       pullRadius: 60, pullSecs: 0.25, pullSpeed: 180, holdGap: 4, gemReach: 120,   // b63: gems within gemReach px fly all the way in
       // blast: a ring to radius px in secs; broken meteors' pieces fly outward with push px/s extra
@@ -587,10 +580,9 @@ const NOVA_CONFIG = {
     { id: "warp", type: "warp", name: "PHASE WARP", label: "WARP", icon: "warp", stat: "warp",
       desc: "JUMP BESIDE AN ENEMY AND BURST A MINI NOVA",
       help: "YOUR FRAME PHASE-SKIPS RIGHT NEXT TO AN ENEMY, PICKING THE CLEAREST SPOT, AND LANDS WITH A SMALL NOVA BLAST THAT BREAKS METEORS AND DESTROYS ALIENS CLOSE BY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN.",
-      cooldown: 21,                                   // seconds; no charges (the ship's "boost" sound plays). b23: 15 -> 21 (used 211 times vs Nova's 142 in 12 b22 runs)
+      cooldown: 21,                                   // seconds; no charges (the ship's "boost" sound plays)
       landGap: 16, radius: 52, secs: 0.35, push: 40, bossDamage: 2, blastSound: "novaPulse" },
-    // b29 (Connor: Nova Pulse and Warp outclassed the rest): Storm, Lance and Arc now also guard
-    // against raider shots and go for the boss mechanics first
+    // Storm, Lance and Arc also guard against raider shots and go for the boss mechanics first
      
     // storm: 10 shards circle the ship as a screen for guardSecs (guardGap px outside the orbiter
     // ring, guardSpin rad/s), burning up any raider shot within blockR px (that shard launches at
@@ -621,7 +613,7 @@ const NOVA_CONFIG = {
       help: "AN ARC FIELD WRAPS YOUR FRAME FOR A FEW SECONDS AND RAISES YOUR SHIELD. ALIEN SHOTS THAT ENTER IT ARE ZAPPED, AND LIGHTNING KEEPS LEAPING FROM YOU THROUGH UP TO FOUR TARGETS, SHIELD RELAYS AND PYLONS FIRST.",
       secs: 4.5, radius: 60, gap: 0.5, aimRadius: 110, jumpRadius: 72, links: 4, life: 0.25, bossDamage: 1, bossHits: 4, shield: true },
      
-    // drive (b29, replaces Plasma Volley on the Comet): for secs the ship can't be hit and flies
+    // drive: for secs the ship can't be hit and flies
     // nose-first at speed px/s (the stick turns it), smashing what it touches within radius px:
     // raiders take dmg x weapon power, meteors break and are thrown off its line (push px/s),
     // shots, Flitters, comets and mines go, a boss takes bossDamage once. The Maw's meal is
@@ -630,7 +622,7 @@ const NOVA_CONFIG = {
       desc: "BURN THROUGH THE FIELD LIKE A COMET, UNHARMED",
       help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, ALIENS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS.",
       speed: 270, secs: 1.4, radius: 10, dmg: 4, push: 70, bossDamage: 4, safeAfter: 0.4,
-      // b29b (Connor: out of control after it, sporadic turns near the end): the stick turns it at
+      // the stick turns it at
       // turnMul x the normal rate, it burns no fuel, and its last exitSecs ease down to top speed
       turnMul: 0.4, exitSecs: 0.35 },
      
@@ -657,8 +649,6 @@ const NOVA_CONFIG = {
     // b91 (Connor): wingmen flown by other fleet ships. Copy a wing entry and give it ship: a hull id (its
     // frame is drawn in fleet colors instead of sprite), its gun's look, and sig: every Nth shot is that
     // ship's signature bolt (+dmg, pierce hits, speedMul, lifeMul). pierce: hits a normal shot goes through.
-    // Picked so no escort pair is far stronger: Sparrows ~5.9 hits/s, Primes ~5 (+bolts, pierce, 3 hp, long
-    // reach), Pulses ~7 (short reach, 1 hp, small and quick).
     // b92 (Connor): count = how many ships come in. b95 (Connor): all 1 (also the default when left out);
     // bigger, slower ships may get 2 later
     // b93 (Connor): hp = hull hits; shield = hits its shield takes first (a ring round it);
@@ -702,27 +692,23 @@ const NOVA_CONFIG = {
     { id: "overdrive", type: "overdrive", name: "OVERDRIVE", label: "OVER", icon: "fire", sound: "overdrive", stat: "overdrive",
       desc: "A SIGNATURE BOLT WITH EVERY SHOT, FASTER",
       help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES MUCH FASTER. ITS SHOTS DON'T CHARGE YOUR ABILITIES.",
-      secs: 5, gapMul: 0.8, extraShots: 4 },   // b89: gapMul was 0.6, before the bolts came on top of the rounds
+      secs: 5, gapMul: 0.8, extraShots: 4 },
   ],
 
   // ===================================================================
   // 6. ARMORY UPGRADES (bought with vault GEMS, permanent)
-  // b40 (Connor, Dec 17 2026): gems are the one currency, so prices are in gems,
-  // set for a good run reaching wave 15 (about 25-30 gems banked): a full Armory is
-  // about 570 gems, roughly 20 good runs. Ranks bought with shards keep their numbers.
+  // Prices are in gems. Ranks bought with shards keep their numbers.
   // mods are per rank, like boons. atRank adds a one-off bonus once that
   // rank is reached. Rank prices: costs (a list, rank 1, 2, 3...) or
   // cost [first, step] (rank r+1 costs first + step x r), else upgradeCosts.
   // rank: the Pilot Rank that unlocks the track (shown on the PILOT page).
-  // b4 (Connor): many small steps instead of a few big ones. Old saves keep
+  // Old saves keep
   // their rank numbers as they are (no conversion or refunds on updates; ranks
   // above a track's new max are just held at max when the save loads).
-  // b34 (Connor): a percentage track adds only 5-10% in total. Each one is 15 ranks
+  // A percentage track adds only 5-10% in total. Each one is 15 ranks
   // of 0.5% = 7.5%; on flight/gun stats the ship's growth scales that to what the
-  // player sees: Comet x0.8 = 6% ... Nova Prime x1.35 = 10.1%. Flat tracks unchanged.
+  // player sees: Comet x0.8 = 6% ... Nova Prime x1.35 = 10.1%.
   // ===================================================================
-  // b42 (first gem export, B41: ~58 gems earned by wave 11, ~116 vault gems in 2 runs):
-  // prices up ~45% so the full Armory (~820 gems) takes about 15 good runs, not 10.
   upgrades: [
     { id: "life",   name: "RESERVE FRAME",   desc: "A PERMANENT 3RD SPARE SHIP", max: 1, icon: "heart", costs: [60],
       mods: { extraLives: { add: 1 } } },
@@ -735,14 +721,13 @@ const NOVA_CONFIG = {
     { id: "core",   name: "NOVA REACTOR",    desc: "ALL SYSTEMS: 3 FEWER BREAKS", max: 5, icon: "nova", costs: [8, 12, 18, 25, 35],
       mods: { chargeNeed: { add: -3 } } },
     { id: "focus",  name: "RESONANCE ARRAY", desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4", max: 5, icon: "nova", costs: [8, 12, 18, 25, 35],
-      mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } } },   // b34: -6% -> -1.5% a rank (7.5% total)
+      mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } } },   // 7.5% in total
     { id: "bay",    name: "DRONE ARRAY",     desc: "ORBITERS FIRE 0.5% FASTER", max: 15, icon: "orbit", cost: [2, 0.5],
       mods: { orbiterGap: { pct: -0.005 } } },
     { id: "gyro",   name: "VECTOR GYROS",    desc: "+0.5% TURN RATE", max: 15, icon: "orbit", rank: 22, cost: [2, 0.5],
       mods: { turnRate: { pct: 0.005 } } },
     { id: "aim",    name: "TARGETING ARRAY", desc: "+0.5% ORBITER RANGE", max: 15, icon: "beam", rank: 26, cost: [2, 0.5],
       mods: { orbiterRange: { pct: 0.005 } } },
-    // b40: replaces the Shard Refinery (shards are gone)
     { id: "interest", name: "VAULT INTEREST", desc: "+1% GEMS WHEN YOU BANK", max: 10, icon: "coin", rank: 30, cost: [4, 0.6],
       mods: { bankBonus: { add: 0.01 } } },
   ],
@@ -755,12 +740,10 @@ const NOVA_CONFIG = {
   // is set here on purpose instead of falling out of the multipliers. Full Armory +
   // mastery 10 on Nova Prime (x1.35) lands on these caps; no other ship reaches them.
   // rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
-  // with a Blaster = 100; dir -1 = lower is better). Start/max with growth 1.35 / 0.8 ...:
-  // b34 (7.5% Armory tracks): Prime 107 -> 116, Comet 122 -> 128, Wraith 122 -> 128, Pulse 111 -> 120, Aegis 99 -> 105, Starforge 97 -> 104.
-  // (b27, before: Prime 107 -> 149, Comet 122 -> 152, Pulse 111 -> 152, Wraith 122 -> 148, Aegis 99 -> 127, Starforge 97 -> 124.)
+  // with a Blaster = 100; dir -1 = lower is better).
   growth: {
     stats: ["thrust", "topSpeed", "fuel", "fuelRegen", "turnRate", "fireGap", "shotLife"],
-    // b34: caps cut to match the 7.5% Armory tracks (Prime = 7.5% x1.35 + mastery x1.35)
+    // the caps match the 7.5% Armory tracks (Prime = 7.5% x1.35 + mastery x1.35)
     cap: { thrust: 0.14, topSpeed: 0.14, fuel: 0.10, fuelRegen: 0.10, turnRate: 0.10, fireGap: -0.14, shotLife: 0.07 },
     rating: [["thrust", 1], ["topSpeed", 1], ["fuel", 1], ["fuelRegen", 1], ["turnRate", 1], ["drag", -1], ["gap", -1], ["range", 1]],
   },
@@ -779,16 +762,15 @@ const NOVA_CONFIG = {
       mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } } },
     { id: "hop",     name: "GEM SYNCHRONIZER", gems: 7,  needs: "orbiters",  icon: "nova",  desc: "ONE GEM BRINGS BACK A LOST ORBITER",
       mods: { gemOrbiter: { add: -1 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } } },
-    // attack and breaker orbiters: +10% range, fire 10% faster; shield orbiters: 10% shorter cooldown
-    // (b34: was 15%, Connor: depot percentages add 10% at most).
+    // attack and breaker orbiters: +10% range, fire 10% faster; shield orbiters: 10% shorter cooldown.
     // All pct, so they add to the Drone Array's -0.5% per rank instead of multiplying.
     { id: "bait",    name: "SENTINEL LINK",    gems: 8,  needs: "orbiters",  icon: "orbit", desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -10%",
       mods: { orbiterGap: { pct: -0.10 }, orbiterRange: { pct: 0.10 }, orbiterCooldown: { pct: -0.10 } } },
     { id: "shatter", name: "FRACTURE ROUNDS",  gems: 6,  icon: "spark", desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
       mods: { shatterShards: { add: 2 } } },
-    // were depot items in b4 (and charms before that); their timers start ready
+    // LAST LIGHT and KINETIC PLATING: their timers start ready
     { id: "lastlight", name: "LAST LIGHT",     gems: 10, icon: "heart", desc: "NEGATE ONE HIT EVERY 120 SECONDS",
-      mods: { lastLight: { add: 120 } } },   // b31: 60 -> 120 (Connor: saved 8 times in one b29 run)
+      mods: { lastLight: { add: 120 } } },
     { id: "plating", name: "KINETIC PLATING",  gems: 6,  icon: "shield", desc: "RAM SMALL/MID ROCKS EVERY 12 SECONDS",
       mods: { ramCooldown: { add: 12 } } },
   ],
@@ -872,7 +854,7 @@ const NOVA_CONFIG = {
     // feats pay gems into the purse: a clean wave, a clear without thrust, and every gemsCount gems picked up in a run
     feats: { clean: 1, still: 1, gems: 2, gemsCount: 20 },
     rankBase: 200, rankStep: 60,                       // Pilot Rank r needs rankBase + rankStep x r XP
-    charmRank: 4, socketRanks: [4, 12, 20],               // charm slots for a run: 1 at rank 4, 2 at 12, 3 at 20 (Dec 2026: was up to 6)
+    charmRank: 4, socketRanks: [4, 12, 20],               // charm slots for a run: 1 at rank 4, 2 at 12, 3 at 20
     levelUpBoonCards: false,                           // true: run XP levels offer boon cards again (stack on the ship's boons)
     rerolls: 1,
     warp: [{ wave: 6, rank: 4, best: 10, bonus: 5000 }, { wave: 11, rank: 15, best: 15, bonus: 15000 }, { wave: 16, rank: 20, best: 20, bonus: 30000 }],

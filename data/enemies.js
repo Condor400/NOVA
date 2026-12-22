@@ -14,9 +14,8 @@ const ENEMY_DATA = {
   // fire.aim: "player" (at you, +/- spread) or "random". spread can
   // tighten per wave / per point scored (needle) down to spreadMin.
   // fire.range: only fires while you are this close (px); speed: x shot speed.
-  // Needles (b3): range 100, shots x1.4: they hold fire until close, then
-  // shoot fast, so they no longer snipe from across the screen.
-  // b12 (Connor, Dec 16 2026): every gun raider works like the Needle now: it only fires within its
+  // Needles: range 100, shots x1.4: they hold fire until close, then shoot fast.
+  // Every gun raider works like the Needle: it only fires within its
   // range, and the longer the range the slower its shots. Skimmer (125 px, x1.25, a little quicker
   // to fire, glows before firing until wave 8) is almost as tough as the Needle; Warden 160 px x0.7;
   // Manta 170 px x0.8 (still random aim). Lancers dash, they don't shoot.
@@ -40,9 +39,7 @@ const ENEMY_DATA = {
     // fire.tell: s of a big red ring before each shot (deadly castes only, every wave); common castes none.
     // b63 (Connor: slower aliens can take more than one hit): shell {hits, fromWave} = chitin plates that soak hits
     // before the body (drawn as a cracked rim; an elite's shield goes first). Only the slow castes carry one.
-    // b63 (Connor: tight formations hurt the hive): Drones keep more room (sep 14 -> 26) and flock looser (coh 0.7 -> 0.35)
-    // b70 (Connor: more speed and agility on the drones): speed 40 -> 52, turn 2.4 -> 3.4, accel 80 -> 140, sharper
-    // bursts, jinks a little more; a flock darts and glides together (one shared rhythm), so the whole group surges at once
+    // A flock of Drones darts and glides together (one shared rhythm), so the whole group surges at once
     manta:   { name: "DRONE",   ai: "hive", r: 7, speed: 52, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
                sprite: "manta", shell: { hits: 1, fromWave: 4 },
                fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 },
@@ -60,7 +57,6 @@ const ENEMY_DATA = {
                        jink: { chance: 0.22, cool: 2.0, speed: 70, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", achievement: "needle",
-               // b70 (Connor: engage from slightly further out): range 100 -> 125, band [68, 92] -> [88, 115]
                fire: { gap: [0.7, 1.1], aim: "player", range: 125, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
                        tell: 0.5,
                        // b10: before wave early.until its shots fly at x speed (not x1.4)
@@ -75,8 +71,8 @@ const ENEMY_DATA = {
                        swarm: { need: 3, range: 150, hold: 1.4, keep: 2, band: [62, 82], orbit: 0.7, speed: 1.25, coh: 0.6, sep: 9,
                                 volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2, call: "SWARM!", callSound: true },
                        jink: { chance: 0.35, cool: 1.8, speed: 80, fromWave: 3 } } },
-    // b70 (Connor: weavers need better protection): a chitin shell (1 hit) from wave 5, they keep more room from each other
-    // (sep 12 -> 22, so one shot or blast rarely gets two), jink more often and sooner, and a group shields each other:
+    // Weavers: a chitin shell (1 hit) from wave 5, room between them (sep) so one shot or blast rarely gets two,
+    // and a group shields each other:
     // while two or more of a group fly within guard.range px, each one's shell grows back guard.regrow s after it cracks
     skimmer: { name: "WEAVER",  ai: "hive", r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true,
                sprite: "skimmer", shell: { hits: 1, fromWave: 5 }, guard: { range: 70, regrow: 4 },
@@ -146,7 +142,7 @@ const ENEMY_DATA = {
   //   split: Mantas it breaks into   cloak: see-through unless this close (px)
   // ===================================================================
   elites: {
-    fromWave: 4, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 1,   // gems was 2 (b3: too many gems)
+    fromWave: 4, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 1,
     affixes: [
       { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
         lore: "A VETCH GROWN A SECOND SHELL OF HARDENED LIGHT. THE RING SOAKS TWO HITS BEFORE THE BODY FEELS ANYTHING. CONCENTRATE FIRE." },
@@ -171,7 +167,6 @@ const ENEMY_DATA = {
   // ===================================================================
   formation: {
     fromWave: 6, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [6, 2]],
-    // b63: spacing 13 -> 24 (Connor: a tight V died to one shot or blast)
     spacing: 24, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
     // b71 SCREEN (Connor, from the rework doc): once on screen, the wing slides round to fly between the Overseer and you,
     // on an arc r px in front of it toward you, spread rad apart; the arc swings at turn rad/s and wingmen ease into
@@ -220,19 +215,16 @@ const ENEMY_DATA = {
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 2, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 2, xp: 10 },
       lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. A BROOD MATRON OR A SIEGE BEETLE CAN TURN UP IN ANY FIGHT NOW, NOT ONLY WHEN AN ALPHA LEADS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
-    // b66 (Connor's playtest: "more mini, less boss"): smaller (r 9 -> 6), hp 12/+3 -> 6/+2,
-    // 2-shot runs (3 below half hp), fewer points/gems, no boss bar or fanfare. Ramming restored to the b65 way (it rams any time).
     gyre: { name: "THE GYRE", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 6, hpStep: 2, r: 6, enter: 132, points: 2000, gems: 3, xp: 15,
       top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
-      abilities: true,                               // b87 (Connor): abilities damage it again; gravity and space events don't
+      abilities: true,                               // abilities damage it; gravity and space events don't
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 0, pulsarCool: 0.6,
-      // b81 (Connor, Sparrow export: the Gyre rammed from behind with no warning, then again right after the respawn):
-      // it no longer beelines in silently at closeIn (unused now): when ready and within ramFrom px, its rim flashes red for
+      // closeIn is unused. When ready and within ramFrom px, its rim flashes red for
       // ramTell s (coasting, ramTellThrust), then it charges for ramSecs at x ramMul speed. After any ram that lands it
-      // breaks off: flies away for breakSecs, then stalks again. Touching it still hurts at any time (PR 125).
+      // breaks off: flies away for breakSecs, then stalks again. Touching it still hurts at any time.
       ramFrom: 90, ramTell: 0.45, ramTellThrust: 0, ramSecs: 0.8, ramMul: 1.25, ramTurn: 0.6, breakSecs: 3,
       lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. NO GRAVITY WELL HOLDS IT AND NO STAR BURNS IT, BUT YOUR ABILITIES DO." },
     // b70 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
@@ -247,8 +239,7 @@ const ENEMY_DATA = {
     //   below half hp: rageHatch x hatch speed, rageGap x spit gap
     matron: { name: "THE BROOD MATRON", down: "MATRON DOWN", rageText: "THE BROOD STIRS", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
       hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 3, xp: 15, barY: 0.7,
-      // b79 (Connor: it circled too fast to hit; slow it and stun it): top 30 -> 24, turn 1.6 -> 0.9, faceTurn 1.2 -> 0.6,
-      // orbit 0.5 -> 0.3, wanderRate 0.25 -> 0.15, stunSecs 1.2 -> 2.5 (stars over it while stunned). New: sacPad px of slack
+      // stunSecs: stars wheel over it while it is stunned. sacPad: px of slack
       // on sac hits; staggerSecs: any hit on it (a sac, or a shot glancing off its hide) freezes its turning that long.
       top: 24, turn: 0.9, faceTurn: 0.6, accel: 50, band: [120, 150], orbit: 0.3, wander: 0.7, wanderRate: 0.15, backOff: 1.8, enterSecs: 2,
       sacs: 3, sacHp: 2, sacR: 2, sacPad: 1, sacOut: 7, sacAng: 1.0, sacPoints: 300, hatchN: 3, hatchEvery: [7, 9], firstHatch: [2, 3], hatchStep: 1.8, larvaCap: 18,
@@ -301,7 +292,7 @@ const ENEMY_DATA = {
     name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
     shotGap: [1.15, 0.8],                              // seconds between attacks (calm, below half hp)
     // b76 (Connor's boss rework, the Vetch era): a 40x16 Vetch-grown ore tender. w/h is its hit box (a little inside the art)
-    w: 38, h: 14, points: 7000, gems: 8, xp: 45,       // b77: the strongest boss pays the most (was the Spindle's)
+    w: 38, h: 14, points: 7000, gems: 8, xp: 45,       // b77: the strongest boss pays the most
     enterDelay: 2.5, home: 40,
     patrolInset: 50,                                   // px kept from the side edges (its relay ring stays on screen)
     firstAttack: 2.2,                                  // s after it arrives to its first move
@@ -349,13 +340,10 @@ const ENEMY_DATA = {
     // slows its flying and its attacks by slow. Once all are down, they come back after respawn s (the clock only runs
     // while the shield is fully down). phases: every 1/phases of its hull you break, it calls all its nodes back (they
     // fly out from the hull over deploy s and can't be hit until out), so the fight is gated by nodes, not by hp.
-    // b62 (Connor: Nova Pulse / Warp popped every relay at once): the ring is wide (r 46, squashed to squash x r up and
+    // The ring is wide (r 46, squashed to squash x r up and
     // down so it stays on screen), so one blast near the hull catches one or two, not all three.
     relays: { n: 3, hp: 3, r: 46, squash: 0.55, spin: 1.3, deploy: 3, respawn: 9, shield: [1, 0.4, 0.15, 0], slow: 0.15, phases: 4 },
-    // b10 (Connor on a fresh Nova Prime: the first Harrow was too fast with shots that cover an area): its FIRST fight
-    // (wave 5) uses these instead. Slower flying, slower barbs that lead you less, a longer cycle, a smaller deck and escort.
-    // b76: no more tell before its ordinary shots (Connor: tells only on deadly attacks); the volley keeps its tell.
-    // b77: its FIRST fight is now at wave 15 (the third boss), so it is only a little softer than the rest: slightly
+    // its FIRST fight (wave 15, the third boss) uses these instead, so it is only a little softer than the rest: slightly
     // slower barbs that lead you less, fewer node hits and 3 hull phases. The volley keeps its tell.
     first: {
       shotGap: [1.4, 1.0], shotSpeed: 1.05, lead: 0.3,
@@ -366,11 +354,10 @@ const ENEMY_DATA = {
   // the Maw: warps in, drifts, fires fans of three, and now and then
   // inhales, dragging your ship toward it, then spits a wider fan
   maw: {
-    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 24, hpStep: 7, w: 32, h: 15,   // b76: 36x18 art, w/h its hit box   // hp was 18/6 (died in 10s, Dec 15 playtest); 22 -> 24 in b23
+    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 24, hpStep: 7, w: 32, h: 15,   // 36x18 art, w/h its hit box
     points: 6000, gems: 7, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
-    // b3: faster fans (5 wide below half hp), inhales more often and pulls harder, wider spit
     shotGap: [1.35, 1.0], shotSpeed: 1.0, lead: 0.35,
-    inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100],                                          // b23: every 4th attack, 3 s
+    inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100],                                          // every 4th attack, 3 s
     // b76 (Connor's boss rework: no more fan shots): each attack is a STREAM of n barbs (rageN below half hp), gap s
     // apart, each one aimed at you again, so it chases you instead of filling a cone
     stream: { n: 3, gap: 0.16, rageN: 4 },
@@ -381,8 +368,7 @@ const ENEMY_DATA = {
     core: { x: 0, y: 3, r: 7 },                        // its core, deep in the mouth (heartbeat glow, the tell, the weak point)
     // b76 PLATES: chitin scales torn off at each choke (sprite, x/y px from its top left); meal.phases - 1 of them
     plates: [{ sprite: "maw_plate", x: 3, y: 6 }, { sprite: "maw_plate", x: 15, y: 1 }, { sprite: "maw_plate", x: 27, y: 6 }],
-    // b23 MEAL (Connor, Dec 16 2026: boss fights need mechanics, not stats; b22 Maws died in 14-16 s).
-    // Its hide shrugs off most damage: only armor of each hit gets through. When it inhales it also
+    // MEAL: its hide shrugs off most damage: only armor of each hit gets through. When it inhales it also
     // reels in up to meal.n big/XL meteors within meal.range px (none near: it drags one in from the
     // void, call x range away, below it). A reeled meteor flies at its mouth at meal.speed px/s; your
     // shots don't break it, each one shoves it meal.push px/s faster (up to maxSpeed), and its own
@@ -391,16 +377,14 @@ const ENEMY_DATA = {
     // spits as before. Its hull breaks in phases quarters: chipping through the hide stops at the
     // next phase line, each choke opens the next one and can take at most one phase (bite) before it
     // coughs the meteor up, so every ship needs 3 chokes however hard it hits.
-    // Sim (bot, no dodging): fresh ~42 s, strong ~30-44 s (b22 data: 14-16 s).
     armor: 0.25,
-    // b46 (Connor's iPhone runs, Dec 18-19 2026: 8 first Maws at wave 10, 2 killed, 6 runs ended there; a phone
-    // field is ~250 px tall, so the inhale dragged the ship into its mouth and the spit hit point blank):
+    // Small screens (a phone field is ~250 px tall):
     // pull scales down on fields shorter than pullRefH px (iPad unchanged), the last spitTell s of each
     // inhale stop pulling and flash red before the spit, it warps in on the far side from the ship,
     // and the first Maw of a run (turn 1, like BOSS.first) is gentler (b76: shorter streams, a slower spit-back).
     pullRefH: 400, spitTell: 0.5,
     // b63 movement (Connor's pick): steers toward a goal wandering on smooth noise over the upper field (top..low),
-    // darting and gliding, instead of sliding between waypoints at drift px/s (drift is no longer used).
+    // darting and gliding (drift is unused).
     // speed px/s, turn rad/s, accel px/s/s, rage x speed below half hp. See bossWander() in game/bosses.js.
     move: { speed: 30, turn: 1.4, accel: 30, wanderRate: 0.25, slowR: 30, rage: 1.3,
             burst: [1.6, [0.5, 0.9]], glide: [0.55, [0.9, 1.8]] },
@@ -412,27 +396,24 @@ const ENEMY_DATA = {
   // it marks a line through your ship and dashes along it, firing pairs between dashes
   spindle: {
     id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 36, h: 8,   // b76: 40x10 art, w/h its hit box
-    points: 5000, gems: 6, xp: 30, home: 34, streakSpeed: 420,   // b77: now the first boss (was the Harrow's pay)
-    // b3: quicker pairs that lead you, less warning, dashes every 2nd attack below half hp, and a
-    // dash sheds shots up and down from its line (one pair every dropPx px)
-    shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,                  // was 1.4/1.0, 0.28, speed 1
-    dashEvery: 3, dashEveryRage: 3, warnSecs: 0.5, dashSpeed: 230, lowest: 0.62,   // warn was 0.9
-    // b11 (Connor, Dec 16 2026: dashed too often at low hp, too fast to punish after a dodge): rage no longer
-    // dashes every 2nd attack or dashes faster (dashRage x speed), dash 330 -> 230, slips off the side at
-    // exitSpeed (was dashSpeed), glides back in at returnSpeed (was up to ~3x the distance a second) and holds
-    // fire for recover s once back: your window to shoot it. Less warning instead: 0.75 -> 0.5 s.
+    points: 5000, gems: 6, xp: 30, home: 34, streakSpeed: 420,
+    // a dash sheds shots up and down from its line (one pair every dropPx px)
+    shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,
+    dashEvery: 3, dashEveryRage: 3, warnSecs: 0.5, dashSpeed: 230, lowest: 0.62,
+    // After a dash (dashRage: x dash speed below half hp) it slips off the side at exitSpeed,
+    // glides back in at returnSpeed and holds fire for recover s
+    // once back: your window to shoot it.
     dashRage: 1, exitSpeed: 200, returnSpeed: 70, recover: 1.2,
     dropPx: 44, dropSpeed: 0.65,
     // b63 movement (Connor's pick): its hover along the top steers toward a goal wandering on smooth noise (band: px
-    // above/below home it may stray), darting and gliding, instead of the old side-to-side sine. See bossWander().
+    // above/below home it may stray), darting and gliding. See bossWander().
     move: { speed: 70, turn: 2.6, accel: 150, wanderRate: 0.4, slowR: 24, rage: 1.25, band: [-6, 14],
             burst: [1.5, [0.35, 0.7]], glide: [0.5, [0.6, 1.4]] },
-    // b23 PYLONS (Connor, Dec 16 2026; b22 Spindle took 68 s and 2 ships: make it fair and readable, not
-    // longer). Each dash leaves pylons.n pylons spread along its line (raider kind "pylon": hp 1, harmless
+    // PYLONS: each dash leaves pylons.n pylons spread along its line (raider kind "pylon": hp 1, harmless
     // to touch, a ram pops it too), tethered to the Spindle by a spark line. Shoot one and a shock runs up
     // the tether: shock hits of damage (no matter where it flies) and a stun of stun s. Pop the whole set
     // and it OVERLOADS: overload s stunned instead. A set fades after life s or when it dashes again.
-    pylons: { n: 3, shock: 1, stun: 0.8, overload: 2.5, life: 12 },   // sim (bot, no dodging): fresh ~20-50 s (was 67-111), strong ~14-25 s
+    pylons: { n: 3, shock: 1, stun: 0.8, overload: 2.5, life: 12 },
     // b76 (Connor's boss rework) THE BONDED SPINDLE:
     //   angle: a dash line slopes up to this many radians (about 30 deg) through you, kept on screen end to end
     //     (between 10 px from the top and lowBound x the field tall)
@@ -466,7 +447,6 @@ const ENEMY_DATA = {
   // b18 cosmic event in boss fights: a SOLAR FLARE. first s after the boss arrives (then every gap s) the
   // sky glows from one edge for warn s, then a white flash stuns the boss for stun s: it holds still and
   // holds fire, and the Harrow's relays stop orbiting (easy to pick off). Helps a weak ship most.
-  // b62 (Connor: Nova Pulse + Warp + the flare stun made the Harrow too easy): rarer, first [9,13] gap [16,22] before
   flare: { first: [16, 22], gap: [30, 40], warn: 1.5, stun: 3,
     lore: "THE STARS OUT HERE ARE RESTLESS. WHEN ONE EDGE OF THE SKY GLOWS, A FLARE IS COMING: ITS FLASH BLINDS THE BOSS FOR A FEW SECONDS, AND THE HARROW'S RELAYS FREEZE IN PLACE. STRIKE THEN." },
   // b62 LARVAE (were Flitters; ids stay "flitter"): Vetch swarmlings in a tight clump (pack px between
@@ -505,7 +485,7 @@ const ENEMY_DATA = {
   // ===================================================================
   orbiters: { max: 4, radius: 13, spin: 1.1,
     jitter: 0.15, idleGap: 0.2, powerRetry: 0.5,                       // fire gap varies +/-15%; s to look again with no target / when a power had nothing to do
-    hit: { rock: 0, shot: 2, flitter: 2 },                             // b4: smaller hitboxes (were rock pad 2, shot/flitter 3)
+    hit: { rock: 0, shot: 2, flitter: 2 },
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
     classes: {
     attack1:  { name: "ATTACK I",  short: "ATK1", sprite: "orbiter_attack1",  targets: "enemies", fireRate: 0.85, range: 115, shotSpeed: 230 },
@@ -513,6 +493,6 @@ const ENEMY_DATA = {
     breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", targets: "rocks",   fireRate: 0.85, range: 115, shotSpeed: 230 },
     breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", targets: "rocks",   fireRate: 0.65, range: 130, shotSpeed: 250 },
     shield1:  { name: "SHIELD I",  short: "SHD1", sprite: "orbiter_shield1",  fireRate: 0, cooldown: 12, power: "shield", charge: 0.5 },
-    shield2:  { name: "SHIELD II", short: "SHD2", sprite: "orbiter_shield2",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },   // b83 (Connor): every shield orbiter adds 50% (was 0.75, the overflow was lost); II is just the faster timer
+    shield2:  { name: "SHIELD II", short: "SHD2", sprite: "orbiter_shield2",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },   // b83 (Connor): every shield orbiter adds 50%; II is just the faster timer
   } },
 };
