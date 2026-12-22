@@ -57,7 +57,7 @@ const NOVA_CONFIG = {
   // 1.2 gives the Duo (window 867 x 669) a landscape field of about 722 x 557
   // game px, the same height as 1.65 on the iPad (832 x 558); the Duo screen
   // is narrower. (Perfectly sharp values at 3x are multiples of 1/3.)
-  pixelScaleDuo: 1.2,
+  pixelScaleDuo: 1.5,
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
   // Pixel scale for small screens: the Duo's front (outer) screen or any
