@@ -1020,7 +1020,7 @@ function missingOrbiters() {
   shipOrbiters().forEach((cls, slot) => { if (!orbiters.some(o => o.slot === slot)) out.push([cls, slot]); });
   return out;
 }
-// launch the ship's orbiters that are missing (at launch and at every new sector)
+// launch the ship's orbiters that are missing (at launch, at every new sector and at a respawn)
 function fillOrbiters() {
   for (const [cls, slot] of missingOrbiters()) addOrbiter(cls, slot);
   gemOrbCount = 0;
