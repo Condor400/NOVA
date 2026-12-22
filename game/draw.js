@@ -53,17 +53,6 @@ const SHOT_STYLES = {
     drawNovaStar(s, x, y, L, p);
   },
 
-  // OVERCHARGED RAIL: a long 2px beam with a soft blue sheath and a flickering white edge
-  rail2(s, x, y, L, p) {
-    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, n = L.len || 12, f = Math.floor(time * 30) % 2;
-    ctx.globalAlpha = 0.35; ctx.fillStyle = colorOf(L.glow, p);
-    for (let k = 0; k <= n; k += 2) ctx.fillRect(Math.round(x - dx * k) - 1, Math.round(y - dy * k) - 1, 4, 4);
-    ctx.globalAlpha = 1; ctx.fillStyle = colorOf(L.trail, p);
-    for (let k = 1; k <= n; k++) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 2, 2);
-    ctx.fillStyle = colorOf(L.head, p);
-    for (let k = f; k <= n; k += 4) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1);
-    ctx.fillRect(x, y, 2, 2);
-  },
   // SKYLARK (Sparrow): a small bird of light: a white body, swept wings that beat, a soft glow
   bird(s, x, y, L, p) {
     const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, px = -dy, py = dx;
@@ -74,6 +63,29 @@ const SHOT_STYLES = {
     for (const d of [-1, 1]) for (let w = 5; w >= 1; w--) { dot(-w * sweep, d * w, w > 2 ? tip : wing); if (w < 3) dot(-w * sweep - 1, d * w, tip); if (w === 1) dot(-2, d, tip); }
     for (let k = -3; k <= 2; k++) dot(k, 0, k < -1 ? wing : head);
   },
+  // MISSILE (b97): the look's pixel art turned to its heading, on a flame. Its motor lights once it is
+  // clear of the wing (sigFx launch.drop), with a longer flame at first.
+  missile(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, px = -dy, py = dx, h = L.art[0].length;
+    const cx = s.x - dx * (h / 2 - 2), cy = s.y - dy * (h / 2 - 2) + TOP;   // the shot's own spot is just behind the nose
+    const F = L.flame;
+    if (F && !sigDropping(s)) {
+      const t = s.l0 - s.life, kick = t >= 0 && t < 0.25 ? 1 + (0.25 - t) * 3.5 : 1;
+      const n = Math.round(L.flameLen * kick * (0.8 + Math.random() * 0.35)), bx = cx - dx * (h / 2 - 0.5), by = cy - dy * (h / 2 - 0.5);
+      ctx.globalAlpha = 0.3; ctx.fillStyle = L.glow; ctx.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 5, 5);
+      for (let k = n; k >= 0; k--) {
+        const f = k / (n + 1), w = f < 0.55 ? L.flameW : 0;
+        ctx.globalAlpha = 1 - f * 0.55;
+        for (let j = -w; j <= w; j++) {
+          ctx.fillStyle = F[Math.min(F.length - 1, Math.floor((f + Math.abs(j) * 0.3) * F.length))];
+          ctx.fillRect(Math.round(bx - dx * k + px * j), Math.round(by - dy * k + py * j), 1, 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    const img = missileSprite(s.look, L, Math.atan2(dx, -dy), L.art.length > 1 ? Math.floor(time * (L.fps || 12)) % L.art.length : 0);
+    ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(cy - img.height / 2));
+  },
   // PULSE ORB: a hollow pink ring that throbs, white core
   ring(s, x, y, L, p) {
     const r = 2 + (Math.floor(time * 24) % 2);
@@ -81,24 +93,6 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.ring, p);
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + time * 6; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); }
     ctx.fillStyle = colorOf(L.core, p); ctx.fillRect(x, y, 1, 1);
-  },
-  // FLAK SHELL: a fat 4x4 round in a hot red glow, blinking fuse, smoky tail
-  shell(s, x, y, L, p) {
-    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len;
-    ctx.fillStyle = colorOf(L.trail, p);
-    for (let k = 4; k <= 7; k++) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1);
-    ctx.globalAlpha = 0.35; ctx.fillStyle = colorOf(L.glow, p); ctx.fillRect(x - 2, y - 2, 6, 6); ctx.globalAlpha = 1;
-    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 4, 4);
-    ctx.fillStyle = Math.floor(time * 16) % 2 ? colorOf(L.head, p) : colorOf(L.glow, p); ctx.fillRect(x, y, 2, 2);
-  },
-  // CORE DRILL: a spinning gold cross-head with sparks spraying back
-  drill(s, x, y, L, p) {
-    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, sp = Math.floor(time * 24) % 2;
-    ctx.fillStyle = colorOf(L.trail, p);
-    for (let k = 0; k < 3; k++) if (Math.random() < 0.7) ctx.fillRect(Math.round(x - dx * (3 + k * 2) + rnd(-2, 2) * dy), Math.round(y - dy * (3 + k * 2) - rnd(-2, 2) * dx), 1, 1);
-    ctx.fillStyle = colorOf(L.mid, p);
-    if (sp) { ctx.fillRect(x - 2, y, 5, 1); ctx.fillRect(x, y - 2, 1, 5); } else { ctx.fillRect(x - 1, y - 1, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); ctx.fillRect(x - 1, y + 1, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x - 2, y - 2, 1, 1); ctx.fillRect(x + 2, y - 2, 1, 1); ctx.fillRect(x - 2, y + 2, 1, 1); ctx.fillRect(x + 2, y + 2, 1, 1); }
-    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
   },
   // a flickering gold cutting beam: 2px head, a wobbling 2px wide tail
   ore(s, x, y, L, p) {
@@ -259,6 +253,24 @@ function drawNovaAfterimages() {
     ctx.fillRect(Math.round(I ? wrapX(I.x) : q.x) - h, Math.round(I ? wrapY(I.y) : q.y) - h + TOP, q.size, q.size);
   }
   ctx.restore();
+}
+// a missile look's art (nose up) turned to angle a (0 = up), one of 32 headings, drawn once and kept
+const missileCache = new Map();
+function missileSprite(look, L, a, frame) {
+  const N = 32, k = ((Math.round(a / (Math.PI * 2) * N) % N) + N) % N, key = look + ":" + k + ":" + frame;
+  let c = missileCache.get(key);
+  if (c) return c;
+  const rows = L.art[frame], h = rows.length, w = rows[0].length, n = Math.ceil(Math.hypot(w, h)) | 1, half = (n - 1) / 2;
+  const th = k / N * Math.PI * 2, cos = Math.cos(th), sin = Math.sin(th);
+  c = document.createElement("canvas"); c.width = c.height = n;
+  const g = c.getContext("2d");
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const ox = x - half, oy = y - half;                     // which art pixel lands here
+    const col = L.cols[(rows[Math.round(-ox * sin + oy * cos + (h - 1) / 2)] || "")[Math.round(ox * cos + oy * sin + (w - 1) / 2)]];
+    if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+  }
+  missileCache.set(key, c);
+  return c;
 }
 function drawShot(s, p) {
   const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;

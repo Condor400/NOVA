@@ -282,7 +282,8 @@ function fire() {
     const q = wingAt(s, wingSide);
     gunShot(w, C, q.x, q.y, s.a);
     statShot(1);
-    playSound(C.sound); explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
+    playSound(C.sound); flySound(C.flySound);
+    if (!sigLaunch(shots[shots.length - 1], s)) explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
     wingSide = -wingSide; wingTimer = rearmSecs(C);
   }
 }

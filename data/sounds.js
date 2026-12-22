@@ -29,6 +29,10 @@
    - Ships pick their own sounds by name (fire, hit, boost, thrust, death,
      ability) in NOVA_CONFIG.ships[].sounds. Anything a ship leaves out
      comes from SHIP_SOUND_DEFAULTS below.
+   - A gun's signature bolt can carry a sound while it flies: flySound in
+     NOVA_CONFIG.weapons[].charged (the fly... sounds below). It is
+     never cut, so end it with a fade (rel) and make it about as long as
+     the bolt flies.
    - Everything else in the game plays an event name (sfx.boss() and so
      on). SOUND_EVENTS says which library sound each event plays.
    To swap a sound, change the name. To add one, add an entry to SOUNDS.
@@ -73,6 +77,14 @@ const SOUNDS = {
   droneShot:           [{ tone: 1600, dur: 0.04, wave: "square", vol: 0.012, slide: 800 }], 
   laser2:              [{ tone: 5732, dur: 0.6, wave: "sawtooth", vol: 0.071, slide: 76, at: 0.04 }, { tone: 1607, dur: 0.426, wave: "triangle", vol: 0.067, slide: 29 }, { tone: 1780, dur: 0.313, wave: "sine", vol: 0.038, slide: 59, atk: 0.073, dec: 0.196, sus: 0.76, rel: 0.06 }, { tone: 6000, dur: 0.646, wave: "sine", vol: 0.014, slide: 59 }],
   laser3:              [{ tone: 5353, dur: 0.412, wave: "sine", vol: 0.031, slide: 752, echo: 0.02, echoes: 1, echoVol: 0.89 }, { tone: 1663, dur: 0.408, wave: "sine", vol: 0.012, slide: 42, echo: 0.02, echoes: 1, echoVol: 0.89 }, { tone: 569, dur: 0.294, wave: "sawtooth", vol: 0.15, slide: 39 }, { tone: 103, dur: 0.353, wave: "sine", vol: 0.023, slide: 6000, atk: 1, dec: 1, sus: 0.65, rel: 0.06, echo: 0.059, echoes: 2, echoVol: 0.21 }],
+  // -------- signature bolts in flight (weapons[].charged.flySound): each about as long as the flight, with its own fade-out --------
+  flyHotRound:         [{ noise: 0.8, vol: 0.045, filter: 1500, at: 0.05, fType: "bandpass", sweep: 700, q: 0.8, atk: 0.06, dec: 0.1, sus: 0.7, rel: 0.34, trem: 0.4, tremRate: 28 }, { tone: 110, dur: 0.8, wave: "sawtooth", vol: 0.014, slide: 80, at: 0.05, atk: 0.05, dec: 0.1, sus: 0.8, rel: 0.34 }],   // COMET: a rocket's roar
+  flyOverRail:         [{ tone: 240, dur: 0.95, wave: "pulse", vol: 0.014, slide: 420, at: 0.05, pw: 0.12, vib: 25, vibRate: 11, atk: 0.06, dec: 0.1, sus: 0.8, rel: 0.4 }, { tone: 1920, dur: 0.95, wave: "sine", vol: 0.012, slide: 2600, at: 0.05, trem: 0.9, tremRate: 32, atk: 0.06, dec: 0.1, sus: 0.8, rel: 0.4 }],   // WRAITH: a rising electric hum with a crackle
+  flyFlakShell:        [{ noise: 1.6, vol: 0.06, filter: 520, at: 0.05, sweep: 340, atk: 0.1, dec: 0.15, sus: 0.75, rel: 0.6, trem: 0.35, tremRate: 17 }, { tone: 1500, dur: 1.6, wave: "sine", vol: 0.011, slide: 620, at: 0.05, vib: 18, vibRate: 7, atk: 0.2, dec: 0.1, sus: 0.9, rel: 0.6 }],   // AEGIS: a heavy rumble under a falling whistle
+  flyCoreDrill:        [{ tone: 170, dur: 1.85, wave: "sawtooth", vol: 0.02, slide: 260, at: 0.05, vib: 60, vibRate: 24, atk: 0.08, dec: 0.1, sus: 0.8, rel: 0.7 }, { tone: 680, dur: 1.85, wave: "pulse", vol: 0.009, slide: 1040, at: 0.05, pw: 0.2, trem: 0.8, tremRate: 24, atk: 0.08, dec: 0.1, sus: 0.8, rel: 0.7 }],   // STARFORGE: a drill motor winding up
+  flyHunterBolt:       [{ arp: [990, 990, 1175, 1175, 1400, 1400, 1660, 1660], dur: 0.07, wave: "sine", vol: 0.03, step: 0.14, at: 0.08 }, { tone: 130, dur: 1.3, wave: "triangle", vol: 0.03, at: 0.05, fm: 0.6, fmRatio: 1.5, vib: 30, vibRate: 7, atk: 0.06, dec: 0.1, sus: 0.7, rel: 0.5 }],   // HARBINGER: a seeker's pings, climbing as it closes in, over an alien purr
+  flySkylark:          [{ tone: 2100, dur: 1.1, wave: "sine", vol: 0.016, slide: 2500, at: 0.18, vib: 220, vibRate: 13, trem: 0.7, tremRate: 6.5, atk: 0.06, dec: 0.1, sus: 0.8, rel: 0.45 }, { tone: 1050, dur: 1.1, wave: "triangle", vol: 0.01, slide: 1250, at: 0.18, detune: 14, atk: 0.1, dec: 0.1, sus: 0.8, rel: 0.45 }],   // SPARROW: a lark's trill
+
   // -------- sector events (b38, game/events.js) --------
   evPortal:            [{ tone: 300, dur: 0.18, wave: "sine", vol: 0.04, slide: 1400 }, { tone: 1400, dur: 0.12, wave: "triangle", vol: 0.025, slide: 300, at: 0.1 }],
   evSwallow:           [{ tone: 380, dur: 0.32, wave: "sine", vol: 0.045, slide: 38 }, { noise: 0.22, vol: 0.025, filter: 420 }],

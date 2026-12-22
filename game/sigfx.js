@@ -23,12 +23,45 @@ function sigShape(kind, x, y, life, o) { sigShapes.push(Object.assign({ kind, x,
 function sigDir(s) { const sp = Math.hypot(s.vx, s.vy) || 1; return { dx: s.vx / sp, dy: s.vy / sp, a: Math.atan2(s.vy, s.vx) }; }
 function sigClear() { sigParts = []; sigShapes = []; }
 
+// ---------- launches (b97: fire() in game/player.js; m = the bolt just fired, ship = who fired it) ----------
+// true while a missile is still falling clear of the wing, its motor not lit yet
+function sigDropping(s) {
+  const F = SFX_CFG[s.fx], t = s.l0 - s.life;
+  return !!(F && F.on && F.launch && F.launch.on) && t >= 0 && t < F.launch.drop;
+}
+// the rack lets go: smoke kicked back and out to the sides, then a flash as the motor lights
+function sigLaunch(m, ship) {
+  const F = SFX_CFG[m.fx], T = F && F.on && F.launch;
+  if (!T || !T.on) return false;
+  const { dx, dy } = sigDir(m), px = -dy, py = dx, vx = ship.vx * 0.5, vy = ship.vy * 0.5;
+  for (let i = 0; i < T.puffs; i++) {
+    const side = i % 2 ? 1 : -1, out = rnd(0.2, 0.7) * T.speed * side, back = rnd(0.4, 1) * T.speed;
+    sigPart({ x: m.x, y: m.y, vx: vx - dx * back + px * out, vy: vy - dy * back + py * out, life: rnd(T.life * 0.6, T.life),
+      ramp: T.smoke, drag: 4, size: 1, grow: 2, alpha: 0.6, wait: T.drop * 0.5 });
+  }
+  const ix = wrapX(m.x + m.vx * T.drop), iy = wrapY(m.y + m.vy * T.drop);   // where it will be when the motor lights
+  sigShape("glint", ix, iy, 0.12, { a: Math.atan2(py, px), long: 6, short: 3, ramp: T.ramp, delay: T.drop });
+  for (let i = 0; i < 8; i++) {
+    const v = rnd(30, 90), out = rnd(-28, 28);
+    sigPart({ x: ix, y: iy, vx: vx - dx * v + px * out, vy: vy - dy * v + py * out, life: rnd(0.15, 0.3), ramp: T.ramp, drag: 4, streak: 0.03, add: 1, wait: T.drop });
+  }
+  return true;
+}
+// calls fn(x, y) every step px along the way s has come since its last puff
+function sigPath(s, step, fn) {
+  const x0 = s.fxPX == null ? s.x : s.fxPX, y0 = s.fxPY == null ? s.y : s.fxPY, ddx = wdx(s.x - x0), ddy = wdy(s.y - y0);
+  const d = Math.hypot(ddx, ddy), n = Math.min(40, Math.round((d + (s.fxLeft || 0)) / step));
+  s.fxLeft = d + (s.fxLeft || 0) - n * step;                 // what is left over goes with the next puff, so the spacing is even
+  for (let k = 0; k < n; k++) fn(wrapX(x0 + ddx * k / n), wrapY(y0 + ddy * k / n));
+}
+
 // ---------- trails (called from moveShots each sub-step) ----------
 function sigTrail(s, dt) {
   const F = SFX_CFG[s.fx];
   if (!F || !F.on || !F.trail || !F.trail.on) return;
   const R = SIG_FX[s.fx];
   if (!R || !R.trail) return;
+  if (sigDropping(s)) { s.fxPX = s.x; s.fxPY = s.y; return; }   // no trail before the motor lights
   s.fxT = (s.fxT == null ? 0 : s.fxT) - dt;
   while (s.fxT <= 0) { R.trail(s, F.trail); s.fxT += F.trail.gap; s.fxPX = s.x; s.fxPY = s.y; }   // fxPX/fxPY: where the last puff was
 }
@@ -70,17 +103,22 @@ function sigBoom(s, x = s.x, y = s.y) {
 
 // REGISTRY: one entry per CFG.sigFx block: trail(s, T) and boom(s, x, y, B)
 const SIG_FX = {
-  // HOT ROUND (Comet): sheds white-hot embers that cool to red; bursts in a thermite flash
+  // HOT ROUND (Comet): a plume of fire that spreads and cools to red, with embers and dark smoke; bursts in a thermite flash
   // with molten droplets thrown mostly forward
   hotRound: {
     trail(s, T) {
-      const { dx, dy } = sigDir(s);
+      const { dx, dy } = sigDir(s), px = -dy, py = dx;
+      sigPath(s, T.step, (x, y) => {                           // the plume: fire that spreads as it cools
+        const side = rnd(-1, 1);
+        sigPart({ x: x - dx * 7 + px * side * 0.6, y: y - dy * 7 + py * side * 0.6, vx: s.vx * 0.06 + px * side * T.plume, vy: s.vy * 0.06 + py * side * T.plume,
+          life: T.life * (1 - Math.abs(side) * 0.5), ramp: T.ramp, add: 1 });
+      });
       for (let i = 0; i < T.embers; i++) {
         const side = rnd(-1, 1) * T.spread;
-        sigPart({ x: wrapX(s.x - dx * rnd(2, 6) - dy * side), y: wrapY(s.y - dy * rnd(2, 6) + dx * side),
-          vx: s.vx * 0.08 - dy * side * 12 + rnd(-6, 6), vy: s.vy * 0.08 + dx * side * 12 + rnd(-6, 6),
-          life: rnd(T.life * 0.6, T.life), ramp: T.ramp, drag: T.drag, add: 1 });
+        sigPart({ x: s.x - dx * 8 + px * side, y: s.y - dy * 8 + py * side, vx: s.vx * 0.08 + px * side * 18 + rnd(-6, 6), vy: s.vy * 0.08 + py * side * 18 + rnd(-6, 6),
+          life: rnd(T.life, T.life * 1.6), ramp: T.ramp, drag: T.drag, add: 1, crackle: 0.6 });
       }
+      if (Math.random() < T.smoke) sigPart({ x: s.x - dx * 10, y: s.y - dy * 10, vx: rnd(-5, 5), vy: rnd(-5, 5), life: T.smokeLife, ramp: T.smokeRamp, size: 1, grow: 2, alpha: 0.5 });
     },
     boom(s, x, y, B) {
       const { a } = sigDir(s);
@@ -98,20 +136,24 @@ const SIG_FX = {
     },
   },
 
-  // OVERCHARGED RAIL (Wraith): leaves an ionised line along its path that crackles as it fades;
+  // OVERCHARGED RAIL (Wraith): leaves an ionised line along its path that crackles as it fades, ringed by shock hoops;
   // every hit throws a four-point glint and forks of lightning
   overRail: {
     trail(s, T) {
-      const x0 = s.fxPX == null ? s.x : s.fxPX, y0 = s.fxPY == null ? s.y : s.fxPY;
-      const ddx = wdx(s.x - x0), ddy = wdy(s.y - y0), d = Math.hypot(ddx, ddy);
-      const n = Math.min(40, Math.max(1, Math.ceil(d / T.step)));
-      for (let k = 0; k < n; k++) {                            // still dots along the path walked since last time
-        const f = k / n;
-        sigPart({ x: wrapX(x0 + ddx * f), y: wrapY(y0 + ddy * f), vx: 0, vy: 0, life: T.life, ramp: T.ramp, add: 1, crackle: T.crackle });
-      }
+      const { dx, dy, a } = sigDir(s), px = -dy, py = dx;
+      sigPath(s, T.step, (x, y) => {
+        sigPart({ x: x - dx * 10, y: y - dy * 10, vx: 0, vy: 0, life: T.life, ramp: T.ramp, add: 1, crackle: T.crackle });
+        s.fxRun = (s.fxRun || 0) + T.step;
+        if (s.fxRun < T.hoop) return;
+        s.fxRun -= T.hoop;                                     // a shock hoop, seen edge on, that opens as it fades
+        for (let j = -T.hoopR; j <= T.hoopR; j++) {
+          const bow = (1 - j * j / (T.hoopR * T.hoopR)) * 1.6;
+          sigPart({ x: x - dx * (10 - bow) + px * j * 0.6, y: y - dy * (10 - bow) + py * j * 0.6, vx: px * j * 5, vy: py * j * 5, life: T.life * 0.9, ramp: T.ramp, add: 1 });
+        }
+      });
       if (Math.random() < T.forkChance) {                      // a little fork of static off the line
-        const { a } = sigDir(s), side = Math.random() < 0.5 ? -1 : 1;
-        sigShape("bolt", s.x, s.y, 0.12, { a: a + Math.PI + side * rnd(0.6, 1.2), len: rnd(3, T.forkLen), ramp: T.ramp });
+        const side = Math.random() < 0.5 ? -1 : 1;
+        sigShape("bolt", s.x - dx * 6, s.y - dy * 6, 0.12, { a: a + Math.PI + side * rnd(0.6, 1.2), len: rnd(3, T.forkLen), ramp: T.ramp });
       }
     },
     boom(s, x, y, B) {
@@ -126,15 +168,18 @@ const SIG_FX = {
     },
   },
 
-  // FLAK SHELL (Aegis): trails grey smoke and fuse sparks; detonates in a fireball, a shock ring
+  // FLAK SHELL (Aegis): trails a thick column of smoke, lit at the motor, and sparks; detonates in a fireball, a shock ring
   // that shows the splash reach, radial shrapnel, and smoke that hangs for a moment
   flakShell: {
     trail(s, T) {
-      const { dx, dy } = sigDir(s);
-      sigPart({ x: wrapX(s.x - dx * 5 + rnd(-1, 1)), y: wrapY(s.y - dy * 5 + rnd(-1, 1)), vx: s.vx * 0.05 + rnd(-4, 4), vy: s.vy * 0.05 + rnd(-4, 4),
-        life: rnd(T.smokeLife * 0.7, T.smokeLife), ramp: T.smoke, drag: 2, size: 1, grow: T.grow, alpha: T.alpha });
-      if (Math.random() < T.sparks) sigPart({ x: wrapX(s.x - dx * 3), y: wrapY(s.y - dy * 3), vx: -dx * 30 + rnd(-25, 25), vy: -dy * 30 + rnd(-25, 25),
-        life: 0.18, ramp: T.sparkRamp, drag: 4, add: 1 });
+      const { dx, dy } = sigDir(s), px = -dy, py = dx;
+      sigPath(s, T.step, (x, y) => {
+        const side = rnd(-1, 1);
+        sigPart({ x: x - dx * 11 + px * side, y: y - dy * 11 + py * side, vx: s.vx * 0.04 + px * side * 7, vy: s.vy * 0.04 + py * side * 7,
+          life: rnd(T.smokeLife * 0.7, T.smokeLife), ramp: T.smoke, drag: 1.5, size: 1, grow: T.grow, alpha: T.alpha });
+      });
+      if (Math.random() < T.sparks) sigPart({ x: s.x - dx * 10, y: s.y - dy * 10, vx: -dx * 30 + rnd(-25, 25), vy: -dy * 30 + rnd(-25, 25),
+        life: 0.22, ramp: T.sparkRamp, drag: 4, add: 1 });
     },
     boom(s, x, y, B) {
       const T = s.c || {}, R = T.splash || B.ringR;
@@ -153,18 +198,19 @@ const SIG_FX = {
     },
   },
 
-  // CORE DRILL (Starforge): spins grit off in a helix as it bores; breaks out in a spinning gold
+  // CORE DRILL (Starforge): cuts a gold screw thread behind it and spins grit off; breaks out in a spinning gold
   // pinwheel with rock chips and gem glints
   coreDrill: {
     trail(s, T) {
       const { dx, dy } = sigDir(s), px = -dy, py = dx;
-      s.fxSpin = (s.fxSpin || 0) + T.twist;
-      for (let k = 0; k < 2; k++) {
-        const c = Math.cos(s.fxSpin + k * Math.PI), v = rnd(T.speed * 0.6, T.speed);
-        sigPart({ x: wrapX(s.x - dx * 3 + px * c * 2), y: wrapY(s.y - dy * 3 + py * c * 2),
-          vx: px * c * v - dx * 10 + s.vx * 0.1, vy: py * c * v - dy * 10 + s.vy * 0.1,
-          life: rnd(T.life * 0.6, T.life), ramp: T.ramp, drag: 3, add: 1 });
-      }
+      sigPath(s, T.step, (x, y) => {
+        s.fxSpin = (s.fxSpin || 0) + T.step / T.wave * Math.PI * 2;
+        const c = Math.cos(s.fxSpin), near = Math.sin(s.fxSpin) > 0;   // one thread, dimmer on its far side
+        sigPart({ x: x - dx * 9 + px * c * T.amp, y: y - dy * 9 + py * c * T.amp, vx: px * c * T.speed * 0.4, vy: py * c * T.speed * 0.4,
+          life: T.life, ramp: T.ramp, add: 1, alpha: near ? 1 : 0.4 });
+        if (Math.random() < T.grit * 0.3) sigPart({ x: x - dx * 5, y: y - dy * 5, vx: px * c * T.speed * 3 - dx * 10, vy: py * c * T.speed * 3 - dy * 10,
+          life: rnd(T.life * 0.8, T.life * 1.5), ramp: T.ramp, drag: 3, size: Math.random() < 0.3 ? 2 : 1, add: 1 });
+      });
     },
     boom(s, x, y, B) {
       sigShape("flash", x, y, 0.08, { r: 1, ramp: B.ramp });
@@ -176,6 +222,33 @@ const SIG_FX = {
       for (let i = 0; i < B.glints; i++) {                     // gem glints (the drill's x2.5 gems)
         const ang = rnd(0, Math.PI * 2), v = rnd(15, 45);
         particles.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(0.5, 0.8), color: Math.random() < 0.5 ? "#ffffff" : "#ffcf5a", tw: rnd(0, 9) });
+      }
+    },
+  },
+
+  // HUNTER BOLT (Harbinger): leaves a chain of claw marks hanging on its path, so its turns can be read;
+  // a hit rakes three claw slashes across the target
+  hunterBolt: {
+    trail(s, T) {
+      const { dx, dy } = sigDir(s), px = -dy, py = dx;
+      sigPath(s, T.step, (x, y) => {
+        sigPart({ x: x - dx * 8, y: y - dy * 8, vx: 0, vy: 0, life: T.life, ramp: T.ramp, add: 1 });
+        s.fxRun = (s.fxRun || 0) + T.step;
+        if (s.fxRun < T.claw) return;
+        s.fxRun -= T.claw;
+        for (let j = -T.r; j <= T.r; j++) {                    // a claw mark: a crescent, open to the front
+          const f = Math.abs(j) / T.r;
+          sigPart({ x: x - dx * (9 - f * f * 4) + px * j, y: y - dy * (9 - f * f * 4) + py * j, vx: 0, vy: 0, life: T.clawLife * (1.1 - f * 0.4), ramp: T.ramp, add: 1 });
+        }
+      });
+    },
+    boom(s, x, y, B) {
+      const { a } = sigDir(s);
+      sigShape("claws", x, y, B.clawSecs, { a, r: B.clawR, ramp: B.ramp, top: 1 });
+      sigShape("flash", x, y, B.flashSecs, { r: 2, ramp: B.ramp, delay: B.clawSecs * 0.35 });
+      for (let i = 0; i < B.sparks; i++) {
+        const ang = rnd(0, Math.PI * 2), v = rnd(B.speed * 0.4, B.speed);
+        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.5, B.life), ramp: B.ramp, drag: B.drag, streak: 0.04, add: 1, top: 1, wait: B.clawSecs * 0.35 });
       }
     },
   },
@@ -257,6 +330,18 @@ function sigPx(x, y, col, size = 1) {
   ctx.fillStyle = col; ctx.fillRect(Math.round(wrapX(x)) - h, Math.round(wrapY(y)) - h + TOP, size, size);
 }
 const SIG_SHAPES = {
+  // three claw slashes raked across the hit, one after another, thick in the middle and thin at the ends
+  claws(f, k) {
+    const ca = Math.cos(f.a), sa = Math.sin(f.a), R = f.r;
+    ctx.globalAlpha = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
+    for (let i = -1; i <= 1; i++) {
+      const cut = Math.min(1, Math.max(0, k * 4 - (i + 1) * 0.35)), L = R * (i ? 0.8 : 1);
+      for (let d = -L; d <= -L + 2 * L * cut; d++) {
+        const u = i * 5 + d * 0.35 - d * d / R * 0.25, e = Math.abs(d) / L;     // slanted and bowed forward
+        sigPx(f.x + ca * u - sa * d, f.y + sa * u + ca * d, sigRamp(f.ramp, e * 0.5 + k * 0.6), e < 0.55 ? 2 : 1);
+      }
+    }
+  },
   // a pair of wings opening from the hit: each is five feathers, longest at the front, that sweep back as they fade
   wings(f, k) {
     const open = Math.min(1, k * 3), ca = Math.cos(f.a), sa = Math.sin(f.a);

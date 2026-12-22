@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 96,
+  balance: 97,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -317,6 +317,8 @@ const NOVA_CONFIG = {
     //               splash (px: small meteors in it break, raiders in it take 1 damage; b54, Connor: AOE on
     //               Flak Shell 18, Overcharged Rail 10, Core Drill 12, change the numbers to resize; a piercing shot
     //               splashes at every hit and flies on),
+    //               flySound (b97: a longer sound started with the bolt; it always plays to its own end, so give it a
+    //               fade-out and about the flight's length; leave it out for none),
     //               fx (its trail + impact explosion: a block in sigFx below)
     // b22 (Connor: "every other weapon should be almost as good as" the Nova Cannon): every gun
     // has a signature shot now. The Nova Bolt stays the best all-round one.
@@ -325,11 +327,11 @@ const NOVA_CONFIG = {
     // COMET: a HOT ROUND from the wings, a long white-hot streak: much faster, +1 damage, bigger hit
     rapid:       { name: "RAPID BLASTER", tag: "WING BOLT: HOT ROUND", count: 1, spread: 0, speedMul: 1.1, lifeMul: 0.75, gapMul: 0.72,
                    look: "needle", sound: "rapidBlaster",
-                   charged: { rearm: 1.35, name: "HOT ROUND", fx: "hotRound", look: "hotRound", sound: "hotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
+                   charged: { rearm: 1.35, name: "HOT ROUND", fx: "hotRound", look: "hotRound", sound: "hotRound", flySound: "flyHotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" } },
     // WRAITH: an OVERCHARGED RAIL from the wings: +1 damage and flies through 3 kills (normal shots 1)
     accelerator: { name: "ACCELERATOR",   tag: "PIERCE 1, WING: RAIL X3", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.5, seek: { range: 120, turn: 2.2 },
                    pierceHits: 1, look: "rail", sound: "particleAccelerator",
-                   charged: { rearm: 1.65, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, splash: 10, burst: "#62eaff" } },
+                   charged: { rearm: 1.65, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", flySound: "flyOverRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, splash: 10, burst: "#62eaff" } },
     // PULSE: a NOVA BOLT from the wings
     // Same +1 damage, pierce 2, hit size; it re-arms slower than Prime's, so the Nova Cannon stays the best.
     twin:        { name: "TWIN LASER",    tag: "CLOSE +1, WING: NOVA BOLT", count: 1, spread: 0, speedMul: 1.15, lifeMul: 1, gapMul: 0.85,
@@ -341,7 +343,7 @@ const NOVA_CONFIG = {
     // (0.75 x 1.75 = 1.31, was 0.85 x 1.1 = 0.94), gap 1.3 -> 1.45
     repeater:    { name: "REPEATER",      tag: "+1 BOSS, WING: FLAK SHELL", count: 1, spread: 0, speedMul: 0.75, lifeMul: 2.1, gapMul: 1.45, seek: { range: 130, turn: 1.6 },   // b48 lifeMul 1.75 -> 2.1
                    heavyDmg: 1, look: "slug", sound: "heavyRepeater",
-                   charged: { rearm: 2, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
+                   charged: { rearm: 2, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", flySound: "flyFlakShell", pad: 1, splash: 18, burst: "#ff7a2a" } },
     // b21 (Connor: Nova Prime needs a better weapon). Light bolts a touch slower than the
     // Blaster, and the wings carry a NOVA BOLT: bigger, faster, +1 damage on raiders and
     // bosses, flies through one kill. About Blaster strength on a fresh ship; Prime's growth
@@ -371,7 +373,7 @@ const NOVA_CONFIG = {
                    count: 1, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
                    seek: { range: 60, turn: 0.67 },
-                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", look: "skylark", sound: "skylark", speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8" } },
+                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", look: "skylark", sound: "skylark", flySound: "flySkylark", speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8" } },
 
     // b43 HARBINGER (prototype): light bolts, and from the wings a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
@@ -379,7 +381,7 @@ const NOVA_CONFIG = {
     hunter:      { name: "HUNTER CANNON", tag: "WING: HUNTER BOLT SEEKS", 
                    count: 1, spread: 0, speedMul: 1.05, lifeMul: 0.9, gapMul: 1.1,
                    look: "bolt", sound: "laserPulse",
-                   charged: { rearm: 1.2, name: "HUNTER BOLT", look: "novaBolt", sound: "novaBolt", 
+                   charged: { rearm: 1.2, name: "HUNTER BOLT", fx: "hunterBolt", look: "hunterBolt", sound: "novaBolt", flySound: "flyHunterBolt", 
                               speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
                               seek: { range: 140, turn: 4.5 } } },
    
@@ -388,13 +390,15 @@ const NOVA_CONFIG = {
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: a CORE DRILL from the wings: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
-                   charged: { rearm: 1.85, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, splash: 12, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
+                   charged: { rearm: 1.85, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", flySound: "flyCoreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, splash: 12, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
   },
    
   // b89 SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. out = how far along the
   // wing, 0 = the middle, 1 = the wingtip, on the widest row of the ship's sprite. To place them by hand
   // on one ship, add wings: { x: 4, y: 1 } to it (sprite pixels from its center: x across, y back).
   wingBolts: { out: 0.65 },
+  // how many flight sounds (charged.flySound) can play at once; while that many play, a new bolt adds none (they are never cut)
+  flySoundMax: 2,
 
   // how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail) or "dot"
   // colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
@@ -422,41 +426,55 @@ const NOVA_CONFIG = {
   // charged.fx. trail = what it sheds in flight (gap = seconds between puffs), boom = its own
   // explosion on every hit. Every block, trail and boom has its own on switch; with a boom off the
   // shot falls back to the plain burst flash. Ramps run hot to cool (first color = newest).
+  // launch (b97, Connor: they should look like missiles being launched) = the puff and ignition as it leaves the
+  // wing: it falls clear for drop seconds, then the motor lights. Skylark and Nova Bolt have none.
   // Secs/life in seconds, r/len/speed in px and px/s. Looks only: no damage or reach changes here.
   sigFx: {
-    // COMET HOT ROUND: white-hot embers in flight; a thermite flash, a quick ring and molten droplets thrown forward
+    // COMET HOT ROUND: a tapering plume of fire (plume px/s wide) with embers and a thread of dark smoke; a thermite flash, a quick ring and molten droplets thrown forward
     hotRound: { on: true,
-      trail: { on: true, gap: 0.02, embers: 2, spread: 1.2, life: 0.35, drag: 3,
-               ramp: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#a02808"] },
+      launch: { on: true, drop: 0.06, puffs: 9, speed: 42, life: 0.4, ramp: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#a02808"], smoke: ["#6a4a40", "#4a3430", "#2c2022"] },
+      trail: { on: true, gap: 0.016, step: 0.8, embers: 1, spread: 1.2, plume: 9, life: 0.3, drag: 3, smoke: 0.3, smokeLife: 0.5,
+               ramp: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#a02808"], smokeRamp: ["#5a3a30", "#3c2826", "#241a1c"] },
       boom:  { on: true, flashSecs: 0.14, flashR: 2, ringSecs: 0.22, ringR: 11,
                drops: 14, forward: 0.7, cone: 0.9, speed: 95, drag: 4, life: 0.6, blobs: 3,
                ramp: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#c03010", "#601808"],
                ringRamp: ["#ffffff", "#ffb43a", "#ff6a10"] } },
-    // WRAITH OVERCHARGED RAIL: an ionised line left on its path that crackles as it fades, with forks
-    // of static; each hit throws a four-point glint and lightning forks
+    // WRAITH OVERCHARGED RAIL: an ionised line left on its path that crackles as it fades, with shock hoops
+    // round it (one every hoop px, hoopR px wide) and forks of static; each hit throws a four-point glint and lightning forks
     overRail: { on: true,
-      trail: { on: true, gap: 0.016, step: 2, life: 0.35, crackle: 0.5, forkChance: 0.12, forkLen: 6,
+      launch: { on: true, drop: 0.06, puffs: 9, speed: 42, life: 0.4, ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"], smoke: ["#4a6a8a", "#30486a", "#1c2a48"] },
+      trail: { on: true, gap: 0.016, step: 1, life: 0.35, crackle: 0.5, forkChance: 0.18, forkLen: 7, hoop: 15, hoopR: 4,
                ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"] },
       boom:  { on: true, glintSecs: 0.25, glintLong: 12, glintShort: 5, arcs: 4, arcSecs: 0.2, arcLen: 12, sparks: 6,
                ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"] } },
-    // AEGIS FLAK SHELL: smoke and fuse sparks in flight; a fireball, a shock ring out to the splash
+    // AEGIS FLAK SHELL: a thick column of smoke, lit orange at the motor, and sparks; a fireball, a shock ring out to the splash
     // reach (charged.splash), shrapnel and hanging smoke
     flakShell: { on: true,
-      trail: { on: true, gap: 0.035, smokeLife: 0.5, grow: 2, alpha: 0.45, sparks: 0.5,
-               smoke: ["#8a8a96", "#5a5a66", "#3a3a44"], sparkRamp: ["#ffffff", "#ffb43a", "#ff4a10"] },
+      launch: { on: true, drop: 0.06, puffs: 9, speed: 42, life: 0.4, ramp: ["#ffffff", "#ffcf5a", "#ff7a2a", "#a02808"], smoke: ["#9a9aa6", "#6a6a76", "#3a3a44"] },
+      trail: { on: true, gap: 0.016, step: 1.2, smokeLife: 0.8, grow: 3, alpha: 0.42, sparks: 0.5,
+               smoke: ["#ffb060", "#a8a0a0", "#80808c", "#5a5a66", "#3a3a44", "#26262e"], sparkRamp: ["#ffffff", "#ffb43a", "#ff4a10"] },
       boom:  { on: true, fireSecs: 0.3, fireR: 6, ringSecs: 0.22, ringR: 18, shrapnel: 14, speed: 140, drag: 3, life: 0.4,
                smoke: 6, smokeLife: 0.9,
                ramp: ["#ffffff", "#fff2b0", "#ffcf5a", "#ff9a3a", "#ff4a10", "#a02808"],
                ringRamp: ["#ffffff", "#ffcf5a", "#ff7a2a", "#a02808"],
                smokeRamp: ["#6a6a76", "#4a4a56", "#2a2a34"] } },
-    // STARFORGE CORE DRILL: grit spun off in a helix as it bores; a spinning gold pinwheel with
+    // STARFORGE CORE DRILL: a tight gold screw thread (amp px each side, wave px a turn) and grit spun off it; a spinning gold pinwheel with
     // rock chips and gem glints
     coreDrill: { on: true,
-      trail: { on: true, gap: 0.03, twist: 1.3, speed: 35, life: 0.3,
-               ramp: ["#fff2b0", "#ffcf5a", "#c87a10", "#6a4a2a"] },
+      launch: { on: true, drop: 0.06, puffs: 9, speed: 42, life: 0.4, ramp: ["#ffffff", "#fff2b0", "#ffcf5a", "#c87a10"], smoke: ["#80684a", "#5a4632", "#3a2c20"] },
+      trail: { on: true, gap: 0.016, step: 1, amp: 2.5, wave: 16, speed: 16, life: 0.32, grit: 0.35,
+               ramp: ["#fff2b0", "#ffcf5a", "#e89a20", "#a86a18", "#5a4030"] },
       boom:  { on: true, wheelSecs: 0.32, wheelR: 9, arms: 4, spin: 16, chips: 7, speed: 60, life: 0.7, glints: 5,
                ramp: ["#ffffff", "#fff2b0", "#ffcf5a", "#c87a10"],
                chipRamp: ["#a08060", "#806040", "#5a4030"] } },
+    // HARBINGER HUNTER BOLT (b97): a chain of claw marks (one every claw px, r px wide) left hanging on its path, so you
+    // can read every turn it makes; a hit rakes three claw slashes across it
+    hunterBolt: { on: true,
+      launch: { on: true, drop: 0.06, puffs: 9, speed: 42, life: 0.4, ramp: ["#ffffff", "#ffd0ff", "#ff7af0", "#c040e0", "#7020a8", "#3a1060"], smoke: ["#5a3a6a", "#3c2650", "#221634"] },
+      trail: { on: true, gap: 0.016, step: 1, claw: 9, r: 4, clawLife: 0.4, life: 0.22,
+               ramp: ["#ffffff", "#ffd0ff", "#ff7af0", "#c040e0", "#7020a8", "#3a1060"] },
+      boom:  { on: true, clawSecs: 0.34, clawR: 13, flashSecs: 0.1, sparks: 12, speed: 85, drag: 4, life: 0.5,
+               ramp: ["#ffffff", "#ffd0ff", "#ff7af0", "#c040e0", "#7020a8", "#3a1060"] } },
     // SPARROW SKYLARK: two aurora ribbons weaving behind its wingtips (step = px between dots, amp = px each
     // side, wave = px per weave, drift = px/s they open out,
     // veil = how thick the faint light between them is); a hit spreads two wings of light with drifting feathers
@@ -490,12 +508,37 @@ const NOVA_CONFIG = {
     slug:   { style: "slug",   head: "#ffffff", mid: "#ff9a3a", trail: "#a04010" },
     novaSpark: { style: "streak", head: "#e8f4ff", trail: "#8a7cff", len: 3, w: 1 },
     novaBolt:  { style: "nova", core: "#ffffff", mid: "#7fe8ff", glow: "#a070ff", trail: "#6a4cff" },
-    hotRound:  { style: "streak", head: "#ffffff", trail: "#ffb43a", len: 9, w: 2, glow: "#ff6a10" },
     skylark:   { style: "bird", head: "#ffffff", wing: "#a8ffdc", tip: "#5dffb8", glow: "#22d8b0" },   // b90 SPARROW: a bird of green light
-    overRail:  { style: "rail2", head: "#ffffff", trail: "#62eaff", glow: "#2a7cff", len: 16 },
+    // b97 MISSILES (Connor: signature shots should look like missiles being launched): style "missile". art = the
+    // missile drawn nose up, one letter a pixel, colored by cols ("." = empty); a list of drawings is played fps a
+    // second. flame = the motor: its colors from hot to cool, flameLen px long and flameW px wide on each side.
+    hotRound:  { style: "missile", glow: "#ff6a10",    // COMET: a slim white-hot dart
+      art: [["..W..", "..W..", ".WWY.", ".WYO.", ".WYO.", ".WYO.", "RWYOR", "R.O.R"]],
+      cols: { W: "#ffffff", Y: "#ffe08a", O: "#ff9a3a", R: "#ff4a10" },
+      flame: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#a02808"], flameLen: 11, flameW: 1 },
+    overRail:  { style: "missile", glow: "#2a7cff", fps: 24,   // WRAITH: two long rails with the charge running between them
+      art: [["..W..", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", "BCWCB", "B.C.B"],
+            ["..W..", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", "BC.CB", "B.C.B"],
+            ["..W..", ".CWC.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", "BC.CB", "B.C.B"],
+            ["..W..", ".CWC.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", "BCWCB", "B.C.B"]],
+      cols: { W: "#ffffff", C: "#7feaff", B: "#3a8cff" },
+      flame: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff"], flameLen: 5, flameW: 0 },
+    shell:     { style: "missile", glow: "#ff4a10",    // AEGIS: a fat steel missile, red nose and fins
+      art: [["...R...", "..RRr..", "..RRr..", "..WSs..", "..WSs..", "..YYy..", "..WSs..", ".RWSsr.", "RRWSsrr", "R.DDD.r"]],
+      cols: { R: "#ff5a3a", r: "#a82818", W: "#f0f4ff", S: "#b0bccc", s: "#6a7688", Y: "#ffd23a", y: "#c88a18", D: "#4a5464" },
+      flame: ["#ffffff", "#fff2b0", "#ffb43a", "#ff6a10"], flameLen: 7, flameW: 1 },
+    drill:     { style: "missile", glow: "#c87a10", fps: 20,   // STARFORGE: a turning drill bit on a steel motor
+      art: [["...W...", "..WG...", "..GWd..", ".WGdW..", ".GdWGd.", "..SSs..", "..SSs..", ".GSSsG.", ".G.s.G."],
+            ["...W...", "...Wd..", "..WGd..", ".GdWG..", ".dWGdW.", "..SSs..", "..SSs..", ".GSSsG.", ".G.s.G."],
+            ["...W...", "..dW...", "..WdG..", ".dWGd..", ".WGdWG.", "..SSs..", "..SSs..", ".GSSsG.", ".G.s.G."]],
+      cols: { W: "#fffbe0", G: "#ffcf5a", d: "#a8640c", S: "#a8b4c4", s: "#5c6878" },
+      flame: ["#ffffff", "#fff2b0", "#ffcf5a", "#c87a10"], flameLen: 5, flameW: 1 },
+    hunterBolt:{ style: "missile", glow: "#c040e0", fps: 6,    // HARBINGER: a forked Harrow seeker with one eye, that blinks
+      art: [["V.....v", "VV...vv", "PV...vP", ".VVWvv.", ".PWEWP.", "..VWv..", "..PvP..", ".P.v.P."],
+            ["V.....v", "VV...vv", "PV...vP", ".VVEvv.", ".PEWEP.", "..VEv..", "..PvP..", ".P.v.P."]],
+      cols: { V: "#f0b0ff", v: "#b060e0", P: "#7030b0", W: "#ffffff", E: "#ff4fd8" },
+      flame: ["#ffffff", "#ff9af0", "#c040e0", "#7020a8"], flameLen: 6, flameW: 0 },
     pulseOrb:  { style: "ring", core: "#ffffff", ring: "#ff4fd8", glow: "#ff9af0" },
-    shell:     { style: "shell", head: "#ffffff", mid: "#ff9a3a", glow: "#ff4a10", trail: "#a04010" },
-    drill:     { style: "drill", head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
     ore:    { style: "ore",    head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
   },
   // fixed projectiles used by charms and abilities

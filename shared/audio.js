@@ -25,8 +25,8 @@ function voiceRoom() {
   const now = actx.currentTime;
   voices = voices.filter(v => v.end > now);
   while (voices.length >= AUDIO_MAX_VOICES) {
-    let k = 0;
-    for (let i = 1; i < voices.length; i++) if (voices[i].end < voices[k].end) k = i;
+    let k = 0;                                   // the soonest to end, but a sound marked keep only if all are
+    for (let i = 1; i < voices.length; i++) if (!voices[i].keep === !voices[k].keep ? voices[i].end < voices[k].end : voices[k].keep) k = i;
     for (const p of voices.splice(k, 1)[0].parts) {
       try { gainHush(p.g.gain, now, 0.005); for (const x of p.srcs) x.stop(now + 0.03); } catch (e) {}
     }
@@ -177,13 +177,15 @@ const hasFx = n => NOTE_FX.some(k => n[k] != null);
 // { noise, vol, filter, at } or { arp: [Hz...], dur, wave, vol, step, slide, at }.
 // Any note can also carry effects (see the top of data/sounds.js): pw, vib/vibRate, trem/tremRate,
 // fm/fmRatio, detune, atk/dec/sus/rel, fType/sweep/q (noise), echo/echoes/echoVol, crush, drive.
-// pitch scales every frequency, volMul every volume.
+// pitch scales every frequency, volMul every volume. Returns the sound ({ end, parts }): set keep on it and
+// the voice cap makes room with other sounds first.
 function playNotes(notes, pitch = 1, volMul = 1) {
-  if (!actx || muted || !notes) return;
+  if (!actx || muted || !notes) return null;
   voiceRoom();
   const grab = voiceGrab = { end: 0, parts: [] };
   try { playNoteList(notes, pitch, volMul); } finally { voiceGrab = null; }
   if (grab.parts.length) voices.push(grab);
+  return grab;
 }
 function playNoteList(notes, pitch, volMul) {
   for (const n of notes) {
