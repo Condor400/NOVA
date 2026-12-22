@@ -522,7 +522,7 @@ function drawHangar(p) {
 }
 // growth rate color: gold for the fast growers, cyan normal, grey slow
 const hangarGrowCol = h => (h.growth || 1) >= 1.2 ? "#ffd23a" : (h.growth || 1) >= 1 ? "#62eaff" : "#8ea9c4";
-// a frame's LORE page: big turning sprite, name, class and its story (ships[].lore in data/config.js)
+// a frame's LORE page: big turning sprite, name, class and its story (shipLore in data/config.js)
 function drawHangarLore(p, h) {
   if (!h) return;
   const b = HG_PANEL, own = shipOwned(h.id), on = prShop.s2 === h.id;
@@ -542,7 +542,7 @@ function drawHangarLore(p, h) {
   }
   ctx.fillStyle = "#29445a"; ctx.fillRect(b.x + 4, b.y + 57, b.w - 8, 1);
   let y = b.y + 63;
-  for (const l of wrapText([h.lore || "NO RECORDS ON FILE."], 54)) {
+  for (const l of wrapText([(CFG.shipLore || {})[h.id] || "NO RECORDS ON FILE."], 54)) {
     if (y > b.y + b.h - 16) break;              // the ABILITIES line sits under the story
     text(l, b.x + 6, y, "#cccccc"); y += 7;
   }

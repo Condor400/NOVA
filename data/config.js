@@ -22,6 +22,7 @@
      7. charms          Armory modules (also stat modifiers)
      9. economy         player (lives, invuln, respawn), controls, hits, points, gems, Pilot Rank
     10. achievements
+    11. shipLore        each ship's story, by ship id
 
    HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
    A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
@@ -200,8 +201,7 @@ const NOVA_CONFIG = {
   //   hull      "light", "standard" or "heavy": picks its engine, warp, hit and
   //             death sounds (HULL_SOUNDS in sounds.js). Its gun sound comes
   //             from its weapon (weapons below).
-  //   lore      the ship's story, shown on its LORE page in the Hangar
-  //             (one string, CAPS; the pixel font has A-Z 0-9 - . , ! ' : ? ( ) / + %).
+  //   (its story is in shipLore, section 11)
   //   growth    x how much this ship gains from Armory upgrades and mastery perks,
   //             on the growth stats only (see growth after the upgrades). 1 = normal.
   //             Sparrow (starter) is 1; Nova Prime (endgame flagship) grows the most; the strong fleet frames grow slower.
@@ -221,41 +221,35 @@ const NOVA_CONFIG = {
     { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["wing", "stasis"],          // b83 (Connor): Wingmen (was Arc)
       boons: { compact: 4, engine: 4, velocity: 4, gyro: 4, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1, glide: 1 },
-      sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard",
-      lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE, AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY, AND A SKYLARK BOLT UNDER EACH WING. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
+      sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard" },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid", abilities: ["drive", "overdrive"],     // b29: Comet Drive (was Plasma Volley); b83: Overdrive (was Warp)
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
-      sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light",
-      lore: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT." },
+      sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light" },
     
      { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
       weapon: "accelerator", abilities: ["lance", "decoy"],   // b83: Holo Decoy (was Shard Storm)
       boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
-      sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light",
-      lore: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER BOUNTY CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP." },
+      sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light" },
     
      { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
       weapon: "twin", abilities: ["nova", "wingPrime"],   // b91 (Connor): Nova Prime wingmen (was Warp)
       boons: { engine: 7, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 4, novac: 2, chain: 2, shield: 1 },
       mods: { shotLife: { pct: -0.15 } },            // drawback: short range
-      sprite: "ship_wisp", orbiters: [], hull: "light",
-      lore: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION." },
+      sprite: "ship_wisp", orbiters: [], hull: "light" },
     
      { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
       weapon: "repeater", abilities: ["stasis", "arc"],       // b83: Stasis Field (was Photon Lance)
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },   // b48 (Connor: better guns on the slow ships): barrel 1 -> 3
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
-      sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy",
-      lore: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT." },
+      sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy" },
     
      { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
       weapon: "mining", abilities: ["storm", "warp"],
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },   // b48: barrel 1 -> 3
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; b26: SIZE 5.0 to match its 13x13 sprite (Connor)
-      sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy",
-      lore: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. ALIENS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS." },
+      sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy" },
     
         // b43: the first PROTOTYPE (salvage phase 4). Never sold or fabricated whole: its HARROW CORE
        // drops only from the Harrow after wave 15 (data/salvage.js). Reverse-engineered from the
@@ -263,8 +257,7 @@ const NOVA_CONFIG = {
     { id: "hull_harbinger", name: "HARBINGER", growth: 1.1, cls: "PROTOTYPE", lines: ["CAPTURED-TECH PROTOTYPE"],
       weapon: "hunter", abilities: ["nova", "arc"],
       boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2 },
-      sprite: "ship_harbinger", orbiters: ["attack2", "shield1"], hull: "standard",
-      lore: "NO ONE IN THE FLEET DESIGNED THE HARBINGER. IT WAS PIECED TOGETHER FROM THE WRECKS OF THE HARROW, AROUND A CORE THAT STILL HUMS WITH THE RELAY SIGNAL THAT CALLED ITS SHIELDS. THE HUNTER CANNON LEARNED FROM THE HARROW TOO: THE BOLTS UNDER ITS WINGS PICK THEIR OWN TARGETS. ONLY A FEW PILOTS HAVE FLOWN ONE, AND THEY ALL SAY THE SAME THING: IT FEELS LIKE THE SHIP IS LISTENING FOR SOMETHING." },
+      sprite: "ship_harbinger", orbiters: ["attack2", "shield1"], hull: "standard" },
 
     // b69 (Connor): NOVA PRIME is the 8th frame, the endgame FLAGSHIP. Never fabricated: all six
     // parts drop only from bosses late in a run (data/salvage.js). It keeps the NOVA CANNON for now.
@@ -273,8 +266,7 @@ const NOVA_CONFIG = {
       weapon: "nova", abilities: ["warp", "wingPulse"],    // b21-b51 and b69: NOVA CANNON (b52-b68: NOVA LAUNCHER); b91 (Connor): Warp + Pulse wingmen (was Nova Pulse + Warp)
       boons: { engine: 6, velocity: 5, gyro: 4, rapid: 3, barrel: 3, range: 3, novac: 2, shield: 2, compact: 1, brake: 2 },
       mods: { hitRadius: { add: 0.8 } },             // b80: SIZE 4.6 (5.0 less its compact boon) to match the 13x13 Kestrel frame, like Aegis
-      sprite: "ship_kestrel", orbiters: ["attack2", "shield2"], hull: "standard",   // b80 (Connor): Kestrel frame, the Nova Cannon alternates between its twin guns (was ship_arrow)
-      lore: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT, AND IT WAS BROKEN APART DOING IT. ITS PIECES DRIFT IN THE DEEP SECTORS NOW, AND THE ALIENS CARRY THEM AS TROPHIES. NO YARD CAN FORGE THEM AGAIN. TAKE THEM BACK ONE BY ONE AND THE FLAGSHIP FLIES ONCE MORE. WHOEVER FLIES IT LEADS." },
+      sprite: "ship_kestrel", orbiters: ["attack2", "shield2"], hull: "standard" },   // b80 (Connor): Kestrel frame, the Nova Cannon alternates between its twin guns (was ship_arrow)
   ],
 
   // ===================================================================
@@ -909,4 +901,35 @@ const NOVA_CONFIG = {
     { id: "fullsalvage", name: "FULLY SALVAGED", desc: "MAX EVERY SALVAGE DOCK UPGRADE, THEN CLEAR A WAVE" },
   ],
   achievementGoals: { gems: 20, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
+
+  // ===================================================================
+  // 11. SHIP LORE: each ship's story, shown on its LORE page in the Hangar.
+  // shipId: "text" (ids from ships, section 3). One string each, CAPS; the
+  // pixel font has A-Z 0-9 - . , ! ' : ? ( ) / + %.
+  // ===================================================================
+  shipLore: {
+    // SPARROW
+    hull_sparrowCompact: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE, AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY, AND A SKYLARK BOLT UNDER EACH WING. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT.",
+
+    // COMET
+    hull_dart: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT.",
+
+    // WRAITH
+    hull_glider: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER BOUNTY CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP.",
+
+    // PULSE
+    hull_wisp: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION.",
+
+    // AEGIS
+    hull_bulwark: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT.",
+
+    // STARFORGE
+    hull_hauler: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. ALIENS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS.",
+
+    // HARBINGER
+    hull_harbinger: "NO ONE IN THE FLEET DESIGNED THE HARBINGER. IT WAS PIECED TOGETHER FROM THE WRECKS OF THE HARROW, AROUND A CORE THAT STILL HUMS WITH THE RELAY SIGNAL THAT CALLED ITS SHIELDS. THE HUNTER CANNON LEARNED FROM THE HARROW TOO: THE BOLTS UNDER ITS WINGS PICK THEIR OWN TARGETS. ONLY A FEW PILOTS HAVE FLOWN ONE, AND THEY ALL SAY THE SAME THING: IT FEELS LIKE THE SHIP IS LISTENING FOR SOMETHING.",
+
+    // NOVA PRIME
+    hull_arrow: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT, AND IT WAS BROKEN APART DOING IT. ITS PIECES DRIFT IN THE DEEP SECTORS NOW, AND THE ALIENS CARRY THEM AS TROPHIES. NO YARD CAN FORGE THEM AGAIN. TAKE THEM BACK ONE BY ONE AND THE FLAGSHIP FLIES ONCE MORE. WHOEVER FLIES IT LEADS.",
+  },
 };
