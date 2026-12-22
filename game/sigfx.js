@@ -180,6 +180,41 @@ const SIG_FX = {
     },
   },
 
+  // SKYLARK (Sparrow): two aurora ribbons weave behind its wingtips; a hit spreads a pair of wings
+  // of light, with feathers that drift off them
+  skylark: {
+    trail(s, T) {
+      const x0 = s.fxPX == null ? s.x : s.fxPX, y0 = s.fxPY == null ? s.y : s.fxPY;
+      const ddx = wdx(s.x - x0), ddy = wdy(s.y - y0), d = Math.hypot(ddx, ddy), { dx, dy } = sigDir(s), px = -dy, py = dx;
+      const n = Math.min(40, Math.max(1, Math.round(d / T.step)));
+      for (let k = 0; k < n; k++) {                            // evenly spaced along the path, so the ribbons have no gaps
+        const f = k / n;
+        s.fxSpin = (s.fxSpin || 0) + d / n / T.wave * Math.PI * 2;
+        for (const m of [-1, 1]) {
+          const c = Math.cos(s.fxSpin) * m;
+          sigPart({ x: wrapX(x0 + ddx * f - dx * 3 + px * c * T.amp), y: wrapY(y0 + ddy * f - dy * 3 + py * c * T.amp),
+            vx: px * c * T.drift, vy: py * c * T.drift, life: T.life, ramp: T.ramp, add: 1 });
+        }
+        if (Math.random() < T.veil) {                          // the aurora's veil: faint light hanging between the ribbons
+          const w = rnd(-1, 1) * Math.cos(s.fxSpin) * T.amp;
+          sigPart({ x: wrapX(x0 + ddx * f - dx * 3 + px * w), y: wrapY(y0 + ddy * f - dy * 3 + py * w), vx: 0, vy: 0, life: T.life * 0.7, ramp: T.ramp, alpha: 0.35, add: 1 });
+        }
+      }
+      if (Math.random() < T.motes) sigPart({ x: wrapX(s.x - dx * 5), y: wrapY(s.y - dy * 5), vx: px * rnd(-14, 14), vy: py * rnd(-14, 14),
+        life: T.life * 1.3, ramp: T.ramp, drag: 1, add: 1, crackle: 1 });
+    },
+    boom(s, x, y, B) {
+      const { a } = sigDir(s);
+      sigShape("flash", x, y, B.flashSecs, { r: 2, ramp: B.ramp });
+      sigShape("ring", x, y, B.ringSecs, { r0: 2, r1: B.ringR, ramp: B.ringRamp, n: 20 });
+      sigShape("wings", x, y, B.wingSecs, { a, r: B.wingR, ramp: B.ramp, top: 1 });
+      for (let i = 0; i < B.feathers; i++) {                   // off both wings, swept back
+        const ang = a + (i % 2 ? 1 : -1) * rnd(0.9, 2.3), v = rnd(B.speed * 0.4, B.speed);
+        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.6, B.life), ramp: B.ramp, drag: B.drag, streak: 0.04, add: 1, top: 1 });
+      }
+    },
+  },
+
   // NOVA BOLT (Prime, Pulse): light falls in for an instant, then the star pops: a white flash
   // and two rings (cyan inside violet), with sparks
   novaBolt: {
@@ -222,6 +257,18 @@ function sigPx(x, y, col, size = 1) {
   ctx.fillStyle = col; ctx.fillRect(Math.round(wrapX(x)) - h, Math.round(wrapY(y)) - h + TOP, size, size);
 }
 const SIG_SHAPES = {
+  // a pair of wings opening from the hit: each is five feathers, longest at the front, that sweep back as they fade
+  wings(f, k) {
+    const open = Math.min(1, k * 3), ca = Math.cos(f.a), sa = Math.sin(f.a);
+    ctx.globalAlpha = 1 - k * k * k;
+    for (const m of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const b = 1.15 + i * 0.3 + k * 0.5, L = f.r * open * (1 - i * 0.15), cb = Math.cos(b), sb = Math.sin(b) * m;
+      for (let d = 2 + k * 5; d <= L; d++) {
+        const u = d * cb - d * d / f.r * 0.25, v = d * sb;     // the feathers curve back toward their tips
+        sigPx(f.x + ca * u - sa * v, f.y + sa * u + ca * v, sigRamp(f.ramp, d / (f.r + 1) * 0.6 + k * 0.45));
+      }
+    }
+  },
   flash(f, k, t) {                                       // a bright square that shrinks and cools
     const r = Math.max(0, Math.round(f.r * (1 - k)));
     ctx.globalAlpha = 1 - k * 0.5; ctx.fillStyle = sigRamp(f.ramp, k);
