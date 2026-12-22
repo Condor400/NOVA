@@ -358,8 +358,9 @@ const NOVA_CONFIG = {
     autocannon:  { name: "AUTOCANNON", tag: "+1 HEAVIES, WING: SKYLARK", 
                    count: 1, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
-                   seek: { range: 60, turn: 0.67 },
-                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", toEdge: true, look: "skylark", sound: "skylark", flySound: "flySkylark", speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8" } },
+                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", toEdge: true, look: "skylark", sound: "skylark", flySound: "flySkylark", 
+                              speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8", 
+                              seek: { range: 110, turn: 0.75 } } },
 
     // b43 HARBINGER (prototype): light bolts, and from the wings a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
@@ -371,11 +372,13 @@ const NOVA_CONFIG = {
                               speedMul: 0.95, lifeMul: 1.6, dmg: 1, pierceHits: 1, pad: 1, burst: "#d58cff",
                               seek: { range: 140, turn: 4.5 } } },
    
-    mining:      { name: "MINING LASER",  tag: "GEMS+, WING: CORE DRILL", count: 1, spread: 0, speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },
+    mining:      { name: "MINING LASER",  tag: "GEMS+, WING: CORE DRILL", count: 1, spread: 0, 
+                   speedMul: 0.7, lifeMul: 2.2, gapMul: 1.35, seek: { range: 120, turn: 1.4 },
                    crumble: 0.5, gemMul: 1.5, look: "ore", sound: "miningLaser",
                    // STARFORGE: a CORE DRILL from the wings: bores through 2 meteors or raiders, always
                    // crumbles a piece, x2.5 gems
-                   charged: { rearm: 1.85, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", flySound: "flyCoreDrill", speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, splash: 12, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
+                   charged: { rearm: 1.85, name: "CORE DRILL", fx: "coreDrill", look: "drill", sound: "coreDrill", flySound: "flyCoreDrill", 
+                              speedMul: 0.9, lifeMul: 1.2, pierceHits: 2, pad: 1, splash: 12, crumble: 1, gemMul: 2.5, burst: "#ffcf5a" } },
   },
    
   // b89 SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. out = how far along the
@@ -466,7 +469,7 @@ const NOVA_CONFIG = {
     skylark: { on: true,
       trail: { on: true, gap: 0.016, step: 1, amp: 3.5, wave: 40, drift: 5, life: 0.42, veil: 0.4, motes: 0.3,
                ramp: ["#c8ffe8", "#7dffc8", "#3df0a8", "#22d8b0", "#1ca8c8", "#2a70d0", "#2a40a0"] },
-      boom:  { on: true, wingSecs: 0.5, wingR: 18, flashSecs: 0.1, ringSecs: 0.3, ringR: 9, feathers: 12, speed: 75, drag: 3.5, life: 0.75,
+      boom:  { on: true, wingSecs: 0.5, wingR: 18, flashSecs: 0.1, ringSecs: 0.3, ringR: 9, feathers: 16, speed: 75, drag: 3.5, life: 0.75,
                ramp: ["#ffffff", "#c8ffe8", "#5dffb8", "#22d8b0", "#1c90c8", "#2a50b0"],
                ringRamp: ["#ffffff", "#5dffb8", "#1c90c8"] } },
     // NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
