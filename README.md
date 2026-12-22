@@ -11,7 +11,7 @@ A pixel-art drifting-rock space shooter for iPad.
 
 | File | What it holds |
 | --- | --- |
-| `data/config.js` | `NOVA_CONFIG`: **`pixelScale`** (size on screen), base stats, boons, ships, weapons, abilities, Armory, economy, achievements. |
+| `data/config.js` | `NOVA_CONFIG`: **`pixelScale`** (size on screen), base stats, boons, ships, weapons, abilities, Armory, economy, achievements, ship lore. |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`: every sprite (16-bit style), menu icon and ability slot. |
 | `data/sounds.js` | `SOUNDS` (the sound FX library), `HULL_SOUNDS`, `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
