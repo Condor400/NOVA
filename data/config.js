@@ -625,7 +625,7 @@ const NOVA_CONFIG = {
     { id: "overdrive", type: "overdrive", name: "OVERDRIVE", label: "OVER", icon: "fire", sound: "overdrive", stat: "overdrive",
       desc: "A SIGNATURE BOLT WITH EVERY SHOT, FASTER",
       help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES MUCH FASTER. ITS SHOTS DON'T CHARGE YOUR ABILITIES.",
-      secs: 5, gapMul: 0.8, extraShots: 4 }   // b89: gapMul was 0.6, before the bolts came on top of the rounds,
+      secs: 5, gapMul: 0.8, extraShots: 4 },   // b89: gapMul was 0.6, before the bolts came on top of the rounds
   ],
 
   // ===================================================================
