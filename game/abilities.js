@@ -530,7 +530,7 @@ function useWing(A) {
     let x, y, vx = 0, vy = 0;
     if (edge === "left" || edge === "right") { x = edge === "left" ? -10 : FW + 10; y = clamp(ship.y + off, 20, PH - 20); vx = edge === "left" ? sp : -sp; }
     else { y = edge === "top" ? -10 : PH + 10; x = clamp(ship.x + off, 20, FW - 20); vy = edge === "top" ? sp : -sp; }
-    wingmen.push({ A, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", t: A.secs, hp: A.hp, gun: rnd(0.1, A.gap),
+    wingmen.push({ A, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", t: A.secs, hp: A.hp, sh: A.shield | 0, shT: 0, gun: rnd(0.1, A.gap),
       inv: 0, flash: 0, thrust: 1, gone: false, outT: 0, tgt: null, look: 0, orb: rnd(0, Math.PI * 2) });
   }
 }
@@ -714,7 +714,11 @@ function wingShoot(w, A, dt) {
 }
 function wingHit(w) {
   if (w.inv > 0) return;
-  w.hp--; w.inv = 0.6; w.flash = 0.2;
+  const A = w.A;
+  w.inv = 0.6; w.flash = 0.2;
+  // b93: A.shield hits are taken by its shield first; it recharges one every A.shieldRegen s it isn't hit
+  if (w.sh > 0) { w.sh--; w.shT = A.shieldRegen || 0; explode(w.x, w.y, "#7fe8ff", 12, 45); sfx.bump(); return; }
+  w.hp--; w.shT = A.shieldRegen || 0;
   if (w.hp > 0) { explode(w.x, w.y, "#5dff8a", 10, 40); sfx.bump(); return; }
   explode(w.x, w.y, "#5dff8a", 16, 55); explode(w.x, w.y, "#ffb04a", 10, 40); sfx.orbLost();
   w.gone = true; w.outT = 0;                       // shot down: no warp-out ring
@@ -752,6 +756,7 @@ function updateWingmen(dt) {
     if (w.ph === "hunt") w.t -= dt;
     if (w.inv > 0) w.inv -= dt;
     if (w.flash > 0) w.flash -= dt;
+    if (A.shieldRegen && w.sh < (A.shield | 0) && (w.shT -= dt) <= 0) { w.sh++; w.shT = A.shieldRegen; explode(w.x, w.y, "#bff4ff", 8, 25); }   // b93: its shield comes back
     if (!live || w.t <= 0) wingLeave(w);
     // b87: it flies like your ship: a nose that turns at most A.turn rad/s toward where it wants to go (the
     // push away from anything in its way bent in), thrust along the nose, and A.grip: how fast its drift
@@ -791,7 +796,7 @@ function drawWingmen(p) {
     if (w.ph === "hunt") drawWrapped(img, w.x, w.y);
     else ctx.drawImage(img, Math.round(w.x - img.width / 2), Math.round(w.y - img.height / 2) + TOP);   // half off the edge: no wrap
     ctx.globalAlpha = 1;
-    if (w.hp > 1 && Math.floor(time * 3) % 3) pixRing(w.x, w.y, 7, "#5dff8a", 16);   // its shield
+    if (w.sh > 0 && Math.floor(time * 3) % 3) pixRing(w.x, w.y, w.A.r + 3 + (w.sh > 1 ? 1 : 0), w.sh > 1 ? "#ffffff" : "#7fe8ff", 18);   // b93: its shield
   }
 }
 
