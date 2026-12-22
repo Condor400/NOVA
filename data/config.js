@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 92,
+  balance: 93,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -617,13 +617,15 @@ const NOVA_CONFIG = {
       // break off breakAt px from the target for breakSecs, guns fire along the nose within cone rad
       speed: 120, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
       avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-      gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 2, r: 4 },
+      gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 1, shield: 1, r: 4 },
     // b91 (Connor): wingmen flown by other fleet ships. Copy a wing entry and give it ship: a hull id (its
     // frame is drawn in fleet colors instead of sprite), its gun's look, and sig: every Nth shot is that
     // ship's signature bolt (+dmg, pierce hits, speedMul, lifeMul). pierce: hits a normal shot goes through.
     // Picked so no escort pair is far stronger: Sparrows ~5.9 hits/s, Primes ~5 (+bolts, pierce, 3 hp, long
     // reach), Pulses ~7 (short reach, 1 hp, small and quick).
     // b92 (Connor): count = how many ships come in (Prime and Pulse wingmen: 1, Sparrows: 2)
+    // b93 (Connor): hp = hull hits; shield = hits its shield takes first (a ring round it);
+    // shieldRegen = s without a hit before one shield hit comes back (0 / left out: it never does)
     // NOVA PRIME wingmen (on the Pulse): slower, tougher, long-range rails, a Nova Bolt every 4th shot
     { id: "wingPrime", type: "wing", name: "PRIME WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "prime wingmen",
       desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
@@ -631,16 +633,16 @@ const NOVA_CONFIG = {
       count: 1, secs: 10, ship: "hull_arrow", spread: 34, enterMul: 1.5,
       speed: 105, follow: 0.8, accel: 220, turn: 3.6, grip: 4.5, breakAt: 46, breakSecs: 0.8, cone: 0.2, escort: 50,
       avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-      gap: 0.5, range: 170, shotSpeed: 330, dmg: 1, pierce: 1, lead: 0.8, look: "rail", hp: 3, r: 5,
+      gap: 0.5, range: 170, shotSpeed: 330, dmg: 1, pierce: 1, lead: 0.8, look: "rail", hp: 1, shield: 2, r: 5,
       sig: { every: 4, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 } },
     // PULSE wingmen (on Nova Prime): small, quick and fragile; short-range twin lasers, a Nova Bolt every 5th shot
     { id: "wingPulse", type: "wing", name: "PULSE WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "pulse wingmen",
       desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
-      help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ONE HIT TAKES IT DOWN.",
+      help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ITS SHIELD TAKES A HIT AND RECHARGES AFTER A FEW SECONDS; A HIT WITH THE SHIELD DOWN TAKES IT OUT.",
       count: 1, secs: 10, ship: "hull_wisp", spread: 26, enterMul: 1.6,
       speed: 140, follow: 0.8, accel: 320, turn: 5.2, grip: 6, breakAt: 30, breakSecs: 0.55, cone: 0.25, escort: 40,
       avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
-      gap: 0.28, range: 100, shotSpeed: 290, dmg: 1, lead: 0.8, look: "laser", hp: 1, r: 3,
+      gap: 0.28, range: 100, shotSpeed: 290, dmg: 1, lead: 0.8, look: "laser", hp: 1, shield: 1, shieldRegen: 3, r: 3,
       sig: { every: 5, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 } },
     // HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
     // for secs. Aliens, alphas and boss guns aim at it and chase it instead of you. It soaks up hp alien
