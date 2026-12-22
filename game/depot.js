@@ -22,8 +22,9 @@ let depotJob = null;           // the contract you took: { id, n, done }, paid a
 let depotHold = null;          // a stock row (stockKey) kept for the next stop
 
 function depotRunStart() { gemPurse = 0; runBuffs = {}; depotPlate = false; depot = null; depotOpen = false; depotSeen = []; depotTab = 0; depotIntel = null; depotJob = null; depotHold = null; }
-// does this ship have what an item or charm needs? (needs: "orbiters")
-const depotFits = x => x.needs !== "orbiters" || shipOrbiters().length > 0;
+// does this ship have what an item or charm needs? (needs: "orbiters", "wingmen")
+const depotFits = x => x.needs === "wingmen" ? shipAbilityIds(hullNow()).some(id => abilityById(id).type === "wing")   // b94
+  : x.needs !== "orbiters" || shipOrbiters().length > 0;
 // the services on sale for this ship (no DRONE REFIT on a ship without orbiters)
 const depotServices = () => DEPOT_SERVICES.filter(depotFits);
 // stat mods from depot items (read by computeStats)
