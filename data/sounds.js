@@ -72,11 +72,14 @@ const SOUNDS = {
   disruptor:           [{ tone: 1600, dur: 0.1, wave: "square", vol: 0.025, slide: 250 }, { tone: 400, dur: 0.16, wave: "sawtooth", vol: 0.03, slide: 90, at: 0.03 }, { tone: 1900, dur: 0.045, wave: "sine", vol: 0.025, slide: 500, at: 0.12 }],
   novaCannon:          [{ tone: 100, dur: 0.3, wave: "sawtooth", vol: 0.05, slide: 30 }, { tone: 350, dur: 0.22, wave: "triangle", vol: 0.04, slide: 70, at: 0.035 }, { tone: 1500, dur: 0.12, wave: "sine", vol: 0.03, slide: 120, at: 0.14 }],
   novaCannonGravity:   [{ tone: 100, dur: 0.104, wave: "sawtooth", vol: 0.035, slide: 30 }, { tone: 448, dur: 0.064, wave: "sawtooth", vol: 0.035, slide: 30, at: 0.05 }, { tone: 400, dur: 0.22, wave: "triangle", vol: 0.038, slide: 22, at: 0.035 }, { tone: 770, dur: 0.122, wave: "sine", vol: 0.023, slide: 53, at: 0.14 }, { tone: 79, dur: 0.305, wave: "sine", vol: 0.004, slide: 6000 }],   // Connor, Dec 2026: library only, not on a gun yet
+  novaCannonGravity2:  [{ tone: 100, dur: 0.104, wave: "sawtooth", vol: 0.013, slide: 30 }, { tone: 448, dur: 0.064, wave: "sawtooth", vol: 0.012, slide: 30, at: 0.05 }, { tone: 400, dur: 0.22, wave: "triangle", vol: 0.014, slide: 22, at: 0.035 }, { tone: 770, dur: 0.122, wave: "sine", vol: 0.018, slide: 53, at: 0.14 }, { tone: 79, dur: 0.305, wave: "sine", vol: 0.007, slide: 6000 }, { tone: 2624, dur: 0.065, wave: "sine", vol: 0.03, slide: 106, atk: 1, dec: 0.005, rel: 0.005 }],
   twinLaser:           [{ tone: 1750, dur: 0.06, wave: "square", vol: 0.022, slide: 500 }, { tone: 1250, dur: 0.06, wave: "square", vol: 0.022, slide: 350, at: 0.055 }],
   overchargedBeam:     [{ tone: 180, dur: 0.35, wave: "sawtooth", vol: 0.035, slide: 1200 }, { tone: 850, dur: 0.25, wave: "triangle", vol: 0.03, slide: 180, at: 0.08 }, { tone: 2200, dur: 0.12, wave: "sine", vol: 0.02, slide: 500, at: 0.24 }],
   droneShot:           [{ tone: 1600, dur: 0.04, wave: "square", vol: 0.012, slide: 800 }], 
   laser2:              [{ tone: 5732, dur: 0.6, wave: "sawtooth", vol: 0.071, slide: 76, at: 0.04 }, { tone: 1607, dur: 0.426, wave: "triangle", vol: 0.067, slide: 29 }, { tone: 1780, dur: 0.313, wave: "sine", vol: 0.038, slide: 59, atk: 0.073, dec: 0.196, sus: 0.76, rel: 0.06 }, { tone: 6000, dur: 0.646, wave: "sine", vol: 0.014, slide: 59 }],
   laser3:              [{ tone: 5353, dur: 0.412, wave: "sine", vol: 0.031, slide: 752, echo: 0.02, echoes: 1, echoVol: 0.89 }, { tone: 1663, dur: 0.408, wave: "sine", vol: 0.012, slide: 42, echo: 0.02, echoes: 1, echoVol: 0.89 }, { tone: 569, dur: 0.294, wave: "sawtooth", vol: 0.15, slide: 39 }, { tone: 103, dur: 0.353, wave: "sine", vol: 0.023, slide: 6000, atk: 1, dec: 1, sus: 0.65, rel: 0.06, echo: 0.059, echoes: 2, echoVol: 0.21 }],
+  gravCannon:          [{ noise: 0.069, vol: 0.021, filter: 3014 }, { tone: 297, dur: 0.167, wave: "sine", vol: 0.15, slide: 3802, echo: 0.11, echoes: 3, echoVol: 0.27, at: 0.04 }, { tone: 1122, dur: 0.335, wave: "sine", vol: 0.007, slide: 638 }, { tone: 1006, dur: 0.344, wave: "sine", vol: 0.041, slide: 98 }, { noise: 0.049, vol: 0.15, filter: 455 }, { tone: 4025, dur: 0.335, wave: "sine", vol: 0.018, slide: 416 }],
+         
   // -------- signature bolts in flight (weapons[].charged.flySound): each about as long as the flight, with its own fade-out --------
   flyHotRound:         [{ noise: 0.8, vol: 0.045, filter: 1500, at: 0.05, fType: "bandpass", sweep: 700, q: 0.8, atk: 0.06, dec: 0.1, sus: 0.7, rel: 0.34, trem: 0.4, tremRate: 28 }, { tone: 110, dur: 0.8, wave: "sawtooth", vol: 0.014, slide: 80, at: 0.05, atk: 0.05, dec: 0.1, sus: 0.8, rel: 0.34 }],   // COMET: a rocket's roar
   flyOverRail:         [{ tone: 240, dur: 0.95, wave: "pulse", vol: 0.014, slide: 420, at: 0.05, pw: 0.12, vib: 25, vibRate: 11, atk: 0.06, dec: 0.1, sus: 0.8, rel: 0.4 }, { tone: 1920, dur: 0.95, wave: "sine", vol: 0.012, slide: 2600, at: 0.05, trem: 0.9, tremRate: 32, atk: 0.06, dec: 0.1, sus: 0.8, rel: 0.4 }],   // WRAITH: a rising electric hum with a crackle
@@ -84,6 +87,7 @@ const SOUNDS = {
   flyCoreDrill:        [{ tone: 170, dur: 1.85, wave: "sawtooth", vol: 0.02, slide: 260, at: 0.05, vib: 60, vibRate: 24, atk: 0.08, dec: 0.1, sus: 0.8, rel: 0.7 }, { tone: 680, dur: 1.85, wave: "pulse", vol: 0.009, slide: 1040, at: 0.05, pw: 0.2, trem: 0.8, tremRate: 24, atk: 0.08, dec: 0.1, sus: 0.8, rel: 0.7 }],   // STARFORGE: a drill motor winding up
   flyHunterBolt:       [{ arp: [990, 990, 1175, 1175, 1400, 1400, 1660, 1660], dur: 0.07, wave: "sine", vol: 0.03, step: 0.14, at: 0.08 }, { tone: 130, dur: 1.3, wave: "triangle", vol: 0.03, at: 0.05, fm: 0.6, fmRatio: 1.5, vib: 30, vibRate: 7, atk: 0.06, dec: 0.1, sus: 0.7, rel: 0.5 }],   // HARBINGER: a seeker's pings, climbing as it closes in, over an alien purr
   flySkylark:          [{ tone: 2100, dur: 1.1, wave: "sine", vol: 0.016, slide: 2500, at: 0.18, vib: 220, vibRate: 13, trem: 0.7, tremRate: 6.5, atk: 0.06, dec: 0.1, sus: 0.8, rel: 0.45 }, { tone: 1050, dur: 1.1, wave: "triangle", vol: 0.01, slide: 1250, at: 0.18, detune: 14, atk: 0.1, dec: 0.1, sus: 0.8, rel: 0.45 }],   // SPARROW: a lark's trill
+  flySkylark2:         [{ tone: 2301, dur: 1.1, wave: "sine", vol: 0.016, slide: 2500, vib: 230, vibRate: 5.9, trem: 0.58, tremRate: 6.5, at: 0.18 }, { tone: 2030, dur: 1.1, wave: "sine", vol: 0.01, slide: 1562, atk: 0.1, dec: 0.1, sus: 0.8, rel: 0.45, detune: 14, at: 0.18 }, { noise: 0.059, vol: 0.029, filter: 1912 }, { tone: 2275, dur: 0.141, wave: "sawtooth", vol: 0.004, slide: 116 }],
 
   // -------- sector events (b38, game/events.js) --------
   evPortal:            [{ tone: 300, dur: 0.18, wave: "sine", vol: 0.04, slide: 1400 }, { tone: 1400, dur: 0.12, wave: "triangle", vol: 0.025, slide: 300, at: 0.1 }],
@@ -142,6 +146,7 @@ const SOUNDS = {
   raiderArriveSynth:   [{ arp: [220, 311, 233, 349], dur: 0.16, wave: "sawtooth", vol: 0.035, step: 0.09, slide: 0.8 }],
   raiderArriveAlarm:   [{ arp: [440, 440, 330, 330], dur: 0.12, wave: "square", vol: 0.04, step: 0.16, slide: 0.85 }],
   raiderArriveAlien:   [{ arp: [660, 990, 740, 1175], dur: 0.12, wave: "sine", vol: 0.045, step: 0.085, slide: 0.65 }],
+  saucerArrive:        [{ tone: 759, dur: 1.297, wave: "triangle", vol: 0.037, slide: 695, vib: 430, vibRate: 8.175, atk: 0.014, dec: 0.05, sus: 0.683, rel: 0.127 }],
   enemyShot:           [{ tone: 520, dur: 0.12, wave: "sawtooth", vol: 0.025, slide: 1300 }],
   raiderDash:          [{ tone: 1400, dur: 0.18, wave: "sawtooth", vol: 0.03, slide: 300 }],
   raiderHit:           [{ tone: 700, dur: 0.04, wave: "square", vol: 0.03 }],
@@ -154,6 +159,7 @@ const SOUNDS = {
 
   // -------- the Harrow (boss) --------
   bossOminous:         [{ arp: [110, 104, 98, 92], dur: 0.28, wave: "sawtooth", vol: 0.07, step: 0.3 }],
+  bossOminous2:        [{ arp: [110, 104, 98, 92], dur: 0.28, wave: "sawtooth", vol: 0.07, step: 0.3 }, { tone: 85, dur: 0.79, wave: "sawtooth", vol: 0.039, slide: 94, at: 1.2 }], 
   bossFuneral:         [{ arp: [220, 261.63, 196, 146.83], dur: 0.42, wave: "triangle", vol: 0.065, step: 0.34, slide: 0.94 }, { tone: 110, dur: 0.75, wave: "sine", vol: 0.055, slide: 82, at: 1.15 }],
   bossDread:           [{ tone: 110, dur: 0.85, wave: "sawtooth", vol: 0.045, slide: 98 }, { tone: 116.54, dur: 0.9, wave: "triangle", vol: 0.055, slide: 110, at: 0.12 }, { tone: 220, dur: 0.65, wave: "sine", vol: 0.035, slide: 164, at: 0.55 }],
   bossHeavy:           [{ arp: [82, 110, 82, 65.4], dur: 0.38, wave: "sawtooth", vol: 0.065, step: 0.32, slide: 0.75 }, { noise: 0.65, vol: 0.08, filter: 350, at: 0.8 }],
