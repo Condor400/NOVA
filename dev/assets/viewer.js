@@ -276,7 +276,7 @@
     ram: ["useDrive", "updateDrive"],
     warp: ["doWarp", "warpBeside", "warpClear", "startMiniNova", "updateMiniNovas"],
     custom: ["addAbility", "useCustom", "updateCustomFx", "drawCustomFx"],
-    wing: ["useWing", "wingHunt", "wingGoal", "wingAvoid", "wingTarget", "wingShoot", "wingTouch", "wingHit", "wingLeave", "updateWingmen", "drawWingmen"],
+    wing: ["useWing", "wingBoost", "wingHunt", "wingGoal", "wingAvoid", "wingTarget", "wingShoot", "wingTouch", "wingHit", "wingLeave", "updateWingmen", "drawWingmen"],
     decoy: ["useDecoy", "asDecoy", "hurtReal", "decoyPop", "updateDecoy", "drawDecoy"],
     stasis: ["useStasis", "stasisCatch", "stasisRelease", "updateStasis", "drawStasis"],
     overdrive: ["useOverdrive", "updateOverdrive", "drawOverdrive"],

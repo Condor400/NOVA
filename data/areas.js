@@ -120,6 +120,14 @@ const AREAS = {
       { id: "barrel", name: "LONG BARREL", desc: "+2.5% GUN RANGE, THIS RUN", cost: 3, max: 2, mods: { shotLife: { pct: 0.025 } } },
       { id: "dronetune", name: "DRONE TUNE", desc: "ORBITERS +2.5% RANGE AND FIRE RATE, THIS RUN", cost: 3, max: 2, needs: "orbiters",
         mods: { orbiterGap: { pct: -0.025 }, orbiterRange: { pct: 0.025 } } },
+      // b94 (Connor: upgrades for the wingmen themselves): only on ships with a wingmen ability (needs: "wingmen").
+      // wing: what each buy adds to every wingman you call later this run
+      //   secs: s longer on screen   shield: + shield hits   sigEvery: signature bolt that many shots sooner
+      //   (never more often than every sigMin-th shot); wingmen with no bolt (Sparrows) get sigNew on the first buy
+      { id: "wingtime", name: "WINGMAN FUEL", desc: "WINGMEN STAY 2 S LONGER, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { secs: 2 } },
+      { id: "wingarms", name: "WINGMAN ARMS", desc: "WINGMEN FIRE THEIR SIGNATURE BOLT MORE OFTEN", cost: 5, max: 2, needs: "wingmen",
+        wing: { sigEvery: -1, sigMin: 2, sigNew: { every: 5, dmg: 1, pierce: 0, speedMul: 1.15, lifeMul: 1 } } },
+      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON EVERY WINGMAN, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { shield: 1 } },
       // LAST LIGHT and KINETIC PLATING are charms now (CFG.charms), sold below the items
     ],
     // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your

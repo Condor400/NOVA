@@ -517,11 +517,32 @@ function updateDrive(dt) {
 // near) a meteor in range. Hits: alien shots and rams; A.hp (the first is a shield).
 // w.ph: "in" (flying onto the screen, no wrap), "hunt", "out" (flying off it, no wrap)
 let wingmen = [];
-const wingLive = A => wingmen.some(w => !w.gone && w.ph !== "out" && (!A || w.A === A));
+const wingLive = A => wingmen.some(w => !w.gone && w.ph !== "out" && (!A || w.base === A));
+// b94 (Connor): WINGMAN upgrades bought at the Supply Depot this run (AREAS.depot.items with wing:) change
+// the wingmen of every later cast: secs (s longer), shield (+hits), sigEvery (signature bolt that many
+// shots sooner, not below sigMin; a wingman without one gets sigNew on the first buy)
+function wingBoost(A) {
+  if (typeof runBuffs === "undefined" || typeof DEPOT === "undefined") return A;
+  let B = null;
+  for (const it of DEPOT.items) {
+    const n = runBuffs[it.id] | 0, U = it.wing;
+    if (!U || !n) continue;
+    B = B || { ...A, sig: A.sig ? { ...A.sig } : null };
+    if (U.secs) B.secs += U.secs * n;
+    if (U.shield) B.shield = (B.shield | 0) + U.shield * n;
+    if (U.sigEvery) {
+      let k = n;
+      if (!B.sig && U.sigNew) { B.sig = { ...U.sigNew }; k--; }
+      if (B.sig) B.sig.every = Math.max(U.sigMin || 2, B.sig.every + U.sigEvery * k);
+    }
+  }
+  return B || A;
+}
 const wingOnScreen = (w, pad = 0) => w.x > -pad && w.x < FW + pad && w.y > -pad && w.y < PH + pad;
 function useWing(A) {
   if (!ship || paths || slide || depot) return false;   // not while the gates are open: nothing is spent
   wingmen = wingmen.filter(w => !w.gone);
+  const base = A; A = wingBoost(A);
   // the edge nearest you: they arrive where you are
   const edges = [["left", ship.x], ["right", FW - ship.x], ["top", ship.y], ["bottom", PH - ship.y]].sort((p, q) => p[1] - q[1]);
   const edge = edges[0][0], use = medalAbUse(A), sp = A.speed * A.enterMul;
@@ -530,7 +551,7 @@ function useWing(A) {
     let x, y, vx = 0, vy = 0;
     if (edge === "left" || edge === "right") { x = edge === "left" ? -10 : FW + 10; y = clamp(ship.y + off, 20, PH - 20); vx = edge === "left" ? sp : -sp; }
     else { y = edge === "top" ? -10 : PH + 10; x = clamp(ship.x + off, 20, FW - 20); vy = edge === "top" ? sp : -sp; }
-    wingmen.push({ A, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", t: A.secs, hp: A.hp, sh: A.shield | 0, shT: 0, gun: rnd(0.1, A.gap),
+    wingmen.push({ A, base, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", t: A.secs, hp: A.hp, sh: A.shield | 0, shT: 0, gun: rnd(0.1, A.gap),
       inv: 0, flash: 0, thrust: 1, gone: false, outT: 0, tgt: null, look: 0, orb: rnd(0, Math.PI * 2) });
   }
 }
@@ -700,7 +721,7 @@ function wingShoot(w, A, dt) {
   w.gun = A.gap * rnd(0.9, 1.1);
   // b91: every sigEvery-th shot is its ship's signature bolt (A.ship's weapon's charged shot: its look,
   // trail and burst), with sig.dmg more damage and sig.pierce hits through
-  const C = A.sig && A.ship ? (WEAPONS[(SHIPS.find(h => h.id === A.ship) || {}).weapon] || {}).charged : null;
+  const C = A.sig && (A.sigShip || A.ship) ? (WEAPONS[(SHIPS.find(h => h.id === (A.sigShip || A.ship)) || {}).weapon] || {}).charged : null;
   const sig = C && (w.n = (w.n || 0) + 1) % A.sig.every === 0;
   const shoot = Math.atan2(ay, ax), nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed * (sig ? A.sig.speedMul || 1 : 1);
   const s0 = { x: wrapX(w.x + nx * 5), y: wrapY(w.y + ny * 5), vx: Math.cos(shoot) * spd + w.vx * 0.3, vy: Math.sin(shoot) * spd + w.vy * 0.3,
