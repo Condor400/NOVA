@@ -95,6 +95,23 @@ const SPRITES = {
     "MDK.KEK.KDM",
     ".M...E...M.",
     "..........." ] }, 
+   
+   ship_arrowLarge: { rows: [ 
+      
+    ".............",
+    "......A......",
+    ".....DAM.....",
+    ".....ACA.....",
+    "....EKCKE....",
+    "...AMKCKDA...",
+    "..AMAKbKADA..",
+    ".AMAKBbBKADA.",
+    "AMAKAKBKAKADA",
+    "KAKAKDEDKAKAK",
+    ".KMK.DED.KMK.",
+    "..K.......K..",
+    "............." ],
+    colors: { A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a" } }, 
 
     ship_sparrowCompact: { rows: [
        
