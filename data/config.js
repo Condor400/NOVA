@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 89,
+  balance: 90,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -216,13 +216,13 @@ const NOVA_CONFIG = {
   // ===================================================================
   ships: [
      
-    // b69 (Connor): the starter is a plain, average fighter: no signature shot, but a good main gun.
+    // b69 (Connor): the starter is a plain, average fighter with a good main gun. b90 (Connor): and a SKYLARK bolt under each wing.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["wing", "stasis"],          // b83 (Connor): Wingmen (was Arc)
       boons: { compact: 4, engine: 4, velocity: 4, gyro: 4, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1, glide: 1 },
       sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard",
-      lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SIGNATURE TRICK AND NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE AND AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
+      lore: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE, AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY, AND A SKYLARK BOLT UNDER EACH WING. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT." },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid", abilities: ["drive", "overdrive"],     // b29: Comet Drive (was Plasma Volley); b83: Overdrive (was Warp)
@@ -362,13 +362,16 @@ const NOVA_CONFIG = {
                    charged: { only: true, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff",
                               seek: { range: 220, turn: 1.5 } } },
 
-    // b69 SPARROW (the starter, Connor: "plain, average, no signature shot, but a good primary weapon").
+    // b69 SPARROW (the starter, Connor: "plain, average, but a good primary weapon").
     // b78 (Connor: buff it, slower with more range, short cyan laser bolts): gap 0.8 -> 1.1, range
     // 1.25 x 0.95 = 1.19 -> 1.5 x 1.15 = 1.73 (x1.45), faster bolts, +1 vs bosses and elites.
-    autocannon:  { name: "AUTOCANNON", tag: "LONG REACH, +1 VS HEAVIES", 
+    // b90 (Connor: its own signature bolt, less powerful than the Nova Bolt but just as good to look at): the
+    // SKYLARK, a bird of green light. +1 damage and a bigger hit; no pierce, no reach to the edge, slow to re-arm.
+    autocannon:  { name: "AUTOCANNON", tag: "+1 HEAVIES, WING: SKYLARK", 
                    count: 2, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
-                   seek: { range: 60, turn: 0.67 } },
+                   seek: { range: 60, turn: 0.67 },
+                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", look: "skylark", sound: "skylark", speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8" } },
 
     // b43 HARBINGER (prototype): light bolts, and from the wings a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
@@ -454,6 +457,15 @@ const NOVA_CONFIG = {
       boom:  { on: true, wheelSecs: 0.32, wheelR: 9, arms: 4, spin: 16, chips: 7, speed: 60, life: 0.7, glints: 5,
                ramp: ["#ffffff", "#fff2b0", "#ffcf5a", "#c87a10"],
                chipRamp: ["#a08060", "#806040", "#5a4030"] } },
+    // SPARROW SKYLARK: two aurora ribbons weaving behind its wingtips (step = px between dots, amp = px each
+    // side, wave = px per weave, drift = px/s they open out,
+    // veil = how thick the faint light between them is); a hit spreads two wings of light with drifting feathers
+    skylark: { on: true,
+      trail: { on: true, gap: 0.016, step: 1, amp: 3.5, wave: 40, drift: 5, life: 0.42, veil: 0.4, motes: 0.3,
+               ramp: ["#c8ffe8", "#7dffc8", "#3df0a8", "#22d8b0", "#1ca8c8", "#2a70d0", "#2a40a0"] },
+      boom:  { on: true, wingSecs: 0.5, wingR: 18, flashSecs: 0.1, ringSecs: 0.3, ringR: 9, feathers: 12, speed: 75, drag: 3.5, life: 0.75,
+               ramp: ["#ffffff", "#c8ffe8", "#5dffb8", "#22d8b0", "#1c90c8", "#2a50b0"],
+               ringRamp: ["#ffffff", "#5dffb8", "#1c90c8"] } },
     // NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
     // falls in for an instant, then a white flash and two rings (cyan inside violet) with sparks
     novaBolt: { on: true,
@@ -479,6 +491,7 @@ const NOVA_CONFIG = {
     novaSpark: { style: "streak", head: "#e8f4ff", trail: "#8a7cff", len: 3, w: 1 },
     novaBolt:  { style: "nova", core: "#ffffff", mid: "#7fe8ff", glow: "#a070ff", trail: "#6a4cff" },
     hotRound:  { style: "streak", head: "#ffffff", trail: "#ffb43a", len: 9, w: 2, glow: "#ff6a10" },
+    skylark:   { style: "bird", head: "#ffffff", wing: "#a8ffdc", tip: "#5dffb8", glow: "#22d8b0" },   // b90 SPARROW: a bird of green light
     overRail:  { style: "rail2", head: "#ffffff", trail: "#62eaff", glow: "#2a7cff", len: 16 },
     pulseOrb:  { style: "ring", core: "#ffffff", ring: "#ff4fd8", glow: "#ff9af0" },
     shell:     { style: "shell", head: "#ffffff", mid: "#ff9a3a", glow: "#ff4a10", trail: "#a04010" },

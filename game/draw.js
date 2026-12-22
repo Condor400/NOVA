@@ -64,6 +64,16 @@ const SHOT_STYLES = {
     for (let k = f; k <= n; k += 4) ctx.fillRect(Math.round(x - dx * k), Math.round(y - dy * k), 1, 1);
     ctx.fillRect(x, y, 2, 2);
   },
+  // SKYLARK (Sparrow): a small bird of light: a white body, swept wings that beat, a soft glow
+  bird(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, px = -dy, py = dx;
+    const beat = Math.sin(time * 26 + (s.l0 || 0) * 40), sweep = 0.75 + beat * 0.45;   // sweep: how far back the tips trail
+    const dot = (f, w, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + dx * f + px * w), Math.round(y + dy * f + py * w), 1, 1); };
+    ctx.globalAlpha = 0.22; ctx.fillStyle = colorOf(L.glow, p); ctx.fillRect(x - 3, y - 2, 7, 5); ctx.fillRect(x - 2, y - 3, 5, 7); ctx.globalAlpha = 1;
+    const wing = colorOf(L.wing, p), tip = colorOf(L.tip, p), head = colorOf(L.head, p);
+    for (const d of [-1, 1]) for (let w = 5; w >= 1; w--) { dot(-w * sweep, d * w, w > 2 ? tip : wing); if (w < 3) dot(-w * sweep - 1, d * w, tip); if (w === 1) dot(-2, d, tip); }
+    for (let k = -3; k <= 2; k++) dot(k, 0, k < -1 ? wing : head);
+  },
   // PULSE ORB: a hollow pink ring that throbs, white core
   ring(s, x, y, L, p) {
     const r = 2 + (Math.floor(time * 24) % 2);
