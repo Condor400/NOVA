@@ -86,7 +86,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 95,
+  balance: 96,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -281,7 +281,7 @@ const NOVA_CONFIG = {
   // 4. WEAPONS — projectile types
   // A ship's `weapon` is its main gun. Gun stats (fire gap, speed, range,
   // damage, shots on screen) come from the ship's stats; the weapon
-  // shapes them: count/spread make a fan, speedMul/lifeMul/gapMul scale
+  // shapes them: count/spread make a fan (spread = its full width in radians; a fan takes the room of one shot), speedMul/lifeMul/gapMul scale
   // the stats, look picks how it is drawn (see looks). sound: what it
   // sounds like when it fires (a name from sounds.js).
   // chargesAbility: false = its kills do not charge the ability slot.
@@ -368,7 +368,7 @@ const NOVA_CONFIG = {
     // b90 (Connor: its own signature bolt, less powerful than the Nova Bolt but just as good to look at): the
     // SKYLARK, a bird of green light. +1 damage and a bigger hit; no pierce, no reach to the edge, slow to re-arm.
     autocannon:  { name: "AUTOCANNON", tag: "+1 HEAVIES, WING: SKYLARK", 
-                   count: 2, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
+                   count: 1, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
                    seek: { range: 60, turn: 0.67 },
                    charged: { rearm: 2, name: "SKYLARK", fx: "skylark", look: "skylark", sound: "skylark", speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8" } },

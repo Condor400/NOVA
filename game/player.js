@@ -231,6 +231,7 @@ function wingAt(s, side) {
   const m = wingMount(), sin = Math.sin(s.a), cos = Math.cos(s.a);
   return { x: wrapX(s.x + cos * m.x * side - sin * m.y), y: wrapY(s.y + sin * m.x * side + cos * m.y) };
 }
+let gunVolley = 0;                                                    // numbers each trigger pull; its rounds carry it (s.vol)
 let gunSide = 1, gunMuzzle = 0, wingTimer = 0, wingSide = -1;         // wingTimer: seconds until the next signature bolt is armed; wingSide: the wing it leaves
 // true when the next round takes a signature bolt with it: once it has re-armed, or always in a weapon cache (b38) or OVERDRIVE
 const boltReady = w => !!(w && w.charged) && (overdrive > 0 || !!abOver || wingTimer <= 0);
@@ -252,18 +253,19 @@ function gunShot(w, C, x, y, a) {
   const life = shotLifeFor(C, st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), x, y, vx, vy);
   shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
     dmg: st.damage + (C ? C.dmg | 0 : 0), nc: w.chargesAbility === false || !!abOver, g: 1,
-    pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null,
+    pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null, vol: gunVolley,
     nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
 }
 // The gun fires its round, and if a signature bolt is armed it drops off a wing with it, left and right in turn. Bolts
 // re-arm on their own clock (charged.rearm), firing or not, so after a pause the next shot always has one (b89, Connor). Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt
-// never holds the gun up; a bolt with no room waits on its rack for the next round.
+// never holds the gun up; a pair or fan (count 2+) takes the room of one shot until its last round is gone (b96, Connor); a bolt with no room waits on its rack for the next round.
 function fire() {
   const s = ship, st = S(), w = gunWeapon(), room = st.shots + (abOver ? abOver.A.extraShots || 0 : 0);   // b83: OVERDRIVE lets a few more fly
   const C = w.charged, only = !!C && !!C.only;   // only: a gun of nothing but signature bolts (NOVA LAUNCHER)
-  const flying = bolts => shots.filter(x => !x.o && !!x.c === bolts).length;
+  const flying = bolts => new Set(shots.filter(x => !x.o && !!x.c === bolts).map(x => x.vol)).size;
   if (flying(only) >= room) return;
   fireTimer = st.fireGap * (w.gapMul || 1) * (abOver ? abOver.A.gapMul || 1 : 1);
+  gunVolley++;
   const bolt = C && (only || boltReady(w)) && (only || flying(true) < room);
   if (!only) {
     // where a round leaves: the sprite's gun muzzles in turn (b80), else the nose (TWIN LASER: left and right of it in turn)
