@@ -358,9 +358,10 @@ const NOVA_CONFIG = {
     autocannon:  { name: "AUTOCANNON", tag: "+1 HEAVIES, WING: SKYLARK", 
                    count: 1, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
                    heavyDmg: 1, look: "autoLaser", sound: "laser2",
+                   seek: { range: 110, turn: 0.75 },
                    charged: { rearm: 2, name: "SKYLARK", fx: "skylark", toEdge: true, look: "skylark", sound: "skylark", flySound: "flySkylark", 
                               speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8", 
-                              seek: { range: 110, turn: 0.75 } } },
+                              seek: { range: 190, turn: 1.2 } } },
 
     // b43 HARBINGER (prototype): light bolts, and from the wings a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
