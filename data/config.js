@@ -341,15 +341,15 @@ const NOVA_CONFIG = {
     nova:        { name: "NOVA CANNON",   tag: "RAIL, WING: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
                     pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
                  
-                   charged: { name: "NOVA BOLT", fx: "novaBolt", look: "novaBolt", sound: "novaBolt", burst: "#b48cff", 
+                   charged: { name: "NOVA BOLT", fx: "novaBolt", look: "novaBolt", sound: "novaCannonGravity3", burst: "#b48cff", 
                                toEdge: true, rearm: 0.95, speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, 
                                 seek: { range: 180, turn: 0.5 } } },   // b80: the rails alternate between Prime's twin guns; b89: the bolts leave the wings
 
      
-    novabolt:    { name: "NOVA LAUNCHER", tag: "NOVA BOLT CANNON", look: "novaBolt", sound: "novaBolt", 
+    novabolt:    { name: "NOVA LAUNCHER", tag: "NOVA BOLT CANNON", look: "novaBolt", sound: "novaCannonGravity3", 
                     count: 1, spread: 0, speedMul: 1.5, lifeMul: 0.98, gapMul: 2.7,
                    
-          charged: { name: "NOVA BOLT", fx: "novaBolt", look: "novaBolt", sound: "novaBolt", burst: "#b48cff",            
+          charged: { name: "NOVA BOLT", fx: "novaBolt", look: "novaBolt", sound: "novaCannonGravity3", burst: "#b48cff",            
                       speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5,
                        toEdge: true, only: true, 
                         seek: { range: 180, turn: 1.2 } } },
