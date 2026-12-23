@@ -51,14 +51,14 @@ const ENEMY_DATA = {
                        // then turns for the next pass (after secs s, or within near px of its mark). A school doesn't
                        // shoot. Kill one and the rest SCATTER: kicked kick px/s away from it, free for scatter s, and no
                        // school forms again for reform s. It also breaks up if fewer than keep stay within range x hold
-                       swarm: { need: 4, range: 170, hold: 1.6, keep: 3, fromWave: 4, speed: 1.4, coh: 0.5, sep: 14, quiet: true,
-                                call: "SWARM!", sweep: { lead: 0.5, pass: 90, miss: [15, 35], secs: 3.2, near: 25 },
+                       swarm: { need: 4, range: 180, hold: 1.6, keep: 3, fromWave: 4, speed: 1.3, coh: 0.5, sep: 14, quiet: true,
+                                call: "DRONES!", sweep: { lead: 0.5, pass: 90, miss: [15, 35], secs: 3.2, near: 25 },
                                 scatter: { kick: 90, secs: 1.6 }, reform: 3 },
                        jink: { chance: 0.22, cool: 2.0, speed: 70, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", achievement: "needle",
-               fire: { gap: [0.7, 1.1], aim: "player", range: 125, speed: 1.4, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
-                       tell: 0.5,
+               fire: { gap: [0.8, 1.2], aim: "player", range: 150, speed: 1.3, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
+                       tell: 0.4,
                        // b10: before wave early.until its shots fly at x speed (not x1.4)
                        early: { until: 8, speed: 1.15 } },
                move: { band: [88, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.5, turn: 3.2, accel: 140, sep: 12, avoid: 10,
@@ -68,7 +68,7 @@ const ENEMY_DATA = {
                        // closer in (band) and speed x faster. They fire in volleys every volley [s] (the first firstVolley s
                        // after it forms): each one tells, then fires ripple s after the one before. The swarm holds while
                        // at least keep of them are within range x hold px; break it by killing them down to fewer
-                       swarm: { need: 3, range: 150, hold: 1.4, keep: 2, band: [62, 82], orbit: 0.7, speed: 1.25, coh: 0.6, sep: 9,
+                       swarm: { need: 4, range: 140, hold: 1.4, keep: 2, band: [62, 82], orbit: 0.7, speed: 1.25, coh: 0.6, sep: 9,
                                 volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2, call: "SWARM!", callSound: true },
                        jink: { chance: 0.35, cool: 1.8, speed: 80, fromWave: 3 } } },
     // Weavers: a chitin shell (1 hit) from wave 5, room between them (sep) so one shot or blast rarely gets two,
@@ -142,7 +142,7 @@ const ENEMY_DATA = {
   //   split: Mantas it breaks into   cloak: see-through unless this close (px)
   // ===================================================================
   elites: {
-    fromWave: 4, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 1,
+    fromWave: 6, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 1,
     affixes: [
       { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
         lore: "A VETCH GROWN A SECOND SHELL OF HARDENED LIGHT. THE RING SOAKS TWO HITS BEFORE THE BODY FEELS ANYTHING. CONCENTRATE FIRE." },
@@ -206,17 +206,17 @@ const ENEMY_DATA = {
   // b82 (Connor: "another fast mini-boss like the Gyre; Siege Beetle and Brood Matron should be elites"): the mini bosses
 // are now the two fast hunters, the Gyre and the Stalker, taking turns on the alpha waves. The Matron and the Beetle
 // became BIG ELITES (bigElites below): rarer, a little weaker, and they turn up on other waves instead.
-  alphas: { fromWave: 3, every: 5, at: [3, 1], delay: [3, 5], order: ["gyre", "stalker"],
+  alphas: { fromWave: 6, every: 5, at: [6, 1], delay: [6, 9], order: ["gyre", "stalker"],
     // b82 BIG ELITES: on a wave with no boss and no mini boss, from fromWave, odds chance + perWave x (wave - fromWave), up
     // to max, times the area's and heat's elites, one of kinds (never the same one twice running) joins the wave delay [s]
     // in. It uses its own entry below, then its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp).
     // Only one big elite or mini boss flies at a time, and the wave waits for it like any alien.
-    bigElites: { fromWave: 4, chance: 0.25, perWave: 0.025, max: 0.5, kinds: ["matron", "beetle"], delay: [4, 7], hpEvery: 10,
+    bigElites: { fromWave: 6, chance: 0.25, perWave: 0.025, max: 0.5, kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 2, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 2, xp: 10 },
       lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. A BROOD MATRON OR A SIEGE BEETLE CAN TURN UP IN ANY FIGHT NOW, NOT ONLY WHEN AN ALPHA LEADS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
-    gyre: { name: "THE GYRE", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 6, hpStep: 2, r: 6, enter: 132, points: 2000, gems: 3, xp: 15,
-      top: 165, accel: 190, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
+    gyre: { name: "THE GYRE", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 5, hpStep: 1, r: 7, enter: 132, points: 5000, gems: 5, xp: 15,
+      top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
@@ -289,7 +289,7 @@ const ENEMY_DATA = {
   bossWreck: { secs: 1.2, every: 0.09 },                                      // a boss's gems last this many seconds longer than usual
   boss: {
     id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET ORE TENDER ONCE. THE RAIDERS GUTTED IT, AND THEN THE VETCH ATE THE RAIDERS AND GREW INTO THE HULL. NOW A COMMANDER CORE BEATS WHERE THE BRIDGE WAS, THREE NERVE NODES FEED ITS SHIELD, AND ITS DECK STILL LAUNCHES DRONES. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT ONCE. THIN THEM OUT, OR PUT A ROCK BETWEEN YOU.",
-    name: "THE HARROW", every: 5, hp: 14, hpStep: 5,   // hits: 14, +5 each time it returns
+    name: "THE HARROW", every: 5, hp: 24, hpStep: 2,   // hits: 14, +5 each time it returns
     shotGap: [1.15, 0.8],                              // seconds between attacks (calm, below half hp)
     // b76 (Connor's boss rework, the Vetch era): a 40x16 Vetch-grown ore tender. w/h is its hit box (a little inside the art)
     w: 38, h: 14, points: 7000, gems: 8, xp: 45,       // b77: the strongest boss pays the most
@@ -354,7 +354,7 @@ const ENEMY_DATA = {
   // the Maw: warps in, drifts, fires fans of three, and now and then
   // inhales, dragging your ship toward it, then spits a wider fan
   maw: {
-    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 24, hpStep: 7, w: 32, h: 15,   // 36x18 art, w/h its hit box
+    id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 32, hpStep: 7, w: 32, h: 15,   // 36x18 art, w/h its hit box
     points: 6000, gems: 7, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
     shotGap: [1.35, 1.0], shotSpeed: 1.0, lead: 0.35,
     inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100],                                          // every 4th attack, 3 s
@@ -395,11 +395,11 @@ const ENEMY_DATA = {
   // the Spindle: streaks across the sky to enter, then hangs near the top;
   // it marks a line through your ship and dashes along it, firing pairs between dashes
   spindle: {
-    id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 16, hpStep: 5, w: 36, h: 8,   // b76: 40x10 art, w/h its hit box
-    points: 5000, gems: 6, xp: 30, home: 34, streakSpeed: 420,
+    id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 32, hpStep: 5, w: 36, h: 8,   // b76: 40x10 art, w/h its hit box
+    points: 10000, gems: 8, xp: 30, home: 34, streakSpeed: 420,
     // a dash sheds shots up and down from its line (one pair every dropPx px)
     shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,
-    dashEvery: 3, dashEveryRage: 3, warnSecs: 0.5, dashSpeed: 230, lowest: 0.62,
+    dashEvery: 7, dashEveryRage: 5, warnSecs: 0.2, dashSpeed: 270, lowest: 0.62,
     // After a dash (dashRage: x dash speed below half hp) it slips off the side at exitSpeed,
     // glides back in at returnSpeed and holds fire for recover s
     // once back: your window to shoot it.
@@ -413,7 +413,7 @@ const ENEMY_DATA = {
     // to touch, a ram pops it too), tethered to the Spindle by a spark line. Shoot one and a shock runs up
     // the tether: shock hits of damage (no matter where it flies) and a stun of stun s. Pop the whole set
     // and it OVERLOADS: overload s stunned instead. A set fades after life s or when it dashes again.
-    pylons: { n: 3, shock: 1, stun: 0.8, overload: 2.5, life: 12 },
+    pylons: { n: 2, shock: 1, stun: 0.8, overload: 2.5, life: 12 },
     // b76 (Connor's boss rework) THE BONDED SPINDLE:
     //   angle: a dash line slopes up to this many radians (about 30 deg) through you, kept on screen end to end
     //     (between 10 px from the top and lowBound x the field tall)
@@ -488,11 +488,11 @@ const ENEMY_DATA = {
     hit: { rock: 0, shot: 2, flitter: 2 },
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
     classes: {
-    attack1:  { name: "ATTACK I",  short: "ATK1", sprite: "orbiter_attack1",  targets: "enemies", fireRate: 0.85, range: 115, shotSpeed: 230 },
-    attack2:  { name: "ATTACK II", short: "ATK2", sprite: "orbiter_attack2",  targets: "enemies", fireRate: 0.65, range: 130, shotSpeed: 250 },
-    breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", targets: "rocks",   fireRate: 0.85, range: 115, shotSpeed: 230 },
-    breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", targets: "rocks",   fireRate: 0.65, range: 130, shotSpeed: 250 },
-    shield1:  { name: "SHIELD I",  short: "SHD1", sprite: "orbiter_shield1",  fireRate: 0, cooldown: 12, power: "shield", charge: 0.5 },
+    attack1:  { name: "ATTACK I",  short: "ATK1", sprite: "orbiter_attack1",  targets: "enemies", fireRate: 0.25, range: 150, shotSpeed: 210 },
+    attack2:  { name: "ATTACK II", short: "ATK2", sprite: "orbiter_attack2",  targets: "enemies", fireRate: 0.25, range: 150, shotSpeed: 210 },
+    breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", targets: "rocks",   fireRate: 0.2, range: 130, shotSpeed: 200 },
+    breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", targets: "rocks",   fireRate: 0.2, range: 130, shotSpeed: 200 },
+    shield1:  { name: "SHIELD I",  short: "SHD1", sprite: "orbiter_shield1",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },
     shield2:  { name: "SHIELD II", short: "SHD2", sprite: "orbiter_shield2",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },   // b83 (Connor): every shield orbiter adds 50%; II is just the faster timer
   } },
 };
