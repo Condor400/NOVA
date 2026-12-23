@@ -175,6 +175,20 @@ const SPRITES = {
     "K.DMEKK.K",
     "...KEK...",
     "....E...." ] },
+
+   ship_sparrowCompactAlt: { rows: [
+      
+    "...........",
+    ".....W.....",
+    ".....W.....",
+    "....WAM....",
+    "....WCA....",
+    "...AWCAM...",
+    "..AWWGAAM..",
+    ".AWWDDDAAA.",
+    ".AWDKEKDAA.",
+    "..AK.E.KA..",
+    "..........." ] },
    
   ship_dart: { rows: [     // COMET: needle nose, two oversized engine pods
     ".....W.....",
