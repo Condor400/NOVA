@@ -46,7 +46,7 @@ const NOVA_CONFIG = {
   // screen has 2 device pixels per point, so these give every game pixel
   // the same whole number of device pixels and keep edges sharp.
   // ===================================================================
-  pixelScale: 1.34,
+  pixelScale: 1.6,
 
   // Pixel scale for the iPhone Duo's inner display, used instead of
   // pixelScale when the game's window matches it (checked again whenever the
@@ -57,7 +57,7 @@ const NOVA_CONFIG = {
   // 1.2 gives the Duo (window 867 x 669) a landscape field of about 722 x 557
   // game px, the same height as 1.65 on the iPad (832 x 558); the Duo screen
   // is narrower. (Perfectly sharp values at 3x are multiples of 1/3.)
-  pixelScaleDuo: 1.5,
+  pixelScaleDuo: 1.34,
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
   // Pixel scale for small screens: the Duo's front (outer) screen or any
@@ -218,15 +218,15 @@ const NOVA_CONFIG = {
      
     // b69 (Connor): the starter is a plain, average fighter with a good main gun. b90 (Connor): and a SKYLARK bolt under each wing.
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
-    { id: "hull_sparrowCompact", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
+    { id: "hull_sparrow", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["wing", "stasis"],
-      boons: { compact: 4, engine: 5, velocity: 3, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, glide: 1 },
-      sprite: "ship_sparrow", orbiters: ["shield1"], hull: "standard" },
+      boons: { compact: 4, engine: 5, velocity: 3, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
+      sprite: "ship_sparrowCompact", orbiters: ["shield1"], hull: "standard" },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
       weapon: "rapid", abilities: ["drive", "overdrive"],
       boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
-      sprite: "ship_dart", orbiters: ["attack2", "attack2"], hull: "light" },
+      sprite: "ship_ArrowLargeAlt", orbiters: ["attack2", "attack2"], hull: "light" },
     
      { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
       weapon: "accelerator", abilities: ["lance", "decoy"],
@@ -357,11 +357,11 @@ const NOVA_CONFIG = {
     // SKYLARK, a bird of green light. +1 damage and a bigger hit; no pierce, no reach to the edge, slow to re-arm.
     autocannon:  { name: "AUTOCANNON", tag: "+1 HEAVIES, WING: SKYLARK", 
                    count: 1, spread: 0, speedMul: 1.4, lifeMul: 1.2, gapMul: 1.4,
-                   heavyDmg: 1, look: "autoLaser", sound: "laser2",
-                   seek: { range: 110, turn: 0.75 },
-                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", toEdge: true, look: "skylark", sound: "skylark", flySound: "flySkylark", 
+                   heavyDmg: 1, look: "autoLaser", sound: "laser3",
+                   seek: { range: 120, turn: 1 },
+                   charged: { rearm: 2, name: "SKYLARK", fx: "skylark", toEdge: true, look: "skylark", sound: "skylark", flySound: "flySkylark2", 
                               speedMul: 1.15, lifeMul: 1, dmg: 1, pad: 1, burst: "#5dffb8", 
-                              seek: { range: 190, turn: 1.2 } } },
+                              seek: { range: 190, turn: 2 } } },
 
     // b43 HARBINGER (prototype): light bolts, and from the wings a HUNTER BOLT that turns toward
     // the nearest raider, Flitter, comet or boss (seek: range px, turn rad/s), +1 damage, flies through one kill
