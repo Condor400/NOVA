@@ -403,13 +403,13 @@ const NOVA_CONFIG = {
              flareRate: 0.9, flareFrac: 0.14 },  // magnetic flares: ~0.9 a second, lit 14% of the time (white center, violet shell)
     helix: { on: true, len: 15, amp: 1.6, twist: 1.1, spin: 38, alpha: 0.95 },  // two strands winding along the rear jet
     jets:  { on: true, rear: 18, front: 8, pulse: 20, jitter: 0.35, alpha: 0.9 }, // px long; pulse = rad/s; jitter = chance a jet pixel wanders 1px
-    lens:  { on: true, radius: 24,         // px: stars and particles inside this bend around the bolt
-             ring: 5,                      // px: the Einstein ring, where stars right behind the bolt end up
+    lens:  { on: true, radius: 32,         // px: stars and particles inside this bend around the bolt
+             ring: 9,                      // px: the Einstein ring, where stars right behind the bolt end up
              minor: 0.4,                   // brightness of the faint second image on the far side (the "split")
              arc: 3,                       // longest tangential smear, px each way
              asym: 0.22, asymRate: 3,      // wobble of the ring's shape, and how fast it turns
-             particles: 0.7, trail: 0.3,   // lens strength on explosion particles and on the bolts' own afterimage
-             halo: 0.18, glints: 0.5 },    // faint violet ring at the Einstein radius, and arcs of light sliding round it
+             particles: 0.8, trail: 0.4,   // lens strength on explosion particles and on the bolts' own afterimage
+             halo: 0.22, glints: 0.5 },    // faint violet ring at the Einstein radius, and arcs of light sliding round it
   },
   // SIGNATURE SHOT EFFECTS (game/sigfx.js): each gun's signature shot names one block here with
   // charged.fx. trail = what it sheds in flight (gap = seconds between puffs), boom = its own
@@ -470,13 +470,13 @@ const NOVA_CONFIG = {
     skylark: { on: true,
       trail: { on: true, gap: 0.016, step: 1, amp: 3.5, wave: 40, drift: 5, life: 0.42, veil: 0.4, motes: 0.3,
                ramp: ["#c8ffe8", "#7dffc8", "#3df0a8", "#22d8b0", "#1ca8c8", "#2a70d0", "#2a40a0"] },
-      boom:  { on: true, wingSecs: 0.5, wingR: 18, flashSecs: 0.1, ringSecs: 0.3, ringR: 9, feathers: 16, speed: 75, drag: 3.5, life: 0.75,
+      boom:  { on: true, wingSecs: 0.5, wingR: 12, flashSecs: 0.1, ringSecs: 0.3, ringR: 9, feathers: 12, speed: 75, drag: 3.5, life: 0.75,
                ramp: ["#ffffff", "#c8ffe8", "#5dffb8", "#22d8b0", "#1c90c8", "#2a50b0"],
                ringRamp: ["#ffffff", "#5dffb8", "#1c90c8"] } },
     // NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
     // falls in for an instant, then a white flash and two rings (cyan inside violet) with sparks
     novaBolt: { on: true,
-      boom:  { on: true, collapseSecs: 0.07, collapseR: 7, flashSecs: 0.12, ringSecs: 0.28, ringR: 14, sparks: 11, speed: 80,
+      boom:  { on: true, collapseSecs: 0.07, collapseR: 7, flashSecs: 0.12, ringSecs: 0.28, ringR: 12, sparks: 12, speed: 80,
                ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff"],
                ringRamp: ["#ffffff", "#d0b0ff", "#a070ff", "#6a4cff"] } },
   },
@@ -625,7 +625,7 @@ const NOVA_CONFIG = {
     { id: "drive", type: "ram", name: "COMET DRIVE", label: "DRIVE", icon: "comet", sound: "cometDrive", stat: "comet drive",
       desc: "BURN THROUGH THE FIELD LIKE A COMET, UNHARMED",
       help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, ALIENS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS.",
-      speed: 270, secs: 1.4, radius: 10, dmg: 4, push: 70, bossDamage: 4, safeAfter: 0.4,
+      speed: 220, secs: 2, radius: 6, dmg: 4, push: 70, bossDamage: 4, safeAfter: 1,
       // the stick turns it at
       // turnMul x the normal rate, it burns no fuel, and its last exitSecs ease down to top speed
       turnMul: 0.4, exitSecs: 0.35 },
@@ -643,11 +643,11 @@ const NOVA_CONFIG = {
     { id: "wing", type: "wing", name: "WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "wingman",
       desc: "AN ESCORT FIGHTER FLIES IN AND HUNTS ALIENS",
       help: "A SPARROW FIGHTER FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN, MAKING ATTACK RUNS LIKE A PILOT AND BLASTING METEORS IN ITS WAY, AND STEERS CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. WITH NO ALIENS LEFT IT PATROLS AROUND YOU. WHEN ITS TIME IS UP IT FLIES OFF THE SCREEN. IT HAS A SHIELD AND CAN TAKE TWO HITS.",
-      count: 1, secs: 10, sprite: "ship_wingman", spread: 30, enterMul: 1.5,
+      count: 1, secs: 20, sprite: "ship_wingman", spread: 30, enterMul: 1.5,
       sigShip: "hull_sparrowCompact",   // b94: whose signature bolt (Skylark) they fire once WINGMAN ARMS gives them one
       // b87 (Connor: fluid, like a player): turn rad/s, grip (drift; lower slides more), attack runs that
       // break off breakAt px from the target for breakSecs, guns fire along the nose within cone rad
-      speed: 120, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
+      speed: 130, follow: 0.8, accel: 260, turn: 4.2, grip: 5, breakAt: 40, breakSecs: 0.7, cone: 0.22, escort: 45,
       avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
       gap: 0.34, range: 135, shotSpeed: 270, dmg: 1, lead: 0.8, look: "wingLaser", hp: 1, shield: 1, r: 4 },
     // b91 (Connor): wingmen flown by other fleet ships. Copy a wing entry and give it ship: a hull id (its
@@ -662,20 +662,20 @@ const NOVA_CONFIG = {
     { id: "wingPrime", type: "wing", name: "PRIME WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "prime wingman",
       desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
       help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS RAILS PIERCE AND REACH FAR, AND EVERY FOURTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS.",
-      count: 1, secs: 10, ship: "hull_arrow", spread: 34, enterMul: 1.5,
-      speed: 105, follow: 0.8, accel: 220, turn: 3.6, grip: 4.5, breakAt: 46, breakSecs: 0.8, cone: 0.2, escort: 50,
+      count: 1, secs: 20, ship: "hull_arrow", spread: 34, enterMul: 1.5,
+      speed: 120, follow: 0.8, accel: 220, turn: 3.6, grip: 4.5, breakAt: 46, breakSecs: 0.8, cone: 0.2, escort: 50,
       avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
       gap: 0.5, range: 170, shotSpeed: 330, dmg: 1, pierce: 1, lead: 0.8, look: "rail", hp: 1, shield: 2, r: 5,
-      sig: { every: 3, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 } },
+      sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 } },
     // PULSE wingmen (on Nova Prime): small, quick and fragile; short-range twin lasers, a Nova Bolt every 5th shot
     { id: "wingPulse", type: "wing", name: "PULSE WINGMAN", label: "WING", icon: "wing", sound: "wingCall", stat: "pulse wingman",
       desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
       help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ITS SHIELD TAKES A HIT AND RECHARGES AFTER A FEW SECONDS; A HIT WITH THE SHIELD DOWN TAKES IT OUT.",
-      count: 1, secs: 10, ship: "hull_wisp", spread: 26, enterMul: 1.6,
-      speed: 140, follow: 0.8, accel: 320, turn: 5.2, grip: 6, breakAt: 30, breakSecs: 0.55, cone: 0.25, escort: 40,
+      count: 2, secs: 8, ship: "hull_wisp", spread: 26, enterMul: 1.6,
+      speed: 160, follow: 0.8, accel: 320, turn: 5.2, grip: 6, breakAt: 30, breakSecs: 0.55, cone: 0.25, escort: 40,
       avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
       gap: 0.28, range: 100, shotSpeed: 290, dmg: 1, lead: 0.8, look: "laser", hp: 1, shield: 1, shieldRegen: 3, r: 3,
-      sig: { every: 5, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 } },
+      sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 } },
     // HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
     // for secs. Aliens, alphas and boss guns aim at it and chase it instead of you. It soaks up hp alien
     // shots, then pops (or when secs run out) as a mini nova: radius/blastSecs/push/bossDamage.
