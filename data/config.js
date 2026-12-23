@@ -220,53 +220,55 @@ const NOVA_CONFIG = {
     // NOVA PRIME moved to the end of the fleet as the endgame FLAGSHIP (salvaged, never fabricated).
     { id: "hull_sparrow", name: "SPARROW", cost: 0, growth: 1, cls: "CORE", lines: ["STANDARD FLEET FIGHTER"],
       weapon: "autocannon", abilities: ["wing", "stasis"],
-      boons: { compact: 4, engine: 5, velocity: 3, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
+      boons: { engine: 6, velocity: 4, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
       sprite: "ship_sparrowCompact", orbiters: ["shield1"], hull: "standard" },
     
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET", lines: ["HIGH-SPEED INTERCEPTOR"],
-      weapon: "rapid", abilities: ["drive", "overdrive"],
-      boons: { engine: 8, velocity: 8, gyro: 4, glide: 4, rapid: 4, barrel: 1, range: 2, pierce: 1 },
+      weapon: "rapid", abilities: ["wing", "drive"],
+      boons: { engine: 10, velocity: 12, gyro: 4, glide: 4, rapid: 4, barrel: 2, range: 4, pierce: 1, shield: 1, brake: 2 },
       sprite: "ship_ArrowLargeAlt", orbiters: ["attack2", "attack2"], hull: "light" },
     
      { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
-      weapon: "accelerator", abilities: ["lance", "decoy"],
-      boons: { engine: 2, velocity: 2, gyro: 4, glide: 8, barrel: 1, range: 6, gemluck: 2, bounty: 2 },
-      sprite: "ship_glider", orbiters: ["breaker1", "attack1"], hull: "light" },
+      weapon: "accelerator", abilities: ["decoy", "over"],
+      boons: { engine: 5, velocity: 7, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
+      sprite: "ship_glider", orbiters: ["shield1"], hull: "light" },
     
      { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET", lines: ["PRECISION STRIKE FRAME"],
-      weapon: "twin", abilities: ["nova", "wingPrime"],
-      boons: { engine: 7, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 4, novac: 2, chain: 2, shield: 1 },
+      weapon: "twin", abilities: ["wingPrime", "warp"],
+      boons: { engine: 8, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 5, novac: 1, chain: 2, shield: 1 },
       mods: { shotLife: { pct: -0.15 } },            // drawback: short range
-      sprite: "ship_wisp", orbiters: [], hull: "light" },
+      sprite: "ship_wisp2", orbiters: ["shield1"], hull: "light" },
     
      { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET", lines: ["ARMORED ASSAULT FRAME"],
-      weapon: "repeater", abilities: ["stasis", "arc"],
+      weapon: "repeater", abilities: ["wing", "arc"],
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // drawback: heavy; hitRadius matches its 13x13 sprite
-      sprite: "ship_bulwark", orbiters: ["shield2", "shield2", "attack1"], hull: "heavy" },
+      sprite: "ship_arrowLarge2", orbiters: ["shield2", "shield2"], hull: "heavy" },
     
      { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
-      weapon: "mining", abilities: ["storm", "warp"],
+      weapon: "mining", abilities: ["storm", "over"],
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; hitRadius matches its 13x13 sprite
-      sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield1", "attack1"], hull: "heavy" },
+      sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield2"], hull: "heavy" },
     
         // b43: the first PROTOTYPE (salvage phase 4). Never sold or fabricated whole: its HARROW CORE
        // drops only from the Harrow after wave 15 (data/salvage.js). Reverse-engineered from the
       // Harrow's relay tech: a HUNTER CANNON whose signature bolts seek, plus Nova Pulse + Arc.
     { id: "hull_harbinger", name: "HARBINGER", growth: 1.1, cls: "PROTOTYPE", lines: ["CAPTURED-TECH PROTOTYPE"],
       weapon: "hunter", abilities: ["nova", "arc"],
-      boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2 },
-      sprite: "ship_harbinger", orbiters: ["attack2", "shield1"], hull: "standard" },
+      boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2, shield: 1 },
+      sprite: "ship_harbinger", orbiters: ["attack2", "shield2"], hull: "standard" },
 
     // b69 (Connor): NOVA PRIME is the 8th frame, the endgame FLAGSHIP. Never fabricated: all six
     // parts drop only from bosses late in a run (data/salvage.js). It keeps the NOVA CANNON for now.
     // Strong even fresh (bigger boons, level II drones) and still the best grower (1.35).
     { id: "hull_arrow", name: "NOVA PRIME", growth: 1.35, cls: "FLAGSHIP", lines: ["THE ORIGINAL NOVA-FRAME"],
-      weapon: "nova", abilities: ["warp", "wingPulse"],
-      boons: { engine: 6, velocity: 5, gyro: 4, rapid: 3, barrel: 3, range: 3, novac: 2, shield: 2, compact: 1, brake: 2 },
-      mods: { hitRadius: { add: 0.8 } },             // hitRadius matches the 13x13 Kestrel frame, like Aegis
-      sprite: "ship_kestrel", orbiters: ["shield2"], hull: "standard" },   // the Nova Cannon alternates between its twin guns
+      weapon: "nova", abilities: ["wingPulse", "warp"],
+      boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
+      mods: { hitRadius: { add: 0.4 } }, 
+      orbiters: ["shield2", "shield2"], 
+      hull: "standard" 
+    }, 
   ],
 
   // ===================================================================
