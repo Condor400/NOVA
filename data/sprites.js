@@ -110,8 +110,61 @@ const SPRITES = {
     "..K.......K..",
     "............." ],
     colors: { A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a" } }, 
-
-    ship_sparrowCompact: { rows: [
+    
+   ship_arrow4: { rows: [
+      
+    ".............",
+    "......A......",
+    ".....DAM.....",
+    ".....ACA.....",
+    "....EKCKE....",
+    "...AMKCKDA...",
+    "..AMAKbKADA..",
+    ".AMAKBbBKADA.",
+    "AMAKAKBKAKADA",
+    "KAKAKDEDKAKAK",
+    ".KMK.DED.KMK.",
+    "..K.......K..",
+    "............." ],
+    colors: { W: "#ffffff", A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", c: "#2a8fb8", G: "#1f5a96", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#011d57", H: "#5d0bff", I: "#ff00ff" } }, 
+          
+   ship_arrowLarge2: { rows: [
+      
+    "......K......",
+    "......F......",
+    ".....FAA.....",
+    ".....ACA.....",
+    "....EKCKE....",
+    "...AFKCKMF...",
+    "..AFMKbKMAA..",
+    ".AFMMbbbDMFA.",
+    "AFMDFKBKFDMAA",
+    "FMDFMDEDMFDMA",
+    "FDFM.DED.MFDF",
+    "KMK.......KMK",
+    "............." ],
+    colors: { A: "#e8faff", M: "#a9c0d6", D: "#69798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#defaff", G: "#0057c3" } },
+    
+    
+      
+   ship_ArrowJet: { rows: [
+      
+    "......K......",
+    "......F......",
+    ".....FAA.....",
+    ".....ACA.....",
+    "....EKCKE....",
+    "...AFKCKMF...",
+    "..AFMKbKMAA..",
+    ".AFMKbbbKMFA.",
+    "DFMKFKBKFKMAD",
+    "DDKFMDEDMFKDD",
+    ".KFM.DED.MFK.",
+    ".DD.......DD.",
+    "............." ],
+    colors: { A: "#e8faff", M: "#a9c0d6", D: "#69798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#defaff", G: "#0057c3" } },
+  
+   ship_sparrowCompact: { rows: [
        
     "....A....",
     "....W....",
@@ -322,10 +375,10 @@ const SPRITES = {
     colors: { W: "#ffffff",  B: "player" } },
    
   orbiter_shield2: { rows: [
-    "WCW",
-    "C.c",
-    "WcW" ],
-    colors: { C: "#player", c: "#2a8fb8", W: "#ffffff" } }, 
+    ".B.",
+    "BWB",
+    ".B." ],
+    colors: { B: "#ffffff",  W: "player" } }, 
 
   // ---------------- raiders ----------------
   pylon0: { rows: [                // b76: the Spindle's SPORE POD (the b23 pylon): a chitin pod with a charged gold core
