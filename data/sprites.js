@@ -225,7 +225,22 @@ const SPRITES = {
     "..AMcccMD..",
     "...AMKMD...",
     "....KEK....",
+    "..........." ] }, 
+   
+   ship_wisp2: { rows: [
+      
+    "...........",
+    ".....W.....",
+    ".....W.....",
+    "....WWA....",
+    "....WCA....",
+    "...AWCAA...",
+    "..AWDGDAA..",
+    ".AWWKDKAAA.",
+    ".AWWKEKAAA.",
+    ".KAK.N.KAK.",
     "..........." ] },
+   
   ship_bulwark: { rows: [  // AEGIS: shield-nosed heavy, three armor plates, flak barrel
     "......W......",
     ".....WMD.....",
