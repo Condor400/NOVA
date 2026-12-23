@@ -229,7 +229,7 @@ const NOVA_CONFIG = {
       sprite: "ship_ArrowLargeAlt", orbiters: ["attack2", "attack2"], hull: "light" },
     
      { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET", lines: ["LOW-DRAG EXPLORATION FRAME"],
-      weapon: "accelerator", abilities: ["decoy", "over"],
+      weapon: "accelerator", abilities: ["decoy", "overdrive"],
       boons: { engine: 5, velocity: 7, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
       sprite: "ship_glider", orbiters: ["shield1"], hull: "light" },
     
@@ -246,7 +246,7 @@ const NOVA_CONFIG = {
       sprite: "ship_arrowLarge2", orbiters: ["shield2", "shield2"], hull: "heavy" },
     
      { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET", lines: ["SALVAGE AND RESOURCE FRAME"],
-      weapon: "mining", abilities: ["storm", "over"],
+      weapon: "mining", abilities: ["storm", "overdrive"],
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // drawback: slow hauler; hitRadius matches its 13x13 sprite
       sprite: "ship_hauler", orbiters: ["breaker2", "breaker2", "shield2"], hull: "heavy" },
@@ -263,7 +263,7 @@ const NOVA_CONFIG = {
     // parts drop only from bosses late in a run (data/salvage.js). It keeps the NOVA CANNON for now.
     // Strong even fresh (bigger boons, level II drones) and still the best grower (1.35).
     { id: "hull_arrow", name: "NOVA PRIME", growth: 1.35, cls: "FLAGSHIP", lines: ["THE ORIGINAL NOVA-FRAME"],
-      weapon: "nova", abilities: ["wingPulse", "warp"],
+      weapon: "nova", abilities: ["overdrive", "warp"],
       boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
       mods: { hitRadius: { add: 0.4 } }, 
       orbiters: ["shield2", "shield2"], 
@@ -339,19 +339,20 @@ const NOVA_CONFIG = {
     // +1 damage on raiders and bosses, flies through one kill. Prime's growth brings them faster late.
 
     nova:        { name: "NOVA CANNON",   tag: "RAIL, WING: NOVA BOLT", count: 1, spread: 0, speedMul: 1.6, lifeMul: 0.7, gapMul: 1.3,
-                   pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
-                   charged: { rearm: 0.95, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff", 
-                            seek: { range: 180, turn: 0.5 } } },   // b80: the rails alternate between Prime's twin guns; b89: the bolts leave the wings
-                            
-    // b52 (Connor: "make Nova Bolt its own standalone weapon"): fires nothing but Nova Bolts.
-    // Half the Nova Cannon's rate of fire (gapMul 2 x 1.3), each shot the Nova Cannon's bolt
-    // (speed 1.6 x 1.4, life 0.7 x 1.4, +1 damage, pierce 2, reaches the edge). It tracks harder
-    // than the Nova Cannon's bolt (turn 0.5) and from farther off, but far less than a Hunter Bolt (4.5).
-    novabolt:    { name: "NOVA LAUNCHER", tag: "ONLY NOVA BOLTS, THEY SEEK", 
-                   count: 1, spread: 0, speedMul: 2.24, lifeMul: 0.98, gapMul: 2.6,
-                   look: "novaBolt", sound: "novaBolt",
-                   charged: { only: true, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff",
-                              seek: { range: 220, turn: 1.5 } } },
+                    pierceHits: 1, crumble: 0.25, look: "rail", sound: "particleAccelerator",
+                 
+                   charged: { name: "NOVA BOLT", fx: "novaBolt", look: "novaBolt", sound: "novaBolt", burst: "#b48cff", 
+                               toEdge: true, rearm: 0.95, speedMul: 1.4, lifeMul: 1.4, dmg: 1, pierceHits: 2, pad: 1.5, 
+                                seek: { range: 180, turn: 0.5 } } },   // b80: the rails alternate between Prime's twin guns; b89: the bolts leave the wings
+
+     
+    novabolt:    { name: "NOVA LAUNCHER", tag: "NOVA BOLT CANNON", look: "novaBolt", sound: "novaBolt", 
+                    count: 1, spread: 0, speedMul: 1.5, lifeMul: 0.98, gapMul: 2.7,
+                   
+          charged: { name: "NOVA BOLT", fx: "novaBolt", look: "novaBolt", sound: "novaBolt", burst: "#b48cff",            
+                      speedMul: 1, lifeMul: 1, dmg: 1, pierceHits: 2, pad: 1.5,
+                       toEdge: true, only: true, 
+                        seek: { range: 180, turn: 1.2 } } },
 
     // b69 SPARROW (the starter, Connor: "plain, average, but a good primary weapon").
     // A slower gun with long range: fast, short cyan laser bolts, +1 vs bosses and elites.
