@@ -299,6 +299,7 @@ function statFlight(dt) {
   f.t += dt; f.v += v * dt; f.vp += v / S().topSpeed * dt; f.vm = Math.max(f.vm, v);
   if (ship.thrust > 0) f.th += dt; else if (v >= STAT_STILL) f.co += dt; else f.st += dt;
   if (touchFireHeld()) f.fi += dt;
+  for (const { fly } of runSt.ao) { fly[0] += dt; fly[1] += v * dt; fly[2] += v / S().topSpeed * dt; if (ship.thrust > 0) fly[3] += dt; if (touchFireHeld()) fly[4] += dt; }
 }
 function statFlightRow(r) {
   const f = r.fl;
@@ -377,14 +378,28 @@ function statBossEnd(killed, r = runSt) {
 function statAlphaStart(kind, hp) {
   if (!runSt) return;
   statAlphaEnd(kind, false);
-  runSt.ao.push({ k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0 });
+  runSt.ao.push({ k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0, fly: [0, 0, 0, 0, 0], near: 0, hits: 0, runs: 0, first: -1,
+    s0: [runSt.gs[0] + runSt.gs[2], runSt.ab[0][0], runSt.ab[1][0], runSt.ev[2], runSt.ev[3]] });
+}
+// a fight's flight and aim: the 8th item of its row (README "Run stats")
+const STAT_NEAR = 4;                 // px outside its hit circle that still count as a close pass
+function statAlphaRow(a, r) {
+  const [t, v, vp, th, fi] = a.fly, n = x => t > 0 ? Math.round(x / t) : 0, s = a.s0;
+  return [n(v), n(vp * 100), n(th * 100), n(fi * 100), r.gs[0] + r.gs[2] - s[0], a.near, a.hits, a.first, a.runs,
+    r.ab[0][0] - s[1], r.ab[1][0] - s[2], r.ev[2] - s[3], r.ev[3] - s[4]];
+}
+function statAlphaAdd(kind, what) {
+  const a = runSt && runSt.ao.find(a => a.k === kind);
+  if (!a) return;
+  a[what]++;
+  if (what === "hits" && a.first < 0) a.first = Math.round(runSt.d - a.t);
 }
 // ends the fight with `kind`
 function statAlphaEnd(kind, killed, r = runSt) {
   const i = r ? r.ao.findIndex(a => a.k === kind) : -1;
   if (i < 0) return;
   const a = r.ao.splice(i, 1)[0];
-  if (r.as.length < 120) r.as.push([a.k, a.w, Math.round(r.d - a.t), a.h, killed ? 1 : 0, a.hp, statRound(a.dm)]);
+  if (r.as.length < 120) r.as.push([a.k, a.w, Math.round(r.d - a.t), a.h, killed ? 1 : 0, a.hp, statRound(a.dm), statAlphaRow(a, r)]);
 }
 function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target), 2 charge wasted (kill weight while the button was full)
   if (!runSt || !runSt.ab[i]) return;

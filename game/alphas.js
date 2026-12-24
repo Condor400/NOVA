@@ -1,8 +1,8 @@
 "use strict";
 /* NOVA: alphas (b65 mini bosses, from the alien rework doc)
-   An alpha is an oversized Vetch that leads one wave between bosses (ENEMY_DATA.alphas.at: waves 3, 6, 8, 11, 13 ...),
+   An alpha is an oversized Vetch that leads the sectors in ENEMY_DATA.alphas.schedule,
    with the normal aliens still flying. One flies at a time, or both together deep in a dive (CFG.expedition.dives), and the wave isn't won until they are down.
-   They take turns (ENEMY_DATA.alphas.order). An alpha steers clear of a black hole's pull and of pulsar beams, and a beam
+   An alpha steers clear of a black hole's pull and of pulsar beams, and a beam
    that does catch it only scorches it (pulsarDmg; the Gyre takes nothing). Nothing can pull or pin an alpha.
    b87 (Connor): your abilities hurt an alpha whose entry says abilities: true (the Gyre), by their boss numbers
    (bossDamage, at most bossHits); the others still shrug them off.
@@ -25,18 +25,20 @@ const ALPHA = ENEMY_DATA.alphas;
 let alphaMate = null, alphaQ = [];   // alphaMate: the second mini boss of a paired wave (only while `alpha` is one); alphaQ: kinds still to come
 let alpha = null, alphaT = 0, alphaNext = null, bigLast = null;   // alphaNext: the big elite planned for this wave (b82)
 const BIG = ALPHA && ALPHA.bigElites;
-const alphaAt = () => [].concat(ALPHA ? ALPHA.at : []);
 const alphaList = () => alphaMate ? [alpha, alphaMate] : alpha ? [alpha] : [];
-const isAlphaWave = w => !!ALPHA && w >= ALPHA.fromWave && alphaAt().some(a => w % ALPHA.every === a % ALPHA.every) && !isBossWave(w);
-// how many alpha waves came before wave w (the turn order and each alpha's visit number come from it, so a resumed run agrees)
-function alphaIndex(w) { let n = 0; for (let k = ALPHA.fromWave; k < w; k++) if (isAlphaWave(k)) n++; return n; }
+// the mini bosses that lead wave w: none, the scheduled one, or both on a dive that pairs them
+function alphaKinds(w) {
+  const k = ALPHA && !isBossWave(w) && ALPHA.schedule[starPos(w)];
+  return !k || !ALPHA_TYPES[k] ? [] : diveRules(w).pair ? ALPHA.order : [k];
+}
+// which visit of `kind` wave w is, from the schedule (so a resumed run agrees)
+function alphaVisit(kind, w) { let n = 1; for (let k = 1; k < w; k++) if (alphaKinds(k).includes(kind)) n++; return Math.min(n, ALPHA.visitMax); }
 // at each new wave: does an alpha lead it? (b82: else, maybe a big elite joins it)
 function planAlpha() {
   alpha = alphaMate = null; alphaNext = null; alphaT = 0; alphaQ = [];
   if (state === "title") return;
-  if (isAlphaWave(wave)) {
-    const O = ALPHA.order, i = alphaIndex(wave) % O.length;
-    alphaQ = diveRules(wave).pair ? O.slice(i).concat(O.slice(0, i)) : [O[i]];
+  alphaQ = alphaKinds(wave).slice();
+  if (alphaQ.length) {
     alphaT = rnd(ALPHA.delay[0], ALPHA.delay[1]);
     return;
   }
@@ -50,11 +52,10 @@ const isBigElite = kind => !!BIG && BIG.kinds.includes(kind);
 const alphaBusy = () => !!alpha || alphaT > 0;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function spawnAlpha(kind) {
-  const i = alphaIndex(wave), O = ALPHA.order;
-  kind = kind || alphaNext || alphaQ.shift() || O[i % O.length];
+  kind = kind || alphaNext || alphaQ.shift() || ALPHA.order[0];
   // b82: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
   const elite = isBigElite(kind), D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : ALPHA[kind], T = ALPHA_TYPES[kind];
-  const visit = elite ? 1 + Math.floor(Math.max(0, wave - BIG.fromWave) / BIG.hpEvery) : Math.floor(i / O.length) + 1, hp = D.hp + D.hpStep * (visit - 1), P = entrySpot();
+  const visit = elite ? 1 + Math.floor(Math.max(0, wave - BIG.fromWave) / BIG.hpEvery) : alphaVisit(kind, wave), hp = D.hp + D.hpStep * (visit - 1), P = entrySpot();
   const g = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max: hp, t: 0, st: "in", stT: 0,
     flash: 0, pcool: 0, in: !P.horiz, rage: false, touched: false, visit, elite };
   if (alpha) alphaMate = g; else alpha = g;
@@ -74,6 +75,7 @@ function alphaEscort(n) {
     if (raiders[at] && !raiders[at].elite) makeElite(raiders[at]);
   }
 }
+const ALPHA_RUNS = ["fire", "ram", "lunge"];   // the states that are an attack run (run stats)
 function updateAlpha(dt) {
   if (alphaT > 0 && state === "play" && !clearing) { alphaT -= dt; if (alphaT <= 0 && !alphaMate) spawnAlpha(); }
   for (const a of alphaList()) flyAlpha(a, dt);
@@ -82,7 +84,9 @@ function flyAlpha(a, dt) {
   a.t += dt; a.stT -= dt;
   if (a.flash > 0) a.flash -= dt;
   if (a.pcool > 0) a.pcool -= dt;
+  const st = a.st;
   ALPHA_TYPES[a.kind].update(a, a.D, dt, ship && ship.alive && state === "play");
+  if (a.st !== st && ALPHA_RUNS.includes(a.st)) statAlphaAdd(a.kind, "runs");
   if (!alphaList().includes(a)) return;
   if (!a.in && a.x > 0 && a.x < FW && a.y > 0 && a.y < PH) a.in = true;
   if (a.in) { a.x = wrapX(a.x); a.y = wrapY(a.y); }
@@ -131,9 +135,14 @@ function abHitAlpha(dmg) { const g = alphaAb(); if (g) alphaDamage(g, dmg, false
 // a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities. true if it was used up.
 const alphaShot = (s, W, T, chg) => alphaList().some(g => alphaShotAt(g, s, W, T, chg));
 function alphaShotAt(g, s, W, T, chg) {
-  if ( !g.in || (s.ab && !g.D.abilities)) return false;
+  if (!g.in || (s.ab && !g.D.abilities)) return false;
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; "glance": sparked off; a number: that many x damage
+  const mine = statBy === "gun" || statBy === "sig";    // run stats: your own rounds that came close, and that hit
+  if (mine && !(s.near && s.near.has(g)) && wdist(s.x, s.y, g.x, g.y) < g.D.r + 1 + (s.pad || 0) + STAT_NEAR && !(g.kind === "stalker" && !stalkerSolid(g))) {
+    (s.near = s.near || new Set()).add(g); statAlphaAdd(g.kind, "near");
+  }
   if (!res) return false;
+  if (mine) statAlphaAdd(g.kind, "hits");
   s.life = 0;
   if (s.cap) { if (s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; } s.cap.n++; }   // an ability's spent bolts fizzle, as on a boss
   if (res === "glance") { spark(s.x, s.y, "#ffffff", 4, 40, 0.25); sfx.bump(); return true; }
