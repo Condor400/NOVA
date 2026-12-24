@@ -75,7 +75,8 @@ function rollGates() {
     areas.push(weightedPick(left.length ? left : pool, a => a.weight || 1));
   }
   const [lo, hi2] = AREAS.heatRoll.find(([w]) => next >= w)[1];
-  const counts = [0, lo + Math.floor(Math.random() * (hi2 - lo + 1)), lo + Math.floor(Math.random() * (hi2 - lo + 1))];
+  const min = diveRules(next).minHeat;                       // on a dive no gate is calm
+  const counts = [0, lo + Math.floor(Math.random() * (hi2 - lo + 1)), lo + Math.floor(Math.random() * (hi2 - lo + 1))].map(n => Math.max(n, min));
   const sides = GATE_SIDES.slice().sort(() => Math.random() - 0.5);
   const gates = areas.map((a, i) => {
     const hp = AREAS.heat.filter(h => heatOk(h, next)), heat = [];

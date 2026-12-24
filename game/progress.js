@@ -97,7 +97,7 @@ function prRankInfo(xp = prRankXP) {                  // { rank, into, need }
 const prRank = () => prRankInfo().rank;
 function prUnlocks() {
   const u = [{ rank: PR_CHARM_RANK, text: "DEPOT CHARMS: 1 SLOT" }];
-  PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + PROG.unit + " " + w.wave }));
+  PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + startName(w.wave) }));
   PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "DEPOT CHARM SLOT " + (i + 2) }));
   PROG.tracks.forEach(t => { if ((t.rank || 1) > 1) u.push({ rank: t.rank, text: "ARMORY " + t.name }); });
   return u.sort((a, b) => a.rank - b.rank);
@@ -255,9 +255,11 @@ function prCycleWarp() {
   const k = opts.indexOf(prShop.warp);
   prShop.warp = opts[(k + 1) % opts.length]; prSave(); beep(880);
   const w = PROG.warp[prShop.warp - 1];
-  prSay(w ? "START AT " + PROG.unit + " " + w.wave : "START AT " + PROG.unit + " 1", w ? "+" + w.bonus + " POINTS AND A BOON CARD" : "");
+  prSay(w ? "START AT " + startName(w.wave) : "START AT " + PROG.unit + " 1", w ? "+" + w.bonus + " POINTS AND A BOON CARD" : "");
 }
-const prWarpLabel = () => { const w = prShop.warp > 0 && prWarpOpen(PROG.warp[prShop.warp - 1]) ? PROG.warp[prShop.warp - 1] : null; return PROG.unit + " " + (w ? w.wave : 1); };
+// where a run starts, by name: a start on the first sector of a dive is that dive
+const startName = w => diveOf(w) && starPos(w) === 1 ? "DIVE " + diveOf(w) : PROG.unit + " " + w;
+const prWarpLabel = () => { const w = prShop.warp > 0 && prWarpOpen(PROG.warp[prShop.warp - 1]) ? PROG.warp[prShop.warp - 1] : null; return startName(w ? w.wave : 1); };
 function prOpenShop() { psSoon(0); prShopOpen = true; prSel = -1; prMsgT = 0; state = "title"; beep(880); if (PROG.onShop) PROG.onShop(); }
 // taps on the game screen. Returns true when the progress screens used it.
 function prTap(q, ready) {

@@ -65,7 +65,7 @@ const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
 let encLast = null;
 function rollEncounter() {
   const row = (AREAS.encounterRoll || []).find(([w]) => wave >= w);
-  if (!row || isBossWave(wave) || Math.random() >= row[1]) return null;
+  if (!row || isBossWave(wave) || Math.random() >= Math.max(row[1], diveRules(wave).encounter)) return null;
   const pool = AREAS.heat.filter(x => x.event && x.random && x.event !== encLast && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
   if (!pool.length) return null;
   const h = weightedPick(pool, x => x.weight || 1), E = AREAS.events[h.event], v = evMake(h.event, h.name);

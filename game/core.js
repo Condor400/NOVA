@@ -250,7 +250,7 @@ function statNorm(r) {
   const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, gm: [0, 0, 0, 0], x: {}, xs: {}, lo: [],
     m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {},
-    by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: null, fl: null, st0: 0, wn: [], wb: 0 };
+    by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0 };
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
   return r;
@@ -278,10 +278,10 @@ function statKill(type, n = 1) {
 const statSrc = () => statBy || (abCtx ? "ab " + abCtx.ab : "other");
 const statByRow = src => runSt.by[src] || (runSt.by[src] = [0, 0, 0, 0, 0]);
 const statHelpers = () => [abOver, stasis, decoy].filter(Boolean).map(o => o.A.id);
-// damage that really went in (never more than was left). alpha: a mini boss or big elite, else the boss
+// damage that really went in (never more than was left). alpha: the kind of a mini boss or big elite, "" for the boss
 function statDamage(alpha, dmg) {
   if (!runSt || !(dmg > 0)) return;
-  const src = statSrc(), f = alpha ? runSt.ao : runSt.bo;
+  const src = statSrc(), f = alpha ? runSt.ao.find(a => a.k === alpha) : runSt.bo;
   statByRow(src)[alpha ? 4 : 3] += dmg;
   if (f) { f.dm = f.dm || {}; f.dm[src] = (f.dm[src] || 0) + dmg; }
 }
@@ -313,7 +313,7 @@ function statScene() {
     const v = shipSpeed(), st = S();
     const ready = i => { const A = slotAbility(i); return A && (A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0) ? 1 : 0; };
     return [statShooter, Math.round(v), Math.round(v * 100 / st.topSpeed), Math.round(ship.fuel * 100 / st.fuel), ready(0), ready(1),
-      raiders.length, rocks.length, eshots.filter(s => s.life > 0).length, boss ? boss.kind : alpha ? alpha.kind : "", Math.round(runSt.d - runSt.st0)];
+      raiders.length, rocks.length, eshots.filter(s => s.life > 0).length, boss ? boss.kind : alphaList().map(g => g.kind).join("+"), Math.round(runSt.d - runSt.st0)];
   } catch (e) { return []; }
 }
 // the device and field a run is played on
@@ -332,7 +332,7 @@ function statHit(cause) {
   cause = String(cause || "unknown").toLowerCase();
   runSt.dc[cause] = (runSt.dc[cause] || 0) + 1; runSt.wh++; runSt.sc = 0;
   if (runSt.bo) runSt.bo.h++;
-  if (runSt.ao) runSt.ao.h++;
+  for (const a of runSt.ao) a.h++;
   if (runSt.hits.length < 99) runSt.hits.push([cause, runSt.r, Math.round(runSt.d), ...statScene()]);
 }
 // a wave row: [wave, secs, kills, lives lost, cleared, score, lives left, area, heat]
@@ -376,12 +376,14 @@ function statBossEnd(killed, r = runSt) {
 // mini bosses and big elites (game/alphas.js): one row a fight, in `as`
 function statAlphaStart(kind, hp) {
   if (!runSt) return;
-  if (runSt.ao) statAlphaEnd(false);
-  runSt.ao = { k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0 };
+  statAlphaEnd(kind, false);
+  runSt.ao.push({ k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0 });
 }
-function statAlphaEnd(killed, r = runSt) {
-  if (!r || !r.ao) return;
-  const a = r.ao; r.ao = null;
+// ends the fight with `kind`
+function statAlphaEnd(kind, killed, r = runSt) {
+  const i = r ? r.ao.findIndex(a => a.k === kind) : -1;
+  if (i < 0) return;
+  const a = r.ao.splice(i, 1)[0];
   if (r.as.length < 120) r.as.push([a.k, a.w, Math.round(r.d - a.t), a.h, killed ? 1 : 0, a.hp, statRound(a.dm)]);
 }
 function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target), 2 charge wasted (kill weight while the button was full)
@@ -418,7 +420,7 @@ function statsEnd(finalScore, end) {
   if (!runSt) return runSummary;
   const r = runSt; runSt = null; runEndT = Date.now();
   statNorm(r);
-  statAlphaEnd(false, r);
+  for (const a of r.ao.slice()) statAlphaEnd(a.k, false, r);
   statBossEnd(false, r);                                                   // a fight still going when the run ended
   if (end === "home") r.w++;                                                    // GO HOME: the last wave was won
   r.wt.push(statWaveRow(r, end === "home"));                                            // the wave the run ended on (not cleared)

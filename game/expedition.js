@@ -10,6 +10,14 @@ const EXPED = CFG.expedition;
 const isFinale = w => w > 0 && w % EXPED.sectors === 0;
 // 0 = the first expedition, 1 = the first dive below it, ...
 const diveOf = w => Math.floor((Math.max(1, w) - 1) / EXPED.sectors);
+// the extra rules for sector w (CFG.expedition.dives)
+const diveRules = w => EXPED.dives[Math.min(diveOf(w), EXPED.dives.length - 1)];
+// what the next dive adds, for the exit page
+function diveWarning(w) {
+  const D = diveRules(w);
+  return [D.atOnce ? "+" + D.atOnce + (D.atOnce > 1 ? " ALIENS" : " ALIEN") : "", D.minHeat ? "HEAT ON EVERY GATE" : "",
+    D.pair ? "PAIRED MINI BOSSES" : D.escort ? "MINI BOSS ESCORTS" : ""].filter(Boolean).join(", ");
+}
 const clockText = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
 let homeRun = null;          // the victory screen's numbers, after GO HOME; null on any other game over
@@ -65,8 +73,9 @@ function drawExit() {
   text("END THE RUN WITH EVERYTHING SAFE", W / 2, EX_HOME.y + 45, "#a8c890", 1, "center");
   prBox(EX_DIVE.x, EX_DIVE.y, EX_DIVE.w, EX_DIVE.h, "#24143a", "#d58cff");
   text("DIVE DEEPER", W / 2, EX_DIVE.y + 9, "#d58cff", 3, "center");
-  text("SECTORS " + (wave + 1) + " TO " + next + ", THEN THE HARROW AGAIN", W / 2, EX_DIVE.y + 33, "#ffffff", 1, "center");
-  text(carry ? "AT RISK UNTIL BANKED: " + gemPurse + " GEMS" + parts(pursePart.length) : "NOTHING AT RISK. YOUR WIN IS KEPT", W / 2, EX_DIVE.y + 45, "#c0a0d8", 1, "center");
+  text("SECTORS " + (wave + 1) + " TO " + next + ", THEN THE HARROW AGAIN", W / 2, EX_DIVE.y + 29, "#ffffff", 1, "center");
+  text(diveWarning(wave + 1), W / 2, EX_DIVE.y + 39, "#ff9a3a", 1, "center");
+  text(carry ? "AT RISK UNTIL BANKED: " + gemPurse + " GEMS" + parts(pursePart.length) : "NOTHING AT RISK. YOUR WIN IS KEPT", W / 2, EX_DIVE.y + 49, "#c0a0d8", 1, "center");
   drawDepotButton(EX_BACK, "BACK TO DEPOT", true, "#ffffff", "#12121a");
 }
 
