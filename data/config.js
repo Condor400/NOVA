@@ -218,7 +218,8 @@ const NOVA_CONFIG = {
      { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET",
       weapon: "rapid", abilities: ["wing", "drive"],
       boons: { engine: 10, velocity: 12, gyro: 4, glide: 4, rapid: 4, barrel: 2, range: 4, pierce: 1, shield: 1, brake: 2 },
-      sprite: "ship_ArrowLargeAlt", orbiters: ["attack2", "attack2"], hull: "light" },
+      mods: { hitRadius: { add: 0.8 } },             // hitRadius matches its 13x13 sprite
+      sprite: "ship_kestrel", orbiters: ["attack2", "attack2"], hull: "light" },
 
      { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET",
       weapon: "accelerator", abilities: ["decoy", "overdrive"],
@@ -254,9 +255,7 @@ const NOVA_CONFIG = {
       weapon: "nova", abilities: ["overdrive", "warp"],
       boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
       mods: { hitRadius: { add: 0.4 } },
-      orbiters: ["shield2", "shield2"],
-      hull: "standard"
-    },
+      sprite: "ship_arrow", orbiters: ["shield2", "shield2"], hull: "standard" },
   ],
 
   // ===================================================================
