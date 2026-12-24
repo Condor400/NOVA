@@ -296,7 +296,8 @@ const DP_BANK5 = { x: 140, y: 10, w: 40, h: 16 }, DP_BANKALL = { x: 182, y: 10, 
 const DP_LEAVE = { x: 6, y: 230, w: 50, h: 18 }, DP_HOLD = { x: 60, y: 230, w: 54, h: 18 }, DP_RESTOCK = { x: 118, y: 230, w: 56, h: 18 }, DP_BUY = { x: 178, y: 230, w: 56, h: 18 };
 const depotPick = () => { const sv = depotServices(); return depotSel >= 200 ? null : depotSel >= 100 ? (depot.offer || [])[depotSel - 100] : sv[depotSel] ? { item: sv[depotSel] } : null; };
 function depotTap(q) {
-  if (prIn(q, DP_LEAVE)) { depotLeave(); return; }
+  if (exitOpen) { exitTap(q); return; }
+  if (prIn(q, DP_LEAVE)) { if (isFinale(wave)) { exitOpen = true; beep(660); } else depotLeave(); return; }   // after a finale: GO HOME or DIVE DEEPER (game/expedition.js)
   if (prIn(q, DP_BANK5)) { depotBank(5); return; }
   if (prIn(q, DP_BANKALL)) { depotBank(gemPurse); return; }
   for (let t = 0; t < 2; t++) if (prIn(q, DP_TAB[t])) { if (depotTab !== t) { depotTab = t; depotSel = -1; depotMsgT = 0; beep(660); } return; }
@@ -327,6 +328,7 @@ function drawDepotButton(b, label, on, col, fill) {
   text(label, b.x + b.w / 2, b.y + 7, on ? col : "#777777", 1, "center");
 }
 function drawDepotScreen() {
+  if (exitOpen) { drawExit(); return; }
   if (depotMsgT > 0) depotMsgT -= 1 / 60;
   ctx.fillStyle = "rgba(3,10,14,0.96)"; ctx.fillRect(2, 8, W - 4, 246);
   prBox(5, 8, 230, 20, "#06201f", "#2bb8a8");

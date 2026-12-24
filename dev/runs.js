@@ -49,7 +49,7 @@ function devRunsDraw(col) {
     mText(String(r.r || 0), 124, y, c, 1, "right");
     mText(String(r.s || 0), 164, y, c, 1, "right");
     mText(devHM(r.secs).replace(" ", ""), 196, y, c, 1, "right");
-    mText(dev ? "DEV" : r.end === "quit" ? "QUIT" : "DIED", 226, y, c, 1, "right");
+    mText(dev ? "DEV" : r.end === "quit" ? "QUIT" : r.end === "home" ? "HOME" : "DIED", 226, y, c, 1, "right");
   });
   const pages = Math.max(1, Math.ceil(runs.length / DEV_RUNS_PER));
   mText((devPage + 1) + "/" + pages + "   ORANGE: CHEATS USED", W / 2, 219, "#888888", 1, "center");
@@ -72,7 +72,7 @@ const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2
   "device", "field", "avgSpeed", "avgSpeedPct", "maxSpeed", "thrustPct", "coastPct", "stillPct", "firePct",
   "gunShots", "gunHits", "gunAccuracy", "sigShots", "sigHits", "sigAccuracy",
   "gunAliens", "gunLarvae", "gunMeteors", "sigAliens", "sigLarvae", "sigMeteors", "ab1Aliens", "ab1Larvae", "ab1Meteors", "ab2Aliens", "ab2Larvae", "ab2Meteors",
-  "killsBy", "bossDamageBy", "miniBossDamageBy", "gunKillsDuring", "savedFrom", "losses", "bosses", "miniBosses", "depotItems"];
+  "killsBy", "bossDamageBy", "miniBossDamageBy", "gunKillsDuring", "savedFrom", "losses", "bosses", "miniBosses", "depotItems", "wins"];
 // the v 4 columns (sources, flight, fights); blank for older runs. Lists read "name:value name:value"
 function devV4(r) {
   const m = r.m || {};
@@ -117,7 +117,7 @@ function devRunCSVRow(r) {
     ...[0, 1, 2, 3].map(i => (r.gm || [])[i] | 0), (r.cr || []).length, (r.cr || []).filter(c => c[3] === 1).length, r.xp | 0, r.xl | 0, r.xw | 0, medals,
     ...devDefence(r),
     ss.meteor | 0, ss.raider | 0, ss.elite | 0, ss.boss | 0, ss.comet | 0, ss.flitter | 0, ss.gem | 0, ss.medal | 0,
-    waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" "), ...devV4(r)];
+    waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" "), ...devV4(r), (r.wn || []).length];
   return row.map(q).join(",");
 }
 function devRunsCopyCSV() {

@@ -41,6 +41,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
 | `game/bosses.js` | The Maw (meal, choke, aimed barb streams, spit-back) and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They take turns leading waves 3, 6, 8, 11, 13 ... between the bosses, one at a time. Tuning in `ENEMY_DATA.alphas`. |
+| `game/expedition.js` | The 15-sector expedition: wins, the GO HOME or DIVE DEEPER choice and the victory screen. Its length is `expedition` in `data/config.js`. |
 | `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |
@@ -172,7 +173,8 @@ A run record holds:
 | Field | What it is |
 | --- | --- |
 | `t`, `te`, `secs` | Start and end time, seconds flown. |
-| `end` | `dead` or `quit`. |
+| `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
+| `wn` | The sectors whose finale was won, such as `[15, 30]`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab). Empty in a normal run. |
 | `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
