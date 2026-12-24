@@ -199,14 +199,15 @@ const ENEMY_DATA = {
   //   Pulse can't pull it and Stasis can't pin it. It steers clear of a black hole within holeAvoid x its pull radius and
   //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
-  // b70 (Connor: "create 2 more of those mini-bosses, never more than 1 at a time"): three alphas take turns in `order`,
-  // at waves `at` past every `every` (3, 6, 8, 11, 13, 16 ...), never on a boss wave; only one flies at a time.
-  // Every alpha: hp (+hpStep each later visit of that alpha), r px, enter px/s flying in, points x visit, gems, xp,
-  // down = its kill callout, rageText = its banner at half hp, holeAvoid / beamAvoid / pulsarDmg / pulsarCool as below.
-  // b82 (Connor: "another fast mini-boss like the Gyre; Siege Beetle and Brood Matron should be elites"): the mini bosses
-// are now the two fast hunters, the Gyre and the Stalker, taking turns on the alpha waves. The Matron and the Beetle
-// became BIG ELITES (bigElites below): rarer, a little weaker, and they turn up on other waves instead.
-  alphas: { fromWave: 6, every: 5, at: [6, 1], delay: [6, 9], order: ["gyre", "stalker"],
+  // MINI BOSSES: the Stalker and the Gyre lead the sectors in `schedule`, delay [min, max] s into the fight.
+  //   schedule: { sector: which one }, counted from 1 inside each expedition or dive (CFG.expedition), so 8 also means
+  //     sectors 23, 38 ... Boss sectors (5, 10, 15) are never theirs.
+  //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
+  //   visitMax: they stop growing (hp, points) at this visit
+  //   every entry: hp (+hpStep each later visit of that one in the run), r px (its hit circle, for your shots and for
+  //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
+  //     rageText = its banner at half hp
+  alphas: { schedule: { 6: "stalker", 8: "gyre", 11: "stalker", 13: "gyre" }, delay: [6, 9], order: ["stalker", "gyre"], visitMax: 4,
     // b82 BIG ELITES: on a wave with no boss and no mini boss, from fromWave, odds chance + perWave x (wave - fromWave), up
     // to max, times the area's and heat's elites, one of kinds (never the same one twice running) joins the wave delay [s]
     // in. It uses its own entry below, then its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp).
