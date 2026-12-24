@@ -422,7 +422,7 @@ function hangarPick(i) {
     prSay(t ? "TRACKING " + h.name : "NOT TRACKING", t ? "HALF OF ALL HULL AND ENGINE PARTS GO TO IT" : "PARTS GO TO ANY FRAME", 3); beep(t ? 988 : 660);
     return;
   }
-  prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " READY", h.lines.join(" "), 3); beep(1180);
+  prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " READY", shipLine(h), 3); beep(1180);
 }
 // the BLUEPRINT page: part rows and the two FABRICATE buttons
 const HG_PART = (k, n = 5) => n > 5 ? { x: 10, y: 84 + k * 16, w: 220, h: 15 } : { x: 10, y: 85 + k * 18, w: 220, h: 17 };   // b43: 6 rows for a prototype
@@ -531,7 +531,7 @@ function drawHangarLore(p, h) {
   ctx.drawImage(shipSprite(p, time * 1.2, h.id), b.x + 12, b.y + 12, 32, 32);
   text(h.name, b.x + 58, b.y + 6, "#ffffff", 2);
   text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
-  text(h.lines[0] || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
+  text(shipLine(h) || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
   text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : "PARTS " + partsOf(h.id).length + "/" + blueprint(h.id).length, b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : "#c8902c");
   const rt = shipRatings(h);                                 // FLIGHT+GUN rating: with your Armory now, and fully upgraded
   text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 58, b.y + 49, hangarGrowCol(h));

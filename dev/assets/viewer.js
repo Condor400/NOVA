@@ -81,7 +81,7 @@
         return drawInto(n, n, () => { time = st.t || 0; drawExhaust(c, c, a, EXHAUST[S.exhaust][1], p, hid); drawWrapped(spr, c, c); });
       },
       sheet: Array.from({ length: HEADINGS }, (_, i) => ({ heading: i })),
-      info: h ? [h.cls + (h.lines ? "  ·  " + h.lines.join(" ") : ""), "weapon " + (h.weapon || "-") + "  ·  hull " + (h.hull || "-") + "  ·  orbiters " + ((h.orbiters || []).join(", ") || "none")] : [],
+      info: h ? [h.cls + ((CFG.shipLines || {})[h.id] ? "  ·  " + CFG.shipLines[h.id] : ""), "weapon " + (h.weapon || "-") + "  ·  hull " + (h.hull || "-") + "  ·  orbiters " + ((h.orbiters || []).join(", ") || "none")] : [],
       sounds: snd,
     });
   }
@@ -520,8 +520,8 @@
     const pc = pcs.find(x => x.label === S.piece[a.id]) || pcs[0];
     const head = el("div", { className: "codeHead" });
     head.append(el("h2", { textContent: a.name }));
-    const A = a.ability;
-    head.append(el("div", { className: "sub", textContent: a.sub + (A && A.desc ? "  ·  " + A.desc : "") }));
+    const A = a.ability, desc = A && (A.desc || ((CFG.abilityText || {})[A.id] || {}).desc);
+    head.append(el("div", { className: "sub", textContent: a.sub + (desc ? "  ·  " + desc : "") }));
     const ships = SHIPS.filter(h => (h.abilities || []).includes(A ? A.id : "")).map(h => h.name);
     if (A) head.append(el("div", { className: "sub", textContent: ships.length ? "on " + ships.join(", ") : "no ship carries it" }));
     const row = el("div", { className: "pieces" });

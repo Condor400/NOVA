@@ -35,6 +35,9 @@ const BOONS = CFG.boons, BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
 const CHARM = Object.fromEntries(CFG.charms.map(c => [c.id, c]));
 const WEAPONS = CFG.weapons, LOOKS = CFG.looks;
 const ABILITIES = CFG.abilities;
+const shipLine = h => (CFG.shipLines || {})[h.id] || "";           // a ship's one-line summary
+// an ability's desc and help: config.js abilityText, or its own (custom abilities carry theirs)
+const abilityText = A => Object.assign({ desc: "", help: "" }, (CFG.abilityText || {})[A.id], A.desc && { desc: A.desc }, A.help && { help: A.help });
 // check the config once: unknown ids are reported in the console and ignored
 for (const h of SHIPS) {
   for (const id of Object.keys(h.boons || {})) if (!BOON[id]) warnOnce("ship " + h.name + " has unknown boon '" + id + "'");
