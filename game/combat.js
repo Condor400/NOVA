@@ -233,6 +233,8 @@ function collide() {
   const sr = shipR();
   const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
   if (e) { killEnemy(e, true); if (!raiderDef(e.kind).harmless) return hurt(e.kind); }   // a Spindle pylon just pops
+  const reach = boss && boss.entered && (BOSS_AI[boss.kind] || {}).touch;
+  if (reach && reach(boss, sr)) return hurt(boss.kind);
   if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr + CFG.hits.bossShip)) return hurt(boss.kind);   // no ramming damage on its way in
   const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < CFG.hits.cometShip + sr - 1);
   if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going

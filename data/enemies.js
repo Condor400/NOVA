@@ -389,6 +389,17 @@ const ENEMY_DATA = {
     move: { speed: 30, turn: 1.4, accel: 30, wanderRate: 0.25, slowR: 30, rage: 1.3,
             burst: [1.6, [0.5, 0.9]], glide: [0.55, [0.9, 1.8]] },
     first: { stream: { n: 2, gap: 0.2, rageN: 3 }, spitBack: { speed: 105, fast: 1.6, keep: 0.25, big: 2 } },
+    // on a DIVE (CFG.expedition) it takes the row of that dive over the rest (the last row covers every deeper dive):
+    //   lunge  every `every` attacks, on number `at`: the red tell for tell s (it stops turning lock s before the end),
+    //     then it bites along that line at speed px/s for up to reach px. It hangs there with its mouth open for daze s
+    //     (daze armor: how much of each hit gets through), then swims back up at back px/s
+    //   roar   a ring of sound: the tell for tell s, showing where the gap will be, then the ring spreads at speed px/s
+    //     out to reach px. It hits within width px; slip through its gap (gap rad wide, off [min, max] rad to a side of you)
+    dives: [
+      { lunge: { every: 4, at: 2, tell: 0.8, lock: 0.3, speed: 270, reach: 170, daze: 1.6, armor: 0.6, back: 70 } },
+      { lunge: { every: 4, at: 2, tell: 0.7, lock: 0.25, speed: 290, reach: 190, daze: 1.4, armor: 0.6, back: 80 },
+        roar: { every: 8, at: 3, tell: 1, speed: 95, reach: 260, width: 2, gap: 1.2, off: [0.5, 1.1] } },
+    ],
     meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 2 },
     lore: "NOBODY BUILT THE MAW. IT IS THE VETCH ELDER, THE FEEDER THE BROOD CROSSED THE RIFT TO SERVE, AND IT SWALLOWS ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR INTO THE MOUTH BEFORE THE BREATH ENDS AND IT CHOKES, SO STRIKE THE CORE IN ITS THROAT. FAIL, AND WHEN ITS MOUTH FLASHES RED IT SPITS THAT METEOR BACK AT YOU.",
   },
@@ -432,6 +443,15 @@ const ENEMY_DATA = {
     // b77: its FIRST fight is now the run's first boss (wave 5, often a fresh ship): a little more warning, a slower dash,
     // gentler slopes, no chained dash, slower pairs
     first: { warnSecs: 0.65, dashSpeed: 200, angle: 0.35, chain: null, shotGap: [1.35, 1.0], shotSpeed: 1.0, lead: 0.3 },
+    // on a DIVE (CFG.expedition) it takes the row of that dive over the rest (the last row covers every deeper dive):
+    //   split  a dash marks two lines that cross where you are. It flies one while an echo of it flies the other from the
+    //     opposite side: harmless to shoot at, deadly to touch. Not on a chained dash. warnSecs: longer, there is more to read
+    //   wire   the pods of a set are strung together by a live wire, deadly within width px once it has armed for arm s.
+    //     Shoot a pod to cut it
+    dives: [
+      { warnSecs: 0.7, split: true },
+      { warnSecs: 0.6, split: true, wire: { arm: 1.2, width: 1 } },
+    ],
     lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR, UNTIL THE VETCH CAUGHT IT. ITS PILOT IS STILL ABOARD, FUSED TO THE HULL, AND NEVER DOCKS. WHEN A LINE FLICKERS RED ACROSS THE SKY, GET OFF IT. ITS DRIVE SHEDS SPORE PODS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT. RIDE ITS WAKE AND IT THROWS YOU FASTER THAN YOUR ENGINE CAN.",
   },
   // the fast meteor: one streaks across now and then, roughly every 2-4 waves
