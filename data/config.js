@@ -89,7 +89,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 100,
+  balance: 101,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -702,7 +702,20 @@ const NOVA_CONFIG = {
   // ===================================================================
   // a run is an expedition of this many sectors: beating the boss of the last one is a win, and the depot after it
   // offers GO HOME or DIVE DEEPER (as many sectors again). Keep it a multiple of the boss cycle, so it ends on the Harrow.
-  expedition: { sectors: 15 },
+  // dives: the extra rules of the first expedition, dive 1, dive 2 and so on (the last row covers every deeper dive).
+  //   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
+  //   minHeat    every gate carries at least this many heat modifiers
+  //   encounter  chance per sector of a random encounter beside the corner star (0: AREAS.encounterRoll decides)
+  //   escort     elite aliens that fly in with each mini boss
+  //   pair       true: both mini bosses lead the wave, the second one pairSecs after the first
+  expedition: {
+    sectors: 15, pairSecs: 4,
+    dives: [
+      { atOnce: 0, minHeat: 0, encounter: 0, escort: 0, pair: false },
+      { atOnce: 1, minHeat: 1, encounter: 0.7, escort: 1, pair: false },
+      { atOnce: 2, minHeat: 2, encounter: 0.9, escort: 0, pair: true },
+    ],
+  },
   player: {
     startLives: 3, maxLives: 7, extraLifeEvery: 0,        // extraLifeEvery: score per extra ship, 0 = none
     invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes

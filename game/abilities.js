@@ -295,7 +295,7 @@ function updateSeekers(dt) {
         if (s.guard <= 0) launchShard(s, ox, oy);
         continue;
       }
-      if (!shardLive(s.tgt) || ((s.tgt === boss || s.tgt === alpha) && s.cap && s.cap.n >= s.cap.max)) s.tgt = stormPickTarget(s);
+      if (!shardLive(s.tgt) || ((s.tgt === boss || s.tgt === alphaAb()) && s.cap && s.cap.n >= s.cap.max)) s.tgt = stormPickTarget(s);
       if (s.tgt) {
         const a = Math.atan2(wdy(s.tgt.y - s.y), wdx(s.tgt.x - s.x)), k = Math.min(1, h * A.homing);
         s.vx += (Math.cos(a) * A.speed - s.vx) * k;
@@ -575,7 +575,7 @@ function wingHunt(w, A) {
 }
 // an alpha abilities can hurt (alphaAb() in game/alphas.js: the Gyre), else null
 const wingAlpha = () => typeof alphaAb === "function" ? alphaAb() : null;
-const wingTgtLive = o => !!o && ((raiders.includes(o) && raiderSafe(o)) || (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost) || (o === alpha && o === wingAlpha()));
+const wingTgtLive = o => !!o && ((raiders.includes(o) && raiderSafe(o)) || (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost) || o === wingAlpha());
 // where it wants to fly now (field coordinates; flying in or out: not wrapped). b87 (Connor: "move more
 // fluidly, like a player"): it makes ATTACK RUNS like a pilot: it flies at where its alien will be, guns
 // lined up along its nose, and once inside A.breakAt px it breaks off to one side for A.breakSecs, swings
@@ -650,7 +650,7 @@ function wingAvoid(w, A) {
   for (const e of raiders) if (raiderOn(e)) dodge(e.x, wrapY(e.y), e.vx, e.vy, enemyRadius(e));
   for (const q of mines) if (q.t < MINE_LIFE) dodge(q.x, q.y, 0, 0, 3);
   if (boss && boss.entered && !boss.ghost) { const D = bossDef(); dodge(boss.x, boss.y, boss.vx, boss.vy, Math.max(D.w, D.h) / 2, 1.3); }
-  if (alpha && alpha.in) dodge(alpha.x, alpha.y, alpha.vx, alpha.vy, (alpha.D && alpha.D.r) || 8, 1.3);
+  for (const g of alphaList()) if (g.in) dodge(g.x, g.y, g.vx, g.vy, (g.D && g.D.r) || 8, 1.3);
   for (const v of evRuns()) {
     if (v.won) continue;
     const E = v.E;

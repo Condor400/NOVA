@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: alphas (b65 mini bosses, from the alien rework doc)
    An alpha is an oversized Vetch that leads one wave between bosses (ENEMY_DATA.alphas.at: waves 3, 6, 8, 11, 13 ...),
-   with the normal aliens still flying. Only one alpha ever flies at a time, and the wave isn't won until it is down.
+   with the normal aliens still flying. One flies at a time, or both together deep in a dive (CFG.expedition.dives), and the wave isn't won until they are down.
    They take turns (ENEMY_DATA.alphas.order). An alpha steers clear of a black hole's pull and of pulsar beams, and a beam
    that does catch it only scorches it (pulsarDmg; the Gyre takes nothing). Nothing can pull or pin an alpha.
    b87 (Connor): your abilities hurt an alpha whose entry says abilities: true (the Gyre), by their boss numbers
@@ -22,17 +22,24 @@
    share the same slot but turn up by chance on waves with no boss or mini boss, a little weaker.
    Each type is an entry in ALPHA_TYPES: spawn, update, hit (a player shot), draw. Tuning: ENEMY_DATA.alphas. */
 const ALPHA = ENEMY_DATA.alphas;
+let alphaMate = null, alphaQ = [];   // alphaMate: the second mini boss of a paired wave (only while `alpha` is one); alphaQ: kinds still to come
 let alpha = null, alphaT = 0, alphaNext = null, bigLast = null;   // alphaNext: the big elite planned for this wave (b82)
 const BIG = ALPHA && ALPHA.bigElites;
 const alphaAt = () => [].concat(ALPHA ? ALPHA.at : []);
+const alphaList = () => alphaMate ? [alpha, alphaMate] : alpha ? [alpha] : [];
 const isAlphaWave = w => !!ALPHA && w >= ALPHA.fromWave && alphaAt().some(a => w % ALPHA.every === a % ALPHA.every) && !isBossWave(w);
 // how many alpha waves came before wave w (the turn order and each alpha's visit number come from it, so a resumed run agrees)
 function alphaIndex(w) { let n = 0; for (let k = ALPHA.fromWave; k < w; k++) if (isAlphaWave(k)) n++; return n; }
 // at each new wave: does an alpha lead it? (b82: else, maybe a big elite joins it)
 function planAlpha() {
-  alpha = null; alphaNext = null; alphaT = 0;
+  alpha = alphaMate = null; alphaNext = null; alphaT = 0; alphaQ = [];
   if (state === "title") return;
-  if (isAlphaWave(wave)) { alphaT = rnd(ALPHA.delay[0], ALPHA.delay[1]); return; }
+  if (isAlphaWave(wave)) {
+    const O = ALPHA.order, i = alphaIndex(wave) % O.length;
+    alphaQ = diveRules(wave).pair ? O.slice(i).concat(O.slice(0, i)) : [O[i]];
+    alphaT = rnd(ALPHA.delay[0], ALPHA.delay[1]);
+    return;
+  }
   if (BIG && wave >= BIG.fromWave && !isBossWave(wave) && Math.random() < Math.min(BIG.max, BIG.chance + BIG.perWave * (wave - BIG.fromWave)) * SEC().elites) {
     const ks = BIG.kinds.length > 1 ? BIG.kinds.filter(k => k !== bigLast) : BIG.kinds;
     alphaNext = bigLast = ks[Math.floor(Math.random() * ks.length)];
@@ -44,26 +51,39 @@ const alphaBusy = () => !!alpha || alphaT > 0;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function spawnAlpha(kind) {
   const i = alphaIndex(wave), O = ALPHA.order;
-  kind = kind || alphaNext || O[i % O.length];
+  kind = kind || alphaNext || alphaQ.shift() || O[i % O.length];
   // b82: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
   const elite = isBigElite(kind), D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : ALPHA[kind], T = ALPHA_TYPES[kind];
   const visit = elite ? 1 + Math.floor(Math.max(0, wave - BIG.fromWave) / BIG.hpEvery) : Math.floor(i / O.length) + 1, hp = D.hp + D.hpStep * (visit - 1), P = entrySpot();
-  alpha = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max: hp, t: 0, st: "in", stT: 0,
+  const g = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max: hp, t: 0, st: "in", stT: 0,
     flash: 0, pcool: 0, in: !P.horiz, rage: false, touched: false, visit, elite };
-  T.spawn(alpha, D);
+  if (alpha) alphaMate = g; else alpha = g;
+  T.spawn(g, D);
+  if (alphaQ.length) alphaT = EXPED.pairSecs;
+  if (!elite) alphaEscort(diveRules(wave).escort);
   codexSee("alpha." + kind); statAlphaStart(kind, hp);
   if (elite) codexSee("bigelite");
   bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name; bannerText2 = ""; bannerTimer = 1.2; sfx.comet();   // b66 (Connor: more mini, less boss): a short call-out, no boss fanfare
 }
+// elites that fly in with a mini boss; the wave waits for them too
+function alphaEscort(n) {
+  for (let k = 0; k < n; k++) {
+    const at = raiders.length;
+    spawnEnemy(raiderKind());
+    raidersLeft += raiders.length - at;
+    if (raiders[at] && !raiders[at].elite) makeElite(raiders[at]);
+  }
+}
 function updateAlpha(dt) {
-  if (alphaT > 0 && state === "play" && !clearing) { alphaT -= dt; if (alphaT <= 0 && !alpha) spawnAlpha(); }   // never two at once
-  const a = alpha;
-  if (!a) return;
+  if (alphaT > 0 && state === "play" && !clearing) { alphaT -= dt; if (alphaT <= 0 && !alphaMate) spawnAlpha(); }
+  for (const a of alphaList()) flyAlpha(a, dt);
+}
+function flyAlpha(a, dt) {
   a.t += dt; a.stT -= dt;
   if (a.flash > 0) a.flash -= dt;
   if (a.pcool > 0) a.pcool -= dt;
   ALPHA_TYPES[a.kind].update(a, a.D, dt, ship && ship.alive && state === "play");
-  if (!alpha) return;
+  if (!alphaList().includes(a)) return;
   if (!a.in && a.x > 0 && a.x < FW && a.y > 0 && a.y < PH) a.in = true;
   if (a.in) { a.x = wrapX(a.x); a.y = wrapY(a.y); }
 }
@@ -105,13 +125,13 @@ function alphaFire(g, a, spd, big) {
   sfx.eshot();
 }
 // b87: the alpha your abilities can hurt right now (its entry has abilities: true), or null
-const alphaAb = () => alpha && alpha.in && alpha.D.abilities ? alpha : null;
+const alphaAb = () => alphaList().find(g => g.in && g.D.abilities) || null;
 // an ability hits it (never charges your buttons)
 function abHitAlpha(dmg) { const g = alphaAb(); if (g) alphaDamage(g, dmg, false); }
 // a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities. true if it was used up.
-function alphaShot(s, W, T, chg) {
-  const g = alpha;
-  if (!g || !g.in || (s.ab && !g.D.abilities)) return false;
+const alphaShot = (s, W, T, chg) => alphaList().some(g => alphaShotAt(g, s, W, T, chg));
+function alphaShotAt(g, s, W, T, chg) {
+  if ( !g.in || (s.ab && !g.D.abilities)) return false;
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; "glance": sparked off; a number: that many x damage
   if (!res) return false;
   s.life = 0;
@@ -124,7 +144,7 @@ function alphaShot(s, W, T, chg) {
   return true;
 }
 function alphaDamage(g, dmg, chg) {
-  statDamage(true, Math.min(dmg, g.hp)); g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
+  statDamage(g.kind, Math.min(dmg, g.hp)); g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
   if (!g.rage && g.hp <= g.max / 2 && g.hp > 0) {         // phase 2
     g.rage = true; explode(g.x, g.y, "#ffffff", 16, 50);
     bannerText = g.D.rageText || ""; bannerText2 = ""; bannerTimer = g.D.rageText ? 1.2 : 0;
@@ -135,19 +155,19 @@ function killAlpha(g, chg = true) {
   const G = g.D, pts = G.points * g.visit, col = ENEMY_COL[g.kind][0];
   for (let k = 0; k < 3; k++) explode(g.x + rnd(-6, 6), g.y + rnd(-3, 3), k % 2 ? "#ffffff" : col, 22, 65);
   for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife });
-  popup(g.x, g.y - 8, addScore(pts, "alpha")); statKill(g.kind); statAlphaEnd(true); statPower(g.kind + " down"); prXP(G.xp);
+  popup(g.x, g.y - 8, addScore(pts, "alpha")); statKill(g.kind); statAlphaEnd(g.kind, true); statPower(g.kind + " down"); prXP(G.xp);
   if (chg) chargeSlot1(CFG.charge.boss);
   if (!g.touched) medal(g.kind, g.x, g.y);
   const T = ALPHA_TYPES[g.kind];
   if (T.die) T.die(g, G);
   popup(g.x, g.y - 16, G.down); sfx.big();   // b66: a kill callout, not a boss banner
-  alpha = null;
+  if (g === alpha) alpha = alphaMate;
+  alphaMate = null;
 }
 // a hit on your ship while an alpha flies spoils its no-hit medal (the Matron's medal goes by its brood instead)
-function alphaHurt() { if (alpha && !ALPHA_TYPES[alpha.kind].ownMedal) alpha.touched = true; }
-function drawAlpha() {
-  const g = alpha;
-  if (!g) return;
+function alphaHurt() { for (const g of alphaList()) if (!ALPHA_TYPES[g.kind].ownMedal) g.touched = true; }
+function drawAlpha() { alphaList().forEach(drawOneAlpha); }
+function drawOneAlpha(g) {
   const G = g.D, T = ALPHA_TYPES[g.kind], m = G.r * 2 + 4;
   for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {
     const x = g.x + ox, y = g.y + oy;

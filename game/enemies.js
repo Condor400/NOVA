@@ -78,7 +78,7 @@ function spawnWave(fresh) {
   if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
-  bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
+  bannerText = (diveOf(wave) && starPos(wave) === 1 ? "DIVE " + diveOf(wave) + "  " : "") + "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
   planAlpha();                                     // b65/b81: a mini boss (Gyre, Stalker in turn) leads waves 3, 6, 8, 11, 13 ...; other waves may get a big elite (game/alphas.js)
   startEvent();                                    // b38: the sector's event, if its gate carried one (game/events.js)
 }
@@ -516,7 +516,7 @@ function swarmKilled(e, byPlayer, chargeAbility) {
 }
 let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
 const stackExtra = () => Math.min(RAID.stackMax || 0, Math.floor(stackT / (RAID.stackEvery || 1e9)));
-const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + Math.floor(crowdK() - 1) + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
+const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + diveRules(wave).atOnce + Math.floor(crowdK() - 1) + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
 function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay * SEC().raiderDelay; }
 const enemyShotsMax = () => Math.min(RAID.shotsAtOnce + Math.floor((wave - 1) / RAID.shotsGrowEvery), RAID.shotsAtOnceMax);
 const fireSlow = () => wave >= RAID.lateFireWave ? RAID.lateFireSlow : 1;
@@ -1168,7 +1168,7 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
   }
   const ai = BOSS_AI[boss.kind], d0 = dmg;
   if (ai && ai.dmgTake) dmg = ai.dmgTake(boss, dmg);   // b23: the Maw's hide, phase lines and weak point
-  statDamage(false, Math.min(dmg, boss.hp));
+  statDamage("", Math.min(dmg, boss.hp));
   boss.hp -= dmg; if (dmg > 0) boss.flash = 0.08;
   explode(x, y, dmg < d0 ? "#8a8aa0" : dmg > d0 ? "#ffe066" : "#ffffff", dmg > d0 ? 6 : 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
