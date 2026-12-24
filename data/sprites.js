@@ -806,3 +806,30 @@ const ABILITY_ART = {
   stasis: [".CCCCC.", "C..W..C", "C..W..C", "C..WWWC", "C.....C", "C.....C", ".CCCCC."],   // b83: a frozen clock
   overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."],   // b83: a hail of shots
 };
+
+// MISSILE_ART: the signature bolts drawn as missiles, by look name (the "missile" looks in config.js).
+// art = the missile drawn nose up, one letter a pixel, colored by cols ("." = empty); a list of drawings
+// is played at the look's fps.
+const MISSILE_ART = {
+  hotRound: {   // COMET Hot Round: a slim white-hot dart
+    art: [["..W..", "..W..", ".WWY.", ".WYO.", ".WYO.", ".WYO.", "RWYOR", "R.O.R"]],
+    cols: { W: "#ffffff", Y: "#ffe08a", O: "#ff9a3a", R: "#ff4a10" } },
+  overRail: {   // WRAITH Overcharged Rail: two long rails with the charge running between them
+    art: [["..W..", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", "BCWCB", "B.C.B"],
+          ["..W..", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", "BC.CB", "B.C.B"],
+          ["..W..", ".CWC.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", "BC.CB", "B.C.B"],
+          ["..W..", ".CWC.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", ".CWC.", ".CWC.", ".C.C.", ".C.C.", "BCWCB", "B.C.B"]],
+    cols: { W: "#ffffff", C: "#7feaff", B: "#3a8cff" } },
+  shell: {   // AEGIS Flak Shell: a fat steel missile, red nose and fins
+    art: [["...R...", "..RRr..", "..RRr..", "..WSs..", "..WSs..", "..YYy..", "..WSs..", ".RWSsr.", "RRWSsrr", "R.DDD.r"]],
+    cols: { R: "#ff5a3a", r: "#a82818", W: "#f0f4ff", S: "#b0bccc", s: "#6a7688", Y: "#ffd23a", y: "#c88a18", D: "#4a5464" } },
+  drill: {   // STARFORGE Core Drill: a turning drill bit on a steel motor
+    art: [["...W...", "..WG...", "..GWd..", ".WGdW..", ".GdWGd.", "..SSs..", "..SSs..", ".GSSsG.", ".G.s.G."],
+          ["...W...", "...Wd..", "..WGd..", ".GdWG..", ".dWGdW.", "..SSs..", "..SSs..", ".GSSsG.", ".G.s.G."],
+          ["...W...", "..dW...", "..WdG..", ".dWGd..", ".WGdWG.", "..SSs..", "..SSs..", ".GSSsG.", ".G.s.G."]],
+    cols: { W: "#fffbe0", G: "#ffcf5a", d: "#a8640c", S: "#a8b4c4", s: "#5c6878" } },
+  hunterBolt: {   // HARBINGER Hunter Bolt: a forked Harrow seeker with one eye, that blinks
+    art: [["V.....v", "VV...vv", "PV...vP", ".VVWvv.", ".PWEWP.", "..VWv..", "..PvP..", ".P.v.P."],
+          ["V.....v", "VV...vv", "PV...vP", ".VVEvv.", ".PEWEP.", "..VEv..", "..PvP..", ".P.v.P."]],
+    cols: { V: "#f0b0ff", v: "#b060e0", P: "#7030b0", W: "#ffffff", E: "#ff4fd8" } },
+};

@@ -66,7 +66,7 @@ const SHOT_STYLES = {
   // MISSILE (b97): the look's pixel art turned to its heading, on a flame. Its motor lights once it is
   // clear of the wing (sigFx launch.drop), with a longer flame at first.
   missile(s, x, y, L, p) {
-    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, px = -dy, py = dx, h = L.art[0].length;
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, px = -dy, py = dx, art = MISSILE_ART[s.look].art, h = art[0].length;
     const cx = s.x - dx * (h / 2 - 2), cy = s.y - dy * (h / 2 - 2) + TOP;   // the shot's own spot is just behind the nose
     const F = L.flame;
     if (F && !sigDropping(s)) {
@@ -83,7 +83,7 @@ const SHOT_STYLES = {
       }
       ctx.globalAlpha = 1;
     }
-    const img = missileSprite(s.look, L, Math.atan2(dx, -dy), L.art.length > 1 ? Math.floor(time * (L.fps || 12)) % L.art.length : 0);
+    const img = missileSprite(s.look, Math.atan2(dx, -dy), art.length > 1 ? Math.floor(time * (L.fps || 12)) % art.length : 0);
     ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(cy - img.height / 2));
   },
   // PULSE ORB: a hollow pink ring that throbs, white core
@@ -254,19 +254,19 @@ function drawNovaAfterimages() {
   }
   ctx.restore();
 }
-// a missile look's art (nose up) turned to angle a (0 = up), one of 32 headings, drawn once and kept
+// a missile look's art (MISSILE_ART in data/sprites.js, nose up) turned to angle a (0 = up), one of 32 headings, drawn once and kept
 const missileCache = new Map();
-function missileSprite(look, L, a, frame) {
+function missileSprite(look, a, frame) {
   const N = 32, k = ((Math.round(a / (Math.PI * 2) * N) % N) + N) % N, key = look + ":" + k + ":" + frame;
   let c = missileCache.get(key);
   if (c) return c;
-  const rows = L.art[frame], h = rows.length, w = rows[0].length, n = Math.ceil(Math.hypot(w, h)) | 1, half = (n - 1) / 2;
+  const M = MISSILE_ART[look], rows = M.art[frame], h = rows.length, w = rows[0].length, n = Math.ceil(Math.hypot(w, h)) | 1, half = (n - 1) / 2;
   const th = k / N * Math.PI * 2, cos = Math.cos(th), sin = Math.sin(th);
   c = document.createElement("canvas"); c.width = c.height = n;
   const g = c.getContext("2d");
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const ox = x - half, oy = y - half;                     // which art pixel lands here
-    const col = L.cols[(rows[Math.round(-ox * sin + oy * cos + (h - 1) / 2)] || "")[Math.round(ox * cos + oy * sin + (w - 1) / 2)]];
+    const col = M.cols[(rows[Math.round(-ox * sin + oy * cos + (h - 1) / 2)] || "")[Math.round(ox * cos + oy * sin + (w - 1) / 2)]];
     if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
   }
   missileCache.set(key, c);
