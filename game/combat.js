@@ -54,13 +54,13 @@ function hitRock(x, y, pad, skip) {
 function hurt(cause) {
   alphaHurt();                                       // b65: a hit while an alpha flies spoils its no-hit medal
   if (guardUp) {                                     // Bulwark: its shield takes the first hit each wave
-    guardUp = false; ship.inv = PLR.shieldInvulnSecs; statPower("bulwark shield"); statShieldBroken(guardSrc);
+    guardUp = false; ship.inv = PLR.shieldInvulnSecs; statPower("bulwark shield"); statShieldBroken(guardSrc); statSaved("shield", cause);
     explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
     return;
   }
   const ll = S().lastLight;
   if (ll > 0 && lastLightTimer <= 0) {
-    lastUsed = true; lastLightTimer = ll; ship.inv = PLR.lastLightInvulnSecs; statPower("last light"); statLastLight();
+    lastUsed = true; lastLightTimer = ll; ship.inv = PLR.lastLightInvulnSecs; statPower("last light"); statLastLight(); statSaved("last light", cause);
     explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky(); medal("secondwind");
     bannerText = "LAST LIGHT!"; bannerText2 = ""; bannerTimer = 1.2;
     return;
@@ -117,13 +117,14 @@ function collide() {
   const st = S(), pierce = st.pierce > 0, shot0 = shots;
   for (const s of shots) {
     if (s.life <= 0) continue;
-    statBy = s.o && !s.wm ? "orb" : "";               // run stats: kills by orbiter shots (not the Wingmen's, b83)
+    statBy = s.g ? (s.c ? "sig" : "gun") : s.sp ? "spark" : s.o && !s.wm ? "orb" : "";   // run stats: whose shot it is ("": the ability in s.use)
     abCtx = s.use || null;                             // an ability bolt (s.use): its kills count for that use's medals
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
     const chg = !(s.ab || s.nc), W = s.w, T = s.c;   // T: a signature shot's own numbers (weapons[].charged)              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
     if (i >= 0 && rocks[i].meal) { mawFeed(rocks[i], s); s.life = 0; continue; }   // b23: the Maw's meal: shots drive it into the mouth
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
+      s.hit = 1;
       const n0 = rocks.length - 1;                     // the pieces land at the end of the list
       breakGemMul = (T && T.gemMul) || (W && W.gemMul) || 1;   // MINING LASER (and its CORE DRILL): more gems from small meteors
       const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
@@ -138,6 +139,7 @@ function collide() {
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1 + (s.pad || 0));
     if (e) {
+      s.hit = 1;
       const flew = s.l0 ? s.l0 - s.life : 0;
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
       if (s.burst) sigBoom(s);  // signature shot impact
@@ -169,6 +171,7 @@ function collide() {
   let landed = 0;                                    // run stats: main-gun shots that hit something
   for (const s of shot0) if (s.life <= 0 && s.g) landed++;   // (a kill can swap the shots list mid-loop)
   if (landed) statShotHit(landed);
+  for (const s of shot0) if (s.g && !s.hitN && (s.hit || s.life <= 0)) { s.hitN = 1; statGunHit(!!s.c); }   // each shot once, piercing ones at their first hit
   shots = shots.filter(s => s.life > 0);
 
   // raider shots break meteors too (no points)
@@ -213,6 +216,7 @@ function collide() {
   }
   eshots = eshots.filter(s => s.life > 0);
 
+  statBy = "ram";                                    // run stats: from here on it is your hull (subStepShots clears it)
   // b62 (Connor): ramming larvae does no harm to the ship, its orbiters or its shield: they just pop (the whole chain)
   for (const f of flitters) if (flitHit(f, ship.x, ship.y, shipR() + CFG.hits.flitterShip)) killFlitter(f, true);
   if (ship.inv > 0 || paths || novaShield()) return;   // nothing hits you while the gates are open or a Nova Pulse is out
@@ -221,7 +225,7 @@ function collide() {
   if (i >= 0) {
     const sz = rocks[i].size;
     if ((sz === 1 || sz === SMALL) && st.ramCooldown > 0 && ironTimer <= 0) {      // Kinetic plating recharges during combat
-      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = PLR.platingInvulnSecs; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating");
+      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = PLR.platingInvulnSecs; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating"); statSaved("plating", ROCK_NAMES[sz] + " meteor");
       popup(ship.x, ship.y - 10, "KINETIC PLATING"); return;
     }
     scoreBreak(i, ship.vx, ship.vy, "ram"); return hurt(ROCK_NAMES[sz] + " meteor");
@@ -235,7 +239,11 @@ function collide() {
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
   for (const s of eshots) {
-    if (wdist(ship.x, ship.y, s.x, s.y) < sr + (s.big || 0) * 0.5) { s.life = 0; return hurt(s.k === "boss" ? (boss ? boss.kind : "boss") + " shot" : ALPHA && ALPHA[s.k] ? s.k + " shot" : "raider shot"); }
+    if (wdist(ship.x, ship.y, s.x, s.y) < sr + (s.big || 0) * 0.5) {
+      s.life = 0; statShooter = s.k === "boss" ? s.col || "boss" : s.k || "";
+      hurt(s.k === "boss" ? (boss ? boss.kind : "boss") + " shot" : ALPHA && ALPHA[s.k] ? s.k + " shot" : "raider shot");
+      statShooter = ""; return;
+    }
   }
 }
 const maxShotSpeed = () => { const st = S(), w = gunWeapon();
@@ -246,7 +254,7 @@ function subStepShots(dt) {
   for (let k = 0; k < steps; k++) {
     shots = moveShots(shots, dt / steps);
     eshots = moveShots(eshots, dt / steps);
-    collide();
+    collide(); statBy = "";
     if (state !== st0) break;
   }
 }

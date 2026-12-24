@@ -68,7 +68,31 @@ const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2
   "shots", "shotHits", "accuracy", "gemsDropped", "gemsGot", "gemsExpired", "depotVisits", "depotBuys", "depotGems", "fuelBurn", "fuelDrySecs", "fuelDry", "gemsEarned", "gemsSpent", "gemsBanked", "gemsLost", "crates", "partsKept", "xp", "extraShips", "extraShipsWasted", "medals",
   "orbKills", "orbKillsMeteor", "orbKillsEnemy", "orbLost", "orbLostMeteor", "orbLostShot", "orbLostFlitter",
   "shieldsBroken", "shieldShip", "shieldPlate", "shieldOrbiter", "lastLight", "bossOrbKills", "bossOrbLost", "bossShields", "bossLastLight",
-  "scoreMeteor", "scoreRaider", "scoreElite", "scoreBoss", "scoreComet", "scoreFlitter", "scoreGem", "scoreMedal", "areas", "heat"];
+  "scoreMeteor", "scoreRaider", "scoreElite", "scoreBoss", "scoreComet", "scoreFlitter", "scoreGem", "scoreMedal", "areas", "heat",
+  "device", "field", "avgSpeed", "avgSpeedPct", "maxSpeed", "thrustPct", "coastPct", "stillPct", "firePct",
+  "gunShots", "gunHits", "gunAccuracy", "sigShots", "sigHits", "sigAccuracy",
+  "gunAliens", "gunLarvae", "gunMeteors", "sigAliens", "sigLarvae", "sigMeteors", "ab1Aliens", "ab1Larvae", "ab1Meteors", "ab2Aliens", "ab2Larvae", "ab2Meteors",
+  "killsBy", "bossDamageBy", "miniBossDamageBy", "gunKillsDuring", "savedFrom", "losses", "bosses", "miniBosses", "depotItems"];
+// the v 4 columns (sources, flight, fights); blank for older runs. Lists read "name:value name:value"
+function devV4(r) {
+  const m = r.m || {};
+  const dp = (r.dp || []).map(d => d[0] + "@" + d[2]).join(" ");
+  const fights = a => (a || []).map(b => b[0] + "@" + b[1] + ":" + b[2] + "s" + (b[4] ? "" : ":not killed")).join(" ");
+  if (!(r.v >= 4)) return Array(33).fill("").concat([fights(r.bs), "", dp]);
+  const by = r.by || {}, gs = r.gs || [0, 0, 0, 0], sc = m.scr || [], und = s => String(s).replace(/ /g, "_");
+  const list = o => Object.entries(o).filter(e => e[1]).sort((a, b) => b[1] - a[1]).map(([k, v]) => und(k) + ":" + v).join(" ");
+  const col = i => Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v[i]]));
+  const fl = (r.waves || []).map(w => w[13]).filter(f => f && f.length), T = fl.reduce((s, f) => s + f[0], 0);
+  const avg = i => T ? Math.round(fl.reduce((s, f) => s + f[i] * f[0], 0) / T) : "";
+  const three = src => (by[src] || [0, 0, 0]).slice(0, 3), ab = i => m.ab && m.ab[i] ? three("ab " + m.ab[i]) : ["", "", ""];
+  const acc = (a, b) => b ? (a / b).toFixed(3) : "";
+  return [sc[0] || "", sc.length ? sc[1] + "x" + sc[2] : "", avg(1), avg(2), fl.length ? Math.max(...fl.map(f => f[3])) : "", avg(4), avg(5), avg(6), avg(7),
+    gs[0], gs[1], acc(gs[1], gs[0]), gs[2], gs[3], acc(gs[3], gs[2]),
+    ...three("gun"), ...three("sig"), ...ab(0), ...ab(1),
+    list(Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v[0] + v[1] + v[2]]))), list(col(3)), list(col(4)), list(r.du || {}),
+    Object.entries(r.sv || {}).map(([k, o]) => list(Object.fromEntries(Object.entries(o).map(([c, v]) => [k + ">" + c, v])))).join(" "),
+    (r.hits || []).map(h => und(h[3] ? h[3] + " shot" : h[0]) + "@" + h[1]).join(" "), fights(r.bs), fights(r.as), dp];
+}
 // orbiter kills / losses, shields broken and Last Lights (records before v 3 only have the
 // power-up counts: orbiter kills and the breakdowns are left blank for them)
 function devDefence(r) {
@@ -93,7 +117,7 @@ function devRunCSVRow(r) {
     ...[0, 1, 2, 3].map(i => (r.gm || [])[i] | 0), (r.cr || []).length, (r.cr || []).filter(c => c[3] === 1).length, r.xp | 0, r.xl | 0, r.xw | 0, medals,
     ...devDefence(r),
     ss.meteor | 0, ss.raider | 0, ss.elite | 0, ss.boss | 0, ss.comet | 0, ss.flitter | 0, ss.gem | 0, ss.medal | 0,
-    waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" ")];
+    waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" "), ...devV4(r)];
   return row.map(q).join(",");
 }
 function devRunsCopyCSV() {

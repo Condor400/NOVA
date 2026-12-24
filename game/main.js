@@ -31,7 +31,7 @@ function update(dt) {
     return;
   }
   if (state === "dying") {
-    updateEnemy(dt); updateBoss(dt); updateComets(dt); updateEvent(dt);
+    updateEnemy(dt); updateBoss(dt); updateComets(dt); statBy = "event"; updateEvent(dt); statBy = "";
     updateFlitters(dt);
     subStepShots(dt);
     dieTimer -= dt;
@@ -39,7 +39,7 @@ function update(dt) {
       if (lives <= 1) { lives = 0; gameOver(); return; }
       respawnWait += dt;
       if (centerClear() || respawnWait > PLR.respawn.maxWait) {      // wait for a clear spot in the middle
-        lives--; ship = newShip(); shots = []; fireTimer = PLR.respawn.fireDelay; wingTimer = 0;
+        lives--; ship = newShip(); statLaunch(); shots = []; fireTimer = PLR.respawn.fireDelay; wingTimer = 0;
         if (shipShieldReady()) { guardUp = true; guardSrc = "ship"; }   // the new ship comes with its shield up
         if (!SEC().noOrbiters) fillOrbiters();     // and its full set of orbiters (unless NO RESUPPLY)
         for (const f of flitters) explode(f.x, f.y, ENEMY_COL.flitter[0], 4, 20);
@@ -52,6 +52,7 @@ function update(dt) {
 
   // --- play ---
   updateShip(dt);
+  if (!clearing && !paths && !depot) statFlight(dt);     // run stats: how you fly the fight
   updateDrive(dt);
   updateLance(dt);
   updateArcField(dt);
@@ -68,7 +69,7 @@ function update(dt) {
   asDecoy(updateAlpha, dt);                          // b65/b70: the alpha mini boss (game/alphas.js)
   updateComets(dt);
   updateRockField(dt);
-  updateEvent(dt);                                   // a sector event: black hole, pulsar, convoy... (game/events.js)
+  statBy = "event"; updateEvent(dt); statBy = "";    // a sector event: black hole, pulsar, convoy... (game/events.js)
   updateStasis(dt);                                  // b83: Stasis Field pins what it holds, after everything else moved
   subStepShots(dt);
   if (state !== "play") return;

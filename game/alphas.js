@@ -51,7 +51,7 @@ function spawnAlpha(kind) {
   alpha = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max: hp, t: 0, st: "in", stT: 0,
     flash: 0, pcool: 0, in: !P.horiz, rage: false, touched: false, visit, elite };
   T.spawn(alpha, D);
-  codexSee("alpha." + kind);
+  codexSee("alpha." + kind); statAlphaStart(kind, hp);
   if (elite) codexSee("bigelite");
   bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name; bannerText2 = ""; bannerTimer = 1.2; sfx.comet();   // b66 (Connor: more mini, less boss): a short call-out, no boss fanfare
 }
@@ -85,7 +85,7 @@ function alphaAvoid(g, G) {
           ax += -by * side * k2; ay += bx * side * k2;
         }
         if (v.ph === "on" && G.pulsarDmg > 0 && q.d < W + G.r && g.pcool <= 0) {   // caught: scorched, not destroyed
-          g.pcool = G.pulsarCool; spark(g.x, g.y, "#bff4ff", 10, 50); alphaDamage(g, G.pulsarDmg, false);
+          g.pcool = G.pulsarCool; spark(g.x, g.y, "#bff4ff", 10, 50); statBy = "event"; alphaDamage(g, G.pulsarDmg, false); statBy = "";
         }
       }
     }
@@ -124,7 +124,7 @@ function alphaShot(s, W, T, chg) {
   return true;
 }
 function alphaDamage(g, dmg, chg) {
-  g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
+  statDamage(true, Math.min(dmg, g.hp)); g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
   if (!g.rage && g.hp <= g.max / 2 && g.hp > 0) {         // phase 2
     g.rage = true; explode(g.x, g.y, "#ffffff", 16, 50);
     bannerText = g.D.rageText || ""; bannerText2 = ""; bannerTimer = g.D.rageText ? 1.2 : 0;
@@ -135,7 +135,7 @@ function killAlpha(g, chg = true) {
   const G = g.D, pts = G.points * g.visit, col = ENEMY_COL[g.kind][0];
   for (let k = 0; k < 3; k++) explode(g.x + rnd(-6, 6), g.y + rnd(-3, 3), k % 2 ? "#ffffff" : col, 22, 65);
   for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife });
-  popup(g.x, g.y - 8, addScore(pts, "alpha")); statKill(g.kind); statPower(g.kind + " down"); prXP(G.xp);
+  popup(g.x, g.y - 8, addScore(pts, "alpha")); statKill(g.kind); statAlphaEnd(true); statPower(g.kind + " down"); prXP(G.xp);
   if (chg) chargeSlot1(CFG.charge.boss);
   if (!g.touched) medal(g.kind, g.x, g.y);
   const T = ALPHA_TYPES[g.kind];
@@ -485,10 +485,10 @@ ALPHA_TYPES.stalker = {
       if (Math.random() < dt * 60) particles.push({ x: g.x, y: g.y, vx: -g.vx * 0.15 + rnd(-10, 10), vy: -g.vy * 0.15 + rnd(-10, 10), life: 0.3, color: Math.random() < 0.5 ? "#ffffff" : G.col[0] });
       const i = hitRock(g.x, g.y, G.r - 1);              // lured into a meteor: it smashes the rock and hurts itself
       if (i >= 0) {
-        scoreBreak(i, g.vx * 0.3, g.vy * 0.3, "nocharge");
+        statBy = "lure"; scoreBreak(i, g.vx * 0.3, g.vy * 0.3, "nocharge");
         explode(g.x, g.y, G.col[0], 12, 45); popup(g.x, g.y - 10, "SMASH!");
         stalkerDaze(g, G, G.rockDaze);
-        alphaDamage(g, G.rockDmg, false);
+        alphaDamage(g, G.rockDmg, false); statBy = "";
         return;
       }
       if (g.stT <= 0) {
