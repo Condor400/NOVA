@@ -340,7 +340,7 @@ function startGame() {
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; novaAfterimages = []; sigClear(); clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1;
-  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart();
+  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83();
   paths = null; slide = null; setArea(AREAS.start, []); endEvent(); chainReset();
@@ -358,13 +358,14 @@ function startGame() {
   makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));
   if (prRun.pending > 0) prOpenCards();
 }
-function gameOver() {
+// end: "dead" (the last ship is gone) or "home" (GO HOME, game/expedition.js)
+function gameOver(end = "dead") {
   medalGameOver();
   prGameOver(wave);
   state = "gameover"; goTimer = PLR.gameOverSecs;
   isBest = score > 0 && score >= (scores[0] || 0);
   saveScore(score);
-  statsEnd(score, "dead");
+  statsEnd(score, end);
   menuDropSave();                          // nothing left to resume                 // save this run locally; no online profile or leaderboard
-  sfx.over();
+  if (end === "home") sfx.rankUp(); else sfx.over();
 }

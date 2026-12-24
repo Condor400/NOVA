@@ -367,7 +367,7 @@ function prDraw(ready) {
   if (state === "play" || state === "dying") prDrawLv();
   if (prChoice) { prDrawCards(); return; }
   if (state === "title" && prShopOpen) { prDrawShop(); return; }
-  if (state === "gameover" && ready && PROG.goY) text(lostText() ? "UNBANKED: " + lostText() + " LOST" : "NOTHING LOST: BANK AT DEPOTS", W / 2, PROG.goY, lostText() ? "#ff6b6b" : "#8ab8b4", 1, "center");
+  if (state === "gameover" && ready && PROG.goY && !homeRun) text(lostText() ? "UNBANKED: " + lostText() + " LOST" : "NOTHING LOST: BANK AT DEPOTS", W / 2, PROG.goY, lostText() ? "#ff6b6b" : "#8ab8b4", 1, "center");
   if (state === "title" && ready) {
     prBox(PR_T_SHOP.x, PR_T_SHOP.y, PR_T_SHOP.w, PR_T_SHOP.h, "#0b1725", "#527087");
     prCurIcon(PR_T_SHOP.x + 4, PR_T_SHOP.y + 3);

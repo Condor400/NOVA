@@ -89,7 +89,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 98,
+  balance: 99,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -700,6 +700,9 @@ const NOVA_CONFIG = {
   // ===================================================================
   // 9. ECONOMY, PLAYER AND PROGRESSION
   // ===================================================================
+  // a run is an expedition of this many sectors: beating the boss of the last one is a win, and the depot after it
+  // offers GO HOME or DIVE DEEPER (as many sectors again). Keep it a multiple of the boss cycle, so it ends on the Harrow.
+  expedition: { sectors: 15 },
   player: {
     startLives: 3, maxLives: 7, extraLifeEvery: 0,        // extraLifeEvery: score per extra ship, 0 = none
     invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes

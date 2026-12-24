@@ -1188,6 +1188,7 @@ function killBoss(chargeAbility = true) {
   sfx.bossDown();
   boss = null;
   clearHostiles(true);                             // its Flitters and shots go with it
+  expeditionBoss();                                // the last boss of an expedition: a win (game/expedition.js)
 }
 
 // ---------- solar flare (b18): a cosmic event in boss fights (ENEMY_DATA.flare) ----------

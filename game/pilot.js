@@ -14,13 +14,14 @@ const MAST = PILOT.mastery;
 // ---------- saved pilot record ----------
 // medals: lifetime count per medal; chal: the three challenges; mast: XP per ship; seen: the last rank rewarded
 // news: unlocks (rank or mastery) earned since the UNLOCKS tab was last opened
-let pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {}, news: 0 };
+let pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {}, news: 0, wins: {} };   // wins: by ship (game/expedition.js)
 function pilotLoad() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(PILOT_KEY) || "null"); } catch (e) {}
   if (d && typeof d === "object") {
     if (d.medals && typeof d.medals === "object") for (const k in d.medals) if (MEDAL[k]) pilot.medals[k] = Math.max(0, d.medals[k] | 0);
     if (d.mast && typeof d.mast === "object") for (const k in d.mast) if (SHIP_IDS.includes(k)) pilot.mast[k] = Math.max(0, +d.mast[k] || 0);
+    if (d.wins && typeof d.wins === "object") for (const k in d.wins) if (SHIP_IDS.includes(k) && d.wins[k]) pilot.wins[k] = { n: Math.max(0, d.wins[k].n | 0), best: Math.max(0, d.wins[k].best | 0), deep: Math.max(0, d.wins[k].deep | 0) };
     if (Array.isArray(d.chal)) pilot.chal = d.chal.filter(c => c && CHAL[c.id]).map(c => ({ id: c.id, tier: clamp(c.tier | 0, 0, 2), prog: Math.max(0, +c.prog || 0) })).slice(0, 3);
     pilot.seen = Math.max(0, d.seen | 0); pilot.news = clamp(d.news | 0, 0, 99);
     if (d.codex && typeof d.codex === "object") for (const k in d.codex) if (CODEX.some(c => c.key === k)) pilot.codex[k] = 1;
@@ -370,6 +371,9 @@ function drawPilotRecord() {
   const have = MAST.perks.filter(p => p.lv <= lv).map(p => p.text);
   text(have.length ? have.slice(-3).join("  ") : "LEVEL UP TO EARN PERKS", 8, 200, have.length ? "#62eaff" : "#6b7a90");
   if (have.length > 3) text("+" + (have.length - 3) + " MORE", 232, 210, "#6b7a90", 1, "right");
+  const w = winsOf(h.id);                             // this ship's expeditions (game/expedition.js)
+  text(w.n ? "WINS " + w.n + (w.best ? "   BEST " + clockText(w.best) : "") + "   DEEPEST SECTOR " + w.deep
+    : "NO WINS YET: BEAT THE HARROW AT SECTOR " + EXPED.sectors, 8, 220, w.n ? "#ffd23a" : "#6b7a90");
   text("EVERY SHIP LEVELS ON ITS OWN", 8, 210, "#6b7a90");
 }
 function drawPilotMedals() {
