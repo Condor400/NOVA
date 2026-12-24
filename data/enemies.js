@@ -206,6 +206,7 @@ const ENEMY_DATA = {
   //   visitMax: they stop growing (hp, points) at this visit
   //   every entry: hp (+hpStep each later visit of that one in the run), r px (its hit circle, for your shots and for
   //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
+  //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh),
   //     rageText = its banner at half hp
   alphas: { schedule: { 6: "stalker", 8: "gyre", 11: "stalker", 13: "gyre" }, delay: [6, 9], order: ["stalker", "gyre"], visitMax: 4,
     // b82 BIG ELITES: on a wave with no boss and no mini boss, from fromWave, odds chance + perWave x (wave - fromWave), up
@@ -216,7 +217,7 @@ const ENEMY_DATA = {
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 2, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 2, xp: 10 },
       lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. A BROOD MATRON OR A SIEGE BEETLE CAN TURN UP IN ANY FIGHT NOW, NOT ONLY WHEN AN ALPHA LEADS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
-    gyre: { name: "THE GYRE", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 5, hpStep: 1, r: 7, enter: 132, points: 5000, gems: 5, xp: 15,
+    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 5, hpStep: 1, r: 7, enter: 132, points: 5000, gems: 5, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
@@ -271,7 +272,7 @@ const ENEMY_DATA = {
     // then cloaks again over cloakSecs. Ramming you also ends the lunge (it breaks off and is dazed). A lunge that hits a
     // meteor smashes it, does rockDmg to the Stalker and dazes it rockDaze s instead.
     // Below half hp: rageLunges lunges in a row (the next one aims again after a short rageTell s), rageGap x gap.
-    stalker: { name: "THE STALKER", down: "STALKER DOWN", rageText: "IT HUNTS HARDER", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
+    stalker: { name: "THE STALKER", arrive: "stalkerArrive", down: "STALKER DOWN", rageText: "IT HUNTS HARDER", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
       hp: 6, hpStep: 2, r: 6, enter: 150, points: 2000, gems: 3, xp: 15, barY: 0.6,
       top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
       range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, rageTell: 0.5, tellSlow: 0.25, lead: 0.25,
