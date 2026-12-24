@@ -42,6 +42,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/bosses.js` | The Maw (meal, choke, aimed barb streams, spit-back) and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They take turns leading waves 3, 6, 8, 11, 13 ... between the bosses, one at a time. Tuning in `ENEMY_DATA.alphas`. |
 | `game/expedition.js` | The 15-sector expedition: wins, the GO HOME or DIVE DEEPER choice and the victory screen. Its length is `expedition` in `data/config.js`. |
+| `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring the bosses in. |
 | `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |

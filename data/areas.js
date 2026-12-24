@@ -185,13 +185,13 @@ const AREAS = {
     { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply", gems: 2 },   // needs orbiters or a charge ability
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4, gems: 1, eliteGems: 1 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
-    // from eventRoll below, one per wave at most, and their rules live in AREAS.events / game/events.js.
-    // b64 THE STAR CHAIN (Connor): the black hole and the pulsar no longer roll on their own. They are what a
-    // SUPERNOVA leaves behind (remnant: true), and they stay for a few waves (AREAS.chain below).
-    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
-    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0.3, fromWave: 3, gems: 2, weight: 3, remnant: true },
-    { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 3, gems: 1, weight: 3 },
-    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0.35, fromWave: 3, gems: 2, weight: 3 },
+    // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
+    // They pay nothing themselves (bonus, gems 0): the star pays once, at the end of each act.
+    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0, gems: 0 },
+    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0, gems: 0 },
+    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0, gems: 0 },
+    // a random encounter on dives only, beside the corner star
+    { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, gems: 1, weight: 3, random: true },
     // b56 (Connor: picked the derelict every time): no longer a gate event. It turns up at random on any
     // normal wave (AREAS.events.derelict.roll) beside whatever the gate carried. This row stays for the Codex.
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 3, weight: 3, random: true },
@@ -200,30 +200,34 @@ const AREAS = {
   ],
 
   // ===================================================================
-  // SECTOR EVENTS (b38, Connor's picks): space phenomena and encounters that change the rules of
-  // a sector instead of adding more enemies. b68 (Connor): no longer a choice at the gates. Each wave
-  // may roll one (chance by wave below; never on a boss wave, never the same one two waves running).
-  // It joins the sector's heat: shown in the wave banner in EVENT_COL with a star pip, pays its
-  // bonus/bounty like heat, and has a Codex entry.
-  // Game code: game/events.js (EV_TYPES registry).
+  // SECTOR EVENTS: space phenomena and encounters that change the rules of a sector instead of adding
+  // more enemies. The running one is shown in the wave banner in EVENT_COL with a star pip and has a
+  // Codex entry. Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
-  eventRoll: [[12, 0.45], [7, 0.4], [3, 0.3]],     // [from wave, chance per wave]
+  // THE CORNER STAR: one dying star follows the run, fixed in the same top corner (left or right, picked per run).
+  // acts: [first sector, last sector, event], counted from 1 inside each expedition or dive (CFG.expedition.sectors).
+  //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
+  //   so there are no gates there (game/star.js). Sector k of an act uses entry k of the event's `stages`.
+  // pay: what clearing the last sector of an act pays (gems into the purse, points before the sector multiplier)
+  // arrive: s each arrival scene takes, fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
+  star: {
+    acts: [[1, 4, "supernova"], [6, 9, "pulsar"], [11, 14, "blackhole"]],
+    pay: { gems: 4, points: 2500 },
+    arrive: { supernova: 2.2, pulsar: 2.4, blackhole: 2.2 }, fade: 1.1, bossSecs: 0.7,
+  },
   // b72: RANDOM ENCOUNTERS (heat rows marked random: the derelict, the convoy). One roll a wave, beside the event,
   // then one of them by weight. [from wave, chance per wave], first row that fits. Never on a boss wave.
   encounterRoll: [[12, 0.45], [6, 0.4], [3, 0.3]],
-  // b64 THE STAR CHAIN (Connor: connect the events across waves, a star's life). A SUPERNOVA that is survived
-  // leaves its core behind: a BLACK HOLE (a threat) or a PULSAR (an aid). b68: it simply follows on as the
-  // event of the next `waves` waves (no REMNANT gate any more), never into a boss wave.
-  // b68 (Connor never saw a black hole): within a run the two take turns, and a pilot whose Codex has no
-  // black hole yet gets one first. Otherwise, for a run's first chain:
-  //   pulsar: chance the core becomes a pulsar: [after a rough supernova (a ship lost), after a clean one]
-  //   carry: a black hole keeps its size, reach and glow from wave to wave (it keeps feeding)
-  chain: { waves: [2, 3], pulsar: [0.4, 0.75], label: "REMNANT: ", carry: true },
   eventCol: "#d58cff",
   events: {
     // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
-    blackhole: { pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
+    // corner: px in from the side and the top. Far enough in that you can fly all the way round it.
+    // stages, by sector of its act: size = the horizon it starts at (or bigger, if it had grown past that),
+    // max = the biggest it can grow there, reach = the share of growRMax it can reach, glow = how bright it is at least
+    blackhole: { corner: [104, 96],
+      stages: [{ size: 10, max: 16, reach: 0.25, glow: 0.15 }, { size: 14, max: 22, reach: 0.45, glow: 0.35 }, { size: 19, max: 28, reach: 0.7, glow: 0.6 }, { size: 24, max: 36, reach: 1, glow: 0.8 }],
+      pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
       horizon: 10, horizonMax: 36,                 // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
       ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
@@ -245,27 +249,23 @@ const AREAS = {
       // b55 (Connor): shots bend round it. Your shots and raider shots keep their speed but turn toward it:
       // up to shotBend px/s sideways at the horizon, falling off as (1 - d/reach)^shotFalloff, reach = pull radius x shotReach
       shotBend: 700, shotReach: 1.1, shotFalloff: 1,
-      // b55 (Connor): it drifts slowly across the field during the wave, turning back off the edge margins
-      drift: [13, 19],                             // px/s, picked at random each time
-      driftWrap: true,                             // b63: it wraps round the edges (false: turns back off the margins)
-      driftMargin: 0.14,                           // x the field's size: it stays this far in from every edge
-      driftWobble: 0.25,                           // how much its heading weaves (radians)
       // b55 (Connor): gravitational lensing. Everything drawn behind it (stars, the haze and, with rocks on,
       // the meteors) is redrawn bent round it: a point lens with its Einstein ring at horizon x ring px.
       lens: { on: true, ring: 2.9,                 // x the horizon: where the light from straight behind it ends up
         reach: 0.8, maxR: 150,                     // bending fades to nothing at pull radius x reach (at most maxR px)
         rocks: true },                             // bend the meteors too (false: only stars and the haze)
-      // b63 (Connor): almost invisible at first, only the bending light gives it away; its disc, jets and glow brighten
-      // as it travels and feeds: glow = start + perSec x seconds + perPx x px travelled + perMeal x meal points (0..1)
-      glow: { start: 0.04, perSec: 0.006, perPx: 0.0012, perMeal: 0.05 },
+      // its disc, jets and glow brighten as it feeds: start + perSec x seconds + perMeal x meal points (0..1),
+      // never under its stage's glow
+      glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
-    // a spinning neutron star sweeps two beams round the field. The beams flicker on (warn s of
-    // warning, then on s), then rest. Big and medium meteors block them (and crack after crackSecs).
-    pulsar: { coreR: 5, spin: [0.5, 0.7], warn: 0.9, on: 2.4, off: [1.8, 2.6], first: 2.5, beamW: 3, crackSecs: 1.4,
-      // b64 (Connor: make it an aid). It beats with the hive: once the rest is over it spins up on the next
-      // heartbeat and fires on the warnBeats-th beat after that (never sooner than warn s), and its beam surges on every beat.
-      // waitMax: s past the rest before it goes anyway (no heartbeat, e.g. the last alien is down)
-      warnBeats: 3, waitMax: 1.2,
+    // a spinning neutron star sweeps its beams across the field (first: s until the first one).
+    // Big and medium meteors block them (and crack after crackSecs).
+    // It sits in the corner and lights up only while a beam crosses the field: the edge where the beam will come in
+    // shows a dashed line for sweepWarn s first.
+    // stages, by sector of its act: spin = radians per second, beams = 1 or 2, idle = x spin while no beam is on the field
+    pulsar: { corner: [16, 16], sweepWarn: 1.4,
+      stages: [{ spin: 0.32, beams: 1, idle: 2.6 }, { spin: 0.36, beams: 2, idle: 1 }, { spin: 0.45, beams: 2, idle: 1 }, { spin: 0.55, beams: 2, idle: 1 }],
+      coreR: 5, first: 2.5, beamW: 3, crackSecs: 1.4,
       // its kills are YOURS now: aliens, larvae and meteors the beams destroy pay points and charge
       payKills: true,
       // GRAZE: fly within w px of a live beam's edge without touching it and your abilities charge:
@@ -286,7 +286,13 @@ const AREAS = {
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
     // a star on the edge counts down. Clear the wave before it blows (escapeGems), or hide in the
     // shadow of a big or XL meteor when the shockwave rolls across. b39 (Connor): it kills outright (no shield saves you). The blast clears raiders it catches.
-    supernova: { fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
+    // stages, by sector of its act: grow = how swollen it is (0..1), flares = its flares below, blast = the countdown
+    supernova: { stages: [{ grow: 0 }, { grow: 0.2, flares: [10, 14] }, { grow: 0.4, flares: [7, 10] }, { grow: 0.6, blast: true }],
+      // FLARES: every flares[0..1] s it marks a wedge through your ship for warn s, then throws a front of fire down it.
+      // A big or XL meteor's shadow covers you. It costs you your shield; with none up it shoves you (push px/s) and
+      // burns off `fuel` of your tank. It never costs a ship.
+      flare: { arc: 0.4, warn: 1.7, speed: 230, push: 90, fuel: 0.5 },
+      fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
       warn: 6, speed: 260, escapeGems: 3,
       // b64 (Connor): it sits in one of the TOP CORNERS, and it is bigger: radius size[0] + size[1] as it swells
       size: [58, 32],

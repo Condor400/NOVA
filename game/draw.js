@@ -442,7 +442,8 @@ function draw() {
   novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
   if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
-  drawEventBack();                                 // b38: a sector event under the meteors (game/events.js)
+  drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
+  drawEventBack();                                 // a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
   if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
@@ -701,6 +702,7 @@ for (const s of seekers) {
   for (const q of popups) if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
   for (const q of popups) if (q.m) drawMedalPopup(q);    // medals over the kills, on top of the plain "+score" popups
 
+  drawArrival();                                   // the corner star bringing a boss in (game/star.js)
   if (boss && state !== "title") {               // the Harrow's hull bar, under the second row
     const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;
     ctx.fillStyle = "#333333"; ctx.fillRect(bx, by, bw, 3);
@@ -783,6 +785,9 @@ function drawBox(p) {
     if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
   } else if (depot && state === "play") {
     if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
+  } else if (arrival && !arrival.out) {
+    text(ARRIVAL_TEXT[arrival.id], W / 2, 104, "#ffffff", 2, "center");
+    text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
   } else if (clearing && (state === "play" || state === "dying")) {
     text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");

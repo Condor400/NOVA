@@ -43,9 +43,9 @@ const SALVAGE = {
     elite:     { name: "ELITE ALIENS", ship: "hull_glider", chance: 0.03 },
     convoy:    { name: "CONVOYS",     ship: "hull_hauler",  crates: 1, perfect: true },
     derelict:  { name: "DERELICTS",   ship: "hull_hauler",  crates: 1 },      // its first SCRAP container
-    // clear: drops when the event's wave is cleared
-    pulsar:    { name: "PULSARS",     ship: "hull_wisp",    chance: 0.35, clear: true },
-    supernova: { name: "SUPERNOVAS",  ship: "hull_wisp",    chance: 0.35, clear: true },
+    // clear: drops when the last sector of the event's act is cleared (AREAS.star)
+    pulsar:    { name: "PULSARS",     ship: "hull_wisp",    chance: 0.5, clear: true },
+    supernova: { name: "SUPERNOVAS",  ship: "hull_wisp",    chance: 0.5, clear: true },
   },
 
   // the blueprints, by ship id: [hull, engine, gun, signature, signature]
