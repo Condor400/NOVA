@@ -1167,6 +1167,7 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
   }
   const ai = BOSS_AI[boss.kind], d0 = dmg;
   if (ai && ai.dmgTake) dmg = ai.dmgTake(boss, dmg);   // b23: the Maw's hide, phase lines and weak point
+  statDamage(false, Math.min(dmg, boss.hp));
   boss.hp -= dmg; if (dmg > 0) boss.flash = 0.08;
   explode(x, y, dmg < d0 ? "#8a8aa0" : dmg > d0 ? "#ffe066" : "#ffffff", dmg > d0 ? 6 : 3, 30);
   if (boss.hp <= 0) killBoss(chargeAbility);
@@ -1322,7 +1323,7 @@ function cometSmash(c) {
   for (const f of flitters) if (flitHit(f, c.x, c.y, SM.flitter)) killFlitter(f, false);
   if (!c.bossHit && boss && boss.entered && bossRect(c.x, c.y, SM.boss)) {   // it can't finish the Harrow off
     c.bossHit = true; cometBlast(c.x, c.y, 0.8);
-    hitBoss(Math.min(COMET.bossDamage, boss.hp - 1), c.x, c.y, false);
+    statBy = "comet"; hitBoss(Math.min(COMET.bossDamage, boss.hp - 1), c.x, c.y, false); statBy = "";
   }
 }
 

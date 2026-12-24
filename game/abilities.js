@@ -78,7 +78,9 @@ function addAbility(def) {
 }
 function useCustom(A) {
   let fx;
+  statBy = "ab " + A.id;
   try { fx = A.use(A); } catch (e) { warnOnce("custom ability " + A.id + ": " + e.message); return false; }
+  finally { statBy = ""; }
   if (fx === false) return false;
   if (fx && typeof fx === "object") { fx.A = A; customFx.push(fx); }
   if (A.cooldown) customCd[A.id] = A.cooldown;
@@ -87,9 +89,11 @@ function updateCustomFx(dt) {
   for (const id in customCd) customCd[id] = Math.max(0, customCd[id] - dt);
   if (!customFx.length) return;
   for (const fx of customFx) {
+    statBy = "ab " + fx.A.id;                      // run stats: its kills are this ability's
     try { if (!fx.update || fx.update(dt) === false) fx.done = true; }
     catch (e) { warnOnce("custom ability " + fx.A.id + ": " + e.message); fx.done = true; }
   }
+  statBy = "";
   customFx = customFx.filter(fx => !fx.done);
 }
 function drawCustomFx(p) {

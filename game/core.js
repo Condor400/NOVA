@@ -206,16 +206,34 @@ let playStart = Date.now();                 // local run timing only
 // b40: gm = gems [earned into the purse, spent from the purse, banked into the vault (after haul
 // and Vault Interest), lost at game over/quit]; c = gems banked (it held Nova Shards before b40).
 // b41: cr = salvage crates picked up [source, shipId, partId, 0 lost / 1 kept / 2 scrap].
+// v 4: who does the work and how you fly.
+//   by   {source: [aliens, larvae, meteors, boss damage, mini boss damage]}. Sources: "gun" (main gun
+//        rounds), "sig" (signature bolts), "ab <ability id>", "orb", "spark" (Fracture Rounds), "ram",
+//        "event" (sector events), "comet", "lure" (a mini boss led into a meteor), "other"
+//   du   {ability id: main gun and signature kills while it was active}, for abilities that help the gun
+//   gs   main gun [rounds fired, rounds that hit, signature bolts fired, bolts that hit]. A piercing shot
+//        that hits and flies on counts as a hit here (sh only counts shots a hit used up).
+//   sv   what a save kept you from: {shield/last light/plating: {cause: n}}
+//   as   mini boss and big elite fights [kind, wave, secs, lives lost, killed 1/0, hp, {source: damage}];
+//        boss rows end with the same {source: damage}
+//   hits rows go on with [shooter, speed, % of top speed, fuel %, ability 1 ready 1/0, ability 2 ready 1/0,
+//        aliens, meteors, enemy shots on screen, boss or mini boss there, secs since the ship launched]
+//   waves rows end with a flight list [secs flown, average speed, average % of top speed, fastest, % of time
+//        thrusting, % coasting, % nearly still, % holding FIRE, gun fired, gun hit, bolts fired, bolts hit,
+//        ability 1 uses, ability 2 uses, secs with a dry tank]. Only time in the fight counts (not the gates).
+//   m.scr the screen: [device, field width, field height, px size, window width, window height]
 // Every run also adds to lifetime totals in arcade.<game-id>.life (statLife), which
 // outlive the run list. Both ride along in the PROFILE backup (every arcade.<id>.* key).
 const RUNS_KEY = "arcade." + GAME_ID + ".runs";
 const LIFE_KEY = "arcade." + GAME_ID + ".life";
 const RUNS_KEEP = 400;              // runs kept on this device (fewer if the device runs out of room)
-const STAT_V = 3;
+const STAT_V = 4;
 const STAT_EV = 4;                  // ev counters: orbiter kills, orbiters lost, shields broken, Last Lights
 const MULTI_SECS = 0.5;             // kills this close together count as one multi-kill
 let runSt = null, runSummary = null, runEndT = 0;
-let statBy = "";                   // who is making the kills right now ("orb": an orbiter), set by collide()
+let statBy = "";                   // who is making the kills right now (a source of `by` above); "" = the ability in abCtx, if any
+let statShooter = "";              // the alien whose shot is hitting your ship right now
+const STAT_STILL = 10;             // px/s: slower than this counts as nearly still
 // a short fingerprint of the balance data, so runs can be grouped by game version ("b2-xxxx")
 let statVerCache = "";
 function statVer() {
@@ -231,7 +249,8 @@ function statVer() {
 function statNorm(r) {
   const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, gm: [0, 0, 0, 0], x: {}, xs: {}, lo: [],
     m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
-    ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {} };
+    ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {},
+    by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: null, fl: null, st0: 0 };
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
   return r;
@@ -251,6 +270,57 @@ function statKill(type, n = 1) {
   runSt.mc = runSt.d - runSt.mt <= MULTI_SECS ? runSt.mc + n : n;          // multi-kill: kills close together
   runSt.mt = runSt.d; if (runSt.mc > runSt.mk) runSt.mk = runSt.mc;
   if (statBy === "orb") { runSt.ev[0] += n; runSt.okt[type] = (runSt.okt[type] || 0) + n; }
+  const src = statSrc();
+  statByRow(src)[/ meteor$/.test(type) ? 2 : type === "flitter" ? 1 : 0] += n;
+  if (src === "gun" || src === "sig") for (const id of statHelpers()) runSt.du[id] = (runSt.du[id] || 0) + n;
+}
+// v 4 (see above): the source of what is happening now, its row in `by`, and the abilities helping the gun
+const statSrc = () => statBy || (abCtx ? "ab " + abCtx.ab : "other");
+const statByRow = src => runSt.by[src] || (runSt.by[src] = [0, 0, 0, 0, 0]);
+const statHelpers = () => [abOver, stasis, decoy].filter(Boolean).map(o => o.A.id);
+// damage that really went in (never more than was left). alpha: a mini boss or big elite, else the boss
+function statDamage(alpha, dmg) {
+  if (!runSt || !(dmg > 0)) return;
+  const src = statSrc(), f = alpha ? runSt.ao : runSt.bo;
+  statByRow(src)[alpha ? 4 : 3] += dmg;
+  if (f) { f.dm = f.dm || {}; f.dm[src] = (f.dm[src] || 0) + dmg; }
+}
+const statRound = o => { const q = {}; for (const k in o || {}) q[k] = Array.isArray(o[k]) ? o[k].map(v => Math.round(v * 10) / 10) : Math.round(o[k] * 10) / 10; return q; };
+function statSaved(how, cause) {
+  if (!runSt) return;
+  const o = runSt.sv[how] || (runSt.sv[how] = {}), c = String(statShooter ? statShooter + " shot" : cause || "unknown").toLowerCase();
+  o[c] = (o[c] || 0) + 1;
+}
+// how you fly this wave: added up every frame of the fight (game/main.js)
+const statFlightNew = () => ({ t: 0, v: 0, vp: 0, vm: 0, th: 0, co: 0, st: 0, fi: 0, g: runSt.gs.slice(), a: [runSt.ab[0][0], runSt.ab[1][0]], d: runSt.fu[1] });
+function statFlight(dt) {
+  if (!runSt || !ship || !ship.alive || ship.warping > 0) return;
+  const f = runSt.fl || (runSt.fl = statFlightNew()), v = shipSpeed();
+  f.t += dt; f.v += v * dt; f.vp += v / S().topSpeed * dt; f.vm = Math.max(f.vm, v);
+  if (ship.thrust > 0) f.th += dt; else if (v >= STAT_STILL) f.co += dt; else f.st += dt;
+  if (touchFireHeld()) f.fi += dt;
+}
+function statFlightRow(r) {
+  const f = r.fl;
+  if (!f || !(f.t > 0)) return [];
+  const pct = x => Math.round(x * 100 / f.t);
+  return [Math.round(f.t), Math.round(f.v / f.t), pct(f.vp), Math.round(f.vm), pct(f.th), pct(f.co), pct(f.st), pct(f.fi),
+    ...r.gs.map((v, i) => v - f.g[i]), r.ab[0][0] - f.a[0], r.ab[1][0] - f.a[1], Math.round((r.fu[1] - f.d) * 10) / 10];
+}
+// the scene when a ship is lost: the tail of its hits row
+function statScene() {
+  try {
+    const v = shipSpeed(), st = S();
+    const ready = i => { const A = slotAbility(i); return A && (A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0) ? 1 : 0; };
+    return [statShooter, Math.round(v), Math.round(v * 100 / st.topSpeed), Math.round(ship.fuel * 100 / st.fuel), ready(0), ready(1),
+      raiders.length, rocks.length, eshots.filter(s => s.life > 0).length, boss ? boss.kind : alpha ? alpha.kind : "", Math.round(runSt.d - runSt.st0)];
+  } catch (e) { return []; }
+}
+// the device and field a run is played on
+function statScreen() {
+  const w = window.innerWidth, h = window.innerHeight, short = Math.min(w, h), d = CFG.duoScreen, sm = CFG.smallScreen;
+  const dev = d && short >= d.shortMin && short <= d.shortMax ? "duo" : sm && short <= sm.shortMax ? "small" : "large";
+  return [dev, Math.round(FW), Math.round(PH), pixelCss(), w, h];
 }
 // defence events (see ev above)
 function statOrbLost(cause) { if (runSt) { runSt.ev[1]++; cause = String(cause || "?").toLowerCase(); runSt.olt[cause] = (runSt.olt[cause] || 0) + 1; } }
@@ -262,7 +332,8 @@ function statHit(cause) {
   cause = String(cause || "unknown").toLowerCase();
   runSt.dc[cause] = (runSt.dc[cause] || 0) + 1; runSt.wh++; runSt.sc = 0;
   if (runSt.bo) runSt.bo.h++;
-  if (runSt.hits.length < 99) runSt.hits.push([cause, runSt.r, Math.round(runSt.d)]);
+  if (runSt.ao) runSt.ao.h++;
+  if (runSt.hits.length < 99) runSt.hits.push([cause, runSt.r, Math.round(runSt.d), ...statScene()]);
 }
 // a wave row: [wave, secs, kills, lives lost, cleared, score, lives left, area, heat]
 function statArea() {                // [area, heat] of the sector being flown
@@ -270,12 +341,13 @@ function statArea() {                // [area, heat] of the sector being flown
 }
 function statWaveRow(r, cleared) {
   const a = r.wa || ["", ""];
-  return [r.r, Math.round(r.d - r.ws), r.wk, r.wh, cleared ? 1 : 0, score | 0, lives | 0, a[0], a[1], ...statEvSince(r, r.we)];
+  return [r.r, Math.round(r.d - r.ws), r.wk, r.wh, cleared ? 1 : 0, score | 0, lives | 0, a[0], a[1], ...statEvSince(r, r.we), statFlightRow(r)];
 }
 function statWave(n) {                // wave n starts: the one before it was cleared
   if (!runSt || !(n > runSt.r)) return;
   if (runSt.wt.length < 400) runSt.wt.push(statWaveRow(runSt, true));
   runSt.w += n - runSt.r; runSt.r = n; runSt.ws = runSt.d; runSt.wk = 0; runSt.wh = 0; runSt.wa = statArea(); runSt.we = runSt.ev.slice();
+  runSt.fl = statFlightNew();
 }
 function statPick(kind, name) { if (runSt && runSt.p.length < 200) runSt.p.push([String(kind), String(name).toUpperCase(), runSt.r]); }
 function statPower(name) { if (runSt) { name = String(name).toLowerCase(); runSt.pu[name] = (runSt.pu[name] || 0) + 1; } }
@@ -299,7 +371,18 @@ function statBossStart(kind, hp) {
 function statBossEnd(killed, r = runSt) {
   if (!r || !r.bo) return;
   const b = r.bo; r.bo = null;
-  if (r.bs.length < 120) r.bs.push([b.k, b.w, Math.round(r.d - b.t), b.h, killed ? 1 : 0, b.hp, ...statEvSince(r, b.e || r.ev)]);
+  if (r.bs.length < 120) r.bs.push([b.k, b.w, Math.round(r.d - b.t), b.h, killed ? 1 : 0, b.hp, ...statEvSince(r, b.e || r.ev), statRound(b.dm)]);
+}
+// mini bosses and big elites (game/alphas.js): one row a fight, in `as`
+function statAlphaStart(kind, hp) {
+  if (!runSt) return;
+  if (runSt.ao) statAlphaEnd(false);
+  runSt.ao = { k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0 };
+}
+function statAlphaEnd(killed, r = runSt) {
+  if (!r || !r.ao) return;
+  const a = r.ao; r.ao = null;
+  if (r.as.length < 120) r.as.push([a.k, a.w, Math.round(r.d - a.t), a.h, killed ? 1 : 0, a.hp, statRound(a.dm)]);
 }
 function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target), 2 charge wasted (kill weight while the button was full)
   if (!runSt || !runSt.ab[i]) return;
@@ -307,8 +390,10 @@ function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target),
 }
 // an extra ship from score: xl counts ships really added, xw ones lost to the MAX_LIVES cap
 function statLifeUp(added) { if (runSt) { if (added) runSt.xl++; else runSt.xw++; } }
-function statShot(n) { if (runSt) runSt.sf += n; }
+function statShot(n, sig) { if (runSt) { runSt.sf += n; runSt.gs[sig ? 2 : 0] += n; } }
 function statShotHit(n) { if (runSt) runSt.sh += n; }
+function statGunHit(sig) { if (runSt) runSt.gs[sig ? 3 : 1]++; }
+function statLaunch() { if (runSt) runSt.st0 = runSt.d; }   // a new ship is out
 function statGems(drop, expired) { if (runSt) { runSt.gd += drop | 0; runSt.gx += expired | 0; } }
 function statPath(g, offered, side) {
   if (!runSt || runSt.pt.length >= 200) return;
@@ -333,6 +418,7 @@ function statsEnd(finalScore, end) {
   if (!runSt) return runSummary;
   const r = runSt; runSt = null; runEndT = Date.now();
   statNorm(r);
+  statAlphaEnd(false, r);
   statBossEnd(false, r);                                                   // a fight still going when the run ended
   r.wt.push(statWaveRow(r, false));                                            // the wave the run ended on (not cleared)
   let xp = 0, rk = 0;
@@ -341,7 +427,7 @@ function statsEnd(finalScore, end) {
     dc: r.dc, hits: r.hits, waves: r.wt, p: r.p, pu: r.pu, c: r.c, lo: r.lo, x: r.x || {}, xs: r.xs || {},
     m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xw: r.xw, xp, rk1: rk,
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
-    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, gm: (r.gm || [0, 0, 0, 0]).slice(0, 4), cr: (r.cr || []).slice(0, 60) };
+    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, by: statRound(r.by), du: r.du, gs: r.gs, sv: r.sv, as: r.as, gm: (r.gm || [0, 0, 0, 0]).slice(0, 4), cr: (r.cr || []).slice(0, 60) };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
     if (!Array.isArray(a)) a = [];
@@ -360,7 +446,7 @@ function statLifeLoad() {
   if (!L || typeof L !== "object" || Array.isArray(L)) L = {};
   const d = { v: 1, since: 0, runs: 0, quits: 0, devRuns: 0, secs: 0, score: 0, waves: 0, kills: 0, kt: {}, el: {}, dc: {}, pu: {}, ss: {},
     reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, gm: [0, 0, 0, 0], xp: 0, xl: 0, xw: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0,
-    orbKills: 0, orbLost: 0, shields: 0, lastLight: 0, orbKt: {}, orbLostBy: {}, shieldBy: {} };
+    orbKills: 0, orbLost: 0, shields: 0, lastLight: 0, orbKt: {}, orbLostBy: {}, shieldBy: {}, by: {} };
   for (const k in d) if (L[k] == null) L[k] = d[k];
   return L;
 }
@@ -378,6 +464,7 @@ function statLife(rec) {
   const ev = rec.ev || [0, 0, 0, 0];
   L.orbKills += ev[0] | 0; L.orbLost += ev[1] | 0; L.shields += ev[2] | 0; L.lastLight += ev[3] | 0;
   addAll(L.orbKt, rec.okt); addAll(L.orbLostBy, rec.olt); addAll(L.shieldBy, rec.sbs);
+  for (const k in rec.by || {}) { const b = L.by[k] || (L.by[k] = [0, 0, 0, 0, 0]); rec.by[k].forEach((v, i) => { b[i] = Math.round((b[i] + v) * 10) / 10; }); }
   addAll(L.kt, rec.kt); addAll(L.el, rec.el); addAll(L.dc, rec.dc); addAll(L.pu, rec.pu); addAll(L.ss, rec.ss);
   for (const k in rec.x || {}) if (k.indexOf("medal ") === 0) add(L.medals, k.slice(6), rec.x[k]);
   add(L.ver, rec.m.ver || "?", 1);

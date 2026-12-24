@@ -159,7 +159,7 @@ function prStatMeta(warp) {
   for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
   let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
   return { ship: prRun.s2, ab: shipAbilityIds(hullNow()), ch: prRun.charms.slice(), ar: Object.assign({}, prShop.r),
-    rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats };
+    rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats, scr: statScreen() };
 }
 // between waves: true while boon cards are open (the game waits)
 function prCardsBlock() {

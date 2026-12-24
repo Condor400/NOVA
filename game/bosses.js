@@ -396,7 +396,7 @@ function pylonDown(e) {
   (b.zaps = b.zaps || []).push({ x: e.x, y: e.y, t: 0.3 });
   const st = over ? P.overload : P.stun;              // stunned where you can hit it: off screen, it waits until it is back
   if (b.mode === "hover") b.stun = Math.max(b.stun || 0, st); else b.pendStun = Math.max(b.pendStun || 0, st);
-  b.hp -= P.shock; b.flash = 0.12;
+  statDamage(false, Math.min(P.shock, b.hp)); b.hp -= P.shock; b.flash = 0.12;
   explode(b.x, b.y, ENEMY_COL.pylon[2], over ? 24 : 10, over ? 60 : 35);
   sfx.dash();
   if (over) { bannerText = "OVERLOAD!"; bannerText2 = ""; bannerTimer = 1.2; b.pyl = null; }
