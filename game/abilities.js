@@ -666,8 +666,8 @@ function wingAvoid(w, A) {
         // it keeps off the line and runs ahead of the sweep.
         const W = E.beamW / 2 + A.r + V.beam, dx = wdx(w.x - v.x), dy = wdy(w.y - v.y), d = Math.hypot(dx, dy) || 1;
         const spin = Math.sign(v.w) || 1, tx = -dy / d * spin, ty = dx / d * spin, aw = Math.atan2(dy, dx);
-        const sweep = Math.abs(v.w) * (E.on + (v.ph === "warn" ? 0.4 : 0)) + (W + 4) / d;   // the angle still to be swept
-        for (let k = 0; k < 2; k++) {
+        const sweep = Math.PI / 2 + (W + 4) / d;   // the angle still to be swept
+        for (let k = 0; k < v.stage.beams; k++) {
           const a = v.a + k * Math.PI, ahead = angTo(a, aw) * spin;   // > 0: the beam is coming for it
           if (d > (v.len[k] || 0) + A.r + 4 && v.ph === "on") continue;  // past where a meteor stops the beam
           if (v.ph === "warn") {

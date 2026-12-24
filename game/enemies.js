@@ -1095,6 +1095,7 @@ function spawnBoss(force) {
   const I = intelFor(kind);                         // Dec 21 2026: the depot's counter item for this boss (game/depot.js)
   if (I) { boss.intel = I; boss.jam = I.jam | 0; }
   (BOSS_AI[kind] || BOSS_AI.harrow).spawn(boss);
+  arrivalBoss(boss);                                // it comes out of the corner star (game/star.js)
   codexSee("boss." + kind); statBossStart(kind, hp);
   bannerText = D.name; bannerText2 = I ? I.name + " READY" : "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
 }

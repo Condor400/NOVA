@@ -77,7 +77,7 @@ function alphaAvoid(g, G) {
       if (d < R) { const k = (1 - d / R) * 2.5; ax += dx / d * k; ay += dy / d * k; }
     } else if (v.id === "pulsar" && (v.ph === "warn" || v.ph === "on")) {
       const W = v.E.beamW / 2;
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < v.stage.beams; k++) {
         const a = v.a + k * Math.PI, bx = Math.cos(a), by = Math.sin(a), q = onRay(v.x, v.y, bx, by, g.x, g.y);
         if (q.t <= 0 || q.t > (v.len[k] || 0) + G.r) continue;
         if (q.d < W + G.r + G.beamAvoid) {               // sidestep away from the beam's line

@@ -19,6 +19,7 @@ function update(dt) {
   prUpdate(dt);
   if (prChoice) return;                              // boon cards are open: the game waits
   if (slide) { updateSlide(dt); return; }
+  if (arrival && !updateArrival(dt)) return;         // the corner star brings a boss in (game/star.js): everything waits
   if (depotOpen) return;                             // the Supply Depot's trade screen is open (game/depot.js)            // the sector change (game/paths.js): everything waits
   updateParticles(dt);
   if (bannerTimer > 0) bannerTimer -= dt;
@@ -77,7 +78,7 @@ function update(dt) {
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy() && !clearing) {
     clearing = true; clearTimer = PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
-    if (evt && ship && (SALVAGE.sources[evt.id] || {}).clear) dropCrates(evt.id, ship.x, ship.y - 30);   // b41: pulsar / supernova waves can pay a ship part (b42: only "clear" sources; derelicts paid twice)
+    starActPay();                                    // the last sector of the corner star's act pays (game/star.js)
     medalSectorClear();                              // sector medals and challenges (game/pilot.js)
     if (!achStat.thrust) { unlock("still"); prFeat(FEAT.still); }
     if (!waveLost) {                                 // a clean wave
@@ -94,7 +95,8 @@ function update(dt) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
-      if (wave >= AREAS.firstChoiceWave) openPaths();  // three gates: fly into one (game/paths.js)
+      if (arrivalDue()) startArrival();              // no gates before a boss: the star brings it (game/star.js)
+      else if (wave >= AREAS.firstChoiceWave) openPaths();  // three gates: fly into one (game/paths.js)
       else nextSector(false);
     }
   }
