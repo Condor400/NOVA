@@ -22,6 +22,17 @@ function bossWander(b, M, box, dt, k = 1, keep = box) {   // keep: the box it ma
   b.x = clamp(b.x + b.vx * dt, keep[0], keep[1]); b.y = clamp(b.y + b.vy * dt, keep[2], keep[3]);
 }
 
+// a boss's numbers for this visit: on a dive that dive's row (def.dives), else in its first fight def.first, over the rest
+function visitDef(b, D) {
+  const k = diveOf(wave), row = k ? (D.dives || [])[Math.min(k, (D.dives || []).length) - 1] : b.turn === 1 ? D.first : null;
+  return row ? { ...D, ...row } : D;
+}
+// a short call-out the first time a fight shows a move
+function moveHint(b, id, line, sub) {
+  if ((b.hinted = b.hinted || {})[id]) return;
+  b.hinted[id] = true; bannerText = line; bannerText2 = sub; bannerTimer = 1.8;
+}
+
 // ---------- the Maw ----------
 // b76 (Connor's boss rework): the Vetch elder. Warps in (can't be hit until it has), drifts around the upper half and
 // fires streams of aimed barbs (no more fans). Every few attacks it inhales: your ship is dragged toward it.
@@ -86,8 +97,64 @@ function mawChoke(b, r) {                              // it swallowed its meal:
   bannerText = "IT'S CHOKING!"; bannerText2 = "HIT THE WEAK POINT"; bannerTimer = 1.4;
   statPower("maw choke");
 }
-// the Maw's numbers for this visit: its first fight (turn 1) takes maw.first over the rest (b46)
-const mawDef = b => b.turn === 1 && ENEMY_DATA.maw.first ? { ...ENEMY_DATA.maw, ...ENEMY_DATA.maw.first } : ENEMY_DATA.maw;
+const mawDef = b => b.vdef || (b.vdef = visitDef(b, ENEMY_DATA.maw));
+// ----- its dive moves (maw.dives) -----
+const moveDue = (M, step) => !!M && step % M.every === M.at;
+// THE LUNGE: b.lunge = { st: "tell" | "bite" | "daze" | "back", t: s left, a: its heading, d: px still to fly }
+function mawLunge(b, D, dt) {
+  const L = b.lunge, M = D.lunge;
+  L.t -= dt;
+  if (L.st === "tell") {
+    if (L.t > M.lock) L.a = bossAim(b, M.speed, 0);
+    if (L.t <= 0) { L.st = "bite"; L.d = M.reach; sfx.dash(); }
+  } else if (L.st === "bite") {
+    const v = Math.min(L.d, M.speed * dt), x = b.x + Math.cos(L.a) * v, y = b.y + Math.sin(L.a) * v;
+    b.x = clamp(x, 20, FW - 20); b.y = clamp(y, 12, PH - 14); L.d -= v;
+    if (Math.random() < dt * 60) particles.push({ x: b.x, y: b.y + rnd(-6, 6), vx: -Math.cos(L.a) * 40, vy: -Math.sin(L.a) * 40, life: 0.3, color: ENEMY_COL.maw[0] });
+    if (L.d <= 0 || b.x !== x || b.y !== y) { L.st = "daze"; L.t = M.daze; }
+  } else if (L.st === "daze") {
+    if (L.t <= 0) L.st = "back";
+  } else {
+    const dx = clamp(b.x, 30, FW - 30) - b.x, dy = clamp(b.y, PH * D.top, PH * D.low) - b.y, d = Math.hypot(dx, dy), v = M.back * dt;
+    if (d <= v) { b.x += dx; b.y += dy; b.vx = b.vy = 0; b.lunge = null; b.atk = D.shotGap[0]; }
+    else { b.x += dx / d * v; b.y += dy / d * v; }
+  }
+}
+// THE ROAR: b.roar = { x, y, r: the ring's radius, a: the middle of its gap, t: s of tell left }
+function mawRoar(b, D) {
+  const M = D.roar, T = aimPt(), side = Math.random() < 0.5 ? -1 : 1;
+  b.roar = { x: b.x, y: b.y, r: 0, a: Math.atan2(T.y - b.y, T.x - b.x) + side * rnd(M.off[0], M.off[1]), t: M.tell };
+  tellSound(); moveHint(b, "roar", "IT ROARS", "SLIP THROUGH THE GAP");
+}
+function mawRoarFly(b, D, dt) {
+  const R = b.roar;
+  if (R.t > 0) { R.x = b.x; R.y = b.y; if ((R.t -= dt) <= 0) sfx.big(); return; }
+  R.r += D.roar.speed * dt;
+  if (R.r >= D.roar.reach) b.roar = null;
+}
+const roarHits = (R, M, x, y, r) => R.t <= 0 && Math.abs(Math.hypot(x - R.x, y - R.y) - R.r) < r + M.width && Math.abs(angTo(R.a, Math.atan2(y - R.y, x - R.x))) > M.gap / 2;
+function drawRoar(R, M) {
+  if (R.t > 0) {                                       // the tell: two rays show where the gap will be
+    const k = 1 - R.t / M.tell;
+    drawTell(R.x, R.y, 8, k);
+    ctx.fillStyle = "#8affc0";
+    for (const s of [-1, 1]) for (let d = 16; d < 16 + (M.reach - 16) * Math.min(1, k * 2); d += 5) {
+      const a = R.a + s * M.gap / 2; ctx.fillRect(Math.round(R.x + Math.cos(a) * d), Math.round(R.y + Math.sin(a) * d) + TOP, 2, 1);
+    }
+    return;
+  }
+  const n = Math.max(24, Math.round(R.r * 1.6)), fade = clamp((M.reach - R.r) / 40, 0.25, 1);
+  for (let j = 0; j < 3; j++) {
+    const r = R.r - j * 3;
+    if (r < 2) break;
+    ctx.globalAlpha = fade * (1 - j * 0.35); ctx.fillStyle = j ? "#ff3048" : "#ffffff";
+    for (let k = 0; k < n; k++) {
+      const a = R.a + M.gap / 2 + (Math.PI * 2 - M.gap) * k / (n - 1);
+      ctx.fillRect(Math.round(R.x + Math.cos(a) * r), Math.round(R.y + Math.sin(a) * r) + TOP, 2, 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 BOSS_AI.maw = {
   spawn(b) {
     const D = ENEMY_DATA.maw;
@@ -105,6 +172,8 @@ BOSS_AI.maw = {
       if (b.warp <= 0) { b.ghost = false; b.entered = true; explode(b.x, b.y, ENEMY_COL.maw[0], 24, 60); explode(b.x, b.y, "#ffffff", 10, 40); }
       return;
     }
+    if (b.roar) mawRoarFly(b, D, dt);
+    if (b.lunge) { mawLunge(b, D, dt); return; }
     if (b.inhale <= 0) bossWander(b, D.move, [30, FW - 30, PH * D.top, PH * D.low], dt, rage ? D.move.rage || 1 : 1);   // b63: steers and wanders
     else { const k = Math.exp(-4 * dt); b.vx = (b.vx || 0) * k; b.vy = (b.vy || 0) * k; }   // inhaling: it settles
     if (!live) return;
@@ -134,6 +203,8 @@ BOSS_AI.maw = {
     if (b.atk > 0) return;
     b.atk = D.shotGap[rage ? 1 : 0];
     if (++b.step % D.inhaleEvery === 0) { b.inhale = D.inhaleSecs; b.sq = 0; sfx.comet(); if (D.meal) mawReel(b); return; }
+    if (moveDue(D.lunge, b.step)) { b.lunge = { st: "tell", t: D.lunge.tell, a: bossAim(b, D.lunge.speed, 0), d: 0 }; b.sq = 0; tellSound(); moveHint(b, "lunge", "IT LUNGES", "SHOOT IT WHILE IT IS DAZED"); return; }
+    if (moveDue(D.roar, b.step)) { mawRoar(b, D); b.atk = D.roar.tell + D.shotGap[0]; return; }
     b.sq = rage ? D.stream.rageN : D.stream.n; b.sqT = 0;
   },
   draw(b, p, img) {
@@ -145,7 +216,7 @@ BOSS_AI.maw = {
       ctx.globalAlpha = f * 0.8; ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
       return true;
     }
-    const tell = b.inhale > 0 && b.inhale <= (D.spitTell || 0), anim = Math.floor(time * 6) % 2;
+    const L = b.lunge, tell = b.inhale > 0 && b.inhale <= (D.spitTell || 0), anim = Math.floor(time * 6) % 2;
     if (b.inhale > 0 && !tell) for (let j = 0; j < 2; j++) pixRing(b.x, b.y, 14 + ((1 - ((time * 1.6 + j / 2) % 1)) * 46), j ? ENEMY_COL.maw[0] : "#ffffff", 36);
     for (const r of mawMeals()) {                          // its meal: a ring round it and a dotted line to the mouth
       const rr = ROCK_SIZES[r.size] / 2 + 2, n = Math.max(2, Math.round(wdist(r.x, r.y, b.x, b.y) / 4)), o = (time * 5) % 1;
@@ -154,8 +225,15 @@ BOSS_AI.maw = {
       for (let k = 1; k < n; k++) { const t = (k - o) / n; ctx.fillRect(Math.round(r.x + wdx(b.x - r.x) * t), Math.round(r.y + wdy(b.y - r.y) * t) + TOP, 1, 1); }
     }
     // b76: its mouth gapes while it inhales, opens while it fires or chokes, else stays shut
-    const mouth = b.inhale > 0 && !tell ? "maw_gape" : tell || b.sq > 0 || mawChoking(b) ? "maw_open" : "maw";
+    const mouth = b.inhale > 0 && !tell ? "maw_gape" : tell || b.sq > 0 || L && L.st !== "back" || b.roar && b.roar.t > 0 || mawChoking(b) ? "maw_open" : "maw";
     drawBossBody(b, mouth === "maw" ? img : sprite(mouth + anim, p, false));
+    if (b.roar) drawRoar(b.roar, D.roar);
+    if (L && L.st === "tell") {                            // the lunge's line, as far as it will reach
+      const c = bossCore(b), k = 1 - L.t / D.lunge.tell;
+      drawTell(c.x, c.y, D.core.r, k);
+      ctx.fillStyle = Math.floor(k * 6) % 2 ? "#ffffff" : "#ff3048";
+      for (let d = 20; d < D.lunge.reach; d += 6) ctx.fillRect(Math.round(b.x + Math.cos(L.a) * d), Math.round(b.y + Math.sin(L.a) * d) + TOP, 2, 2);
+    }
     if (tell) {                                            // SPIT-BACK tell: the red ring on its mouth and on the meteor it will spit
       const k = 1 - b.inhale / D.spitTell, c = bossCore(b);
       drawTell(c.x, c.y, D.core.r, k);
@@ -170,6 +248,8 @@ BOSS_AI.maw = {
     ctx.fillStyle = on ? "#ff3a3a" : "#ffffff"; ctx.fillRect(x - 1, y, 3, 1);
     pixRing(c.x, c.y, 6 + (Math.floor(time * 6) % 3), on ? "#ffe066" : "#ffffff", 16);
   },
+  // its dive moves that reach your ship away from the hull (r: your ship's hit radius)
+  touch: (b, r) => !!b.roar && roarHits(b.roar, mawDef(b).roar, ship.x, ship.y, r),
   // how much of a hit lands: the weak point takes extra (one phase per choke at most, then it
   // coughs the meteor up); otherwise the hide turns most aside and the hull holds at the next phase line
   dmgTake(b, dmg) {
@@ -184,7 +264,7 @@ BOSS_AI.maw = {
       }
       return d;
     }
-    return Math.max(0, Math.min(dmg * D.armor, b.hp - b.gate));
+    return Math.max(0, Math.min(dmg * (b.lunge && b.lunge.st === "daze" ? mawDef(b).lunge.armor : D.armor), b.hp - b.gate));
   },
 };
 
@@ -206,8 +286,45 @@ function dashLine(D, live) {
   return { px, py, tn };
 }
 // its hull phase: how many plates it has shed (spindle.shedAt: share of hp left at which each one tears off)
-// the Spindle's numbers for this visit: its first fight (turn 1, now the run's first boss) takes spindle.first (b77)
-const spindleDef = b => b.turn === 1 && ENEMY_DATA.spindle.first ? { ...ENEMY_DATA.spindle, ...ENEMY_DATA.spindle.first } : ENEMY_DATA.spindle;
+const spindleDef = b => visitDef(b, ENEMY_DATA.spindle);
+// ----- its dive moves (spindle.dives) -----
+// THE SPLIT: b.echo = { L: its line, dir, x, on: flying }. Its line is the most different slope of a few tries.
+function spindleSplit(b, D, live) {
+  let best = null;
+  for (let k = 0; k < 10; k++) { const L = dashLine(D, live); if (!best || Math.abs(L.tn - b.line.tn) > Math.abs(best.tn - b.line.tn)) best = L; }
+  b.echo = { L: best, dir: -b.dir, x: b.dir > 0 ? FW + 24 : -24, on: false };
+  moveHint(b, "split", "IT SPLITS", "TWO LINES, TWO DASHES");
+}
+function echoFly(b, D, dt, rage) {
+  const e = b.echo;
+  if (!e.on) return;
+  e.x += e.dir * D.dashSpeed * (rage ? D.dashRage || 1 : 1) / Math.sqrt(1 + e.L.tn * e.L.tn) * dt;
+  if (e.dir > 0 ? e.x > FW + 24 : e.x < -24) b.echo = null;
+}
+// THE LIVE WIRE: runs f(a, c) for each pair of neighbouring pods still strung together
+function wireSpans(b, f) {
+  const up = (b.pyl || []).filter(e => raiders.includes(e) && !e.gone);
+  if (b.pyl && up.length === b.pylN) for (let k = 1; k < up.length; k++) f(up[k - 1], up[k]);
+}
+function wireHits(b, W, x, y, r) {
+  let hit = false;
+  if (!(b.wireT > 0)) wireSpans(b, (p, q) => {
+    const dx = q.x - p.x, dy = q.y - p.y, t = clamp(((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    if (Math.hypot(x - p.x - dx * t, y - p.y - dy * t) < r + W.width) hit = true;
+  });
+  return hit;
+}
+function drawWire(b, W) {
+  const live = !(b.wireT > 0), k = 1 - clamp(b.wireT / W.arm, 0, 1), flick = Math.floor(time * 24);
+  wireSpans(b, (p, q) => {
+    const n = Math.max(2, Math.round(Math.hypot(q.x - p.x, q.y - p.y) / (live ? 2 : 5)));
+    for (let i = 1; i < n; i++) {
+      const j = live ? Math.round(Math.sin(i * 1.9 + flick * 2.3) * 1.4) : 0;
+      ctx.fillStyle = live ? (i + flick) % 5 ? "#ff3048" : "#ffffff" : Math.floor(k * 8) % 2 ? "#ff3048" : ENEMY_COL.pylon[1];
+      ctx.fillRect(Math.round(p.x + (q.x - p.x) * i / n), Math.round(p.y + (q.y - p.y) * i / n) + j + TOP, live ? 2 : 1, 1);
+    }
+  });
+}
 function spindleShedCheck(b) {
   const D = b.def || ENEMY_DATA.spindle;
   while ((b.shed || 0) < (b.nPlates || 0) && b.hp / b.max <= D.shedAt[b.shed]) bossShed(b);
@@ -222,6 +339,8 @@ BOSS_AI.spindle = {
   update(b, dt, rage) {
     const D = b.def || ENEMY_DATA.spindle, live = ship && ship.alive && state === "play", off = x => x < -24 || x > FW + 24;
     if (b.pyl && (b.pylT -= dt) <= 0) clearPylons(b);
+    if (b.echo) echoFly(b, D, dt, rage);
+    if (b.wireT > 0) b.wireT -= dt;
     spindleShedCheck(b);
     spindleWake(b, D, dt, live);
     b.ghost = b.x < 0 || b.x > FW || b.mode === "streak" || b.mode === "warn";
@@ -254,7 +373,10 @@ BOSS_AI.spindle = {
           b.mode = "warn"; b.warn = Math.max(D.chain.minWarn, D.warnSecs - b.line.t); b.dir = -b.dir;
           return;
         }
-        if (b.mode === "dash" && D.pylons) dropPylons(b);   // b23: its path is left lined with pylons
+        if (b.mode === "dash" && D.pylons) {
+          dropPylons(b);
+          if (D.wire && b.pylN > 1) { b.wireT = D.wire.arm; moveHint(b, "wire", "LIVE WIRE", "SHOOT A POD TO CUT IT"); }
+        }   // b23: its path is left lined with pylons
         b.mode = "return"; b.dir = -b.dir; b.y = D.home; b.x = b.dir > 0 ? -24 : FW + 24; b.chained = false; b.chainRoll = null;
         if (b.entered && D.returnSpeed) b.ph = b.dir > 0 ? -Math.PI / 2 : Math.PI / 2;   // back in near the side it re-enters from (a short, slow glide)
       }
@@ -270,13 +392,14 @@ BOSS_AI.spindle = {
     if (b.mode === "exit") {                               // slipping off the nearest side before a dash
       if (b.pyl) clearPylons(b);                           // the old set fades as it lines up the next dash
       b.x += b.dir * (D.exitSpeed || D.dashSpeed) * dt;
-      if (off(b.x)) { b.mode = "warn"; b.warn = D.warnSecs; b.line = dashLine(D, live); b.dir = -b.dir; tellSound(); }
+      if (off(b.x)) { b.mode = "warn"; b.warn = D.warnSecs; b.line = dashLine(D, live); b.dir = -b.dir; tellSound(); if (D.split) spindleSplit(b, D, live); }
       return;
     }
     if (b.mode === "warn") {                               // the line flickers red: get off it
       b.warn -= dt;
       if (b.warn <= 0) {
         b.mode = "dash"; b.x = b.dir > 0 ? -24 : FW + 24; b.y = dashY(b.line, b.x); b.drop = 0; sfx.dash();
+        if (b.echo) b.echo.on = true;
         b.wake = { L: b.line, x0: b.dir > 0 ? 0 : FW, x1: b.dir > 0 ? 0 : FW, dir: b.dir, grow: true, t: 0 };   // grow: still running behind it
         b.wakes.push(b.wake);
       }
@@ -298,6 +421,9 @@ BOSS_AI.spindle = {
   draw(b, p, img) {
     drawSlipstream(b);
     drawPylonLinks(b);
+    const VD = b.def || ENEMY_DATA.spindle;
+    if (VD.wire && b.pyl) drawWire(b, VD.wire);
+    if (b.echo) drawEcho(b, img, 1 - b.warn / VD.warnSecs);
     if (b.mode === "warn") { drawDashTell(b.line, b.dir, 1 - b.warn / (b.def || ENEMY_DATA.spindle).warnSecs); return true; }
     if (b.next) drawDashTell(b.next, -b.dir, b.next.t / (b.def || ENEMY_DATA.spindle).warnSecs);   // the chained line, marked while it still runs
     if (b.mode === "streak" || b.mode === "dash") {        // afterimages behind it
@@ -311,7 +437,24 @@ BOSS_AI.spindle = {
     drawBossBody(b, img);
     return true;
   },
+  // its dive moves that reach your ship away from the hull (r: your ship's hit radius)
+  touch(b, r) {
+    const D = b.def || ENEMY_DATA.spindle, e = b.echo;
+    if (e && e.on && Math.abs(ship.x - e.x) < D.w / 2 + r && Math.abs(ship.y - dashY(e.L, e.x)) < D.h / 2 + r) return true;
+    return !!D.wire && wireHits(b, D.wire, ship.x, ship.y, r);
+  },
 };
+// the split's second dash: its line while it is marked, then a pale copy of the hull
+function drawEcho(b, img, k) {
+  const e = b.echo;
+  if (!e.on) { drawDashTell(e.L, e.dir, k); return; }
+  for (let j = 3; j >= 0; j--) {
+    const x = e.x - e.dir * j * 9;
+    ctx.globalAlpha = j ? 0.1 * (4 - j) : 0.5 + 0.2 * (Math.floor(time * 20) % 2);
+    ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(dashY(e.L, x) - img.height / 2) + TOP);
+  }
+  ctx.globalAlpha = 1;
+}
 // b76: a dash line's tell, the shared red style: the line flickers red and white, three times over its warning, and a
 // white arrow at the edge it comes in from (dir: the way it will fly). k = 0..1 through the warning
 function drawDashTell(L, dir, k) {
