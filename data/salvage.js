@@ -34,7 +34,7 @@ const SALVAGE = {
     // "any" pool only once its core is banked.
     // b69: proto may be a list; NOVA PRIME's parts come from every boss after wave 20.
     harrow:    { name: "THE HARROW",  ship: "hull_glider",  crates: 1, loopCrates: 1,
-                 proto: [{ ship: "hull_harbinger", after: 15, chance: 0.25, core: 0.5 },
+                 proto: [{ ship: "hull_harbinger", after: 14, chance: 0.25, core: 0.5 },
                          { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 }] },
     maw:       { name: "THE MAW",     ship: "hull_bulwark", crates: 1, loopCrates: 1,
                  proto: { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 } },
@@ -81,8 +81,8 @@ const SALVAGE = {
       { id: "gun",    name: "MINING LASER",     src: "affinity", icon: "beam" },
       { id: "shield", name: "SHIELD GENERATOR", src: "affinity", icon: "moon" },
       { id: "bay",    name: "SALVAGE BAY",      src: "affinity", icon: "ore" } ] },
-    // b43: the first PROTOTYPE: 6 parts, the core only from the Harrow after wave 15 (never fabricated)
-    hull_harbinger: { from: "THE HARROW AFTER WAVE 15", parts: [
+    // b43: the first PROTOTYPE: 6 parts, the core only from the Harrow from wave 15 on (never fabricated)
+    hull_harbinger: { from: "THE HARROW FROM WAVE 15", parts: [
       { id: "hull",   name: "SPECTRAL HULL",   src: "any", icon: "shield" },
       { id: "engine", name: "SHADOW DRIVE",    src: "any", icon: "speed" },
       { id: "gun",    name: "HUNTER CANNON",   src: "affinity", icon: "eye" },
