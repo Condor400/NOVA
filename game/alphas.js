@@ -294,6 +294,7 @@ ALPHA_TYPES.gyre = {
 };
 // the saucer: a chitin disc seen at a tilt, a ring of glowing cores spinning round its rim, a dome on top
 function gyreBody(g, G, x, y) {
+  if (FINE > 1) return gyreFine(g, G, x, y);
   const C = G.col, rx = G.r + 1, ry = Math.round(G.r * 0.45), cy = Math.round(y) + TOP, cx = Math.round(x), hit = g.flash > 0;
   ctx.fillStyle = hit ? "#ffffff" : "#2c2350";                  // the disc
   for (let j = -ry; j <= ry; j++) { const w = Math.round(rx * Math.sqrt(1 - (j / (ry + 0.5)) ** 2)); ctx.fillRect(cx - w, cy + j, w * 2 + 1, 1); }
@@ -405,6 +406,7 @@ ALPHA_TYPES.matron = {
 };
 // a swollen chitin body (an oval along its heading), a crest, its core at the front, and its egg sacs on its back
 function matronBody(g, G, x, y) {
+  if (FINE > 1) return matronFine(g, G, x, y);
   const C = G.col, hit = g.flash > 0, h = matronHead(g), c = Math.cos(h), s = Math.sin(h), cx = Math.round(x), cy = Math.round(y) + TOP;
   const rx = G.r + 1, ry = G.r * 0.68, open = g.open > 0, stun = g.stun > 0;
   for (let j = -rx; j <= rx; j++) for (let i = -rx; i <= rx; i++) {   // the body, turned to its heading
@@ -486,6 +488,7 @@ ALPHA_TYPES.beetle = {
 };
 // a domed beetle seen from above: a thick armoured front plate (bright), a dark back with a seam, the glowing rear vent
 function beetleBody(g, G, x, y) {
+  if (FINE > 1) return beetleFine(g, G, x, y);
   const C = G.col, hit = g.flash > 0, c = Math.cos(g.a), s = Math.sin(g.a), cx = Math.round(x), cy = Math.round(y) + TOP, R = G.r + 1;
   const on = Math.floor(time * 14) % 2, locked = g.st === "tell" || g.st === "fire" || g.recoil > 0;
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
@@ -598,6 +601,7 @@ function stalkerBody(g, G, x, y) {
     ctx.globalAlpha = 1;
     return;
   }
+  if (FINE > 1) return stalkerFine(g, G, x, y, seen);
   ctx.globalAlpha = 0.15 + 0.85 * seen;
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
     const u = i * c + j * s, v = -i * s + j * c;     // u: along its heading, v: across
@@ -622,4 +626,70 @@ function stalkerBody(g, G, x, y) {
     ctx.fillStyle = (k + Math.floor(time * 8)) % 2 ? "#ffffff" : "#ffe14a";
     ctx.fillRect(sx, sy - 1, 1, 3); ctx.fillRect(sx - 1, sy, 3, 1);
   }
+}
+
+// ======================= fine art =======================
+// The same four with fine pixels (the alpha_ sprites in data/sprites-fine.js): the body is a sprite, and only what
+// changes in the fight (cores, sacs, stars) is drawn over it.
+// a point on the body: u px along its heading, v px across it
+const bodyAt = (x, y, a, u, v = 0) => ({ x: x + Math.cos(a) * u - Math.sin(a) * v, y: y + Math.sin(a) * u + Math.cos(a) * v });
+function coreFlare(P, r, col, mid = "#ffffff") { fineDisc(P.x, P.y, r, col); fineDisc(P.x, P.y, r * 0.55, mid); }
+function fineStars(x, y, G) {                        // stunned or dazed: stars wheel over its head
+  for (let k = 0; k < 3; k++) {
+    const a = time * 5 + k * 2.094, sx = x + Math.cos(a) * (G.r + 2), sy = y - G.r + Math.sin(a) * 2, q = 1 / FINE;
+    const px = Math.round(sx * FINE) / FINE, py = Math.round((sy + TOP) * FINE) / FINE;
+    ctx.fillStyle = (k + Math.floor(time * 8)) % 2 ? "#ffffff" : "#ffe14a";
+    ctx.fillRect(px, py - 4 * q, q, 9 * q); ctx.fillRect(px - 4 * q, py, 9 * q, q); ctx.fillRect(px - q, py - q, 3 * q, 3 * q);
+  }
+}
+function gyreFine(g, G, x, y) {
+  const C = G.col, hit = g.flash > 0, on = Math.floor(time * 16) % 2, red = g.st === "tell" || g.st === "ramTell";
+  if (hit) { fineOval(x, y + 0.3, 8.4, 3.2, "#ffffff"); fineDisc(x, y - 2.2, 2.9, "#ffffff"); } else drawCentered(sprite("alpha_gyre", pal(), false, true), x, y);
+  fineDisc(x, y - 2.2, hivePulse > 0.3 ? 1.5 : 0.7, "#ffffff");
+  for (let k = 0; k < G.cores; k++) {                // the rim cores: the near half bright, the far half dim and small
+    const a = g.spin + k / G.cores * Math.PI * 2, s = Math.sin(a), px = x + Math.cos(a) * 7, py = y + 0.3 + s * 2.3;
+    const col = red ? (on ? "#ffffff" : "#ff3048") : g.rage && on ? "#ffffff" : C[0];
+    if (s <= 0) { if (py > y - 1.5) fineDisc(px, py, 0.5, red ? col : C[1]); continue; }
+    fineDisc(px, py, 1.1, red ? "#7a1020" : C[1]); fineDisc(px, py, 0.8, col); fineDisc(px, py, 0.34, "#ffffff");
+  }
+}
+function fineOval(x, y, rx, ry, color) {
+  const q = 1 / FINE; ctx.fillStyle = color;
+  for (let j = -ry; j <= ry; j += q) { const w = Math.round(rx * Math.sqrt(1 - (j / ry) ** 2) * FINE) / FINE; ctx.fillRect(Math.round(x * FINE) / FINE - w, Math.round((y + TOP + j) * FINE) / FINE, 2 * w, q); }
+}
+function matronFine(g, G, x, y) {
+  const C = G.col, p = pal(), h = matronHead(g), open = g.open > 0, stun = g.stun > 0, on = Math.floor(time * 14) % 2;
+  drawCentered(litSprite("alpha_matron", p, h, g.flash > 0), x, y);
+  const F = bodyAt(x, y, h, 3.6);
+  if (open) { fineDisc(F.x, F.y, 2.7, on ? "#ffffff" : C[0]); fineDisc(F.x, F.y, 1.7, "#ff3048"); fineDisc(F.x, F.y, 0.7, "#ffffff"); }
+  else if (stun) fineDisc(F.x, F.y, 1.5, on ? "#ffffff" : C[1]);
+  else if (hivePulse > 0.3) fineDisc(F.x, F.y, 1.5, "#ffffff");
+  for (let k = 0; k < g.sacs.length; k++) {          // the egg sacs, swelling before they hatch, cracked once hit
+    const sac = g.sacs[k]; if (sac.hp <= 0) continue;
+    const P = matronSacPos(g, G, k), px = P.x - g.x + x, py = P.y - g.y + y;
+    if (sac.flash > 0) { fineDisc(px, py, G.sacR + 0.5, "#ffffff"); continue; }
+    const swell = sac.hatch < 1.2 && !stun && !open && on;
+    drawCentered(sprite(sac.hp < G.sacHp ? "alpha_sacHurt" : swell ? "alpha_sacBig" : "alpha_sac", p, false, true), px, py);
+  }
+  if (stun) fineStars(x, y, G);
+  if (open) pixRing(x, y, G.r + 3, C[0], Math.max(4, Math.round(24 * g.open / G.openSecs)), 1, time * 3);
+}
+function beetleFine(g, G, x, y) {
+  const on = Math.floor(time * 14) % 2, locked = g.st === "tell" || g.st === "fire" || g.recoil > 0, hit = g.flash > 0;
+  drawCentered(litSprite("alpha_beetle", pal(), g.a, hit), x, y);
+  if (hit) return;
+  if (locked && on) for (const v of [-1.3, 0, 1.3]) { const V = bodyAt(x, y, g.a, -6.6, v); fineDisc(V.x, V.y, 1.5, "#ffffff"); }   // the vent, open to you
+  const E = bodyAt(x, y, g.a, 3.7);
+  if (g.tell) coreFlare(E, 1.4, on ? "#ffffff" : "#ff3048"); else if (hivePulse > 0.3) fineDisc(E.x, E.y, 1, "#ffffff");
+}
+function stalkerFine(g, G, x, y, seen) {
+  const C = G.col, on = Math.floor(time * 14) % 2, hit = g.flash > 0;
+  ctx.globalAlpha = 0.15 + 0.85 * seen;
+  drawCentered(litSprite("alpha_stalker", pal(), g.a, hit), x, y);
+  if (!hit) {
+    const E = bodyAt(x, y, g.a, 1.4);
+    if (g.tell) coreFlare(E, 1.5, on ? "#ffffff" : "#ff3048"); else if (g.st === "lunge") fineDisc(E.x, E.y, 1.4, "#ffffff"); else if (hivePulse > 0.3) coreFlare(E, 1.4, C[2]);
+  }
+  ctx.globalAlpha = 1;
+  if (g.st === "daze") fineStars(x, y, G);
 }

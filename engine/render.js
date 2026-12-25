@@ -87,6 +87,46 @@ function shipSprite(p, angle, hid, spr, fine) {
   return c;
 }
 
+// A fine sprite with a height map (FINE_SPRITES, drawn facing right), turned to the nearest heading and lit from the top
+// left whichever way it faces: its shell and steel get lighter or darker with the slope, its cores glow the same.
+// hit: all white, for a hit flash.
+const LIT_RAMPS = ["123456789", "abdefgh"];
+function litSprite(name, p, angle, hit) {
+  const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS, k = "lit|" + name + "|" + p.id + "|" + f + (hit ? "|h" : "");
+  let c = spriteCache.get(k);
+  if (c) return c;
+  const def = FINE_SPRITES[name], n = def.rows.length, half = (n - 1) / 2, a = f / HEADINGS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+  if (!def.slopes) {                                 // the slopes of its height map, worked out once
+    const H = (x, y) => x < 0 || y < 0 || x >= n || y >= n ? 0 : parseInt(def.heights[y][x], 36) / 2;
+    const soft = (x, y) => (H(x, y) * 2 + H(x - 1, y) + H(x + 1, y) + H(x, y - 1) + H(x, y + 1)) / 6;
+    def.slopes = def.rows.map((r, y) => Array.from(r, (_, x) => [(soft(x + 1, y) - soft(x - 1, y)) / 2, (soft(x, y + 1) - soft(x, y - 1)) / 2]));
+  }
+  c = document.createElement("canvas");
+  c.width = c.height = n; c.fine = FINE;
+  const g = c.getContext("2d");
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = x - half, dy = y - half, sx = Math.round(ca * dx + sa * dy + half), sy = Math.round(-sa * dx + ca * dy + half);
+    if (sx < 0 || sy < 0 || sx >= n || sy >= n) continue;
+    let ch = def.rows[sy][sx];
+    if (!def.colors[ch]) continue;
+    const ramp = LIT_RAMPS.find(r => r.includes(ch));
+    if (ramp) {
+      const [u, v] = def.slopes[sy][sx], gx = u * ca - v * sa, gy = u * sa + v * ca;
+      const l = (0.5 * gx + 0.68 * gy + 0.62) / Math.sqrt(gx * gx + gy * gy + 1);
+      ch = ramp[clamp(Math.round(ramp.indexOf(ch) - (l - 0.62) * 5), 0, ramp.length - 1)];
+    }
+    g.fillStyle = hit ? "#ffffff" : colorOf(def.colors[ch], p); g.fillRect(x, y, 1, 1);
+  }
+  spriteCache.set(k, c);
+  return c;
+}
+// a filled disc in fine steps, centered at (x, y) in play space
+function fineDisc(x, y, r, color) {
+  const R = r * FINE, cx = Math.round(x * FINE - 0.5), cy = Math.round((y + TOP) * FINE - 0.5);
+  ctx.fillStyle = color;
+  for (let j = -Math.floor(R); j <= R; j++) { const w = Math.round(Math.sqrt(R * R - j * j)); ctx.fillRect((cx - w) / FINE, (cy + j) / FINE, (2 * w + 1) / FINE, 1 / FINE); }
+}
+
 // Meteors: each has a lumpy outline from its own seed, craters, and
 // light from the top-left. Drawn pixel by pixel into 16 spin frames.
 const SPIN_FRAMES = 16;
