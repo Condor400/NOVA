@@ -25,15 +25,18 @@ function colorOf(token, p) {
 // ---------- pixel sprites (rows and colors in SPRITES, data/sprites.js) ----------
 const SPR = SPRITES;
 const spriteCache = new Map();
-function sprite(name, p, flip) {
-  const k = name + "|" + p.id + "|" + (flip ? 1 : 0);
+// a sprite's fine art (data/sprites-fine.js), or null while the field has normal pixels
+const fineArt = name => FINE > 1 && typeof FINE_SPRITES !== "undefined" && FINE_SPRITES[name] || null;
+// fine: use its fine art if it has any and the field is fine (the canvas then has .fine dots per game pixel)
+function sprite(name, p, flip, fine) {
+  const art = fine && fineArt(name), k = name + "|" + p.id + "|" + (flip ? 1 : 0) + (art ? "|F" : "");
   let c = spriteCache.get(k);
   if (c) return c;
-  const def = SPR[name];
+  const def = art || SPR[name];
   if (!def) { warnOnce("unknown sprite '" + name + "'"); return document.createElement("canvas"); }
   const w = Math.max(...def.rows.map(r => r.length));
   c = document.createElement("canvas");
-  c.width = w; c.height = def.rows.length;
+  c.width = w; c.height = def.rows.length; c.fine = art ? FINE : 1;
   const g = c.getContext("2d");
   def.rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
@@ -47,8 +50,6 @@ function sprite(name, p, flip) {
   return c;
 }
 
-// a sprite's fine art (data/sprites-fine.js), or null while the field has normal pixels
-const fineArt = name => FINE > 1 && typeof FINE_SPRITES !== "undefined" && FINE_SPRITES[name] || null;
 // The ship sprite turned to one of CFG.shipHeadings headings (nearest-pixel, so it stays crisp).
 const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
 // spr (b83): turn this sprite instead of the hull's (the Wingmen's escort Sparrow)
@@ -161,6 +162,11 @@ const text = (str, x, y, color, sc = 1, align = "left") => drawText(ctx, str, x,
 // draw an image centered at (x, y) in play space, with copies across the wrap edges
 function drawAt(img, x, y) {                  // no wrap copy (small meteors fly off the edge)
   ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2) + TOP);
+}
+// a sprite centered on (x, y) in play space, no wrap; fine art moves in fine steps
+function drawCentered(img, x, y) {
+  const K = img.fine || 1, w = img.width / K, h = img.height / K;
+  ctx.drawImage(img, Math.round((x - w / 2) * K) / K, Math.round((y - h / 2) * K) / K + TOP, w, h);
 }
 function drawWrapped(img, x, y) {
   const K = img.fine || 1, w = img.width / K, h = img.height / K;     // fine art moves in fine steps too
