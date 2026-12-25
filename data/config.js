@@ -8,23 +8,6 @@
      sprites.js   every sprite, menu icon, ability slot art and missile art
      sounds.js    the sound FX library (ships pick their sounds by name)
 
-   QUICK MAP
-     0. Display, ship headings, exhaust and balance tag
-     1. stats           base ship stats
-     2. boons           stat modifiers
-     3. ships           hulls, weapons, abilities, boons and sprites
-     4. weapons         main guns, projectile looks and effects
-                        (novaFx, sigFx, looks, orbiterShot, shatterShot)
-     5. abilities       ability behavior and boss damage cap
-     6. upgrades        Armory tracks, growth and costs
-     7. charms          equippable modifiers
-     8. expedition      sectors and deeper-dive difficulty
-        pulsar           its spin, beams and timing
-        player, hits, controls, fuel, physics, speedBonus, charge
-        economy, rarity  currency, Pilot Rank and progression
-     9. achievements    requirements and goals
-    10. shipLines, abilityText, shipLore  menu text and descriptions
-
    HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
    A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
        add  adds a flat amount       (shots: { add: 1 } = +1 shot per level)
@@ -38,47 +21,27 @@
    ability ids.
    ===================================================================== */
 const NOVA_CONFIG = {
-
-	// ===================================================================
-	// 0. PIXEL SCALE  <<< the one number to change for size on screen >>>
-	// The size of ONE game pixel, in screen points (css px). Lower = smaller
-	// sprites and a bigger field; higher = bigger sprites and a smaller
-	// field. Best values on iPad are multiples of 0.5 (1, 1.5, 2): a 2x iPad
-	// display has 2 device pixels per point, so these keep edges sharp.
-	// ===================================================================
-	pixelScale: 1.6,
-
-	// Duo inner display: use this scale when the window's short side
-	// falls within duoScreen (screen points). Rechecked on resize.
-	// For crisp pixels on 3x displays, use multiples of 1/3.
-	pixelScaleDuo: 1.34,
-	duoScreen: { shortMin: 600, shortMax: 760 }, // window short side, points
-
-	// Phones and the Duo outer display: use this scale when the window's
-	// short side is at most smallScreen.shortMax. Menus shrink if needed.
-	pixelScaleSmall: 4 / 3,
-	// padScale scales touch controls, gauges, and stick throw.
-	smallScreen: { shortMax: 520, padScale: 2 / 3 }, // window short side, points
-
-	// How many turned frames the ship sprite has (it snaps to the nearest one
-	// when drawn). Only the picture snaps: turning, thrust and shots always use
-	// the exact heading. More frames = the nose matches where shots go more
-	// closely (32: within 5.6 deg, 64: within 2.8 deg, 128: within 1.4 deg).
-	// Each frame is built once per ship and color, so more costs a little memory.
-	shipHeadings: 64,
-
-	// The engine exhaust (game/draw.js drawExhaust). Each "E" pixel at the
-	// bottom of a ship sprite is a nozzle, so twin-engine ships get two plumes.
-	//   len: flame length in px at [no, full] thrust     width: half-width at the nozzle, [no, full] thrust
-	//   twin: size of each plume on a ship with 2+ nozzles   flicker: how much the length dances (0..1)
-	//   embers: sparks shed per second per nozzle at full thrust, and how long they glow (s)
-	exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
-
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
 	balance: 106,
 
+	/* QUICK MAP
+	     1. Stats            stats, fuel
+	     2. Ships            ships, shipHeadings, exhaust
+	     3. Weapons          weapons, wingBolts, flySoundMax, edgeWrapKeep, novaFx, sigFx, looks, orbiterShot, shatterShot
+	     4. Abilities        abilities (wingmen first), abilityBoss, gemHome
+	     5. Boons            boons
+	     6. Upgrades         upgrades, upgradeCosts, growth
+	     7. Charms           charms
+	     8. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen
+	     9. Flight, player   controls, physics, player, hits, speedBonus, charge
+	    10. Expedition       expedition, pulsar
+	    11. Economy          economy, rarity
+	    12. Achievements     achievements, achievementGoals
+	    13. Text, ship ids   shipLines, abilityText, shipIds, shipLore
+	*/
+
 	// ===================================================================
-	// 1. BASE SHIP STATS
+	// 1. STATS: what every ship starts from
 	// Every ship starts from these values, then its boons are applied.
 	// They are deliberately modest: the boons are what make a ship strong.
 	// label: shown in the Hangar stat line and the balancing table.
@@ -132,192 +95,34 @@ const NOVA_CONFIG = {
 		bankBonus: { base: 0, min: 0 }, // extra gems when you bank at a depot (0.1 = +10%; Vault Interest)
 	},
 
-	// ===================================================================
-	// 2. BOONS — the building blocks of every ship
-	// mods are PER LEVEL. max caps the level a ship (or a level-up card) can give;
-	// a ship's level sets how much of a boon it has. rar: card rarity (0 common,
-	// 1 rare, 2 epic), rank: Pilot Rank needed before it can show up as a level-up card.
-	// To add a boon: copy one, give it a new id, point mods at any stats.
-	// ===================================================================
-	boons: [{
-			id: "engine",
-			name: "ION ENGINE",
-			lines: ["+4% THRUST"],
-			max: 12,
-			rar: 0,
-			icon: "speed",
-			mods: { thrust: { pct: 0.04 } }
-		},
-		{
-			id: "velocity",
-			name: "VELOCITY CORE",
-			lines: ["+4% TOP SPEED"],
-			max: 12,
-			rar: 0,
-			icon: "speed",
-			mods: { topSpeed: { pct: 0.04 } }
-		},
-		{
-			id: "gyro",
-			name: "VECTOR GYRO",
-			lines: ["TURN 5%", "FASTER"],
-			max: 10,
-			rar: 0,
-			icon: "orbit",
-			mods: { turnRate: { pct: 0.05 } }
-		},
-		{
-			id: "glide",
-			name: "LOW-DRAG HULL",
-			lines: ["6% LESS DRAG:", "LONGER DRIFT"],
-			max: 10,
-			rar: 0,
-			icon: "wing",
-			mods: { drag: { pct: -0.06 } }
-		},
-		{
-			id: "brake",
-			name: "INERTIA BRAKE",
-			lines: ["COAST TO A STOP", "15% SOONER"],
-			max: 6,
-			rar: 0,
-			icon: "anchor",
-			mods: { coastBrake: { add: 0.15 } }
-		},
-		{
-			id: "compact",
-			name: "COMPACT FRAME",
-			lines: ["SMALLER HITBOX"],
-			max: 10,
-			rar: 1,
-			icon: "ship",
-			mods: { hitRadius: { add: -0.2 } }
-		}, // floor: hitRadius min 2
-		{
-			id: "rapid",
-			name: "OVERDRIVE COIL",
-			lines: ["FIRE 3%", "FASTER"],
-			max: 12,
-			rar: 0,
-			icon: "gap",
-			mods: { fireGap: { pct: -0.03 } }
-		},
-		{
-			id: "barrel",
-			name: "MULTI-BARREL",
-			lines: ["+1 SHOT", "ON SCREEN"],
-			max: 5,
-			rar: 0,
-			icon: "plus",
-			mods: { shots: { add: 1 } }
-		}, // whole shots: no smaller step
-		{
-			id: "range",
-			name: "LONG BARREL",
-			lines: ["+10% SHOT", "RANGE"],
-			max: 12,
-			rar: 0,
-			icon: "beam",
-			mods: { shotLife: { pct: 0.10 } }
-		},
-		{
-			id: "pierce",
-			name: "PIERCING ROUNDS",
-			lines: ["SHOTS PASS", "SMALL METEORS"],
-			max: 1,
-			rar: 1,
-			icon: "pierce",
-			mods: { pierce: { add: 1 } }
-		},
-		{
-			id: "novac",
-			name: "REACTOR CHARGE",
-			lines: ["ABILITY: HOLD", "1 MORE CHARGE"],
-			max: 4,
-			rar: 1,
-			icon: "nova",
-			mods: { charges: { add: 1 } }
-		},
-		{
-			id: "shield",
-			name: "AEGIS SHIELD",
-			lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"],
-			max: 1,
-			rar: 1,
-			icon: "shield",
-			mods: { shield: { add: 1 } }
-		},
-		{
-			id: "reserve",
-			name: "EMERGENCY FRAME",
-			lines: ["+1 SPARE SHIP"],
-			max: 3,
-			rar: 2,
-			icon: "heart",
-			mods: { extraLives: { add: 1 } }
-		},
-		{
-			id: "gemluck",
-			name: "SALVAGE LUCK",
-			lines: ["+20% GEMS,", "+25 EACH"],
-			max: 10,
-			rar: 0,
-			icon: "gem",
-			mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 25 } }
-		},
-		{
-			id: "salvage",
-			name: "SALVAGE BAY",
-			lines: ["GEMS LAST 1S MORE", "WIDER PICKUP"],
-			max: 6,
-			rar: 0,
-			icon: "gem",
-			mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } }
-		},
-		{
-			id: "chain",
-			name: "FRACTURE CHAIN",
-			lines: ["BIG METEORS MAY", "BREAK TWICE"],
-			max: 8,
-			rar: 1,
-			rank: 6,
-			icon: "pierce",
-			mods: { chainChance: { add: 0.075 } }
-		},
-		{
-			id: "bounty",
-			name: "BOUNTY CONTRACT",
-			lines: ["ALIENS +25%", "+5% GEM DROP"],
-			max: 6,
-			rar: 1,
-			rank: 6,
-			icon: "coin",
-			mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 0.05 } }
-		},
-	],
+	// FUEL: throttle above `cruise` burns the tank (stats fuel and fuelRegen);
+	// at or below it the tank refills. Coasting (no throttle) refills at the full
+	// fuelRegen rate, low throttle at `trickle` x that. An empty tank caps the
+	// throttle at `cruise`, so you can always steer and limp along. After a burn
+	// the refill waits `delay` seconds. Run it dry and full burn comes back once the
+	// tank is `restart` full. Below `low` the meter turns orange.
+	// Braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
+	// only 1 - brakeSave as much at a dead-on 180, less saving at an angle.
+	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.2, restart: 0.4, low: 0.25, brakeSave: 0.5, brakeMinSpeed: 10 },
 
 	// ===================================================================
-	// 3. SHIPS (the Nova Fleet in the Hangar)
+	// 2. SHIPS (the Nova Fleet in the Hangar)
 	// The first ship is the free starter; the others are rebuilt from salvaged
 	// parts (blueprints in data/salvage.js). A ship is: its sprite (in
 	// sprites.js), which weapon it fires, its boons
-	// { boonId: level }, its orbiters and its hull class.
+	// { boonId: level } and its orbiters. Its id and hull class are in shipIds (section 13), by name.
 	//   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
 	//             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
 	//             Each does its own job; there are no pair bonuses.
-	//   hull      "light", "standard" or "heavy": picks its engine, warp, hit and
-	//             death sounds (HULL_SOUNDS in sounds.js). Its gun sound comes
-	//             from its weapon (weapons below).
 	//   growth    x how much this ship gains from Armory upgrades and mastery perks,
-	//             on the growth stats only (see growth after the upgrades). 1 = normal.
-	//   abilities [button 1, button 2]: the ship's two ability ids (section 5).
-	// Its one-line summary is in shipLines and its story in shipLore (section 11), by ship id.
+	//             on the growth stats only (see growth in section 6). 1 = normal.
+	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
+	// Its one-line summary is in shipLines and its story in shipLore (section 13), by ship id.
 	// Optional mods are ship-only quirks/drawbacks, like a boon's mods.
 	// ===================================================================
 	ships: [
 		// SPARROW: the starter
 		{
-			id: "hull_sparrow",
 			name: "SPARROW",
 			cost: 0,
 			growth: 1,
@@ -326,12 +131,10 @@ const NOVA_CONFIG = {
 			abilities: ["wing", "stasis"],
 			boons: { engine: 6, velocity: 4, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
 			sprite: "ship_sparrowCompact",
-			orbiters: ["shield1"],
-			hull: "standard"
+			orbiters: ["shield1"]
 		},
 
 		{
-			id: "hull_dart",
 			name: "COMET",
 			growth: 0.8,
 			cls: "FLEET",
@@ -339,12 +142,10 @@ const NOVA_CONFIG = {
 			abilities: ["wing", "drive"],
 			boons: { engine: 10, velocity: 12, gyro: 4, glide: 4, rapid: 4, barrel: 2, range: 4, pierce: 1, shield: 1, brake: 2 },
 			sprite: "ship_kestrel",
-			orbiters: ["attack2", "attack2"],
-			hull: "light"
+			orbiters: ["attack2", "attack2"]
 		},
 
 		{
-			id: "hull_glider",
 			name: "WRAITH",
 			growth: 0.85,
 			cls: "FLEET",
@@ -352,12 +153,10 @@ const NOVA_CONFIG = {
 			abilities: ["decoy", "overdrive"],
 			boons: { engine: 5, velocity: 7, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
 			sprite: "ship_glider",
-			orbiters: ["shield1"],
-			hull: "light"
+			orbiters: ["shield1"]
 		},
 
 		{
-			id: "hull_wisp",
 			name: "PULSE",
 			growth: 1.05,
 			cls: "FLEET",
@@ -366,12 +165,10 @@ const NOVA_CONFIG = {
 			boons: { engine: 8, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 5, novac: 1, chain: 2, shield: 1 },
 			mods: { shotLife: { pct: -0.15 } }, // short range
 			sprite: "ship_wisp2",
-			orbiters: ["shield1"],
-			hull: "light"
+			orbiters: ["shield1"]
 		},
 
 		{
-			id: "hull_bulwark",
 			name: "AEGIS",
 			growth: 0.9,
 			cls: "FLEET",
@@ -380,12 +177,10 @@ const NOVA_CONFIG = {
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
 			mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } }, // heavy
 			sprite: "ship_arrowLarge2",
-			orbiters: ["shield2", "shield2"],
-			hull: "heavy"
+			orbiters: ["shield2", "shield2"]
 		},
 
 		{
-			id: "hull_hauler",
 			name: "STARFORGE",
 			growth: 0.85,
 			cls: "FLEET",
@@ -394,13 +189,11 @@ const NOVA_CONFIG = {
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
 			mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } }, // slow hauler
 			sprite: "ship_hauler",
-			orbiters: ["breaker2", "breaker2", "shield2"],
-			hull: "heavy"
+			orbiters: ["breaker2", "breaker2", "shield2"]
 		},
 
 		// HARBINGER: a prototype. Its HARROW CORE part drops only from the Harrow (data/salvage.js).
 		{
-			id: "hull_harbinger",
 			name: "HARBINGER",
 			growth: 1.1,
 			cls: "PROTOTYPE",
@@ -408,13 +201,11 @@ const NOVA_CONFIG = {
 			abilities: ["nova", "arc"],
 			boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2, shield: 1 },
 			sprite: "ship_harbinger",
-			orbiters: ["attack2", "shield2"],
-			hull: "standard"
+			orbiters: ["attack2", "shield2"]
 		},
 
 		// NOVA PRIME: the flagship. Its parts drop only from bosses (data/salvage.js).
 		{
-			id: "hull_arrow",
 			name: "NOVA PRIME",
 			growth: 1.35,
 			cls: "FLAGSHIP",
@@ -422,13 +213,26 @@ const NOVA_CONFIG = {
 			abilities: ["overdrive", "warp"],
 			boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
 			sprite: "ship_arrow",
-			orbiters: ["shield2", "shield2"],
-			hull: "standard"
+			orbiters: ["shield2", "shield2"]
 		},
 	],
 
+	// How many turned frames the ship sprite has (it snaps to the nearest one
+	// when drawn). Only the picture snaps: turning, thrust and shots always use
+	// the exact heading. More frames = the nose matches where shots go more
+	// closely (32: within 5.6 deg, 64: within 2.8 deg, 128: within 1.4 deg).
+	// Each frame is built once per ship and color, so more costs a little memory.
+	shipHeadings: 64,
+
+	// The engine exhaust (game/draw.js drawExhaust). Each "E" pixel at the
+	// bottom of a ship sprite is a nozzle, so twin-engine ships get two plumes.
+	//   len: flame length in px at [no, full] thrust     width: half-width at the nozzle, [no, full] thrust
+	//   twin: size of each plume on a ship with 2+ nozzles   flicker: how much the length dances (0..1)
+	//   embers: sparks shed per second per nozzle at full thrust, and how long they glow (s)
+	exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
+
 	// ===================================================================
-	// 4. WEAPONS — projectile types
+	// 3. WEAPONS: the main guns and their projectiles
 	// A ship's `weapon` is its main gun. Gun stats (fire gap, speed, range,
 	// damage, shots on screen) come from the ship's stats; the weapon
 	// shapes them: count/spread make a fan (spread = its full width in radians; a fan takes the room of one shot), speedMul/lifeMul/gapMul scale
@@ -445,7 +249,8 @@ const NOVA_CONFIG = {
 		//               range = how near the BOLT an enemy must be before it steers (not how far it flies)
 		//               turn  = how fast it steers: 1 = 57 degrees a second
 		//   (range = speed x life, so a fast bolt with a short life can still reach far)
-		//   tag: one line for the Hangar   look: how the bolt is drawn (looks below)
+		//   look: how the bolt is drawn (looks below)   sound: a name from sounds.js
+		// Each gun lists name, look and sound, then its stats, then its charged bolt.
 		// Traits (all optional):
 		//   pierceHits  the bolt keeps going through this many kills (meteors or raiders)
 		//   closeSecs + closeDmg   extra damage to raiders and bosses while the bolt is this young (point blank)
@@ -471,34 +276,49 @@ const NOVA_CONFIG = {
 		//                 flySound   a longer sound started with the bolt; it always plays to its own end, so give
 		//                            it a fade-out and about the flight's length; leave it out for none
 		//                 fx         its trail + impact explosion: a block in sigFx below
+
+		// BLASTER: a plain gun with no signature bolt
 		blaster: {
 			name: "BLASTER",
-			tag: "BALANCED ALL-ROUNDER",
+			look: "bolt",
+			sound: "laserPulse",
 			count: 1,
 			spread: 0,
 			speedMul: 1,
 			lifeMul: 1,
-			gapMul: 1,
-			look: "bolt",
-			sound: "laserPulse"
+			gapMul: 1
 		},
+
 		// COMET: a HOT ROUND from the wings, a long white-hot streak
 		rapid: {
 			name: "RAPID BLASTER",
-			tag: "WING BOLT: HOT ROUND",
+			look: "needle",
+			sound: "rapidBlaster",
 			count: 1,
 			spread: 0,
 			speedMul: 1.1,
 			lifeMul: 0.75,
 			gapMul: 0.72,
-			look: "needle",
-			sound: "rapidBlaster",
-			charged: { rearm: 1.35, name: "HOT ROUND", fx: "hotRound", look: "hotRound", sound: "hotRound", flySound: "flyHotRound", speedMul: 1.35, lifeMul: 1.1, dmg: 1, pad: 1, burst: "#ffb43a" }
+			charged: {
+				name: "HOT ROUND",
+				look: "hotRound",
+				sound: "hotRound",
+				flySound: "flyHotRound",
+				fx: "hotRound",
+				burst: "#ffb43a",
+				rearm: 1.35,
+				speedMul: 1.35,
+				lifeMul: 1.1,
+				dmg: 1,
+				pad: 1
+			}
 		},
+
 		// WRAITH: an OVERCHARGED RAIL from the wings that flies through several kills
 		accelerator: {
 			name: "ACCELERATOR",
-			tag: "PIERCE 1, WING: RAIL X3",
+			look: "rail",
+			sound: "particleAccelerator",
 			count: 1,
 			spread: 0,
 			speedMul: 1.6,
@@ -506,14 +326,28 @@ const NOVA_CONFIG = {
 			gapMul: 1.5,
 			seek: { range: 120, turn: 2.2 },
 			pierceHits: 1,
-			look: "rail",
-			sound: "particleAccelerator",
-			charged: { rearm: 1.65, name: "OVERCHARGED RAIL", fx: "overRail", look: "overRail", sound: "overRail", flySound: "flyOverRail", speedMul: 1.15, lifeMul: 1.1, dmg: 1, pierceHits: 3, pad: 0.5, splash: 10, burst: "#62eaff" }
+			charged: {
+				name: "OVERCHARGED RAIL",
+				look: "overRail",
+				sound: "overRail",
+				flySound: "flyOverRail",
+				fx: "overRail",
+				burst: "#62eaff",
+				rearm: 1.65,
+				speedMul: 1.15,
+				lifeMul: 1.1,
+				dmg: 1,
+				pierceHits: 3,
+				pad: 0.5,
+				splash: 10
+			}
 		},
+
 		// PULSE: a NOVA BOLT from the wings
 		twin: {
 			name: "TWIN LASER",
-			tag: "CLOSE +1, WING: NOVA BOLT",
+			look: "laser",
+			sound: "twinLaser",
 			count: 1,
 			spread: 0,
 			speedMul: 1.15,
@@ -522,15 +356,28 @@ const NOVA_CONFIG = {
 			closeSecs: 0.16,
 			closeDmg: 1,
 			alternate: 2,
-			look: "laser",
-			sound: "twinLaser",
-			charged: { rearm: 1.2, name: "NOVA BOLT", fx: "novaBolt", toEdge: true, look: "novaBolt", sound: "novaBolt", speedMul: 1.53, lifeMul: 1.38, dmg: 1, pierceHits: 2, pad: 1.5, burst: "#b48cff" }
+			charged: {
+				name: "NOVA BOLT",
+				look: "novaBolt",
+				sound: "novaBolt",
+				fx: "novaBolt",
+				burst: "#b48cff",
+				rearm: 1.2,
+				speedMul: 1.53,
+				lifeMul: 1.38,
+				dmg: 1,
+				pierceHits: 2,
+				pad: 1.5,
+				toEdge: true
+			}
 		},
+
 		// AEGIS: a FLAK SHELL from the wings: bursts on impact, breaking small meteors and hitting
 		// raiders round it for 1 (the heavy bonus still applies to what it hits)
 		repeater: {
 			name: "REPEATER",
-			tag: "+1 BOSS, WING: FLAK SHELL",
+			look: "slug",
+			sound: "heavyRepeater",
 			count: 1,
 			spread: 0,
 			speedMul: 0.75,
@@ -538,14 +385,24 @@ const NOVA_CONFIG = {
 			gapMul: 1.45,
 			seek: { range: 130, turn: 1.6 },
 			heavyDmg: 1,
-			look: "slug",
-			sound: "heavyRepeater",
-			charged: { rearm: 2, name: "FLAK SHELL", fx: "flakShell", look: "shell", sound: "flakShell", flySound: "flyFlakShell", pad: 1, splash: 18, burst: "#ff7a2a" }
+			charged: {
+				name: "FLAK SHELL",
+				look: "shell",
+				sound: "flakShell",
+				flySound: "flyFlakShell",
+				fx: "flakShell",
+				burst: "#ff7a2a",
+				rearm: 2,
+				pad: 1,
+				splash: 18
+			}
 		},
+
 		// NOVA PRIME: piercing rails, and a NOVA BOLT from the wings
 		nova: {
 			name: "NOVA CANNON",
-			tag: "RAIL, WING: NOVA BOLT",
+			look: "rail",
+			sound: "particleAccelerator",
 			count: 1,
 			spread: 0,
 			speedMul: 1.6,
@@ -553,29 +410,26 @@ const NOVA_CONFIG = {
 			gapMul: 1.3,
 			pierceHits: 1,
 			crumble: 0.25,
-			look: "rail",
-			sound: "particleAccelerator",
-
 			charged: {
 				name: "NOVA BOLT",
-				fx: "novaBolt",
 				look: "novaBolt",
 				sound: "novaCannonGravity3",
+				fx: "novaBolt",
 				burst: "#b48cff",
-				toEdge: true,
 				rearm: 0.95,
 				speedMul: 1.4,
 				lifeMul: 1.4,
 				dmg: 1,
 				pierceHits: 2,
 				pad: 1.5,
+				toEdge: true,
 				seek: { range: 180, turn: 0.5 }
 			}
 		},
+
 		// the NOVA BOLT as a main gun: it fires nothing else (only: true)
 		novabolt: {
 			name: "NOVA LAUNCHER",
-			tag: "NOVA BOLT CANNON",
 			look: "novaBolt",
 			sound: "novaCannonGravity3",
 			count: 1,
@@ -583,20 +437,19 @@ const NOVA_CONFIG = {
 			speedMul: 1.5,
 			lifeMul: 0.98,
 			gapMul: 2.7,
-
 			charged: {
 				name: "NOVA BOLT",
-				fx: "novaBolt",
 				look: "novaBolt",
 				sound: "novaCannonGravity3",
+				fx: "novaBolt",
 				burst: "#b48cff",
+				only: true,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
-				only: true,
 				seek: { range: 180, turn: 1.2 }
 			}
 		},
@@ -604,29 +457,28 @@ const NOVA_CONFIG = {
 		// SPARROW: short cyan laser bolts, and a SKYLARK (a bird of green light) from the wings
 		autocannon: {
 			name: "AUTOCANNON",
-			tag: "+1 HEAVIES, WING: SKYLARK",
+			look: "autoLaser",
+			sound: "laser3",
 			count: 1,
 			spread: 0,
 			speedMul: 1.4,
 			lifeMul: 1.2,
 			gapMul: 1.4,
-			heavyDmg: 1,
-			look: "autoLaser",
-			sound: "laser3",
 			seek: { range: 120, turn: 1 },
+			heavyDmg: 1,
 			charged: {
-				rearm: 2,
 				name: "SKYLARK",
-				fx: "skylark",
-				toEdge: true,
 				look: "skylark",
 				sound: "skylark",
 				flySound: "flySkylark2",
+				fx: "skylark",
+				burst: "#5dffb8",
+				rearm: 2,
 				speedMul: 1.15,
 				lifeMul: 1,
 				dmg: 1,
 				pad: 1,
-				burst: "#5dffb8",
+				toEdge: true,
 				seek: { range: 190, turn: 2 }
 			}
 		},
@@ -634,34 +486,35 @@ const NOVA_CONFIG = {
 		// HARBINGER: light bolts, and a HUNTER BOLT from the wings that turns toward its target
 		hunter: {
 			name: "HUNTER CANNON",
-			tag: "WING: HUNTER BOLT SEEKS",
+			look: "bolt",
+			sound: "laserPulse",
 			count: 1,
 			spread: 0,
 			speedMul: 1.05,
 			lifeMul: 0.9,
 			gapMul: 1.1,
-			look: "bolt",
-			sound: "laserPulse",
 			charged: {
-				rearm: 1.2,
 				name: "HUNTER BOLT",
-				fx: "hunterBolt",
 				look: "hunterBolt",
 				sound: "novaBolt",
 				flySound: "flyHunterBolt",
+				fx: "hunterBolt",
+				burst: "#d58cff",
+				rearm: 1.2,
 				speedMul: 0.95,
 				lifeMul: 1.6,
 				dmg: 1,
 				pierceHits: 1,
 				pad: 1,
-				burst: "#d58cff",
 				seek: { range: 140, turn: 4.5 }
 			}
 		},
 
+		// STARFORGE: a CORE DRILL from the wings: bores through meteors and raiders and crumbles pieces
 		mining: {
 			name: "MINING LASER",
-			tag: "GEMS+, WING: CORE DRILL",
+			look: "ore",
+			sound: "miningLaser",
 			count: 1,
 			spread: 0,
 			speedMul: 0.7,
@@ -670,24 +523,21 @@ const NOVA_CONFIG = {
 			seek: { range: 120, turn: 1.4 },
 			crumble: 0.5,
 			gemMul: 1.5,
-			look: "ore",
-			sound: "miningLaser",
-			// STARFORGE: a CORE DRILL from the wings: bores through meteors and raiders and crumbles pieces
 			charged: {
-				rearm: 1.85,
 				name: "CORE DRILL",
-				fx: "coreDrill",
 				look: "drill",
 				sound: "coreDrill",
 				flySound: "flyCoreDrill",
+				fx: "coreDrill",
+				burst: "#ffcf5a",
+				rearm: 1.85,
 				speedMul: 0.9,
 				lifeMul: 1.2,
 				pierceHits: 2,
 				pad: 1,
 				splash: 12,
 				crumble: 1,
-				gemMul: 2.5,
-				burst: "#ffcf5a"
+				gemMul: 2.5
 			}
 		},
 	},
@@ -696,6 +546,7 @@ const NOVA_CONFIG = {
 	// wing, 0 = the middle, 1 = the wingtip, on the widest row of the ship's sprite. To place them by hand
 	// on one ship, add wings: { x: 4, y: 1 } to it (sprite pixels from its center: x across, y back).
 	wingBolts: { out: 0.65 },
+
 	// how many flight sounds (charged.flySound) can play at once; while that many play, a new bolt adds none (they are never cut)
 	flySoundMax: 2,
 
@@ -703,6 +554,7 @@ const NOVA_CONFIG = {
 	// wraps with edgeWrapKeep of the shot life it still has left. 1 = loses nothing, 0.35 = about a third
 	// of its remaining range, 0 = stops at the edge. Only toEdge shots.
 	edgeWrapKeep: 0.35,
+
 	// NOVA BOLT neutron-star look (game/draw.js, the "nova" shot style). Each effect has its own on
 	// switch and knobs.
 	novaFx: {
@@ -728,6 +580,7 @@ const NOVA_CONFIG = {
 			glints: 0.5
 		}, // faint violet ring at the Einstein radius, and arcs of light sliding round it
 	},
+
 	// SIGNATURE SHOT EFFECTS (game/sigfx.js): each gun's signature shot names one block here with
 	// charged.fx. trail = what it sheds in flight (gap = seconds between puffs), boom = its own
 	// explosion on every hit. Every block, trail and boom has its own on switch; with a boom off the
@@ -940,6 +793,7 @@ const NOVA_CONFIG = {
 			}
 		},
 	},
+
 	// how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail), "dot"
 	// or one of the styles below (SHOT_STYLES in game/draw.js).
 	// colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
@@ -1003,12 +857,13 @@ const NOVA_CONFIG = {
 		pulseOrb: { style: "ring", core: "#ffffff", ring: "#ff4fd8", glow: "#ff9af0" },
 		ore: { style: "ore", head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
 	},
+
 	// fixed projectiles used by charms and abilities
 	orbiterShot: { look: "drone", lifePad: 0.1 }, // life = range / speed + lifePad
 	shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
 
 	// ===================================================================
-	// 5. ABILITIES — the two ability buttons
+	// 4. ABILITIES: the two ability buttons (wingmen first)
 	// type picks the behavior; every other number is that behavior's
 	// tuning, so a new ability can reuse a type with different numbers:
 	//   pulse   pulls things in, then a ring grows from the ship (pullRadius, pullSecs, pullSpeed,
@@ -1023,24 +878,135 @@ const NOVA_CONFIG = {
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
 	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
-	// Every ship carries a fixed pair, ships[].abilities in section 3, one on each
+	// Every ship carries a fixed pair, ships[].abilities in section 2, one on each
 	// controller button. Each button keeps its own charges (every kill charges both);
 	// using one never spends the other's.
 	// icon: menu icon (ICONS); its touchpad art is ABILITY_ART[id] in sprites.js.
-	// sound: a name from sounds.js. Its desc and help are in abilityText (section 11).
+	// sound: a name from sounds.js. Its desc and help are in abilityText (section 13).
 	// Charges come from the charges/chargeNeed stats and economy.charge.
 	// ===================================================================
-	// weapon power (abilityPower, Resonance Array) above 1 adds this much at most to the
-	// bossDamage of Nova Pulse, Shard Storm (per shard), Arc and Warp's mini nova
-	// (Lance, shards, Arc and Comet Drive already deal weapon power to raiders).
-	// Warp's cooldown scales with chargeNeed / its base (see warpGap in game/player.js).
-	abilityBoss: { powerCap: 2 },
-	// nova abilities (Nova Pulse, Warp's landing nova, a portal burst) pull gems all the way to your ship,
-	// past the hold ring. A gem a nova grabs homes in at up to speed px/s, gaining accel px/s each second.
-	// Nova Pulse's pull grabs gems within its ability's gemReach px; any blast grabs the gems its ring crosses.
-	gemHome: { speed: 260, accel: 900 },
-
 	abilities: [
+		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart, enterMul x
+		// speed) and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
+		// attack runs at it; with none on screen it loops round a spot escort px ahead of you.
+		//   sprite / ship  the frame it is drawn as: a sprite, or a hull id (drawn in fleet colors)
+		//   flight     speed px/s top, plus your own top speed x follow; accel px/s/s; turn rad/s; grip (drift;
+		//              lower slides more); attack runs break off breakAt px from the target for breakSecs
+		//   avoid      keeps clear of meteors, aliens, comets, the boss and sector events (look s ahead, margin
+		//              px, push). Sector events can't hurt them.
+		//   guns       one shot every gap s along the nose (within cone rad) at the nearest alien within range px
+		//              (a meteor about to hit them first, else any meteor in range when no alien is near),
+		//              weapon power x dmg a shot; look; pierce: hits a normal shot goes through
+		//   sig        every Nth shot is the signature bolt of ship (or sigShip): +dmg, pierce hits, speedMul, lifeMul
+		//   hp         hull hits; shield = hits its shield takes first (a ring round it); shieldRegen = s without
+		//              a hit before one shield hit comes back (0 / left out: it never does)
+		// Their kills don't charge your buttons. Supply Depot upgrades (AREAS.depot.items, wing:) change these per run.
+		{
+			id: "wing",
+			type: "wing",
+			name: "WINGMAN",
+			label: "WING",
+			icon: "wing",
+			sound: "wingCall",
+			stat: "wingman",
+			count: 1,
+			secs: 20,
+			sprite: "ship_wingman",
+			spread: 30,
+			enterMul: 1.5,
+			sigShip: "hull_sparrow", // whose signature bolt (Skylark) they fire once WINGMAN ARMS gives them one
+			speed: 130,
+			follow: 0.8,
+			accel: 260,
+			turn: 4.2,
+			grip: 5,
+			breakAt: 40,
+			breakSecs: 0.7,
+			cone: 0.22,
+			escort: 45,
+			avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
+			gap: 0.34,
+			range: 135,
+			shotSpeed: 270,
+			dmg: 1,
+			lead: 0.8,
+			look: "wingLaser",
+			hp: 1,
+			shield: 1,
+			r: 4
+		},
+		// the wingman flown by NOVA PRIME: slower, tougher, long-range rails
+		{
+			id: "wingPrime",
+			type: "wing",
+			name: "PRIME WINGMAN",
+			label: "WING",
+			icon: "wing",
+			sound: "wingCall",
+			stat: "prime wingman",
+			count: 1,
+			secs: 20,
+			ship: "hull_arrow",
+			spread: 34,
+			enterMul: 1.5,
+			speed: 120,
+			follow: 0.8,
+			accel: 220,
+			turn: 3.6,
+			grip: 4.5,
+			breakAt: 46,
+			breakSecs: 0.8,
+			cone: 0.2,
+			escort: 50,
+			avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
+			gap: 0.5,
+			range: 170,
+			shotSpeed: 330,
+			dmg: 1,
+			pierce: 1,
+			lead: 0.8,
+			look: "rail",
+			hp: 1,
+			shield: 2,
+			r: 5,
+			sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 }
+		},
+		// the wingman flown by PULSE: small, quick and fragile, short-range twin lasers
+		{
+			id: "wingPulse",
+			type: "wing",
+			name: "PULSE WINGMAN",
+			label: "WING",
+			icon: "wing",
+			sound: "wingCall",
+			stat: "pulse wingman",
+			count: 2,
+			secs: 8,
+			ship: "hull_wisp",
+			spread: 26,
+			enterMul: 1.6,
+			speed: 160,
+			follow: 0.8,
+			accel: 320,
+			turn: 5.2,
+			grip: 6,
+			breakAt: 30,
+			breakSecs: 0.55,
+			cone: 0.25,
+			escort: 40,
+			avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
+			gap: 0.28,
+			range: 100,
+			shotSpeed: 290,
+			dmg: 1,
+			lead: 0.8,
+			look: "laser",
+			hp: 1,
+			shield: 1,
+			shieldRegen: 3,
+			r: 3,
+			sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 }
+		},
 
 		{
 			id: "nova",
@@ -1182,127 +1148,6 @@ const NOVA_CONFIG = {
 			exitSecs: 0.35
 		},
 
-		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart, enterMul x
-		// speed) and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
-		// attack runs at it; with none on screen it loops round a spot escort px ahead of you.
-		//   sprite / ship  the frame it is drawn as: a sprite, or a hull id (drawn in fleet colors)
-		//   flight     speed px/s top, plus your own top speed x follow; accel px/s/s; turn rad/s; grip (drift;
-		//              lower slides more); attack runs break off breakAt px from the target for breakSecs
-		//   avoid      keeps clear of meteors, aliens, comets, the boss and sector events (look s ahead, margin
-		//              px, push). Sector events can't hurt them.
-		//   guns       one shot every gap s along the nose (within cone rad) at the nearest alien within range px
-		//              (a meteor about to hit them first, else any meteor in range when no alien is near),
-		//              weapon power x dmg a shot; look; pierce: hits a normal shot goes through
-		//   sig        every Nth shot is the signature bolt of ship (or sigShip): +dmg, pierce hits, speedMul, lifeMul
-		//   hp         hull hits; shield = hits its shield takes first (a ring round it); shieldRegen = s without
-		//              a hit before one shield hit comes back (0 / left out: it never does)
-		// Their kills don't charge your buttons. Supply Depot upgrades (AREAS.depot.items, wing:) change these per run.
-		{
-			id: "wing",
-			type: "wing",
-			name: "WINGMAN",
-			label: "WING",
-			icon: "wing",
-			sound: "wingCall",
-			stat: "wingman",
-			count: 1,
-			secs: 20,
-			sprite: "ship_wingman",
-			spread: 30,
-			enterMul: 1.5,
-			sigShip: "hull_sparrow", // whose signature bolt (Skylark) they fire once WINGMAN ARMS gives them one
-			speed: 130,
-			follow: 0.8,
-			accel: 260,
-			turn: 4.2,
-			grip: 5,
-			breakAt: 40,
-			breakSecs: 0.7,
-			cone: 0.22,
-			escort: 45,
-			avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-			gap: 0.34,
-			range: 135,
-			shotSpeed: 270,
-			dmg: 1,
-			lead: 0.8,
-			look: "wingLaser",
-			hp: 1,
-			shield: 1,
-			r: 4
-		},
-		// the wingman flown by NOVA PRIME: slower, tougher, long-range rails
-		{
-			id: "wingPrime",
-			type: "wing",
-			name: "PRIME WINGMAN",
-			label: "WING",
-			icon: "wing",
-			sound: "wingCall",
-			stat: "prime wingman",
-			count: 1,
-			secs: 20,
-			ship: "hull_arrow",
-			spread: 34,
-			enterMul: 1.5,
-			speed: 120,
-			follow: 0.8,
-			accel: 220,
-			turn: 3.6,
-			grip: 4.5,
-			breakAt: 46,
-			breakSecs: 0.8,
-			cone: 0.2,
-			escort: 50,
-			avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-			gap: 0.5,
-			range: 170,
-			shotSpeed: 330,
-			dmg: 1,
-			pierce: 1,
-			lead: 0.8,
-			look: "rail",
-			hp: 1,
-			shield: 2,
-			r: 5,
-			sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 }
-		},
-		// the wingman flown by PULSE: small, quick and fragile, short-range twin lasers
-		{
-			id: "wingPulse",
-			type: "wing",
-			name: "PULSE WINGMAN",
-			label: "WING",
-			icon: "wing",
-			sound: "wingCall",
-			stat: "pulse wingman",
-			count: 2,
-			secs: 8,
-			ship: "hull_wisp",
-			spread: 26,
-			enterMul: 1.6,
-			speed: 160,
-			follow: 0.8,
-			accel: 320,
-			turn: 5.2,
-			grip: 6,
-			breakAt: 30,
-			breakSecs: 0.55,
-			cone: 0.25,
-			escort: 40,
-			avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
-			gap: 0.28,
-			range: 100,
-			shotSpeed: 290,
-			dmg: 1,
-			lead: 0.8,
-			look: "laser",
-			hp: 1,
-			shield: 1,
-			shieldRegen: 3,
-			r: 3,
-			sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 }
-		},
 		// HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
 		// for secs. Aliens, alphas and boss guns aim at it and chase it instead of you. It soaks up hp alien
 		// shots, then pops (or when secs run out) as a mini nova: radius/blastSecs/push/bossDamage.
@@ -1355,8 +1200,183 @@ const NOVA_CONFIG = {
 		},
 	],
 
+	// weapon power (abilityPower, Resonance Array) above 1 adds this much at most to the
+	// bossDamage of Nova Pulse, Shard Storm (per shard), Arc and Warp's mini nova
+	// (Lance, shards, Arc and Comet Drive already deal weapon power to raiders).
+	// Warp's cooldown scales with chargeNeed / its base (see warpGap in game/player.js).
+	abilityBoss: { powerCap: 2 },
+
+	// nova abilities (Nova Pulse, Warp's landing nova, a portal burst) pull gems all the way to your ship,
+	// past the hold ring. A gem a nova grabs homes in at up to speed px/s, gaining accel px/s each second.
+	// Nova Pulse's pull grabs gems within its ability's gemReach px; any blast grabs the gems its ring crosses.
+	gemHome: { speed: 260, accel: 900 },
+
 	// ===================================================================
-	// 6. ARMORY UPGRADES (bought with vault GEMS, permanent)
+	// 5. BOONS: the building blocks of every ship
+	// mods are PER LEVEL. max caps the level a ship (or a level-up card) can give;
+	// a ship's level sets how much of a boon it has. rar: card rarity (0 common,
+	// 1 rare, 2 epic), rank: Pilot Rank needed before it can show up as a level-up card.
+	// To add a boon: copy one, give it a new id, point mods at any stats.
+	// ===================================================================
+	boons: [{
+			id: "engine",
+			name: "ION ENGINE",
+			lines: ["+4% THRUST"],
+			max: 12,
+			rar: 0,
+			icon: "speed",
+			mods: { thrust: { pct: 0.04 } }
+		},
+		{
+			id: "velocity",
+			name: "VELOCITY CORE",
+			lines: ["+4% TOP SPEED"],
+			max: 12,
+			rar: 0,
+			icon: "speed",
+			mods: { topSpeed: { pct: 0.04 } }
+		},
+		{
+			id: "gyro",
+			name: "VECTOR GYRO",
+			lines: ["TURN 5%", "FASTER"],
+			max: 10,
+			rar: 0,
+			icon: "orbit",
+			mods: { turnRate: { pct: 0.05 } }
+		},
+		{
+			id: "glide",
+			name: "LOW-DRAG HULL",
+			lines: ["6% LESS DRAG:", "LONGER DRIFT"],
+			max: 10,
+			rar: 0,
+			icon: "wing",
+			mods: { drag: { pct: -0.06 } }
+		},
+		{
+			id: "brake",
+			name: "INERTIA BRAKE",
+			lines: ["COAST TO A STOP", "15% SOONER"],
+			max: 6,
+			rar: 0,
+			icon: "anchor",
+			mods: { coastBrake: { add: 0.15 } }
+		},
+		{
+			id: "compact",
+			name: "COMPACT FRAME",
+			lines: ["SMALLER HITBOX"],
+			max: 10,
+			rar: 1,
+			icon: "ship",
+			mods: { hitRadius: { add: -0.2 } }
+		}, // floor: hitRadius min 2
+		{
+			id: "rapid",
+			name: "OVERDRIVE COIL",
+			lines: ["FIRE 3%", "FASTER"],
+			max: 12,
+			rar: 0,
+			icon: "gap",
+			mods: { fireGap: { pct: -0.03 } }
+		},
+		{
+			id: "barrel",
+			name: "MULTI-BARREL",
+			lines: ["+1 SHOT", "ON SCREEN"],
+			max: 5,
+			rar: 0,
+			icon: "plus",
+			mods: { shots: { add: 1 } }
+		}, // whole shots: no smaller step
+		{
+			id: "range",
+			name: "LONG BARREL",
+			lines: ["+10% SHOT", "RANGE"],
+			max: 12,
+			rar: 0,
+			icon: "beam",
+			mods: { shotLife: { pct: 0.10 } }
+		},
+		{
+			id: "pierce",
+			name: "PIERCING ROUNDS",
+			lines: ["SHOTS PASS", "SMALL METEORS"],
+			max: 1,
+			rar: 1,
+			icon: "pierce",
+			mods: { pierce: { add: 1 } }
+		},
+		{
+			id: "novac",
+			name: "REACTOR CHARGE",
+			lines: ["ABILITY: HOLD", "1 MORE CHARGE"],
+			max: 4,
+			rar: 1,
+			icon: "nova",
+			mods: { charges: { add: 1 } }
+		},
+		{
+			id: "shield",
+			name: "AEGIS SHIELD",
+			lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"],
+			max: 1,
+			rar: 1,
+			icon: "shield",
+			mods: { shield: { add: 1 } }
+		},
+		{
+			id: "reserve",
+			name: "EMERGENCY FRAME",
+			lines: ["+1 SPARE SHIP"],
+			max: 3,
+			rar: 2,
+			icon: "heart",
+			mods: { extraLives: { add: 1 } }
+		},
+		{
+			id: "gemluck",
+			name: "SALVAGE LUCK",
+			lines: ["+20% GEMS,", "+25 EACH"],
+			max: 10,
+			rar: 0,
+			icon: "gem",
+			mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 25 } }
+		},
+		{
+			id: "salvage",
+			name: "SALVAGE BAY",
+			lines: ["GEMS LAST 1S MORE", "WIDER PICKUP"],
+			max: 6,
+			rar: 0,
+			icon: "gem",
+			mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } }
+		},
+		{
+			id: "chain",
+			name: "FRACTURE CHAIN",
+			lines: ["BIG METEORS MAY", "BREAK TWICE"],
+			max: 8,
+			rar: 1,
+			rank: 6,
+			icon: "pierce",
+			mods: { chainChance: { add: 0.075 } }
+		},
+		{
+			id: "bounty",
+			name: "BOUNTY CONTRACT",
+			lines: ["ALIENS +25%", "+5% GEM DROP"],
+			max: 6,
+			rar: 1,
+			rank: 6,
+			icon: "coin",
+			mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 0.05 } }
+		},
+	],
+
+	// ===================================================================
+	// 6. UPGRADES: the Armory (bought with vault GEMS, permanent)
 	// Prices are in gems. mods are per rank, like boons. atRank adds a one-off bonus
 	// once that rank is reached. Rank prices: costs (a list, rank 1, 2, 3...) or
 	// cost [first, step] (rank r+1 costs first + step x r), else upgradeCosts.
@@ -1456,6 +1476,9 @@ const NOVA_CONFIG = {
 			mods: { bankBonus: { add: 0.01 } }
 		},
 	],
+
+	upgradeCosts: [5, 8, 12, 18, 25, 30, 35, 40, 45, 50], // default gem costs for tracks without their own
+
 	// GROWTH: a ship's growth (ships[].growth) multiplies what its Armory upgrades and
 	// mastery perks give, but only on these stats (flight and main gun). Shields, spare
 	// ships, orbiters, charge and salvage are never scaled.
@@ -1476,10 +1499,10 @@ const NOVA_CONFIG = {
 			["range", 1]
 		],
 	},
-	upgradeCosts: [5, 8, 12, 18, 25, 30, 35, 40, 45, 50], // default gem costs for tracks without their own
 
 	// ===================================================================
-	// 7. CHARMS: bought with GEMS at the Supply Depot, for one run. Each depot stop
+	// 7. CHARMS: equippable modifiers
+	// Bought with GEMS at the Supply Depot, for one run. Each depot stop
 	// offers a few at random (AREAS.depot.charmOffer); you can fit as many as your
 	// Pilot Rank gives slots (economy.socketRanks), and each one costs more than the last.
 	//   gems: price in gems (+ AREAS.depot.charmStep per charm already fitted this run)
@@ -1539,7 +1562,103 @@ const NOVA_CONFIG = {
 	],
 
 	// ===================================================================
-	// 8. ECONOMY, PLAYER AND PROGRESSION
+	// 8. DEVICE SCALING
+	// pixelScale is the one number to change for size on screen.
+	// The size of ONE game pixel, in screen points (css px). Lower = smaller
+	// sprites and a bigger field; higher = bigger sprites and a smaller
+	// field. Best values on iPad are multiples of 0.5 (1, 1.5, 2): a 2x iPad
+	// display has 2 device pixels per point, so these keep edges sharp.
+	// ===================================================================
+	pixelScale: 1.6,
+
+	// Duo inner display: use this scale when the window's short side
+	// falls within duoScreen (screen points). Rechecked on resize.
+	// For crisp pixels on 3x displays, use multiples of 1/3.
+	pixelScaleDuo: 1.34,
+	duoScreen: { shortMin: 600, shortMax: 760 }, // window short side, points
+
+	// Phones and the Duo outer display: use this scale when the window's
+	// short side is at most smallScreen.shortMax. Menus shrink if needed.
+	pixelScaleSmall: 4 / 3,
+	// padScale scales touch controls, gauges, and stick throw.
+	smallScreen: { shortMax: 520, padScale: 2 / 3 }, // window short side, points
+
+	// ===================================================================
+	// 9. FLIGHT AND PLAYER
+	// ===================================================================
+	controls: {
+		stickTurnRatio: 6 / 4.3, // the stick turns the ship this many times its turnRate stat
+		stickDead: 16,
+		stickThrust: 22,
+		stickFull: 34,
+		stickMax: 38,
+		sensitivity: 0.77,
+		thrustAngle: 1.2, // rad: the stick only thrusts once the nose is within this of where it points
+		minThrust: 0.35, // the least throttle a stick push past stickThrust gives (0-1)
+	},
+
+	// SHIP PHYSICS. on: false = the simple model (thrust stat as px/s², hard cap at topSpeed, flat drag). on: true:
+	//   * MASS: acceleration = force / mass. The thrust stat is the engine force (px/s² on a mass-1 ship),
+	//     so thrust boons, Armory and growth raise the launch punch; mass is per hull class below (or ships[].mass).
+	//     Thrust is instant: full force the frame you push, zero the frame you let go, momentum kept.
+	//   * POWER (P = F·v): no speed wall. Push along your drift and the engine gives at most power / speed,
+	//     so thrust fades as you speed up. Power is worked out from the topSpeed stat (just enough to hold
+	//     top speed against drag), so speed boons and Armory still set where you top out.
+	//     Braking and sideways thrust are never power-limited (flip-and-burn stays full strength).
+	//   * DRAG = dragLin·v + dragQuad·v² (px/s² at base drag stat; the drag stat scales both, the glide
+	//     boon still lowers it, coastBrake still adds to it when coasting). Mostly quadratic, so low-speed
+	//     moves stay snappy and only top-end speed bleeds off. Drag doesn't depend on mass, so heavy
+	//     ships glide further and light ships stop sooner.
+	//   * c: a speed of light in px/s. Relativistic momentum (p = γmv), so it is barely felt at normal
+	//     speeds (γ 1.03 at 125 px/s) and only bites on black hole slingshots and wormhole boosts.
+	physics: {
+		on: true,
+		c: 500,
+		dragLin: 0.15,
+		dragQuad: 0.007,
+		mass: { light: 0.9, standard: 1, heavy: 1.2 }, // by hull class (shipIds); ships[].mass overrides
+	},
+
+	player: {
+		startLives: 3,
+		maxLives: 7,
+		extraLifeEvery: 0, // extraLifeEvery: score per extra ship, 0 = none
+		invulnSecs: 2.2,
+		warpSecs: 0.45, // warpSecs: how long a WARP jump takes
+		warpInvulnSecs: 1, // can't be hit for this long after a WARP jump lands
+		// seconds you can't be hit after something saves you from a hit
+		shieldInvulnSecs: 1, // a shield took it (ship shield, Barrier Plate, shield orbiter)
+		lastLightInvulnSecs: 1.5, // LAST LIGHT cancelled it
+		platingInvulnSecs: 0.8, // KINETIC PLATING rammed a meteor
+		deathSecs: 1.6, // after your ship blows up, before the next one (or game over)
+		gameOverSecs: 1.5, // the game over screen ignores taps this long
+		waveClearSecs: 2, // the pause after a wave is won
+		// the next ship waits (up to maxWait s) for its spot (the middle, or below the pulsar) to be clear: no meteor edge
+		// within rockClear px, no raider within raiderClear px. fireDelay: s before it can shoot.
+		respawn: { rockClear: 36, raiderClear: 40, mineClear: 24, maxWait: 3, fireDelay: 0.2 },
+	},
+
+	// hit sizes (px) beyond the usual ones: how close a shot or your ship must get.
+	// Your ship's own size is its sprite (shipR); these are added to it.
+	hits: {
+		cometShot: 6, // a shot this close to a comet destroys it
+		cometShip: 4, // added to your ship's radius (minus 1) for a comet hit
+		flitterShot: 3.5, // a shot this close to a Flitter downs it
+		flitterShip: 1, // added to your ship's radius for a Flitter hit
+		bossShip: -2, // added to your ship's radius against a boss hull (negative = forgiving)
+	},
+
+	// flying fast pays more: [fraction of your top speed, points multiplier], fastest first
+	speedBonus: [
+		[0.8, 2],
+		[0.6, 1.5]
+	],
+
+	// ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run
+	charge: { start: 0, meteor: 1, raider: 3, flitter: 1, comet: 2, boss: 10 },
+
+	// ===================================================================
+	// 10. EXPEDITION: sectors, deeper dives and the pulsar
 	// ===================================================================
 	// a run is an expedition of this many sectors: beating the boss of the last one is a win, and the depot after it
 	// offers GO HOME or DIVE DEEPER (as many sectors again). Keep it a multiple of the boss cycle, so it ends on the Harrow.
@@ -1558,6 +1677,7 @@ const NOVA_CONFIG = {
 			{ atOnce: 2, minHeat: 2, encounter: 0.9, escort: 0, pair: true },
 		],
 	},
+
 	// THE PULSAR (sectors 6 to 9): it sits in the field and its beams spin round it. The beams rest, spin up on the
 	// hive's heartbeat (the warning), burn, then rest again.
 	//   spot       where it sits, as a share of the field's width and height
@@ -1582,81 +1702,10 @@ const NOVA_CONFIG = {
 			{ spin: 0.7, beams: 3, on: 3.2, off: [1.3, 1.9] },
 		],
 	},
-	player: {
-		startLives: 3,
-		maxLives: 7,
-		extraLifeEvery: 0, // extraLifeEvery: score per extra ship, 0 = none
-		invulnSecs: 2.2,
-		warpSecs: 0.45, // warpSecs: how long a WARP jump takes
-		warpInvulnSecs: 1, // can't be hit for this long after a WARP jump lands
-		// seconds you can't be hit after something saves you from a hit
-		shieldInvulnSecs: 1, // a shield took it (ship shield, Barrier Plate, shield orbiter)
-		lastLightInvulnSecs: 1.5, // LAST LIGHT cancelled it
-		platingInvulnSecs: 0.8, // KINETIC PLATING rammed a meteor
-		deathSecs: 1.6, // after your ship blows up, before the next one (or game over)
-		gameOverSecs: 1.5, // the game over screen ignores taps this long
-		waveClearSecs: 2, // the pause after a wave is won
-		// the next ship waits (up to maxWait s) for its spot (the middle, or below the pulsar) to be clear: no meteor edge
-		// within rockClear px, no raider within raiderClear px. fireDelay: s before it can shoot.
-		respawn: { rockClear: 36, raiderClear: 40, mineClear: 24, maxWait: 3, fireDelay: 0.2 },
-	},
-	// hit sizes (px) beyond the usual ones: how close a shot or your ship must get.
-	// Your ship's own size is its sprite (shipR); these are added to it.
-	hits: {
-		cometShot: 6, // a shot this close to a comet destroys it
-		cometShip: 4, // added to your ship's radius (minus 1) for a comet hit
-		flitterShot: 3.5, // a shot this close to a Flitter downs it
-		flitterShip: 1, // added to your ship's radius for a Flitter hit
-		bossShip: -2, // added to your ship's radius against a boss hull (negative = forgiving)
-	},
-	controls: {
-		stickTurnRatio: 6 / 4.3, // the stick turns the ship this many times its turnRate stat
-		stickDead: 16,
-		stickThrust: 22,
-		stickFull: 34,
-		stickMax: 38,
-		sensitivity: 0.77,
-		thrustAngle: 1.2, // rad: the stick only thrusts once the nose is within this of where it points
-		minThrust: 0.35, // the least throttle a stick push past stickThrust gives (0-1)
-	},
 
-	// FUEL: throttle above `cruise` burns the tank (stats fuel and fuelRegen);
-	// at or below it the tank refills. Coasting (no throttle) refills at the full
-	// fuelRegen rate, low throttle at `trickle` x that. An empty tank caps the
-	// throttle at `cruise`, so you can always steer and limp along. After a burn
-	// the refill waits `delay` seconds. Run it dry and full burn comes back once the
-	// tank is `restart` full. Below `low` the meter turns orange.
-	// Braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
-	// only 1 - brakeSave as much at a dead-on 180, less saving at an angle.
-	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.2, restart: 0.4, low: 0.25, brakeSave: 0.5, brakeMinSpeed: 10 },
-	// SHIP PHYSICS. on: false = the simple model (thrust stat as px/s², hard cap at topSpeed, flat drag). on: true:
-	//   * MASS: acceleration = force / mass. The thrust stat is the engine force (px/s² on a mass-1 ship),
-	//     so thrust boons, Armory and growth raise the launch punch; mass is per hull below (or ships[].mass).
-	//     Thrust is instant: full force the frame you push, zero the frame you let go, momentum kept.
-	//   * POWER (P = F·v): no speed wall. Push along your drift and the engine gives at most power / speed,
-	//     so thrust fades as you speed up. Power is worked out from the topSpeed stat (just enough to hold
-	//     top speed against drag), so speed boons and Armory still set where you top out.
-	//     Braking and sideways thrust are never power-limited (flip-and-burn stays full strength).
-	//   * DRAG = dragLin·v + dragQuad·v² (px/s² at base drag stat; the drag stat scales both, the glide
-	//     boon still lowers it, coastBrake still adds to it when coasting). Mostly quadratic, so low-speed
-	//     moves stay snappy and only top-end speed bleeds off. Drag doesn't depend on mass, so heavy
-	//     ships glide further and light ships stop sooner.
-	//   * c: a speed of light in px/s. Relativistic momentum (p = γmv), so it is barely felt at normal
-	//     speeds (γ 1.03 at 125 px/s) and only bites on black hole slingshots and wormhole boosts.
-	physics: {
-		on: true,
-		c: 500,
-		dragLin: 0.15,
-		dragQuad: 0.007,
-		mass: { light: 0.9, standard: 1, heavy: 1.2 }, // by ships[].hull; ships[].mass overrides
-	},
-	// flying fast pays more: [fraction of your top speed, points multiplier], fastest first
-	speedBonus: [
-		[0.8, 2],
-		[0.6, 1.5]
-	],
-	// ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run
-	charge: { start: 0, meteor: 1, raider: 3, flitter: 1, comet: 2, boss: 10 },
+	// ===================================================================
+	// 11. ECONOMY: currency, Pilot Rank and card rarity
+	// ===================================================================
 	economy: {
 		// GEMS are the one currency. Gems you pick up sit in your PURSE and are lost at game over or if you
 		// quit; BANK them at a Supply Depot to move them to the VAULT, which is safe and pays the Armory and the Hangar.
@@ -1677,11 +1726,13 @@ const NOVA_CONFIG = {
 		rerolls: 1,
 		warp: [{ wave: 6, rank: 4, best: 10, bonus: 5000 }, { wave: 11, rank: 15, best: 15, bonus: 15000 }, { wave: 16, rank: 20, best: 20, bonus: 30000 }],
 	},
+
 	rarity: [{ name: "COMMON", col: "#9a9aa8", w: 60 }, { name: "RARE", col: "#3fa8d8", w: 30 }, { name: "EPIC", col: "#c86cff", w: 14 }],
 
 	// ===================================================================
-	// 9. ACHIEVEMENTS (score: unlocks at that score; the rest are earned
-	// by the game code under the same id). goals tune the counted ones.
+	// 12. ACHIEVEMENTS
+	// score: unlocks at that score; the rest are earned
+	// by the game code under the same id. achievementGoals tunes the counted ones.
 	// ===================================================================
 	achievements: [
 		{ id: "bronze", name: "ROCK HOPPER", score: 10000, desc: "SCORE 10,000" },
@@ -1700,13 +1751,14 @@ const NOVA_CONFIG = {
 		{ id: "salvage", name: "SALVAGE RIGHTS", desc: "BUY AN UPGRADE AT THE SALVAGE DOCK, THEN CLEAR A WAVE" },
 		{ id: "fullsalvage", name: "FULLY SALVAGED", desc: "MAX EVERY SALVAGE DOCK UPGRADE, THEN CLEAR A WAVE" },
 	],
+
 	achievementGoals: { gems: 20, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
 
 	// ===================================================================
-	// 10. TEXT: ship summaries, ship stories and ability descriptions, by id.
+	// 13. TEXT AND SHIP IDS
 	// One string each, CAPS; the pixel font has A-Z 0-9 - . , ! ' : ? ( ) / + %.
 	// ===================================================================
-	// shipLines: one line for the Hangar and the LORE page (ids from ships, section 3)
+	// shipLines: one line for the Hangar and the LORE page (ids from shipIds)
 	shipLines: {
 		hull_sparrow: "STANDARD FLEET FIGHTER",
 		hull_dart: "HIGH-SPEED INTERCEPTOR",
@@ -1718,8 +1770,20 @@ const NOVA_CONFIG = {
 		hull_arrow: "THE ORIGINAL NOVA-FRAME",
 	},
 
-	// abilityText: desc = one line, help = the How to Play text (ids from abilities, section 5)
+	// abilityText: desc = one line, help = the How to Play text (ids from abilities, section 4)
 	abilityText: {
+		wing: {
+			desc: "AN ESCORT FIGHTER FLIES IN AND HUNTS ALIENS",
+			help: "A SPARROW FIGHTER FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN, MAKING ATTACK RUNS LIKE A PILOT AND BLASTING METEORS IN ITS WAY, AND STEERS CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. WITH NO ALIENS LEFT IT PATROLS AROUND YOU. WHEN ITS TIME IS UP IT FLIES OFF THE SCREEN. IT HAS A SHIELD AND CAN TAKE TWO HITS."
+		},
+		wingPrime: {
+			desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
+			help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS RAILS PIERCE AND REACH FAR, AND EVERY FOURTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS."
+		},
+		wingPulse: {
+			desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
+			help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ITS SHIELD TAKES A HIT AND RECHARGES AFTER A FEW SECONDS; A HIT WITH THE SHIELD DOWN TAKES IT OUT."
+		},
 		nova: {
 			desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",
 			help: "YOUR FRAME DRAGS NEARBY METEORS AND ALIENS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS ALIENS. THE HARROW CANNOT BE PULLED."
@@ -1744,18 +1808,6 @@ const NOVA_CONFIG = {
 			desc: "BURN THROUGH THE FIELD LIKE A COMET, UNHARMED",
 			help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, ALIENS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS."
 		},
-		wing: {
-			desc: "AN ESCORT FIGHTER FLIES IN AND HUNTS ALIENS",
-			help: "A SPARROW FIGHTER FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN, MAKING ATTACK RUNS LIKE A PILOT AND BLASTING METEORS IN ITS WAY, AND STEERS CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. WITH NO ALIENS LEFT IT PATROLS AROUND YOU. WHEN ITS TIME IS UP IT FLIES OFF THE SCREEN. IT HAS A SHIELD AND CAN TAKE TWO HITS."
-		},
-		wingPrime: {
-			desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
-			help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS RAILS PIERCE AND REACH FAR, AND EVERY FOURTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS."
-		},
-		wingPulse: {
-			desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
-			help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ITS SHIELD TAKES A HIT AND RECHARGES AFTER A FEW SECONDS; A HIT WITH THE SHIELD DOWN TAKES IT OUT."
-		},
 		decoy: {
 			desc: "A HOLOGRAM DRAWS FIRE, THEN BURSTS",
 			help: "YOUR FRAME LEAVES A HOLOGRAM OF ITSELF BEHIND. FOR A FEW SECONDS THE ALIENS, THEIR ALPHAS AND THE BOSS'S GUNS CHASE IT AND SHOOT AT IT INSTEAD OF YOU. WHEN ITS TIME RUNS OUT, OR IT HAS SOAKED UP ENOUGH SHOTS, IT BURSTS LIKE A SMALL NOVA."
@@ -1768,6 +1820,21 @@ const NOVA_CONFIG = {
 			desc: "A SIGNATURE BOLT WITH EVERY SHOT, FASTER",
 			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES MUCH FASTER. ITS SHOTS DON'T CHARGE YOUR ABILITIES."
 		},
+	},
+
+	// shipIds: each ship's id and hull class, by its name in ships (section 2). Rename a ship in both places.
+	//   id    what saves, blueprints (data/salvage.js), shipLines and shipLore call the ship. Never change a released one.
+	//   hull  "light", "standard" or "heavy": picks its mass (physics) and its engine, warp, hit and
+	//         death sounds (HULL_SOUNDS in sounds.js). Its gun sound comes from its weapon.
+	shipIds: {
+		"SPARROW": { id: "hull_sparrow", hull: "standard" },
+		"COMET": { id: "hull_dart", hull: "light" },
+		"WRAITH": { id: "hull_glider", hull: "light" },
+		"PULSE": { id: "hull_wisp", hull: "light" },
+		"AEGIS": { id: "hull_bulwark", hull: "heavy" },
+		"STARFORGE": { id: "hull_hauler", hull: "heavy" },
+		"HARBINGER": { id: "hull_harbinger", hull: "standard" },
+		"NOVA PRIME": { id: "hull_arrow", hull: "standard" },
 	},
 
 	// shipLore: each ship's story, shown on its LORE page in the Hangar
@@ -1797,3 +1864,10 @@ const NOVA_CONFIG = {
 		hull_arrow: "THE FIRST FRAME EVER BUILT AROUND A NOVA CORE, AND STILL THE FLAGSHIP OF THE FLEET. EVERY OTHER NOVA-FRAME WAS DRAWN FROM ITS BLUEPRINTS. WHEN THE HARROW FIRST TORE THROUGH THE OUTER BELT, IT WAS PRIME THAT HELD THE LINE UNTIL THE REST OF THE FLEET COULD FORM UP BEHIND IT, AND IT WAS BROKEN APART DOING IT. ITS PIECES DRIFT IN THE DEEP SECTORS NOW, AND THE ALIENS CARRY THEM AS TROPHIES. NO YARD CAN FORGE THEM AGAIN. TAKE THEM BACK ONE BY ONE AND THE FLAGSHIP FLIES ONCE MORE. WHOEVER FLIES IT LEADS.",
 	},
 };
+
+// give each ship its id and hull class from shipIds
+for (const ship of NOVA_CONFIG.ships) {
+	const ids = NOVA_CONFIG.shipIds[ship.name];
+	if (!ids) throw new Error("config.js: ship " + ship.name + " has no entry in shipIds");
+	Object.assign(ship, ids);
+}

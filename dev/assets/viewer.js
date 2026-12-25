@@ -470,7 +470,7 @@
     return end > 0 ? { start, end } : null;
   }
   function findConfig(t, id) {
-    const sec = t.indexOf("\n  abilities: [");
+    const sec = t.search(/\n[ \t]*abilities: \[\s*\n/);        // the section, not a ship's abilities pair
     if (sec < 0) return null;
     const re = new RegExp("\\{\\s*id:\\s*[\"']" + id + "[\"']", "g");
     re.lastIndex = sec;
