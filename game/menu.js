@@ -718,11 +718,11 @@ function menuFrameLoop(now) {
   mg.clearRect(0, 0, mnuC.width, mnuC.height);
   const col = menuHud();
   if (!mnu.open) {
-    mg.fillStyle = "#000000"; mg.fillRect(0, 0, 10, 8);
-    menuIcon(1, 1, col);
+    mg.fillStyle = "#000000"; mg.fillRect(HUD_IN, 0, 10, 8);
+    menuIcon(HUD_IN + 1, 1, col);
   } else {
     mg.fillStyle = mnu.view === "howto" ? "#000000" : "rgba(0,0,0,0.6)"; mg.fillRect(0, 0, mnuC.width, mnuC.height);
-    if (mnu.view !== "howto") { mg.fillStyle = "#000000"; mg.fillRect(0, 0, 10, 8); menuIcon(1, 1, "#ffffff"); }
+    if (mnu.view !== "howto") { mg.fillStyle = "#000000"; mg.fillRect(HUD_IN, 0, 10, 8); menuIcon(HUD_IN + 1, 1, "#ffffff"); }
     menuOX = menuPageOX(); menuOY = menuPageOY();
     mg.save(); mg.translate(menuOX, menuOY); mg.scale(US, US);
     if (mnu.view === "main") drawMain(col);
@@ -770,14 +770,14 @@ window.addEventListener("pointerdown", e => {
   if (e.target && e.target.closest && e.target.closest(".nova-io")) return;   // the PROFILE backup panel's own text box and buttons
   const q = menuXY(e);
   if (!mnu.open) {
-    if (q.y >= -14 && q.y < 22 && q.x >= -14 && q.x < 32) {            // the menu button, top left
+    if (q.y >= -14 && q.y < 22 + HUD_TAP && q.x >= -14 && q.x < 32 + HUD_IN) {            // the menu button, top left
       e.stopImmediatePropagation();
       menuOpen("main");
     }
     return;
   }
   e.stopImmediatePropagation();
-  if (q.y < 22 && q.x < 32 && mnu.view !== "howto") { if (mnu.view === "main") menuClose(); else menuGo("main"); return; }   // the menu button again
+  if (q.y < 22 + HUD_TAP && q.x < 32 + HUD_IN && mnu.view !== "howto") { if (mnu.view === "main") menuClose(); else menuGo("main"); return; }   // the menu button again
   const pq = { x: (q.x - menuPageOX()) / US, y: (q.y - menuPageOY()) / US };     // on the W x H page
   mnu.swipe = mnu.view === "howto" ? { id: e.pointerId, x: e.clientX, y: e.clientY, q: pq } : null;
   if (mnu.view !== "howto") menuTap(pq);

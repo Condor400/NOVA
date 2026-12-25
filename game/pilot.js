@@ -280,7 +280,7 @@ function drawMedalToasts() {
   if (!medalToasts.length || (state !== "play" && state !== "dying")) return;
   medalToasts.forEach((t, i) => {
     const life = toastLife(t);
-    const slide = Math.min(1, t.t * 8, (life - t.t) * 6), x = Math.round(3 - (1 - slide) * 90), y = TOP + 13 + i * 10;
+    const slide = Math.min(1, t.t * 8, (life - t.t) * 6), x = Math.round(HUD_IN + 3 - (1 - slide) * (90 + HUD_IN)), y = TOP + 13 + i * 10;
     if (t.kind === "medal") drawMedalIcon(x, y, t.col); else drawRankStar(x, y, t.col);
     text(t.text, x + 10, y + 1, t.col);
     text(t.sub, x + 12 + t.text.length * 4, y + 1, "#ffffff");

@@ -347,15 +347,15 @@ function drawHUD(p) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, CELL);
   const inGame = state === "play" || state === "dying";
   ctx.fillStyle = p.hud;
-  if (inGame) { ctx.fillRect(2, 1, 2, 5); ctx.fillRect(5, 1, 2, 5); }      // pause button
-  text(String(score).padStart(6, "0"), 11, 1, p.hud);
+  if (inGame) { ctx.fillRect(HUD_IN + 2, 1, 2, 5); ctx.fillRect(HUD_IN + 5, 1, 2, 5); }      // pause button
+  text(String(score).padStart(6, "0"), HUD_IN + 11, 1, p.hud);
   text("HI " + String(hi).padStart(6, "0"), FW / 2, 1, "#ffffff", 1, "center");
   if (state !== "title") {
     const spare = Math.max(0, lives - 1);
-    for (let i = 0; i < Math.min(spare, 5); i++) ctx.drawImage(sprite("mini", p, false, true), FW - 24 - i * 7, 2, 5, 4);
+    for (let i = 0; i < Math.min(spare, 5); i++) ctx.drawImage(sprite("mini", p, false, true), FW - HUD_IN - 24 - i * 7, 2, 5, 4);
   }
   // speaker / mute button (top right)
-  ctx.save(); ctx.translate(FW - W, 0);
+  ctx.save(); ctx.translate(FW - W - HUD_IN, 0);
   ctx.fillStyle = muted ? "#777777" : "#ffffff";
   ctx.fillRect(231, 3, 2, 3); ctx.fillRect(233, 2, 1, 5); ctx.fillRect(234, 1, 1, 7);
   if (muted) { ctx.fillRect(236, 2, 1, 1); ctx.fillRect(237, 3, 1, 1); ctx.fillRect(238, 4, 1, 1); ctx.fillRect(237, 5, 1, 1); ctx.fillRect(236, 6, 1, 1); ctx.fillRect(238, 2, 1, 1); ctx.fillRect(238, 6, 1, 1); }
@@ -364,9 +364,9 @@ function drawHUD(p) {
   // second row, under the HUD: raiders left
   if (inGame) {
     const by = TOP + 3;
-    if (raidersLeft > 0) text("ALIENS " + raidersLeft, 3, by - 1, "#888888");
+    if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");
     const gt = (gemPurse > 0 ? "GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : "") : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
-    if (gt) text(gt, raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3, by - 1, p.gem);   // spend them at Supply Depots
+    if (gt) text(gt, HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3), by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
       text(t, FW / 2, by - 1, area.col, 1, "center");

@@ -35,7 +35,7 @@ function novaTouchInit() {
 window.addEventListener("pointerdown", e => {
   if (window.arcadeMenuOpen) return;
   const lp = screenToGame(cvs, e.clientX, e.clientY, FINE);
-  if (lp.y >= -12 && lp.y < 22 && lp.x > FW - 32) { toggleMute(); return; }   // speaker, top right
+  if (lp.y >= -12 && lp.y < 22 + HUD_TAP && lp.x > FW - 32 - HUD_IN) { toggleMute(); return; }   // speaker, top right
   const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
   if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
   if (depotOpen) { depotTap(bq); return; }                   // the Supply Depot's trade screen
