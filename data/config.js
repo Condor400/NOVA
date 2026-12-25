@@ -1598,6 +1598,7 @@ const NOVA_CONFIG = {
 			{ n: 10, drift: 0.36, dim: 0, white: 0.7 },
 		],
 		nebulaDrift: 0.03, // share of the ship's speed the nebula slides by
+		nebulaSlide: 0.35, // share of a screen the nebula glides by during a sector change, while its colors blend
 		idleDrift: 20, // px/s: the sky keeps moving this much when the ship stands still
 	},
 

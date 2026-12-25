@@ -163,11 +163,18 @@ function nebulaFor(list, p) {
   list.neb = c; list.nebKey = p.id;
   return c;
 }
-// the nebula of one sector, shifted by (ox, oy) during a sector change (like drawLayer)
-function drawNebula(list, p, ox, oy) {
-  if (!(GFX.nebula > 0) || ox >= FW || ox <= -FW || oy >= PH || oy <= -PH) return;
-  const c = nebulaFor(list, p), sx = skyMod(sky.x * GFX.nebulaDrift, FW), sy = skyMod(sky.y * GFX.nebulaDrift, PH);
-  ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip();
-  for (const x of sx ? [-sx, FW - sx] : [0]) for (const y of sy ? [-sy, PH - sy] : [0]) ctx.drawImage(c, ox + x, oy + y + TOP);
-  ctx.restore();
+// a sector's nebula over the whole field, shifted by (ox, oy) px; it tiles, so it has no edge
+function drawNebula(list, p, ox, oy, a = 1) {
+  if (!(GFX.nebula > 0)) return;
+  const c = nebulaFor(list, p), sx = skyMod(sky.x * GFX.nebulaDrift - ox, FW), sy = skyMod(sky.y * GFX.nebulaDrift - oy, PH);
+  ctx.globalAlpha = a;
+  for (const x of sx ? [-sx, FW - sx] : [0]) for (const y of sy ? [-sy, PH - sy] : [0]) ctx.drawImage(c, x, y + TOP);
+  ctx.globalAlpha = 1;
+}
+// the sector change: the old clouds melt into the new ones while both glide along with the slide, more
+// slowly than the meteors since they are far away. No seam: each covers the whole field
+function drawNebulaSlide() {
+  const e = slideEase(), s = slide, x = -s.dx * FW * GFX.nebulaSlide, y = -s.dy * PH * GFX.nebulaSlide;
+  drawNebula(s.old.stars, s.old.pal, x * e, y * e);
+  drawNebula(stars, pal(), x * (e - 1), y * (e - 1), e);
 }

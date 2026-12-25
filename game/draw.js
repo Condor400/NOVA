@@ -445,7 +445,7 @@ function draw() {
   novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
   if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
-  if (slide) drawSlideLayers((list, rocks, q, ox, oy) => drawNebula(list, q, ox, oy)); else drawNebula(stars, p, 0, 0);
+  if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0);
   drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
   drawEventBack();                                 // a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
