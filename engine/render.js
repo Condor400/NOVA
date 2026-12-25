@@ -161,12 +161,15 @@ function rockSprite(size, seed, frame, p, fine) {
 // ---------- fine meteors ----------
 // The same outline as rockShape(), as a real surface: a height map (a dome, soft lumps, craters) kept as slopes. Every spin frame turns the slopes and lights them from the top left, so the light stays
 // put while the rock turns.
+// Corners of an outline that came out too pointed, by "size|seed": [corner, its new radius, radius of the dips beside it].
+const ROUND_TIPS = { "50|1": [7, 0.86, 0.8] };
 const reliefs = new Map();
 function rockRelief(size, seed) {
   const k = size + "|" + seed;
   let M = reliefs.get(k);
   if (M) return M;
-  const sh = rockShape(size, seed), n = size * FINE, c = (n - 1) / 2, R = n / 2, r = seeded(seed * 104729 + size * 131 + 7), m = sh.radii.length;
+  const sh = rockShape(size, seed), n = size * FINE, c = (n - 1) / 2, R = n / 2, r = seeded(seed * 104729 + size * 131 + 7), m = sh.radii.length, tip = ROUND_TIPS[k], radii = sh.radii.slice();
+  if (tip) { radii[tip[0]] = tip[1]; radii[tip[0] - 1] = radii[tip[0] + 1] = tip[2]; }
   const G = 32, grid = Float32Array.from({ length: G * G }, r);          // smooth noise, 0..1
   const noise = (x, y) => {
     const xi = Math.floor(x), yi = Math.floor(y), tx = x - xi, ty = y - yi, sx = tx ** 3 * (tx * (tx * 6 - 15) + 10), sy = ty ** 3 * (ty * (ty * 6 - 15) + 10);
@@ -198,7 +201,8 @@ function rockRelief(size, seed) {
     const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
     if (d > R + 4) { H[i] = 0; continue; }
     const t = ((Math.atan2(dy, dx) / (Math.PI * 2)) % 1 + 1) % 1 * m, a = Math.floor(t), f = t - a;
-    const edge = R * (sh.radii[a % m] * (1 - f) + sh.radii[(a + 1) % m] * f);
+    const g = tip && Math.abs(t - tip[0]) < 1 ? 0.5 - 0.5 * Math.cos(f * Math.PI) : f;      // a rounded corner eases in and out
+    const edge = R * (radii[a % m] * (1 - g) + radii[(a + 1) % m] * g);
     const q = d / edge;
     inn[i] = x > 0 && y > 0 && x < n - 1 && y < n - 1 && d <= edge + (noise(dx * f3 + 40, dy * f3 + 40) - 0.5) * 2.2 ? 1 : 0;      // a slightly rough outline
     let h = Math.sqrt(Math.max(0, 1 - Math.min(1, q) ** 2.6)) * R * 0.5;
