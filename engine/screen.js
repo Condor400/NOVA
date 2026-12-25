@@ -38,7 +38,7 @@ function pixelCss() {
 }
 // The field's canvas has FINE x FINE dots for every game pixel. Positions and sizes stay in game pixels (the
 // context is scaled), so ordinary art looks the same and only the art in FINE_SPRITES shows the extra detail.
-const FINE = /[?&]fine=1\b/.test(location.search) ? 3 : Math.max(1, Math.round(CFG.graphics.finePixels) || 1);
+const FINE = /[?&]fine=1\b/.test(location.search) ? 3 : /[?&]fine=0\b/.test(location.search) ? 1 : Math.max(1, Math.round(CFG.graphics.finePixels) || 1);
 const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
 const SCORE_KEY = "arcade." + GAME_ID + ".scores";
 

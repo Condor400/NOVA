@@ -3,8 +3,8 @@
    NOVA — FINE SPRITES
    ---------------------------------------------------------------------
    The same sprites with 3 x 3 dots for every pixel, drawn instead of the
-   ones in sprites.js when the field is fine (CFG.graphics.finePixels 3, or
-   ?fine=1 in the page's address). A sprite without fine art keeps its
+   ones in sprites.js when the field is fine (CFG.graphics.finePixels 3;
+   ?fine=0 or ?fine=1 in the page's address overrides it). A sprite without fine art keeps its
    normal look, so they can be added one at a time.
 
    The name is the one in SPRITES, and the grid is exactly 3 times as wide
