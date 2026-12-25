@@ -330,10 +330,10 @@ function killShip(cause) {
   shipSfx("death");
 }
 function centerClear() {
-  const RS = PLR.respawn;
-  for (const r of rocks) if (wdist(FW / 2, PH / 2, r.x, r.y) < RS.rockClear + ROCK_SIZES[r.size] / 2) return false;
-  for (const e of raiders) if (wdist(FW / 2, PH / 2, e.x, e.y) < RS.raiderClear) return false;
-  for (const m of mines) if (wdist(FW / 2, PH / 2, m.x, m.y) < RS.mineClear) return false;
+  const RS = PLR.respawn, C = launchSpot();
+  for (const r of rocks) if (wdist(C.x, C.y, r.x, r.y) < RS.rockClear + ROCK_SIZES[r.size] / 2) return false;
+  for (const e of raiders) if (wdist(C.x, C.y, e.x, e.y) < RS.raiderClear) return false;
+  for (const m of mines) if (wdist(C.x, C.y, m.x, m.y) < RS.mineClear) return false;
   return true;
 }
 function startGame() {

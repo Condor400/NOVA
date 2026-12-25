@@ -184,11 +184,10 @@ const ENEMY_DATA = {
   vetch: { name: "THE VETCH", col: "#8f6ee0",
     lore: "THE VETCH CAME THROUGH THE VOID RIFT BEHIND THE MAW, A HIVE THAT GROWS ITS SHIPS INSTEAD OF BUILDING THEM. EVERY ONE IS A BODY OF CHITIN AROUND ONE GLOWING CORE, AND EVERY CORE BEATS IN TIME WITH THE HIVE. THEY ATE THE RAIDER FLEETS AND NOW WEAR THEIR HULLS. WHEN A CORE FLARES RED, IT IS ABOUT TO KILL YOU." },
   // ===================================================================
-  // b65 ALPHAS (mini bosses, from the alien rework doc): one leads each wave `at` past every `every` (3, 8, 13 ...),
-  // from fromWave, never on a boss wave, delay [s] after the wave starts; the normal aliens still fly and the wave
-  // isn't won until it is down. Code: game/alphas.js.
+  // ALPHAS (mini bosses and big elites): they join the sectors in `schedule` below. The normal aliens still fly, and the
+  // wave isn't won until the alpha is down or has fled. Code: game/alphas.js.
   // THE GYRE (Connor's saucer): flies like your ship but faster with a wider turn, dogfights you.
-  //   hp (+hpStep each later visit), r px, top px/s, accel / brake px/s/s, turn rad/s (your ship ~3.9 on the stick)
+  //   hp (+hpStep each dive), r px, top px/s, accel / brake px/s/s, turn rad/s (your ship ~3.9 on the stick)
   //   stalk: aims for a point behind px behind your nose (leadSecs ahead of your drift); straight at you inside closeIn px
   //   a run: lined up within lineUp rad and range px, and its cooldown (gap [s], firstRun for the first) is done:
   //     tell s (red ring, cores spin up, tellThrust x speed), then burst shots burstGap s apart (shotSpeed x a raider
@@ -199,25 +198,28 @@ const ENEMY_DATA = {
   //   Pulse can't pull it and Stasis can't pin it. It steers clear of a black hole within holeAvoid x its pull radius and
   //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
-  // MINI BOSSES: the Stalker and the Gyre lead the sectors in `schedule`, delay [min, max] s into the fight.
-  //   schedule: { sector: which one }, counted from 1 inside each expedition or dive (CFG.expedition), so 8 also means
-  //     sectors 23, 38 ... Boss sectors (5, 10, 15) are never theirs.
+  // MINI BOSSES (the Stalker, the Gyre) and BIG ELITES (the Beetle, the Matron): one joins each sector in `schedule`.
+  //   schedule: { sector: which one }, counted from 1 inside each expedition or dive (CFG.expedition), so 11 also means
+  //     sectors 26, 41 ... Boss sectors (5, 10, 15) are never theirs.
+  //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
+  //   retreat: a mini boss with two sectors is one fight in two halves. In the first it warps out (speed px/s) once its
+  //     hull is down to `at`; in the second it returns with `back` of its hull and fights to the end. Each half pays its
+  //     points, gems and xp. With only one sector it fights to the end there.
   //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
-  //   visitMax: they stop growing (hp, points) at this visit
-  //   every entry: hp (+hpStep each later visit of that one in the run), r px (its hit circle, for your shots and for
+  //   visitMax: they grow (hp, points) with every dive, up to this visit (1 = the first expedition)
+  //   every entry: hp, its whole hull (+hpStep each dive), r px (its hit circle, for your shots and for
   //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
   //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh),
   //     rageText = its banner at half hp
-  alphas: { schedule: { 6: "stalker", 8: "gyre", 11: "stalker", 13: "gyre" }, delay: [6, 9], order: ["stalker", "gyre"], visitMax: 4,
-    // b82 BIG ELITES: on a wave with no boss and no mini boss, from fromWave, odds chance + perWave x (wave - fromWave), up
-    // to max, times the area's and heat's elites, one of kinds (never the same one twice running) joins the wave delay [s]
-    // in. It uses its own entry below, then its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp).
-    // Only one big elite or mini boss flies at a time, and the wave waits for it like any alien.
-    bigElites: { fromWave: 6, chance: 0.25, perWave: 0.025, max: 0.5, kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
+  alphas: { schedule: { 2: "stalker", 4: "stalker", 6: "beetle", 8: "matron", 11: "gyre", 14: "gyre" },
+    delay: [6, 9], retreat: { at: 0.5, back: 0.75, speed: 700 }, order: ["stalker", "gyre"], visitMax: 3,
+    // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
+    // with its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp). It never retreats.
+    bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 2, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 2, xp: 10 },
-      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. A BROOD MATRON OR A SIEGE BEETLE CAN TURN UP IN ANY FIGHT NOW, NOT ONLY WHEN AN ALPHA LEADS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
-    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 5, hpStep: 1, r: 7, enter: 132, points: 5000, gems: 5, xp: 15,
+      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHILE THE PULSAR BURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
+    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 5, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
@@ -271,11 +273,12 @@ const ENEMY_DATA = {
     // tell on: its ram hurts you, and your shots hit it. After a lunge it is DAZED dazeSecs at dazeSlow x speed, visible,
     // then cloaks again over cloakSecs. Ramming you also ends the lunge (it breaks off and is dazed). A lunge that hits a
     // meteor smashes it, does rockDmg to the Stalker and dazes it rockDaze s instead.
-    // Below half hp: rageLunges lunges in a row (the next one aims again after a short rageTell s), rageGap x gap.
+    // Below half hp: rageLunges lunges in a row (the next one aims again for rageTell s, leading by rageLead, but holds its
+    // line for the last rageLock s of it: move then and it misses), rageGap x gap.
     stalker: { name: "THE STALKER", arrive: "stalkerArrive", down: "STALKER DOWN", rageText: "IT HUNTS HARDER", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
-      hp: 6, hpStep: 2, r: 6, enter: 150, points: 2000, gems: 3, xp: 15, barY: 0.6,
+      hp: 12, hpStep: 4, r: 6, enter: 150, points: 2000, gems: 3, xp: 15, barY: 0.6,
       top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
-      range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, rageTell: 0.5, tellSlow: 0.25, lead: 0.25,
+      range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, rageTell: 0.6, rageLock: 0.2, rageLead: 0, tellSlow: 0.25, lead: 0.25,
       lunge: 300, overshoot: 50, lungeMin: 0.35, lungeMax: 0.9, dazeSecs: 1.6, dazeSlow: 0.25, cloakSecs: 0.4,
       rockDmg: 2, rockDaze: 2.6, rageLunges: 2, rageGap: 0.75,
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,

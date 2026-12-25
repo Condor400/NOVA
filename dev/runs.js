@@ -77,7 +77,7 @@ const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2
 function devV4(r) {
   const m = r.m || {};
   const dp = (r.dp || []).map(d => d[0] + "@" + d[2]).join(" ");
-  const fights = a => (a || []).map(b => b[0] + "@" + b[1] + ":" + b[2] + "s" + (b[4] ? "" : ":not killed")).join(" ");
+  const fights = a => (a || []).map(b => b[0] + "@" + b[1] + ":" + b[2] + "s" + (b[4] === 2 ? ":driven off" : b[4] ? "" : ":not killed")).join(" ");
   if (!(r.v >= 4)) return Array(33).fill("").concat([fights(r.bs), "", dp]);
   const by = r.by || {}, gs = r.gs || [0, 0, 0, 0], sc = m.scr || [], und = s => String(s).replace(/ /g, "_");
   const list = o => Object.entries(o).filter(e => e[1]).sort((a, b) => b[1] - a[1]).map(([k, v]) => und(k) + ":" + v).join(" ");

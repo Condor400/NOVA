@@ -21,6 +21,7 @@
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
 let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b75) a convoy. Never both in one wave
 let overdrive = 0;           // a weapon-energy cache: every main-gun shot brings a signature bolt for this many s
+const PULSAR = CFG.pulsar;   // its spot, spin, beams and timing
 const EV_FADE = 1;           // s to fade out after the wave is won
 
 // ---------- running an event ----------
@@ -527,29 +528,25 @@ const EV_TYPES = {
   // ------------------------------------------------------------------
   pulsar: {
     start(v, E) {
-      const p = starAt(E.corner), st = v.stage = starStage("pulsar", E);
-      v.x = p.x; v.y = p.y; v.w = st.spin * (Math.random() < 0.5 ? -1 : 1);
-      // the field is the quarter turn q0..q0 + 90 degrees; a beam comes in over the edge at angle `inA`
-      v.q0 = star.side === "left" ? 0 : Math.PI / 2; v.inA = v.w > 0 ? v.q0 : v.q0 + Math.PI / 2;
-      v.a = v.inA - Math.sign(v.w) * st.spin * st.idle * E.first;
-      v.ph = "off"; v.pt = E.first; v.len = [0, 0]; v.end = [null, null];
+      const st = v.stage = starStage("pulsar", PULSAR);
+      this.place(v);
+      v.a = rnd(0, Math.PI * 2); v.w = st.spin * (Math.random() < 0.5 ? -1 : 1); v.gap = Math.PI * 2 / st.beams;   // gap: between two beams
+      v.ph = "off"; v.pt = PULSAR.first; v.len = []; v.end = [];
       v.beats = 0; v.flare = 0; v.surge = 0; v.graze = 0; v.grazing = 0;
-      for (let k = 0; k < 2; k++) this.trace(v, k);
+      for (let k = 0; k < st.beams; k++) this.trace(v, k);
     },
-    // while a beam is on the field, every heartbeat makes it surge
-    beat(v) { if (v.ph === "on") v.surge = 1; else if (v.ph === "warn") v.flare = 1; },
-    // the first beam still to come: radians left until it reaches the field's edge (0 while one is on the field)
-    toCome(v) {
-      const d = Math.sign(v.w), full = Math.PI * 2, mod = x => ((x % full) + full) % full;
-      let best = full;
-      for (let k = 0; k < v.stage.beams; k++) {
-        if (mod((v.a + k * Math.PI - v.inA) * d) < Math.PI / 2) return 0;
-        best = Math.min(best, mod((v.inA - v.a - k * Math.PI) * d));
-      }
-      return best;
+    place(v) { v.x = FW * PULSAR.spot[0]; v.y = PH * PULSAR.spot[1]; },   // every frame: the field can change size
+    // the beams keep the hive's heartbeat: once the rest is over it spins up on the next beat and fires on the
+    // warnBeats-th beat after that (never sooner than warn s). While they burn, every beat makes them surge.
+    beat(v) {
+      if (v.ph === "off" && v.pt <= 0) this.spinUp(v);
+      else if (v.ph === "warn") { v.flare = 1; v.beats--; if (v.beats <= 0 && v.pt <= 0) this.fire(v); }
+      else if (v.ph === "on") v.surge = 1;
     },
+    spinUp(v) { v.ph = "warn"; v.pt = PULSAR.warn; v.beats = PULSAR.warnBeats; v.flare = 1; sfx.pulsarWarn(); },
+    fire(v) { v.ph = "on"; v.pt = v.stage.on; v.surge = 1; sfx.pulsarBeam(); },
     trace(v, k) {                                    // beam k: from the star to the edge or the first big/medium meteor
-      const a = v.a + k * Math.PI, dx = Math.cos(a), dy = Math.sin(a);
+      const a = v.a + k * v.gap, dx = Math.cos(a), dy = Math.sin(a);
       let L = rayEdge(v.x, v.y, dx, dy), hit = null;
       for (const r of rocks) {
         if (r.size === SMALL) continue;
@@ -562,13 +559,15 @@ const EV_TYPES = {
       return { dx, dy, L, hit };
     },
     update(v, E, dt, live) {
-      const st = v.stage;
-      v.a += v.w * dt * (v.ph === "off" ? st.idle : 1);
+      this.place(v);
+      v.a += v.w * dt * (v.ph === "warn" ? 1 + 0.6 * v.flare : 1);   // a kick of spin on every beat of the spin-up
+      v.pt -= dt;
       v.flare = Math.max(0, v.flare - dt * 2.5); v.surge = Math.max(0, v.surge - dt * 3);
-      const left = this.toCome(v), was = v.ph;
-      v.pt = left / st.spin;
-      v.ph = !live ? "off" : left === 0 ? "on" : v.pt < E.sweepWarn ? "warn" : "off";
-      if (v.ph !== was) { if (v.ph === "warn") { v.flare = 1; sfx.pulsarWarn(); } else if (v.ph === "on") { v.surge = 1; sfx.pulsarBeam(); } }
+      const late = -PULSAR.waitMax;                  // no heartbeat came (the last alien is down): go on the clock
+      if (v.ph === "off" && v.pt <= late) this.spinUp(v);
+      else if (v.ph === "warn" && v.pt <= late - PULSAR.warn * 2) this.fire(v);
+      else if (v.ph === "on" && v.pt <= 0) { v.ph = "off"; v.pt = rnd(v.stage.off[0], v.stage.off[1]); }
+      if (!live) { v.ph = "off"; v.pt = 99; }
       const pay = live && E.payKills;                // b64: the beams' kills are yours
       let grazed = false;
       for (let k = 0; k < v.stage.beams; k++) {
@@ -609,14 +608,14 @@ const EV_TYPES = {
         while (v.graze >= G.every) { v.graze -= G.every; chargeSlot1(G.charge); }
         if (!v.grazed) { v.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: CHARGING"); }
       } else v.grazing = Math.max(0, v.grazing - dt);
-      if (live && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < E.coreR + shipR()) evHurt("pulsar");
+      if (live && v.t > PULSAR.first && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < E.coreR + shipR()) evHurt("pulsar");
     },
     back(v, E) {
       const a = v.fade;
       // where the beams point, always: two faint cones of light, so you can read the sweep
       ctx.globalCompositeOperation = "lighter";
       for (let k = 0; k < v.stage.beams; k++) {
-        const an = v.a + k * Math.PI, L = v.len[k], s = 0.07;
+        const an = v.a + k * v.gap, L = v.len[k], s = 0.07;
         ctx.globalAlpha = a * (v.ph === "warn" ? 0.12 : 0.06);
         ctx.fillStyle = "#3fc8ff";
         ctx.beginPath(); ctx.moveTo(v.x, v.y + TOP);
@@ -640,8 +639,15 @@ const EV_TYPES = {
       // b64: the halo throbs on the hive's heartbeat (hivePulse), harder while it spins up
       const x = v.x, y = v.y + TOP, a = v.fade, beat = Math.max(hivePulse * (v.ph === "warn" ? 1 : 0.6), v.flare);
       for (let k = 0; k < v.stage.beams; k++) {
-        const an = v.a + k * Math.PI, dx = Math.cos(an), dy = Math.sin(an), L = v.len[k], ex = x + dx * L, ey = y + dy * L;
-        if (v.ph === "on") {                  // the beam: layered light, a white-hot core
+        const an = v.a + k * v.gap, dx = Math.cos(an), dy = Math.sin(an), L = v.len[k], ex = x + dx * L, ey = y + dy * L;
+        if (v.ph === "warn" && Math.floor(time * 20) % 2) {   // the warning: a thin dashed line that flickers brighter
+          const kk = clamp(1 - v.pt / PULSAR.warn, 0, 1);
+          for (let t = 6; t < L; t += 4) {
+            ctx.globalAlpha = a * (0.25 + kk * 0.6); ctx.fillStyle = t % 8 < 4 ? "#ffffff" : "#7fe8ff";
+            ctx.fillRect(Math.round(x + dx * t), Math.round(y + dy * t), 1, 1);
+          }
+          ctx.globalAlpha = 1;
+        } else if (v.ph === "on") {                  // the beam: layered light, a white-hot core
           const w = 1 + Math.floor(time * 30) % 2 + Math.round(v.surge * 3);   // b64: it surges on every heartbeat
           ctx.globalCompositeOperation = "lighter";
           evLine(x, y, ex, ey, 9 + w, "#2a9cff", a * (0.16 + 0.14 * v.surge));
@@ -651,11 +657,11 @@ const EV_TYPES = {
           if (v.end[k]) evGlow(ex, ey, 9, [[0, "rgba(255,255,255,0.9)"], [0.3, "rgba(127,232,255,0.5)"], [1, "rgba(40,140,255,0)"]], a, true);
         }
       }
-      if (v.ph === "warn") {                         // where the beam will come in: a dashed line down that edge, brighter as it nears
-        const kk = clamp(1 - v.pt / E.sweepWarn, 0, 1), dx = Math.cos(v.inA + Math.sign(v.w) * 0.02), dy = Math.sin(v.inA + Math.sign(v.w) * 0.02), L = rayEdge(v.x, v.y, dx, dy);
-        ctx.globalAlpha = a * (0.3 + kk * 0.7);
-        for (let t = 8; t < L; t += 6) { ctx.fillStyle = (t / 6 + Math.floor(time * 12)) % 3 < 1 ? "#ffffff" : "#7fe8ff"; ctx.fillRect(Math.round(x + dx * t), Math.round(y + dy * t), 3, 2); }
-        pixRing(v.x, v.y, 5 + v.flare * 16, "#ffffff", 24, 1, time * 6);
+      // the spin-up: a ring that closes in on the star with every beat, and a dot for each beat still to come
+      if (v.ph === "warn") {
+        ctx.globalAlpha = a * (0.4 + 0.6 * v.flare);
+        pixRing(v.x, v.y, 5 + v.flare * 16, v.beats <= 1 ? "#ffffff" : "#7fe8ff", 24, 1, time * 6);
+        for (let i = 0; i < Math.max(0, v.beats); i++) { ctx.fillStyle = "#dffaff"; ctx.fillRect(Math.round(x) - (v.beats - 1) * 2 + i * 4, Math.round(y) - 11, 2, 2); }
         ctx.globalAlpha = 1;
       }
       // grazing: a thin bright ring round your ship while the beam charges you

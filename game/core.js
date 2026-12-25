@@ -214,7 +214,7 @@ let playStart = Date.now();                 // local run timing only
 //   gs   main gun [rounds fired, rounds that hit, signature bolts fired, bolts that hit]. A piercing shot
 //        that hits and flies on counts as a hit here (sh only counts shots a hit used up).
 //   sv   what a save kept you from: {shield/last light/plating: {cause: n}}
-//   as   mini boss and big elite fights [kind, wave, secs, lives lost, killed 1/0, hp, {source: damage}];
+//   as   mini boss and big elite fights [kind, wave, secs, lives lost, killed 1/0 (2: driven off), hp, {source: damage}];
 //        boss rows end with the same {source: damage}
 //   hits rows go on with [shooter, speed, % of top speed, fuel %, ability 1 ready 1/0, ability 2 ready 1/0,
 //        aliens, meteors, enemy shots on screen, boss or mini boss there, secs since the ship launched]
@@ -378,7 +378,7 @@ function statBossEnd(killed, r = runSt) {
 function statAlphaStart(kind, hp) {
   if (!runSt) return;
   statAlphaEnd(kind, false);
-  runSt.ao.push({ k: kind, w: runSt.r, t: runSt.d, h: 0, hp: hp | 0, fly: [0, 0, 0, 0, 0], near: 0, hits: 0, runs: 0, first: -1,
+  runSt.ao.push({ k: kind, w: runSt.r, t: runSt.d, h: 0, hp: Math.round(hp * 10) / 10, fly: [0, 0, 0, 0, 0], near: 0, hits: 0, runs: 0, first: -1,
     s0: [runSt.gs[0] + runSt.gs[2], runSt.ab[0][0], runSt.ab[1][0], runSt.ev[2], runSt.ev[3]] });
 }
 // a fight's flight and aim: the 8th item of its row (README "Run stats")
@@ -394,12 +394,12 @@ function statAlphaAdd(kind, what) {
   a[what]++;
   if (what === "hits" && a.first < 0) a.first = Math.round(runSt.d - a.t);
 }
-// ends the fight with `kind`
+// ends the fight with `kind`; killed: true, false, or 2 when a mini boss was driven off
 function statAlphaEnd(kind, killed, r = runSt) {
   const i = r ? r.ao.findIndex(a => a.k === kind) : -1;
   if (i < 0) return;
   const a = r.ao.splice(i, 1)[0];
-  if (r.as.length < 120) r.as.push([a.k, a.w, Math.round(r.d - a.t), a.h, killed ? 1 : 0, a.hp, statRound(a.dm), statAlphaRow(a, r)]);
+  if (r.as.length < 120) r.as.push([a.k, a.w, Math.round(r.d - a.t), a.h, +killed, a.hp, statRound(a.dm), statAlphaRow(a, r)]);
 }
 function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target), 2 charge wasted (kill weight while the button was full)
   if (!runSt || !runSt.ab[i]) return;

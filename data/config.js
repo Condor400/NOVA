@@ -19,6 +19,7 @@
      6. upgrades        Armory tracks, growth and costs
      7. charms          equippable modifiers
      8. expedition      sectors and deeper-dive difficulty
+        pulsar           its spin, beams and timing
         player, hits, controls, fuel, physics, speedBonus, charge
         economy, rarity  currency, Pilot Rank and progression
      9. achievements    requirements and goals
@@ -74,7 +75,7 @@ const NOVA_CONFIG = {
   exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
   // balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-  balance: 104,
+  balance: 105,
 
   // ===================================================================
   // 1. BASE SHIP STATS
@@ -701,6 +702,26 @@ const NOVA_CONFIG = {
       { atOnce: 2, minHeat: 2, encounter: 0.9, escort: 0, pair: true },
     ],
   },
+  // THE PULSAR (sectors 6 to 9): it sits in the field and its beams spin round it. The beams rest, spin up on the
+  // hive's heartbeat (the warning), burn, then rest again.
+  //   spot       where it sits, as a share of the field's width and height
+  //   first      s before the first spin-up (touching the star is harmless until then)
+  //   warn       the shortest warning in s; it fires on the warnBeats-th heartbeat after the spin-up starts
+  //   waitMax    s it waits for a heartbeat before it goes on without one
+  //   stages     one row per sector, 6 first:
+  //     spin     how fast it turns, in radians per second (6.28 = one full turn a second); the direction is random
+  //     beams    how many beams, spread evenly
+  //     on       s the beams burn
+  //     off      [min, max] s of rest between two burns
+  pulsar: {
+    spot: [0.5, 0.5], first: 2.5, warn: 0.9, warnBeats: 3, waitMax: 1.2,
+    stages: [
+      { spin: 0.45, beams: 2, on: 2.4, off: [2.2, 3.0] },
+      { spin: 0.52, beams: 2, on: 2.4, off: [2.0, 2.8] },
+      { spin: 0.6,  beams: 2, on: 2.6, off: [1.8, 2.6] },
+      { spin: 0.7,  beams: 3, on: 3.2, off: [1.3, 1.9] },
+    ],
+  },
   player: {
     startLives: 3, maxLives: 7, extraLifeEvery: 0,        // extraLifeEvery: score per extra ship, 0 = none
     invulnSecs: 2.2, warpSecs: 0.45,                   // warpSecs: how long a WARP jump takes
@@ -712,7 +733,7 @@ const NOVA_CONFIG = {
     deathSecs: 1.6,                                  // after your ship blows up, before the next one (or game over)
     gameOverSecs: 1.5,                               // the game over screen ignores taps this long
     waveClearSecs: 2,                                // the pause after a wave is won
-    // the next ship waits (up to maxWait s) for the middle of the screen to be clear: no meteor edge
+    // the next ship waits (up to maxWait s) for its spot (the middle, or below the pulsar) to be clear: no meteor edge
     // within rockClear px, no raider within raiderClear px. fireDelay: s before it can shoot.
     respawn: { rockClear: 36, raiderClear: 40, mineClear: 24, maxWait: 3, fireDelay: 0.2 },
   },
