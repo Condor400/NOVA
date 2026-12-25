@@ -498,7 +498,7 @@ function drawHangar(p) {
   const hi = SHIPS[hangarShown()];
   if (hi) {
     const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
-    text("GUN " + w.name, 8, 207, "#aab8ca"); if (w.tag) text(w.tag, 232, 207, "#62eaff", 1, "right");
+    text("GUN " + w.name, 8, 207, "#aab8ca");
     text("DRONES", 8, 217, "#aab8ca");
     if (!orbs.length) text("NONE", 38, 217, "#6b7280");
     orbs.forEach((id, i) => {                      // up to 4: icon and short name (ATK2, SHD1...)

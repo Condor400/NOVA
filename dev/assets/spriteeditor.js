@@ -375,13 +375,16 @@ window.novaSpriteEditor = (function () {
     if (!SPRITES[ed.key] || ed.isNew) return say("ADD TO GAME first, so data/sprites.js has " + ed.key + ".");
     const t = (api.FILES || {})[CONFIG];
     if (t == null) return say("data/config.js wasn't passed in. Relaunch NOVA-assets.js.");
-    const m = new RegExp("id:\\s*[\"']" + hull.id + "[\"']").exec(t);
-    const sm = m && /sprite:\s*["']([^"']*)["']/g;
-    if (!m) return say("Couldn't find " + hull.id + " in data/config.js.");
+    const sec = /\n\s*ships:\s*\[/.exec(t);                     // the ship's entry: from its name to the next ship's
+    const nm = /\bname:\s*["']([^"']*)["']/g;
+    nm.lastIndex = sec ? sec.index : t.length;
+    let m = nm.exec(t);
+    while (m && m[1] !== hull.name) m = nm.exec(t);
+    if (!m) return say("Couldn't find " + hull.name + " in data/config.js.");
+    const after = nm.exec(t), sm = /\bsprite:\s*["']([^"']*)["']/g;
     sm.lastIndex = m.index;
     const s = sm.exec(t);
-    const nextId = t.indexOf("{ id:", m.index + 1);
-    if (!s || (nextId > 0 && s.index > nextId)) return say("Couldn't find " + hull.name + "'s sprite in data/config.js.");
+    if (!s || (after && s.index > after.index)) return say("Couldn't find " + hull.name + "'s sprite in data/config.js.");
     if (s[1] === ed.key) return say(hull.name + " already uses " + ed.key + ".");
     if (armed !== "ship") { armed = "ship"; status = "Tap again to give " + hull.name + " the sprite " + ed.key + " (was " + s[1] + ") in data/config.js."; return refresh(); }
     armed = "";
