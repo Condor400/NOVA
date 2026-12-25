@@ -69,6 +69,19 @@ function addMods(acc, mods, n, where) {
     if (m.mul) a.mul *= Math.pow(m.mul, n);
   }
 }
+// A ship's hit radius before boons: a circle with the same area as its sprite's drawn pixels, x stats.hitRadius.fromSprite.
+// Empty pixels don't count, so a small ship on a big grid stays small. Cached per sprite rows.
+const spriteHitCache = new WeakMap();
+function spriteHitRadius(ship) {
+  const d = STAT_DEFS.hitRadius, rows = (SPR[ship.sprite] || SPR.ship_arrow).rows;
+  if (!d.fromSprite) return d.base;
+  let r = spriteHitCache.get(rows);
+  if (r == null) {
+    const px = rows.join("").replace(/[. ]/g, "").length;
+    spriteHitCache.set(rows, r = Math.sqrt(px / Math.PI));
+  }
+  return r * d.fromSprite;
+}
 // o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, charms: [ids], mastery: lv, buffs }
 // Armory upgrades and mastery perks go into their own pile first: the ship's growth
 // (ships[].growth) scales the growth stats in it, capped by CFG.growth.cap.
@@ -103,7 +116,7 @@ function computeStats(o) {
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
-    let v = (d.base + a.add) * (1 + a.pct) * a.mul;
+    let v = ((id === "hitRadius" ? spriteHitRadius(ship) : d.base) + a.add) * (1 + a.pct) * a.mul;
     if (d.min != null) v = Math.max(d.min, v);
     if (d.max != null) v = Math.min(d.max, v);
     if (d.round === "floor") v = Math.floor(v + 1e-9); else if (d.round === "round") v = Math.round(v);

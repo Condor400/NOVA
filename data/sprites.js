@@ -15,7 +15,8 @@
    Custom colors must define every non-empty letter used in the rows
    (N falls back to the default muzzle color).
    The game turns them to CFG.shipHeadings headings, so keep them square and
-   centered (odd size, usually 9x9 to 13x13). Hardpoints come from the rows:
+   centered (odd size, usually 9x9 to 13x13). The drawn pixels set the ship's
+   hitbox (more pixels = bigger; empty ones don't count). Hardpoints come from the rows:
      E  the lowest E in each column is an engine nozzle: two or more = twin exhaust
      N  each N is a gun muzzle. With two or more the main gun fires from them in
         turn, left to right (alternating twin fire). None: shots leave the nose.
