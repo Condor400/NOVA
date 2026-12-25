@@ -26,7 +26,10 @@ let US = 1, UX = 0, UY = 0;
 // iPhone Duo's inner display, or pixelScaleSmall on its front screen and phones
 // (matched by the window's short side, CFG.duoScreen / CFG.smallScreen).
 // Read at every layout, so folding or unfolding picks the right one.
+// ?scale=1.75 in the page's address overrides them all, for trying sizes out (1 to 3).
+const SCALE_TRY = parseFloat((/[?&]scale=([\d.]+)/.exec(location.search) || [])[1]);
 function pixelCss() {
+  if (SCALE_TRY >= 1 && SCALE_TRY <= 3) return SCALE_TRY;
   const d = CFG.duoScreen, short = Math.min(window.innerWidth, window.innerHeight);
   if (d && CFG.pixelScaleDuo > 0 && short >= d.shortMin && short <= d.shortMax) return CFG.pixelScaleDuo;
   const sm = CFG.smallScreen;
