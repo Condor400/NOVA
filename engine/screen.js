@@ -66,9 +66,24 @@ function setScreenSize(w, h) {
 }
 // a point on the field -> the same point on the 240 x 256 screen
 const toBox = (x, y) => ({ x: (x - UX) / US, y: (y - UY) / US });
+// The top edge (CFG.topEdge). In Scriptable on an iPad the field starts right under the status bar, beside the
+// X and share buttons: HUD_IN is how far (game px) the top row's ends move in to clear them, and HUD_TAP how far
+// down past the row its taps still count, in case Scriptable's button row keeps the touches that land on it.
+let HUD_IN = 0, HUD_TAP = 0;
+function fieldTop(sT) {
+  const E = CFG.topEdge;
+  let bar = 0, top = sT;
+  if (E && Math.min(window.innerWidth, window.innerHeight) >= E.shortMin) {
+    if (location.protocol === "file:") { if (E.barHeight > 0 && sT > E.barHeight) bar = E.barHeight; }
+    else if (navigator.standalone && sT > 0) top += E.blur;
+  }
+  HUD_IN = bar ? Math.ceil(E.buttonWidth / pixelCss()) : 0;
+  HUD_TAP = Math.ceil(bar / pixelCss());
+  return top - bar;
+}
 // fit the canvas to the screen, then lay out the touch controller around it
 function layoutScreen() {
-  fitScreen(cvs, pixelCss(), setScreenSize, W, H, { landFillBottom: true, fine: FINE });   // landscape: the field runs under the home bar too   // phones: pixels shrink so the 240 x 256 screens fit whole
+  fitScreen(cvs, pixelCss(), setScreenSize, W, H, { landFillBottom: true, fine: FINE, top: fieldTop });   // landscape: the field runs under the home bar too   // phones: pixels shrink so the 240 x 256 screens fit whole
   touchLayout();
 }
 window.addEventListener("resize", layoutScreen);
