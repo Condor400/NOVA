@@ -96,7 +96,7 @@ const evDrawOk = () => (state === "play" || state === "dying") && !slide;
 function drawEventBack() { if (evDrawOk()) for (const v of evRuns()) if (v.T.back) v.T.back(v, v.E); }
 // b55: bend what is already drawn (the black hole's lens). stage = "stars" (before the meteors) or "rocks" (after them)
 function drawEventWarp(stage) {
-  if (!evt || !evDrawOk() || !evt.T.warp) return;
+  if (!evt || !evDrawOk() || !evt.T.warp || lensBg.hold) return;
   const L = evt.E.lens;
   if (L && (stage === "rocks") === !!L.rocks) evt.T.warp(evt, evt.E);
 }
@@ -205,7 +205,7 @@ function lensMap(R, E2) {
     }
   }
   M = { S, x, y, idx };
-  if (lensMaps.size >= 8) lensMaps.delete(lensMaps.keys().next().value);
+  if (lensMaps.size >= (FINE > 1 ? 2 : 8)) lensMaps.delete(lensMaps.keys().next().value);
   lensMaps.set(k, M);
   return M;
 }
@@ -213,7 +213,11 @@ function lensMap(R, E2) {
 // with lens.rocks, the meteors) into lensBg instead of the screen; the lens bends it there, then it is
 // copied onto the screen in one go (lensEnd). willReadFrequently keeps lensBg in plain memory, where
 // reading its pixels is cheap.
-const lensBg = { c: null, g: null, on: false };
+// On a fine field that would be far too many dots, so draw() paints the sky straight onto the screen first (lensFine)
+// and then only the square round the hole goes through lensBg, FINE dots to a pixel.
+const lensBg = { c: null, g: null, on: false, F: 1, x: 0, y: 0, R: 0, hold: false };
+const lensR = (v, L) => Math.round(Math.min(v.R * L.reach, L.maxR));      // how far the bend reaches, px
+const lensFine = () => FINE > 1 && !!evt && !!evt.T.warp && !!evt.E.lens && evt.E.lens.on && !slide && evDrawOk();
 function lensBegin() {
   const L = evt && evt.T.warp && evt.E.lens;
   if (!L || !L.on || slide || !evDrawOk() || ctx !== fieldCtx) return;
@@ -221,14 +225,27 @@ function lensBegin() {
     lensBg.c = document.createElement("canvas");
     lensBg.g = lensBg.c.getContext("2d", { willReadFrequently: true });
   }
-  if (lensBg.c.width !== FW || lensBg.c.height !== FH) { lensBg.c.width = FW; lensBg.c.height = FH; }
+  const F = lensBg.F = FINE, R = lensBg.R = lensR(evt, L), w = F > 1 ? 2 * R * F : FW, h = F > 1 ? 2 * R * F : FH;
+  lensBg.x = F > 1 ? Math.round(evt.x) - R : 0; lensBg.y = F > 1 ? Math.round(evt.y + TOP) - R : 0;   // its top left on the field
+  if (F > 1 && R < 1) return;
+  if (lensBg.c.width !== w || lensBg.c.height !== h) { lensBg.c.width = w; lensBg.c.height = h; }
   lensBg.g.imageSmoothingEnabled = false;
-  lensBg.g.setTransform(1, 0, 0, 1, 0, 0); lensBg.g.globalAlpha = 1; lensBg.g.globalCompositeOperation = "source-over";
+  lensBg.g.setTransform(F, 0, 0, F, -lensBg.x * F, -lensBg.y * F); lensBg.g.globalAlpha = 1; lensBg.g.globalCompositeOperation = "source-over";
+  if (F > 1) {                                     // nothing off the field: warp() takes a clear dot as "no light from there"
+    const g = lensBg.g;
+    g.clearRect(lensBg.x, lensBg.y, 2 * R, 2 * R); g.save(); g.beginPath(); g.rect(0, TOP, FW, PH); g.clip();
+  }
   lensBg.on = true; ctx = lensBg.g;
 }
 function lensEnd() {
   if (!lensBg.on) return;
   lensBg.on = false; ctx = fieldCtx;
+  if (lensBg.F > 1) {
+    lensBg.g.restore(); ctx.save(); ctx.beginPath(); ctx.arc(lensBg.x + lensBg.R, lensBg.y + lensBg.R, lensBg.R, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
+    ctx.drawImage(lensBg.c, lensBg.x, lensBg.y, 2 * lensBg.R, 2 * lensBg.R); ctx.restore();
+    return;
+  }
   ctx.drawImage(lensBg.c, 0, TOP, FW, PH, 0, TOP, FW, PH);
 }
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; };
@@ -415,9 +432,18 @@ const EV_TYPES = {
     warp(v, E) {
       const L = E.lens;
       if (!L || !L.on) return;
-      const R = Math.round(Math.min(v.R * L.reach, L.maxR));
+      const F = lensBg.F, R = lensR(v, L) * F;                 // F: dots per game pixel here
       if (R < 1) return;
-      const Ein = v.h * L.ring, E2 = Ein * Ein * v.fade, M = lensMap(R, E2), S = M.S;
+      const Ein = v.h * L.ring, E2 = Math.round(Ein * Ein * v.fade) * F * F, M = lensMap(R, E2), S = M.S;
+      if (F > 1) {                                              // lensBg is just this square, clear where it is off the field
+        let img;
+        try { img = ctx.getImageData(0, 0, S, S); } catch (e) { return; }
+        if (!this.out || this.out.width !== S) this.out = ctx.createImageData(S, S);
+        const src = new Uint32Array(img.data.buffer), o32 = new Uint32Array(this.out.data.buffer), id = M.idx;
+        for (let i = 0, n = S * S; i < n; i++) { const j = id[i]; o32[i] = j < 0 ? src[i] : src[j] || src[i]; }
+        ctx.putImageData(this.out, 0, 0);
+        return;
+      }
       const ox = Math.round(v.x) - R, oy = Math.round(v.y + TOP) - R;      // the square's top left on the field
       const bx0 = Math.max(0, -ox), by0 = Math.max(0, TOP - oy), bx1 = Math.min(S, FW - ox), by1 = Math.min(S, FH - oy);
       const w = bx1 - bx0, h = by1 - by0;
