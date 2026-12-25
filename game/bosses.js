@@ -213,7 +213,7 @@ BOSS_AI.maw = {
       const f = 1 - b.warp / D.warpSecs;
       pixRing(b.x, b.y, 4 + 26 * (1 - f), ENEMY_COL.maw[2], 40);
       if (Math.floor(time * 20) % 2) return true;
-      ctx.globalAlpha = f * 0.8; ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
+      ctx.globalAlpha = f * 0.8; drawCentered(img, b.x, b.y); ctx.globalAlpha = 1;
       return true;
     }
     const L = b.lunge, tell = b.inhale > 0 && b.inhale <= (D.spitTell || 0), anim = Math.floor(time * 6) % 2;
@@ -226,7 +226,7 @@ BOSS_AI.maw = {
     }
     // b76: its mouth gapes while it inhales, opens while it fires or chokes, else stays shut
     const mouth = b.inhale > 0 && !tell ? "maw_gape" : tell || b.sq > 0 || L && L.st !== "back" || b.roar && b.roar.t > 0 || mawChoking(b) ? "maw_open" : "maw";
-    drawBossBody(b, mouth === "maw" ? img : sprite(mouth + anim, p, false));
+    drawBossBody(b, mouth === "maw" ? img : sprite(mouth + anim, p, false, true));
     if (b.roar) drawRoar(b.roar, D.roar);
     if (L && L.st === "tell") {                            // the lunge's line, as far as it will reach
       const c = bossCore(b), k = 1 - L.t / D.lunge.tell;
@@ -430,7 +430,7 @@ BOSS_AI.spindle = {
       for (let k = 3; k >= 1; k--) {
         ctx.globalAlpha = 0.15 * (4 - k);
         const ax = b.x - b.dir * k * 9, ay = b.mode === "dash" ? dashY(b.line, ax) : b.y;
-        ctx.drawImage(img, Math.round(ax - img.width / 2), Math.round(ay - img.height / 2) + TOP);
+        drawCentered(img, ax, ay);
       }
       ctx.globalAlpha = 1;
     }
@@ -451,7 +451,7 @@ function drawEcho(b, img, k) {
   for (let j = 3; j >= 0; j--) {
     const x = e.x - e.dir * j * 9;
     ctx.globalAlpha = j ? 0.1 * (4 - j) : 0.5 + 0.2 * (Math.floor(time * 20) % 2);
-    ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(dashY(e.L, x) - img.height / 2) + TOP);
+    drawCentered(img, x, dashY(e.L, x));
   }
   ctx.globalAlpha = 1;
 }
