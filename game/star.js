@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: the corner star
-   One dying star follows the run, fixed in the same top corner: a SUPERNOVA star, then a PULSAR, then a
-   BLACK HOLE (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
+   One dying star follows the run: a SUPERNOVA star in a top corner, then a PULSAR in the middle of the field
+   (CFG.pulsar.spot), then a BLACK HOLE by the same corner (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
    cleared no gates open: the star changes, and the boss comes out of it. The events themselves are in
    game/events.js; this file decides which one a sector gets and plays the arrival scenes. */
 
@@ -49,7 +49,7 @@ function startArrival() {
   const id = starAct(wave).event;
   // a run resumed after the sector was won has no event running: the scene still needs its star
   if (!evt || evt.id !== id) { evt = evMake(id, ""); evt.won = true; evt.t = 5; }
-  arrival = { id, t: 0, x: ship.x, y: ship.y, out: false };
+  arrival = { id, t: 0, x: ship.x, y: ship.y, from: starCentre(), out: false };   // from: where its light spreads out
   shots = []; eshots = []; bannerTimer = 0; ship.thrust = 0; touchReset();
   if (id === "blackhole") sfx.swallow(); else sfx.pulsarWarn();
 }
@@ -125,7 +125,7 @@ function drawArrival() {
     return;
   }
   ctx.globalAlpha = Math.pow(1 - k, 1.5); ctx.fillStyle = col; ctx.fillRect(0, TOP, FW, PH);
-  const c = starAt([0, 0]);                         // a harmless ring of light runs out over the new field
+  const c = A.id === "pulsar" ? A.from : starAt([0, 0]);   // a harmless ring of light runs out over the new field
   ctx.globalAlpha = 1 - k; ctx.strokeStyle = nova ? "#ffb347" : "#a58cff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, k * far, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = 1;
 }

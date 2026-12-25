@@ -204,7 +204,8 @@ const AREAS = {
   // more enemies. The running one is shown in the wave banner in EVENT_COL with a star pip and has a
   // Codex entry. Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
-  // THE CORNER STAR: one dying star follows the run, fixed in the same top corner (left or right, picked per run).
+  // THE CORNER STAR: one dying star follows the run: in the same top corner (left or right, picked per run), but in the
+  // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js).
   // acts: [first sector, last sector, event], counted from 1 inside each expedition or dive (CFG.expedition.sectors).
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
   //   so there are no gates there (game/star.js). Sector k of an act uses entry k of the event's `stages`.
@@ -258,14 +259,11 @@ const AREAS = {
       // never under its stage's glow
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
-    // a spinning neutron star sweeps its beams across the field (first: s until the first one).
-    // Big and medium meteors block them (and crack after crackSecs).
-    // It sits in the corner and lights up only while a beam crosses the field: the edge where the beam will come in
-    // shows a dashed line for sweepWarn s first.
-    // stages, by sector of its act: spin = radians per second, beams = 1 or 2, idle = x spin while no beam is on the field
-    pulsar: { corner: [16, 16], sweepWarn: 1.4,
-      stages: [{ spin: 0.32, beams: 1, idle: 2.6 }, { spin: 0.36, beams: 2, idle: 1 }, { spin: 0.45, beams: 2, idle: 1 }, { spin: 0.55, beams: 2, idle: 1 }],
-      coreR: 5, first: 2.5, beamW: 3, crackSecs: 1.4,
+    // a spinning neutron star in the middle of the field sweeps its beams round it. Big and medium meteors block
+    // them (and crack after crackSecs). Its spin, beams and timing are CFG.pulsar in data/config.js.
+    // coreR: px, touching the star is a hit. beamW: px
+    pulsar: {
+      coreR: 5, beamW: 3, crackSecs: 1.4,
       // its kills are YOURS now: aliens, larvae and meteors the beams destroy pay points and charge
       payKills: true,
       // GRAZE: fly within w px of a live beam's edge without touching it and your abilities charge:

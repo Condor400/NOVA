@@ -53,8 +53,13 @@ function makeStars() {
 // ---------- ship ----------
 // does the ship's own shield start up here? (every wave and every respawn, unless the sector is NO SHIELD)
 const shipShieldReady = () => S().shield > 0 && !SEC().noShield;
+// where a new ship launches: the middle of the field, or below the pulsar when that sits there
+function launchSpot() {
+  const p = evt && evt.id === "pulsar" && wdist(evt.x, evt.y, FW / 2, PH / 2) < 60;
+  return { x: FW / 2, y: PH * (p ? 0.78 : 0.5) };
+}
 function newShip() {
-  return { x: FW / 2, y: PH / 2, vx: 0, vy: 0, a: 0, thrust: 0, inv: INVULN_TIME, warping: 0, alive: true,
+  return { ...launchSpot(), vx: 0, vy: 0, a: 0, thrust: 0, inv: INVULN_TIME, warping: 0, alive: true,
     fuel: S().fuel, fuelWait: 0, dry: false };                // every new ship starts with a full tank
 }
 // ---------- fuel (CFG.fuel) ----------

@@ -19,44 +19,49 @@
    b82 (Connor): the mini bosses are the fast hunters, the Gyre and THE STALKER (a cloaked Ravager alpha: it circles you
    as a shimmer your shots pass through, then decloaks, flares red and lunges; after each lunge it hangs dazed and solid,
    and a lunge into a meteor hurts it). The Matron and the Beetle became BIG ELITES (ENEMY_DATA.alphas.bigElites): they
-   share the same slot but turn up by chance on waves with no boss or mini boss, a little weaker.
+   share the same slot and come in the sectors ENEMY_DATA.alphas.schedule gives them, a little weaker.
+   A mini boss is one fight over two sectors: at half its hull it warps out (alphaPart, startFlee), and it comes back
+   later in the schedule, partly healed, to fight to the end.
    Each type is an entry in ALPHA_TYPES: spawn, update, hit (a player shot), draw. Tuning: ENEMY_DATA.alphas. */
 const ALPHA = ENEMY_DATA.alphas;
 let alphaMate = null, alphaQ = [];   // alphaMate: the second mini boss of a paired wave (only while `alpha` is one); alphaQ: kinds still to come
-let alpha = null, alphaT = 0, alphaNext = null, bigLast = null;   // alphaNext: the big elite planned for this wave (b82)
+let alpha = null, alphaT = 0;
 const BIG = ALPHA && ALPHA.bigElites;
 const alphaList = () => alphaMate ? [alpha, alphaMate] : alpha ? [alpha] : [];
-// the mini bosses that lead wave w: none, the scheduled one, or both on a dive that pairs them
+// who comes to wave w: nobody, the scheduled mini boss or big elite, or both mini bosses on a dive that pairs them
 function alphaKinds(w) {
   const k = ALPHA && !isBossWave(w) && ALPHA.schedule[starPos(w)];
-  return !k || !ALPHA_TYPES[k] ? [] : diveRules(w).pair ? ALPHA.order : [k];
+  return !k || !ALPHA_TYPES[k] ? [] : diveRules(w).pair && !isBigElite(k) ? ALPHA.order : [k];
 }
-// which visit of `kind` wave w is, from the schedule (so a resumed run agrees)
-function alphaVisit(kind, w) { let n = 1; for (let k = 1; k < w; k++) if (alphaKinds(k).includes(kind)) n++; return Math.min(n, ALPHA.visitMax); }
-// at each new wave: does an alpha lead it? (b82: else, maybe a big elite joins it)
+// how often a mini boss has grown by wave w: once per dive
+const alphaVisit = w => Math.min(diveOf(w) + 1, ALPHA.visitMax);
+// which half of its fight a mini boss brings to wave w, from the schedule (so a resumed run agrees): its 1st, 3rd ...
+// sector of a dive is a fight it flees from, the next one is its return. "": a whole fight (no return is scheduled)
+function alphaPart(kind, w) {
+  const at = [], first = w - starPos(w);
+  for (let p = 1; p <= EXPED.sectors; p++) if (alphaKinds(first + p).includes(kind)) at.push(p);
+  const i = at.indexOf(starPos(w));
+  return i < 0 || isBigElite(kind) ? "" : i % 2 ? "back" : i + 1 < at.length ? "flee" : "";
+}
+// at each new wave: does a mini boss or a big elite come?
 function planAlpha() {
-  alpha = alphaMate = null; alphaNext = null; alphaT = 0; alphaQ = [];
+  alpha = alphaMate = null; alphaT = 0; alphaQ = [];
   if (state === "title") return;
   alphaQ = alphaKinds(wave).slice();
-  if (alphaQ.length) {
-    alphaT = rnd(ALPHA.delay[0], ALPHA.delay[1]);
-    return;
-  }
-  if (BIG && wave >= BIG.fromWave && !isBossWave(wave) && Math.random() < Math.min(BIG.max, BIG.chance + BIG.perWave * (wave - BIG.fromWave)) * SEC().elites) {
-    const ks = BIG.kinds.length > 1 ? BIG.kinds.filter(k => k !== bigLast) : BIG.kinds;
-    alphaNext = bigLast = ks[Math.floor(Math.random() * ks.length)];
-    alphaT = rnd(BIG.delay[0], BIG.delay[1]);
-  }
+  if (!alphaQ.length) return;
+  const d = isBigElite(alphaQ[0]) ? BIG.delay : ALPHA.delay;
+  alphaT = rnd(d[0], d[1]);
 }
 const isBigElite = kind => !!BIG && BIG.kinds.includes(kind);
 const alphaBusy = () => !!alpha || alphaT > 0;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function spawnAlpha(kind) {
-  kind = kind || alphaNext || alphaQ.shift() || ALPHA.order[0];
+  kind = kind || alphaQ.shift() || ALPHA.order[0];
   // b82: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
   const elite = isBigElite(kind), D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : ALPHA[kind], T = ALPHA_TYPES[kind];
-  const visit = elite ? 1 + Math.floor(Math.max(0, wave - BIG.fromWave) / BIG.hpEvery) : alphaVisit(kind, wave), hp = D.hp + D.hpStep * (visit - 1), P = entrySpot();
-  const g = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max: hp, t: 0, st: "in", stT: 0,
+  const visit = elite ? 1 + Math.floor((wave - 1) / BIG.hpEvery) : alphaVisit(wave), max = D.hp + D.hpStep * (visit - 1), P = entrySpot();
+  const part = alphaPart(kind, wave), hp = part === "back" ? max * ALPHA.retreat.back : max;
+  const g = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max, part, t: 0, st: "in", stT: 0,
     flash: 0, pcool: 0, in: !P.horiz, rage: false, touched: false, visit, elite };
   if (alpha) alphaMate = g; else alpha = g;
   T.spawn(g, D);
@@ -64,7 +69,7 @@ function spawnAlpha(kind) {
   if (!elite) alphaEscort(diveRules(wave).escort);
   codexSee("alpha." + kind); statAlphaStart(kind, hp);
   if (elite) codexSee("bigelite");
-  bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name; bannerText2 = ""; bannerTimer = 1.2;   // a short call-out, no boss fanfare
+  bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name + (part === "back" ? " RETURNS" : ""); bannerText2 = ""; bannerTimer = 1.2;   // a short call-out, no boss fanfare
   const snd = playSound(D.arrive || "comet");
   if (snd && D.arrive) snd.keep = true;                    // a busy fight can't cut its entrance short
 }
@@ -83,13 +88,14 @@ function updateAlpha(dt) {
   for (const a of alphaList()) flyAlpha(a, dt);
 }
 function flyAlpha(a, dt) {
+  if (a.st === "flee") { fleeAlpha(a, dt); return; }
   a.t += dt; a.stT -= dt;
   if (a.flash > 0) a.flash -= dt;
   if (a.pcool > 0) a.pcool -= dt;
   const st = a.st;
   ALPHA_TYPES[a.kind].update(a, a.D, dt, ship && ship.alive && state === "play");
   if (a.st !== st && ALPHA_RUNS.includes(a.st)) statAlphaAdd(a.kind, "runs");
-  if (!alphaList().includes(a)) return;
+  if (a.st === "flee" || !alphaList().includes(a)) return;
   if (!a.in && a.x > 0 && a.x < FW && a.y > 0 && a.y < PH) a.in = true;
   if (a.in) { a.x = wrapX(a.x); a.y = wrapY(a.y); }
 }
@@ -104,7 +110,7 @@ function alphaAvoid(g, G) {
     } else if (v.id === "pulsar" && (v.ph === "warn" || v.ph === "on")) {
       const W = v.E.beamW / 2;
       for (let k = 0; k < v.stage.beams; k++) {
-        const a = v.a + k * Math.PI, bx = Math.cos(a), by = Math.sin(a), q = onRay(v.x, v.y, bx, by, g.x, g.y);
+        const a = v.a + k * v.gap, bx = Math.cos(a), by = Math.sin(a), q = onRay(v.x, v.y, bx, by, g.x, g.y);
         if (q.t <= 0 || q.t > (v.len[k] || 0) + G.r) continue;
         if (q.d < W + G.r + G.beamAvoid) {               // sidestep away from the beam's line
           const side = Math.sign(bx * wdy(g.y - v.y) - by * wdx(g.x - v.x)) || 1, k2 = (1 - q.d / (W + G.r + G.beamAvoid)) * 2;
@@ -155,25 +161,49 @@ function alphaShotAt(g, s, W, T, chg) {
   return true;
 }
 function alphaDamage(g, dmg, chg) {
-  statDamage(g.kind, Math.min(dmg, g.hp)); g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
+  if (g.st === "flee") return;
+  const floor = g.part === "flee" ? g.max * ALPHA.retreat.at : 0;   // it is gone before a hit can take it lower
+  dmg = Math.min(dmg, g.hp - floor);
+  statDamage(g.kind, dmg); g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
+  if (floor && g.hp <= floor) { startFlee(g, chg); return; }
   if (!g.rage && g.hp <= g.max / 2 && g.hp > 0) {         // phase 2
     g.rage = true; explode(g.x, g.y, "#ffffff", 16, 50);
     bannerText = g.D.rageText || ""; bannerText2 = ""; bannerTimer = g.D.rageText ? 1.2 : 0;
   }
   if (g.hp <= 0) killAlpha(g, chg);
 }
-function killAlpha(g, chg = true) {
-  const G = g.D, pts = G.points * g.visit, col = ENEMY_COL[g.kind][0];
-  for (let k = 0; k < 3; k++) explode(g.x + rnd(-6, 6), g.y + rnd(-3, 3), k % 2 ? "#ffffff" : col, 22, 65);
+// what a won fight pays, whether it went down or fled: points, gems, XP and a charge
+function alphaPay(g, chg) {
+  const G = g.D;
   for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife });
-  popup(g.x, g.y - 8, addScore(pts, "alpha")); statKill(g.kind); statAlphaEnd(g.kind, true); statPower(g.kind + " down"); prXP(G.xp);
+  popup(g.x, g.y - 8, addScore(G.points * g.visit, "alpha")); prXP(G.xp);
   if (chg) chargeSlot1(CFG.charge.boss);
+}
+function dropAlpha(g) { if (g === alpha) alpha = alphaMate; alphaMate = null; }
+// driven off (ALPHA.retreat.at of its hull left): it warps off the field, away from you, and can't hurt or be hurt
+function startFlee(g, chg) {
+  const a = ship ? Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) : Math.atan2(g.vy, g.vx), v = ALPHA.retreat.speed;
+  alphaPay(g, chg); statAlphaEnd(g.kind, 2); statPower(g.kind + " driven off");
+  g.st = "flee"; g.in = false; g.tell = false; g.cloak = 0; g.a = a; g.vx = Math.cos(a) * v; g.vy = Math.sin(a) * v;
+  explode(g.x, g.y, "#ffffff", 16, 60);
+  bannerText = g.D.name + " WARPS OUT"; bannerText2 = ""; bannerTimer = 1.6;
+  playSound("warpHeavy");
+}
+function fleeAlpha(g, dt) {
+  const x0 = g.x, y0 = g.y, m = g.D.r * 2 + 4;
+  g.x += g.vx * dt; g.y += g.vy * dt;
+  for (let k = 0; k < 5; k++) { const f = Math.random(); particles.push({ x: x0 + (g.x - x0) * f + rnd(-3, 3), y: y0 + (g.y - y0) * f + rnd(-3, 3), vx: 0, vy: 0, life: rnd(0.2, 0.5), color: k % 2 ? "#ffffff" : g.D.col[0], nw: true }); }
+  if (g.x < -m || g.x > FW + m || g.y < -m || g.y > PH + m) dropAlpha(g);
+}
+function killAlpha(g, chg = true) {
+  const G = g.D, col = ENEMY_COL[g.kind][0];
+  for (let k = 0; k < 3; k++) explode(g.x + rnd(-6, 6), g.y + rnd(-3, 3), k % 2 ? "#ffffff" : col, 22, 65);
+  alphaPay(g, chg); statKill(g.kind); statAlphaEnd(g.kind, true); statPower(g.kind + " down");
   if (!g.touched) medal(g.kind, g.x, g.y);
   const T = ALPHA_TYPES[g.kind];
   if (T.die) T.die(g, G);
   popup(g.x, g.y - 16, G.down); sfx.big();   // b66: a kill callout, not a boss banner
-  if (g === alpha) alpha = alphaMate;
-  alphaMate = null;
+  dropAlpha(g);
 }
 // a hit on your ship while an alpha flies spoils its no-hit medal (the Matron's medal goes by its brood instead)
 function alphaHurt() { for (const g of alphaList()) if (!ALPHA_TYPES[g.kind].ownMedal) g.touched = true; }
@@ -181,13 +211,14 @@ function drawAlpha() { alphaList().forEach(drawOneAlpha); }
 function drawOneAlpha(g) {
   const G = g.D, T = ALPHA_TYPES[g.kind], m = G.r * 2 + 4;
   for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {
+    if (g.st === "flee" && (ox || oy)) continue;           // it leaves the field instead of wrapping
     const x = g.x + ox, y = g.y + oy;
     if (x < -m || x > FW + m || y < -m || y > PH + m) continue;
     T.body(g, G, x, y);
   }
   if (g.tell) drawTell(g.x, g.y, G.r, g.tellK || 0);
   // b66 (Connor: more mini, less boss): no boss hull bar; a small one under it while it is hurt
-  if (g.hp < g.max && state !== "title" && !(T.hideBar && T.hideBar(g))) {
+  if (g.hp < g.max && g.st !== "flee" && state !== "title" && !(T.hideBar && T.hideBar(g))) {
     const w = 14, x = Math.round(g.x - w / 2), y = Math.round(g.y + G.r * (G.barY || 0.45) + 4) + TOP;
     ctx.fillStyle = "#333333"; ctx.fillRect(x, y, w, 1);
     ctx.fillStyle = T.barRed && T.barRed(g) ? "#ff3048" : ENEMY_COL[g.kind][0]; ctx.fillRect(x, y, Math.round(w * clamp(g.hp / g.max, 0, 1)), 1);
@@ -505,7 +536,7 @@ ALPHA_TYPES.stalker = {
       if (g.cool <= 0 && d < G.range) { g.st = "tell"; g.stT = G.tell; g.left = G.rageLunges && g.rage ? G.rageLunges : 1; tellSound(); }
     } else if (g.st === "tell") {                          // decloaked: it brakes and aims (the red ring)
       g.tell = true; g.tellK = 1 - g.stT / (g.left > 0 && g.tellLen ? g.tellLen : G.tell);
-      top *= G.tellSlow; want = bossAim(g, G.lunge, G.lead);
+      top *= G.tellSlow; want = g.tellLen > 0 && g.stT <= G.rageLock ? g.la : bossAim(g, G.lunge, g.tellLen > 0 ? G.rageLead : G.lead);
       g.la = want;
       if (g.stT <= 0) {                                    // the lunge: straight down the line it aimed, a little past you
         g.st = "lunge"; g.stT = clamp((d + G.overshoot) / G.lunge, G.lungeMin, G.lungeMax);

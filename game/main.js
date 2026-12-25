@@ -39,7 +39,7 @@ function update(dt) {
     if (dieTimer <= 0) {
       if (lives <= 1) { lives = 0; gameOver(); return; }
       respawnWait += dt;
-      if (centerClear() || respawnWait > PLR.respawn.maxWait) {      // wait for a clear spot in the middle
+      if (centerClear() || respawnWait > PLR.respawn.maxWait) {      // wait for its spot to be clear
         lives--; ship = newShip(); statLaunch(); shots = []; fireTimer = PLR.respawn.fireDelay; wingTimer = 0;
         if (shipShieldReady()) { guardUp = true; guardSrc = "ship"; }   // the new ship comes with its shield up
         if (!SEC().noOrbiters) fillOrbiters();     // and its full set of orbiters (unless NO RESUPPLY)
