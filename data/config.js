@@ -5,26 +5,24 @@
    Tuning and content. The game code only reads it, so you can balance
    and add content without touching gameplay code. The other data files:
      palette.js   colors and sector palettes
-   and add content without touching gameplay code. The other data files:
-     palette.js   colors and sector palettes
      sprites.js   every sprite, menu icon, ability slot art and missile art
      sounds.js    the sound FX library (ships pick their sounds by name)
 
    QUICK MAP
-     0. pixelScale      how big one game pixel is on screen (+ pixelScaleDuo)
-     1. stats           base ship stats (every ship starts here)
-     2. boons           stat modifiers that ships are built from
-     3. ships           the Hangar: each ship = sprite + sounds + cost + boons
-     4. weapons         main gun and projectile types (+ how they look)
-     5. abilities       the touchpad ability slot (Nova Pulse etc.)
-     6. upgrades        Armory tracks bought with vault gems
-        growth          how much each ship gains from the Armory and mastery
-     7. charms          Armory modules (also stat modifiers)
-     9. economy         player (lives, invuln, respawn), controls, hits, points, gems, Pilot Rank
-    10. achievements
-    11. shipLines       each ship's one-line summary, by ship id
-        shipLore        each ship's story, by ship id
-        abilityText     each ability's desc and help text, by ability id
+     0. Display, ship headings, exhaust and balance tag
+     1. stats           base ship stats
+     2. boons           stat modifiers
+     3. ships           hulls, weapons, abilities, boons and sprites
+     4. weapons         main guns, projectile looks and effects
+                        (novaFx, sigFx, looks, orbiterShot, shatterShot)
+     5. abilities       ability behavior and boss damage cap
+     6. upgrades        Armory tracks, growth and costs
+     7. charms          equippable modifiers
+     8. expedition      sectors and deeper-dive difficulty
+        player, hits, controls, fuel, physics, speedBonus, charge
+        economy, rarity  currency, Pilot Rank and progression
+     9. achievements    requirements and goals
+    10. shipLines, abilityText, shipLore  menu text and descriptions
 
    HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
    A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
@@ -44,34 +42,21 @@ const NOVA_CONFIG = {
   // 0. PIXEL SCALE  <<< the one number to change for size on screen >>>
   // The size of ONE game pixel, in screen points (css px). Lower = smaller
   // sprites and a bigger field; higher = bigger sprites and a smaller
-  // field. Best values on iPad are multiples of 0.5 (1, 1.5, 2): an iPad
-  // screen has 2 device pixels per point, so these give every game pixel
-  // the same whole number of device pixels and keep edges sharp.
+  // field. Best values on iPad are multiples of 0.5 (1, 1.5, 2): a 2x iPad
+  // display has 2 device pixels per point, so these keep edges sharp.
   // ===================================================================
   pixelScale: 1.6,
 
-  // Pixel scale for the iPhone Duo's inner display, used instead of
-  // pixelScale when the game's window matches it (checked again whenever the
-  // screen changes, so folding or unfolding switches between them).
-  // Matched by the window's SHORT side in points: the Duo inner display
-  // reports 669 (its screen.width/height values are unreliable), the
-  // iPad 922 (window 1373 x 922), an iPhone or the Duo's outer screen about 400-440.
-  // 1.2 gives the Duo (window 867 x 669) a landscape field of about 722 x 557
-  // game px, the same height as 1.65 on the iPad (832 x 558); the Duo screen
-  // is narrower. (Perfectly sharp values at 3x are multiples of 1/3.)
+  // Duo inner display: use this scale when the window's short side
+  // falls within duoScreen (screen points). Rechecked on resize.
+  // For crisp pixels on 3x displays, use multiples of 1/3.
   pixelScaleDuo: 1.34,
   duoScreen: { shortMin: 600, shortMax: 760 },   // window short side, points
 
-  // Pixel scale for small screens: the Duo's front (outer) screen or any
-  // phone, used when the window's short side is at most smallScreen.shortMax
-  // points. The Duo front screen's window is 382 pt wide (its right-hand
-  // status column is not part of the window). 4/3 is sharp at 3x and gives a
-  // field about 286 game px wide there; the 240 x 256 menus always fit, as
-  // the pixel shrinks if needed.
+  // Phones and the Duo outer display: use this scale when the window's
+  // short side is at most smallScreen.shortMax. Menus shrink if needed.
   pixelScaleSmall: 4 / 3,
-  // padScale: the touch controls and FUEL/THR/SPD gauges are drawn this much
-  // smaller there (2/3: each controller pixel is 4 device px, still sharp).
-  // The stick's ring and throw shrink with it (full thrust after a shorter drag).
+  // padScale scales touch controls, gauges, and stick throw.
   smallScreen: { shortMax: 520, padScale: 2 / 3 },   // window short side, points
 
   // How many turned frames the ship sprite has (it snaps to the nearest one
@@ -104,7 +89,7 @@ const NOVA_CONFIG = {
     fuel:         { base: 5,  min: 0.5, label: "FUEL" },       // the tank: seconds of full throttle (see fuel below)
     fuelRegen:    { base: 5,  min: 0.1 },                     // tank refilled per second while coasting (in seconds of full throttle)
     turnRate:     { base: 3,  min: 1,   label: "TURN" },       // rad/s (touch steering turns x controls.stickTurnRatio)
-    drag:         { base: 0.55,  min: 0.1, label: "DRAG" },       // speed lost per second; lower = longer drift
+    drag:         { base: 0.55,  min: 0.1, label: "DRAG" },       // drag strength; lower = longer drift (see physics)
     coastBrake:   { base: 0,    min: 0 },                       // extra drag while not thrusting (0.3 = +30%)
     hitRadius:    { base: 4,  min: 2,   label: "SIZE" },       // px; smaller is harder to hit
     // main gun
@@ -215,30 +200,30 @@ const NOVA_CONFIG = {
       boons: { engine: 6, velocity: 4, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
       sprite: "ship_sparrowCompact", orbiters: ["shield1"], hull: "standard" },
 
-     { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET",
+    { id: "hull_dart", name: "COMET", growth: 0.8, cls: "FLEET",
       weapon: "rapid", abilities: ["wing", "drive"],
       boons: { engine: 10, velocity: 12, gyro: 4, glide: 4, rapid: 4, barrel: 2, range: 4, pierce: 1, shield: 1, brake: 2 },
       mods: { hitRadius: { add: 0.8 } },             // hitRadius matches its 13x13 sprite
       sprite: "ship_kestrel", orbiters: ["attack2", "attack2"], hull: "light" },
 
-     { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET",
+    { id: "hull_glider", name: "WRAITH", growth: 0.85, cls: "FLEET",
       weapon: "accelerator", abilities: ["decoy", "overdrive"],
       boons: { engine: 5, velocity: 7, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
       sprite: "ship_glider", orbiters: ["shield1"], hull: "light" },
 
-     { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET",
+    { id: "hull_wisp", name: "PULSE", growth: 1.05, cls: "FLEET",
       weapon: "twin", abilities: ["wingPrime", "warp"],
       boons: { engine: 8, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 5, novac: 1, chain: 2, shield: 1 },
       mods: { shotLife: { pct: -0.15 } },            // short range
       sprite: "ship_wisp2", orbiters: ["shield1"], hull: "light" },
 
-     { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET",
+    { id: "hull_bulwark", name: "AEGIS", growth: 0.9, cls: "FLEET",
       weapon: "repeater", abilities: ["wing", "arc"],
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
       mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } },   // heavy; hitRadius matches its 13x13 sprite
       sprite: "ship_arrowLarge2", orbiters: ["shield2", "shield2"], hull: "heavy" },
 
-     { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET",
+    { id: "hull_hauler", name: "STARFORGE", growth: 0.85, cls: "FLEET",
       weapon: "mining", abilities: ["storm", "overdrive"],
       boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
       mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } },   // slow hauler; hitRadius matches its 13x13 sprite
@@ -698,7 +683,7 @@ const NOVA_CONFIG = {
   ],
 
   // ===================================================================
-  // 9. ECONOMY, PLAYER AND PROGRESSION
+  // 8. ECONOMY, PLAYER AND PROGRESSION
   // ===================================================================
   // a run is an expedition of this many sectors: beating the boss of the last one is a win, and the depot after it
   // offers GO HOME or DIVE DEEPER (as many sectors again). Keep it a multiple of the boss cycle, so it ends on the Harrow.
@@ -797,7 +782,7 @@ const NOVA_CONFIG = {
   rarity: [{ name: "COMMON", col: "#9a9aa8", w: 60 }, { name: "RARE", col: "#3fa8d8", w: 30 }, { name: "EPIC", col: "#c86cff", w: 14 }],
 
   // ===================================================================
-  // 10. ACHIEVEMENTS (score: unlocks at that score; the rest are earned
+  // 9. ACHIEVEMENTS (score: unlocks at that score; the rest are earned
   // by the game code under the same id). goals tune the counted ones.
   // ===================================================================
   achievements: [
@@ -820,7 +805,7 @@ const NOVA_CONFIG = {
   achievementGoals: { gems: 20, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
 
   // ===================================================================
-  // 11. TEXT: ship summaries, ship stories and ability descriptions, by id.
+  // 10. TEXT: ship summaries, ship stories and ability descriptions, by id.
   // One string each, CAPS; the pixel font has A-Z 0-9 - . , ! ' : ? ( ) / + %.
   // ===================================================================
   // shipLines: one line for the Hangar and the LORE page (ids from ships, section 3)
