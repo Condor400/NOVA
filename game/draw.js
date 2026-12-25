@@ -371,7 +371,7 @@ function exhaustMounts(hid) {
   let m = exhaustMountCache.get(hull.id);
   if (m) return m;
   const def = SPR[hull.sprite] || SPR.ship_arrow, n = def.rows.length, half = (n - 1) / 2;
-  m = [];
+  m = []; m.K = fineArt(hull.sprite) ? FINE : 1;     // a fine ship gets a fine flame
   for (let c = 0; c < n; c++) {
     let r = -1;
     for (let y = 0; y < n; y++) if (def.rows[y][c] === "E") r = y;
@@ -395,7 +395,8 @@ function drawExhaust(x, y, a, thrust, p, hid) {
   const ux = -Math.sin(a), uy = Math.cos(a);       // backwards, out of the nozzle
   const vx = Math.cos(a), vy = Math.sin(a);        // across
   const out = mounts[0].n + 4, oh = (out - 1) / 2; // the ship sprite's canvas: match where drawWrapped puts it
-  const ox = Math.round(x - out / 2) + oh, oy = Math.round(y - out / 2) + oh;
+  const K = mounts.K, px1 = 1 / K, in0 = (px1 - 1) / 2;     // a flame dot's size, and the first dot's center in a game pixel
+  const ox = Math.round((x - out / 2) * K) / K + oh, oy = Math.round((y - out / 2) * K) / K + oh;
   const fr = Math.floor(time * 30);                // flicker frames
   const fl = PALETTE.colors.flame.map(c => colorOf(c, p));   // [cyan, white, violet]
   mounts.forEach((m, mi) => {
@@ -405,16 +406,17 @@ function drawExhaust(x, y, a, thrust, p, hid) {
     const tx = nx + ux * L, ty = ny + uy * L, r = W + 1;
     const x0 = Math.floor(Math.min(nx, tx) - r), x1 = Math.ceil(Math.max(nx, tx) + r);
     const y0 = Math.floor(Math.min(ny, ty) - r), y1 = Math.ceil(Math.max(ny, ty) + r);
-    for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
+    for (let iy = 0, my = (y1 - y0 + 1) * K; iy < my; iy++) for (let ix = 0, mx = (x1 - x0 + 1) * K; ix < mx; ix++) {
+      const px = x0 + in0 + ix * px1, py = y0 + in0 + iy * px1;
       const qx = px - nx, qy = py - ny, s = qx * ux + qy * uy, t = qx * vx + qy * vy;
       if (s < -0.5 || s > L) continue;
       const f = Math.max(0, s) / L;
       const w = W * Math.pow(1 - f, 0.6) * (0.85 + 0.3 * exhNoise(fr + mi * 7, Math.round(s)));   // tapered, and it ripples
       if (Math.abs(t) > w + 0.35) continue;
-      const heat = 1 - f * 0.95 - (Math.abs(t) / (W + 0.5)) * 0.45 + (exhNoise(fr, px * 3 + py) - 0.5) * 0.22 + thrust * 0.12;
-      if (heat < 0.3 && (px + py + fr) & 1) continue;    // the cool tip breaks up into a dither
+      const heat = 1 - f * 0.95 - (Math.abs(t) / (W + 0.5)) * 0.45 + (exhNoise(fr, K > 1 ? ix * 3 + iy : px * 3 + py) - 0.5) * 0.22 + thrust * 0.12;
+      if (heat < 0.3 && ((K > 1 ? ix + iy : px + py) + fr) & 1) continue;    // the cool tip breaks up into a dither
       ctx.fillStyle = heat > 0.8 ? fl[1] : heat > 0.58 ? fl[0] : heat > 0.36 ? fl[2] : EXH_DEEP;
-      ctx.fillRect(px, py + TOP, 1, 1);
+      ctx.fillRect(px - in0, py - in0 + TOP, px1, px1);
     }
   });
 }
@@ -439,7 +441,7 @@ function exhaustEmbers(s, thrust, dt) {
 function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
-  if (!slide && !arrival) ctx.setTransform(1, 0, 0, 1, shake.x, shake.y);   // the field shakes, the HUD does not (game/fx.js)
+  if (!slide && !arrival) ctx.setTransform(FINE, 0, 0, FINE, shake.x * FINE, shake.y * FINE);   // the field shakes, the HUD does not (game/fx.js)
   lensBegin();                                     // b75: a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
   if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
   novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
@@ -621,7 +623,7 @@ for (const s of seekers) {
   if (ship && ship.alive && (state === "play") && ship.warping <= 0) {
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
     if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p);
-    if (!blink) drawWrapped(shipSprite(p, ship.a), ship.x, ship.y);
+    if (!blink) drawWrapped(shipSprite(p, ship.a, null, null, true), ship.x, ship.y);
     if (!blink && boltReady(gunWeapon()) && !gunWeapon().charged.only && Math.floor(time * 8) % 2) {   // an armed signature bolt glows on its wing: it goes with the next round
       const q = wingAt(ship, wingSide);
       ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
@@ -708,7 +710,7 @@ for (const s of seekers) {
   for (const q of popups) if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
   for (const q of popups) if (q.m) drawMedalPopup(q);    // medals over the kills, on top of the plain "+score" popups
 
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(FINE, 0, 0, FINE, 0, 0);
   drawArrival();                                   // the corner star bringing a boss in (game/star.js)
   if (boss && state !== "title") {               // the Harrow's hull bar, under the second row
     const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;

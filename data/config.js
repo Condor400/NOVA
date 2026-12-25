@@ -1585,6 +1585,7 @@ const NOVA_CONFIG = {
 
 	// Visual effects. 0 turns one off, 1 = normal, higher = stronger.
 	graphics: {
+		finePixels: 1, // dots per game pixel each way: 1 = normal, 3 = the fine art in data/sprites-fine.js (add ?fine=1 to the page's address to try it)
 		blasts: 1, // chunks and sparks thrown by explosions
 		shake: 1, // screen shake on big kills (off when the device's Reduce Motion is on)
 		glow: 1, // halos on shots, engines, gems and alien cores

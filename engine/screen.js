@@ -33,6 +33,9 @@ function pixelCss() {
   if (sm && CFG.pixelScaleSmall > 0 && short <= sm.shortMax) return CFG.pixelScaleSmall;
   return CFG.pixelScale;
 }
+// The field's canvas has FINE x FINE dots for every game pixel. Positions and sizes stay in game pixels (the
+// context is scaled), so ordinary art looks the same and only the art in FINE_SPRITES shows the extra detail.
+const FINE = /[?&]fine=1\b/.test(location.search) ? 3 : Math.max(1, Math.round(CFG.graphics.finePixels) || 1);
 const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
 const SCORE_KEY = "arcade." + GAME_ID + ".scores";
 
@@ -42,7 +45,8 @@ let ctx = fieldCtx;                          // where drawing goes: the field, o
 const uiC = document.createElement("canvas"); // the 240 x 256 screen, drawn here and then scaled onto the field
 uiC.width = W; uiC.height = H;
 const uiCtx = uiC.getContext("2d");
-cvs.width = W; cvs.height = H;
+cvs.width = W * FINE; cvs.height = H * FINE;
+fieldCtx.scale(FINE, FINE);
 fieldCtx.imageSmoothingEnabled = false; uiCtx.imageSmoothingEnabled = false;
 
 const warned = new Set();
@@ -53,14 +57,14 @@ function setScreenSize(w, h) {
   FW = w; FH = h; PH = FH - TOP; OX = Math.floor((FW - W) / 2); OY = Math.floor((FH - H) / 2);
   US = Math.max(1, Math.floor(Math.min(FW / W, FH / H)));
   UX = Math.floor((FW - W * US) / 2); UY = Math.floor((FH - H * US) / 2);
-  cvs.width = FW; cvs.height = FH; fieldCtx.imageSmoothingEnabled = false;
+  cvs.width = FW * FINE; cvs.height = FH * FINE; fieldCtx.scale(FINE, FINE); fieldCtx.imageSmoothingEnabled = false;
   if (typeof onScreenSize === "function") onScreenSize();
 }
 // a point on the field -> the same point on the 240 x 256 screen
 const toBox = (x, y) => ({ x: (x - UX) / US, y: (y - UY) / US });
 // fit the canvas to the screen, then lay out the touch controller around it
 function layoutScreen() {
-  fitScreen(cvs, pixelCss(), setScreenSize, W, H, { landFillBottom: true });   // landscape: the field runs under the home bar too   // phones: pixels shrink so the 240 x 256 screens fit whole
+  fitScreen(cvs, pixelCss(), setScreenSize, W, H, { landFillBottom: true, fine: FINE });   // landscape: the field runs under the home bar too   // phones: pixels shrink so the 240 x 256 screens fit whole
   touchLayout();
 }
 window.addEventListener("resize", layoutScreen);
