@@ -209,7 +209,7 @@ const MENU_ITEMS = [["RESUME", () => menuClose()], ["ACHIEVEMENTS", () => menuGo
 for (const [k, v] of Object.entries({ ",": "000000000010100", "(": "001010010010001", ")": "100010010010100",
   "?": "111001010000010", "<": "001010100010001", ">": "100010001010100", "%": "101001010100101" })) if (!FONT[k]) FONT[k] = v;   // a few extra glyphs for menu text
 const mnuC = document.createElement("canvas");
-mnuC.width = cvs.width; mnuC.height = cvs.height;  // a CAB.full game's screen is bigger than W x H
+mnuC.width = FW; mnuC.height = FH;  // a CAB.full game's screen is bigger than W x H
 mnuC.style.cssText = "position:fixed;z-index:3;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges";
 document.body.appendChild(mnuC);
 const mg = mnuC.getContext("2d");
@@ -228,8 +228,8 @@ window.arcadeMenuOpen = false;
 // where the menu pages sit: the main menu under its button, every other page in the
 // middle of the screen; all of them drawn US times bigger (engine/screen.js)
 let menuOX = 0, menuOY = 0;
-const menuPageOX = () => mnu.view === "main" ? 0 : Math.max(0, Math.floor((cvs.width - W * US) / 2));
-const menuPageOY = () => mnu.view === "main" ? 0 : Math.max(0, Math.floor((cvs.height - H * US) / 2));
+const menuPageOX = () => mnu.view === "main" ? 0 : Math.max(0, Math.floor((FW - W * US) / 2));
+const menuPageOY = () => mnu.view === "main" ? 0 : Math.max(0, Math.floor((FH - H * US) / 2));
 
 const menuPlaying = () => state !== "title" && state !== "gameover";
 const menuItemsForView = () => menuPlaying() ? MENU_ITEMS : [["CLOSE", MENU_ITEMS[0][1]]].concat(MENU_ITEMS.slice(1, -1));
@@ -342,10 +342,10 @@ let menuPageCache = null;
 const MH = H;                                      // menu pages are drawn for the 240 x 256 screen
 let menuSizeKey = "";
 function menuSetTall() {                          // keep the menu canvas the size of the game canvas
-  const key = cvs.width + "x" + cvs.height;
+  const key = FW + "x" + FH;
   if (key === menuSizeKey) return;
   menuSizeKey = key; menuPageCache = null;
-  mnuC.width = cvs.width; mnuC.height = cvs.height; mg.imageSmoothingEnabled = false;
+  mnuC.width = FW; mnuC.height = FH; mg.imageSmoothingEnabled = false;
   menuLastPos = "";
 }
 // how tall a boss picture may be: big when alone, and bosses that share a page
@@ -724,7 +724,7 @@ function menuFrameLoop(now) {
 }
 function menuXY(e) {
   const r = cvs.getBoundingClientRect();
-  return { x: (e.clientX - r.left) * cvs.width / r.width, y: (e.clientY - r.top) * cvs.height / r.height };
+  return { x: (e.clientX - r.left) * FW / r.width, y: (e.clientY - r.top) * FH / r.height };
 }
 // a tap on an open menu (q on the W x H page). Only buttons do anything: taps
 // elsewhere are ignored, so a stray touch never closes a page or starts a game.
@@ -770,7 +770,7 @@ window.addEventListener("pointerdown", e => {
 }, { capture: true, passive: false });
 window.addEventListener("pointerup", e => {
   if (!mnu.open || !mnu.swipe || mnu.swipe.id !== e.pointerId) return;
-  const r = cvs.getBoundingClientRect(), dx = (e.clientX - mnu.swipe.x) * cvs.width / r.width / US;
+  const r = cvs.getBoundingClientRect(), dx = (e.clientX - mnu.swipe.x) * FW / r.width / US;
   const q = mnu.swipe.q;
   mnu.swipe = null;
   const n = menuPages().length;

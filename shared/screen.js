@@ -14,6 +14,7 @@ let screenGeo = null;     // { vw, vh, sT, sR, sB, sL, s, x, y, gw, gh, land }
 
 // minW, minH (game px, optional): the smallest field the game can show whole (NOVA's 240 x 256
 // menu screens). On a small screen (a phone) the pixel shrinks until that fits, so nothing is cut off.
+// opts.fine: canvas dots per game pixel, each way (default 1); the game sizes its canvas to match.
 // opts.landFillBottom: in landscape the field also fills the home-bar inset at the bottom.
 function fitScreen(canvas, pixel, setSize, minW, minH, opts) {
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -25,16 +26,17 @@ function fitScreen(canvas, pixel, setSize, minW, minH, opts) {
   let s = pixel > 0 ? pixel : 1.5;
   if (minW > 0 && minH > 0) s = Math.max(1, Math.min(s, Math.floor(Math.min(aw / minW, ah / minH) * 100) / 100));
   const fw = Math.max(160, Math.floor(aw / s)), fh = Math.max(160, Math.floor(ah / s));
-  if (fw !== canvas.width || fh !== canvas.height) setSize(fw, fh);
+  const fine = opts && opts.fine || 1;
+  if (fw * fine !== canvas.width || fh * fine !== canvas.height) setSize(fw, fh);
   const dpr = window.devicePixelRatio || 1;            // whole device pixels, so every game pixel comes out the same size
-  const gw = Math.round(canvas.width * s * dpr) / dpr, gh = Math.round(canvas.height * s * dpr) / dpr;
+  const gw = Math.round(canvas.width / fine * s * dpr) / dpr, gh = Math.round(canvas.height / fine * s * dpr) / dpr;
   const x = Math.round(sL + (aw - gw) / 2), y = Math.round(sT + (ah - gh) / 2);
   Object.assign(canvas.style, { position: "fixed", zIndex: "1", left: x + "px", top: y + "px", width: gw + "px", height: gh + "px" });
   screenGeo = { vw, vh, sT, sR, sB, sL, s, x, y, gw, gh, land: vw > vh * 1.05 };
   return screenGeo;
 }
 // a pointer's position in game pixels
-function screenToGame(canvas, cx, cy) {
+function screenToGame(canvas, cx, cy, fine = 1) {
   const r = canvas.getBoundingClientRect();
-  return { x: (cx - r.left) * canvas.width / r.width, y: (cy - r.top) * canvas.height / r.height };
+  return { x: (cx - r.left) * canvas.width / fine / r.width, y: (cy - r.top) * canvas.height / fine / r.height };
 }

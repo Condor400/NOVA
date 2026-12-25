@@ -5,6 +5,7 @@
 const CFG = NOVA_CONFIG;
 const GAME_ID = "meteor-mayhem";
 const SHIPS = CFG.ships, WEAPONS = CFG.weapons, LOOKS = CFG.looks;
+const FINE = 1;                   // the viewer shows the normal art
 const TOP = 0;                    // no HUD row in the viewer
 let FW = 64, FH = 64, PH = 64;    // the size of whatever is being drawn (pixRing wraps on these)
 let ctx = null;                   // the canvas the game's draw functions draw on

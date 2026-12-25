@@ -47,24 +47,27 @@ function sprite(name, p, flip) {
   return c;
 }
 
+// a sprite's fine art (data/sprites-fine.js), or null while the field has normal pixels
+const fineArt = name => FINE > 1 && typeof FINE_SPRITES !== "undefined" && FINE_SPRITES[name] || null;
 // The ship sprite turned to one of CFG.shipHeadings headings (nearest-pixel, so it stays crisp).
 const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
 // spr (b83): turn this sprite instead of the hull's (the Wingmen's escort Sparrow)
-function shipSprite(p, angle, hid, spr) {
+// fine: the sprite's fine art (FINE_SPRITES) when it has any and the field is fine; its canvas then has .fine dots per game pixel
+function shipSprite(p, angle, hid, spr, fine) {
   const hull = spr ? { id: "spr:" + spr, sprite: spr, name: spr } : SHIPS.find(h => h.id === hid) || hullNow();
   const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  const k = "shipR|" + hull.id + "|" + p.id + "|" + f;
+  const art = fine && fineArt(hull.sprite), k = (art ? "shipF|" : "shipR|") + hull.id + "|" + p.id + "|" + f;
   let c = spriteCache.get(k);
   if (c) return c;
-  const def = SPR[hull.sprite] || SPR.ship_arrow, colors = {};
+  const def = art || SPR[hull.sprite] || SPR.ship_arrow, colors = {}, K = art ? FINE : 1;
   if (!SPR[hull.sprite]) warnOnce("ship " + hull.name + " has unknown sprite '" + hull.sprite + "'");
   const pal16 = def.colors || PALETTE.shipColors;
   for (const key in pal16) colors[key] = colorOf(pal16[key], p);
   if (!colors.N && PALETTE.shipColors.N) colors.N = colorOf(PALETTE.shipColors.N, p);   // gun muzzles (b80) on ships with their own colors
-  const n = def.rows.length, half = (n - 1) / 2, out = n + 4, oh = (out - 1) / 2;   // room to turn without clipping
+  const n = def.rows.length, half = (n - 1) / 2, out = n + 4 * K, oh = (out - 1) / 2;   // room to turn without clipping
   const a = f / HEADINGS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
   c = document.createElement("canvas");
-  c.width = c.height = out;
+  c.width = c.height = out; c.fine = K;
   const g = c.getContext("2d");
   for (let y = 0; y < out; y++) for (let x = 0; x < out; x++) {
     // look at 4 points inside each pixel so thin parts survive the turn
@@ -160,12 +163,12 @@ function drawAt(img, x, y) {                  // no wrap copy (small meteors fly
   ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2) + TOP);
 }
 function drawWrapped(img, x, y) {
-  const w = img.width, h = img.height;
-  const left = Math.round(x - w / 2), top = Math.round(y - h / 2) + TOP;
+  const K = img.fine || 1, w = img.width / K, h = img.height / K;     // fine art moves in fine steps too
+  const left = Math.round((x - w / 2) * K) / K, top = Math.round((y - h / 2) * K) / K + TOP;
   const xs = [left], ys = [top];
   if (left < 0) xs.push(left + FW); else if (left + w > FW) xs.push(left - FW);
   if (top < TOP) ys.push(top + PH); else if (top + h > FH) ys.push(top - PH);
-  for (const dx of xs) for (const dy of ys) ctx.drawImage(img, dx, dy);
+  for (const dx of xs) for (const dy of ys) ctx.drawImage(img, dx, dy, w, h);
 }
 // a ring of pixels in play space (wraps)
 // size = dot size in px (centered), rot = angle offset in radians (pass time to spin),

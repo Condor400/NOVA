@@ -34,7 +34,7 @@ function novaTouchInit() {
 // taps that are not on the controller (it stops its own touches before they get here)
 window.addEventListener("pointerdown", e => {
   if (window.arcadeMenuOpen) return;
-  const lp = screenToGame(cvs, e.clientX, e.clientY);
+  const lp = screenToGame(cvs, e.clientX, e.clientY, FINE);
   if (lp.y >= -12 && lp.y < 22 && lp.x > FW - 32) { toggleMute(); return; }   // speaker, top right
   const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
   if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
