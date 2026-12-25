@@ -151,6 +151,7 @@ function frame(now) {
   if (!(dt > 0)) dt = 0;
   if (dt > 0.05) dt = 0.05;
   frameNo++;
+  if (!paused) lensWatch(dt);                   // eases the black hole's lens if it slows the game (game/events.js)
   screenWatch(now);                             // re-fit if the window changed without a resize event
   if (!paused) { update(dt); statTick(dt); }
   if (!paused) { updateAchToasts(dt); updateMedalToasts(dt); }

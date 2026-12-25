@@ -96,7 +96,7 @@ const evDrawOk = () => (state === "play" || state === "dying") && !slide;
 function drawEventBack() { if (evDrawOk()) for (const v of evRuns()) if (v.T.back) v.T.back(v, v.E); }
 // b55: bend what is already drawn (the black hole's lens). stage = "stars" (before the meteors) or "rocks" (after them)
 function drawEventWarp(stage) {
-  if (!evt || !evDrawOk() || !evt.T.warp || lensBg.hold) return;
+  if (!evt || !evDrawOk() || !evt.T.warp) return;
   const L = evt.E.lens;
   if (L && (stage === "rocks") === !!L.rocks) evt.T.warp(evt, evt.E);
 }
@@ -205,7 +205,7 @@ function lensMap(R, E2) {
     }
   }
   M = { S, x, y, idx };
-  if (lensMaps.size >= (FINE > 1 ? 2 : 8)) lensMaps.delete(lensMaps.keys().next().value);
+  if (lensMaps.size >= 8) lensMaps.delete(lensMaps.keys().next().value);
   lensMaps.set(k, M);
   return M;
 }
@@ -213,40 +213,66 @@ function lensMap(R, E2) {
 // with lens.rocks, the meteors) into lensBg instead of the screen; the lens bends it there, then it is
 // copied onto the screen in one go (lensEnd). willReadFrequently keeps lensBg in plain memory, where
 // reading its pixels is cheap.
-// On a fine field that would be far too many dots, so draw() paints the sky straight onto the screen first (lensFine)
-// and then only the square round the hole goes through lensBg, FINE dots to a pixel.
-const lensBg = { c: null, g: null, on: false, F: 1, x: 0, y: 0, R: 0, hold: false };
+// A fine field has too many dots for that: there lensRings() bends the finished sky with plain picture copies.
+const lensBg = { c: null, g: null, on: false };
 const lensR = (v, L) => Math.round(Math.min(v.R * L.reach, L.maxR));      // how far the bend reaches, px
-const lensFine = () => FINE > 1 && !!evt && !!evt.T.warp && !!evt.E.lens && evt.E.lens.on && !slide && evDrawOk();
 function lensBegin() {
   const L = evt && evt.T.warp && evt.E.lens;
-  if (!L || !L.on || slide || !evDrawOk() || ctx !== fieldCtx) return;
+  if (!L || !L.on || FINE > 1 || slide || !evDrawOk() || ctx !== fieldCtx) return;
   if (!lensBg.c) {
     lensBg.c = document.createElement("canvas");
     lensBg.g = lensBg.c.getContext("2d", { willReadFrequently: true });
   }
-  const F = lensBg.F = FINE, R = lensBg.R = lensR(evt, L), w = F > 1 ? 2 * R * F : FW, h = F > 1 ? 2 * R * F : FH;
-  lensBg.x = F > 1 ? Math.round(evt.x) - R : 0; lensBg.y = F > 1 ? Math.round(evt.y + TOP) - R : 0;   // its top left on the field
-  if (F > 1 && R < 1) return;
-  if (lensBg.c.width !== w || lensBg.c.height !== h) { lensBg.c.width = w; lensBg.c.height = h; }
+  if (lensBg.c.width !== FW || lensBg.c.height !== FH) { lensBg.c.width = FW; lensBg.c.height = FH; }
   lensBg.g.imageSmoothingEnabled = false;
-  lensBg.g.setTransform(F, 0, 0, F, -lensBg.x * F, -lensBg.y * F); lensBg.g.globalAlpha = 1; lensBg.g.globalCompositeOperation = "source-over";
-  if (F > 1) {                                     // nothing off the field: warp() takes a clear dot as "no light from there"
-    const g = lensBg.g;
-    g.clearRect(lensBg.x, lensBg.y, 2 * R, 2 * R); g.save(); g.beginPath(); g.rect(0, TOP, FW, PH); g.clip();
-  }
+  lensBg.g.setTransform(1, 0, 0, 1, 0, 0); lensBg.g.globalAlpha = 1; lensBg.g.globalCompositeOperation = "source-over";
   lensBg.on = true; ctx = lensBg.g;
 }
 function lensEnd() {
   if (!lensBg.on) return;
   lensBg.on = false; ctx = fieldCtx;
-  if (lensBg.F > 1) {
-    lensBg.g.restore(); ctx.save(); ctx.beginPath(); ctx.arc(lensBg.x + lensBg.R, lensBg.y + lensBg.R, lensBg.R, 0, Math.PI * 2); ctx.clip();
-    ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
-    ctx.drawImage(lensBg.c, lensBg.x, lensBg.y, 2 * lensBg.R, 2 * lensBg.R); ctx.restore();
-    return;
-  }
   ctx.drawImage(lensBg.c, 0, TOP, FW, PH, 0, TOP, FW, PH);
+}
+// The lens on a fine field: copy the square round the hole, then lay it back ring by ring, each ring scaled so it
+// shows the light from its source radius (r x q; negative = the far side). Rings are thin where the bend changes
+// fast. No pixel is ever read back, so it all stays on the graphics chip.
+let lensSky = null;
+// lensWatch(dt), once a frame: if frames are clearly slower while the lens runs than they were without it, it steps down
+// a level for the rest of the session: 0 = full, 1 = half as many rings, 2 = no bending
+const lensLoad = { level: 0, drew: false, base: 1 / 60, avg: 0, n: 0 };
+function lensWatch(dt) {
+  const W = lensLoad;
+  if (!W.drew) { if (dt > 0) W.base += (dt - W.base) * 0.02; W.n = W.avg = 0; return; }
+  W.drew = false; W.avg += dt; W.n++;
+  if (W.n < 60) return;
+  if (W.avg / W.n > 1 / 48 && W.avg / W.n > W.base * 1.25 && W.level < 2) W.level++;
+  W.n = W.avg = 0;
+}
+function lensRings(cx, cy, R, E2, rMin) {
+  lensLoad.drew = true;
+  if (lensLoad.level > 1) return;
+  const F = FINE, S = 2 * R * F, step = lensLoad.level ? 4 : 2;
+  if (!lensSky) lensSky = document.createElement("canvas").getContext("2d");
+  if (lensSky.canvas.width < S) lensSky.canvas.width = lensSky.canvas.height = S;
+  const m = ctx.getTransform(), y0 = Math.max(0, (TOP - cy + R) * F);      // the score row is not sky
+  lensSky.clearRect(0, 0, S, S);
+  if (y0 >= S) return;
+  lensSky.drawImage(ctx.canvas, (cx - R) * F + Math.round(m.e), (cy - R) * F + Math.round(m.f) + y0, S, S - y0, 0, y0, S, S - y0);
+  const q = r => { const f = 1 - r / R; return 1 - E2 * f * f * (3 - 2 * f) / (r * r); };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
+  ctx.translate(cx, cy);
+  for (let r1 = R; r1 > rMin;) {
+    const w = Math.max(step / 3, Math.min(5 * step, step / (r1 * Math.abs(q(r1) - q(r1 - 1)) + 0.01))), r0 = Math.max(rMin, r1 - w);
+    let k = q((r0 + r1) / 2);
+    if (Math.abs(k) < 0.02) k = k < 0 ? -0.02 : 0.02;
+    const h = Math.min(R, Math.ceil(r1 * Math.abs(k)) + 1);
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r1, 0, Math.PI * 2); ctx.arc(0, 0, Math.max(0, r0 - 0.5), 0, Math.PI * 2, true); ctx.clip("evenodd");
+    ctx.scale(1 / k, 1 / k);
+    ctx.drawImage(lensSky.canvas, (R - h) * F, (R - h) * F, 2 * h * F, 2 * h * F, -h, -h, 2 * h, 2 * h);
+    ctx.restore();
+    r1 = r0;
+  }
+  ctx.restore();
 }
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; };
 function spark(x, y, col, n, spd, life = 0.5, tw = false) {
@@ -432,18 +458,11 @@ const EV_TYPES = {
     warp(v, E) {
       const L = E.lens;
       if (!L || !L.on) return;
-      const F = lensBg.F, R = lensR(v, L) * F;                 // F: dots per game pixel here
+      const R = lensR(v, L);
       if (R < 1) return;
-      const Ein = v.h * L.ring, E2 = Math.round(Ein * Ein * v.fade) * F * F, M = lensMap(R, E2), S = M.S;
-      if (F > 1) {                                              // lensBg is just this square, clear where it is off the field
-        let img;
-        try { img = ctx.getImageData(0, 0, S, S); } catch (e) { return; }
-        if (!this.out || this.out.width !== S) this.out = ctx.createImageData(S, S);
-        const src = new Uint32Array(img.data.buffer), o32 = new Uint32Array(this.out.data.buffer), id = M.idx;
-        for (let i = 0, n = S * S; i < n; i++) { const j = id[i]; o32[i] = j < 0 ? src[i] : src[j] || src[i]; }
-        ctx.putImageData(this.out, 0, 0);
-        return;
-      }
+      const Ein = v.h * L.ring, E2 = Math.round(Ein * Ein * v.fade);
+      if (FINE > 1) { lensRings(Math.round(v.x), Math.round(v.y + TOP), R, E2, v.h * 0.8); return; }
+      const M = lensMap(R, E2), S = M.S;
       const ox = Math.round(v.x) - R, oy = Math.round(v.y + TOP) - R;      // the square's top left on the field
       const bx0 = Math.max(0, -ox), by0 = Math.max(0, TOP - oy), bx1 = Math.min(S, FW - ox), by1 = Math.min(S, FH - oy);
       const w = bx1 - bx0, h = by1 - by0;

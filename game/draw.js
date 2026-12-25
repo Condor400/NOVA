@@ -455,20 +455,16 @@ function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
   if (!slide && !arrival) ctx.setTransform(FINE, 0, 0, FINE, shake.x * FINE, shake.y * FINE);   // the field shakes, the HUD does not (game/fx.js)
-  const passes = lensFine() ? 2 : 1;               // a fine black hole: the sky as it is, then again bent round the hole
-  for (let k = 1; k <= passes; k++) {
-    lensBg.hold = k < passes;
-    if (!lensBg.hold) lensBegin();         // a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
-    if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
-    novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
-    if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
+  lensBegin();                                     // a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
+  if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
+  novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
+  if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
-    if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0);
-    drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
-    drawEventBack();                                 // a sector event under the meteors (game/events.js)
-    if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
-    else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
-  }
+  if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0);
+  drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
+  drawEventBack();                                 // a sector event under the meteors (game/events.js)
+  if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
+  else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
   if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
   else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs) drawLootGate(paths);   // ...once the loot is in (game/paths.js)
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
