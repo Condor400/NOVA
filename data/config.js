@@ -1592,11 +1592,12 @@ const NOVA_CONFIG = {
 		nebula: 1, // colored clouds behind each sector (colors: palettes[].nebula in palette.js)
 		particlesMax: 600, // sparks and debris on screen at once
 		// star layers, far to near. n: stars per 240 x 248 px. drift: share of the ship's speed they slide by.
-		// dim: how far their color fades to black (0-1). white: share of them that are white
+		// dim: how far their color fades to black (0-1). white: share of them that are white,
+		// whiteDim: how far those fade to black (0-1, none = 0)
 		stars: [
 			{ n: 40, drift: 0.06, dim: 0.5, white: 0 },
 			{ n: 24, drift: 0.16, dim: 0.1, white: 0.2 },
-			{ n: 10, drift: 0.36, dim: 0, white: 0.7 },
+			{ n: 8, drift: 0.27, dim: 0.2, white: 0.7, whiteDim: 0.2 },
 		],
 		nebulaDrift: 0.03, // share of the ship's speed the nebula slides by
 		nebulaSlide: 0.35, // share of a screen the nebula glides by during a sector change, while its colors blend

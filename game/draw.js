@@ -326,14 +326,14 @@ function drawLayer(starList, rockList, p, ox, oy) {
     ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip(); ctx.translate(ox, oy);
   }
   const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length;   // b47: stars near a Nova Bolt bend round it
-  let L = null, col, sx, sy;
+  let L = null, col, white, sx, sy;
   for (const s of starList) {
-    if (s.L !== L) { L = s.L; col = mixHex(starCol, "#000000", L.dim); sx = sky.x * L.drift; sy = sky.y * L.drift; }   // the next layer (game/fx.js)
+    if (s.L !== L) { L = s.L; col = mixHex(starCol, "#000000", L.dim); white = mixHex("#ffffff", "#000000", L.whiteDim || 0); sx = sky.x * L.drift; sy = sky.y * L.drift; }   // the next layer (game/fx.js)
     if (Math.sin(time * 2 + s.tw) <= -0.6) continue;
     const x = skyAt(s.x - sx, FW), y = skyAt(s.y - sy, PH);
-    if (lens) { drawLensed(x, y, s.b ? "#ffffff" : col, 1); continue; }
-    ctx.fillStyle = s.b ? "#ffffff" : col;
-    if (FINE > 1 && s.b) fineSparkle(x + 0.5, y + 0.5, 1, "#ffffff"); else ctx.fillRect(x, y + TOP, 1, 1);
+    if (lens) { drawLensed(x, y, s.b ? white : col, 1); continue; }
+    ctx.fillStyle = s.b ? white : col;
+    if (FINE > 1 && s.b) fineSparkle(x + 0.5, y + 0.5, 1, white); else ctx.fillRect(x, y + TOP, 1, 1);
   }
   if (!moved) drawEventWarp("stars");               // b55: a black hole bends the sky behind it (game/events.js)
   for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p, true), r.x, r.y);
