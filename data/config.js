@@ -1593,12 +1593,12 @@ const NOVA_CONFIG = {
 		// star layers, far to near. n: stars per 240 x 248 px. drift: share of the ship's speed they slide by.
 		// dim: how far their color fades to black (0-1). white: share of them that are white
 		stars: [
-			{ n: 40, drift: 0.02, dim: 0.5, white: 0 },
-			{ n: 24, drift: 0.05, dim: 0.1, white: 0.2 },
-			{ n: 10, drift: 0.11, dim: 0, white: 0.7 },
+			{ n: 40, drift: 0.06, dim: 0.5, white: 0 },
+			{ n: 24, drift: 0.16, dim: 0.1, white: 0.2 },
+			{ n: 10, drift: 0.36, dim: 0, white: 0.7 },
 		],
-		nebulaDrift: 0.01, // share of the ship's speed the nebula slides by
-		idleDrift: 12, // px/s: the sky keeps moving this much when the ship stands still
+		nebulaDrift: 0.03, // share of the ship's speed the nebula slides by
+		idleDrift: 20, // px/s: the sky keeps moving this much when the ship stands still
 	},
 
 	// ===================================================================
