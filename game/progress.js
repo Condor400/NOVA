@@ -40,19 +40,24 @@ function prIcon(name, cx, cy, col, sc = 1) {          // draw an icon centred on
   const x0 = Math.round(cx - 3.5 * sc), y0 = Math.round(cy - 3.5 * sc);
   const at = (x, y) => (rows[y] && rows[y][x]) || ".";
   const hi = mixHex(col, "#ffffff", 0.45), lo = mixHex(col, "#000000", 0.4);
-  for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
-    const ch = rows[y][x];
-    if (ch === ".") continue;
+  const colAt = (ch, x, y) => {
+    if (ch === ".") return null;
     // 16-bit bevel: lit on top-left edges, shaded on bottom-right edges
-    let c = ch === "w" ? "#ffffff" : col;
     if (ch === "#") {
       const openTL = at(x, y - 1) === "." || at(x - 1, y) === ".", openBR = at(x, y + 1) === "." || at(x + 1, y) === ".";
-      if (openTL && !openBR) c = hi; else if (openBR && !openTL) c = lo;   // thin strokes keep the plain color
+      if (openTL && !openBR) return hi;
+      if (openBR && !openTL) return lo;                // thin strokes keep the plain color
     }
-    ctx.fillStyle = c; ctx.fillRect(x0 + x * sc, y0 + y * sc, sc, sc);
+    return ch === "w" ? "#ffffff" : col;
+  };
+  if (FINE > 1) { drawFineRows(ctx, "pr" + (PR_ICONS[name] ? name : "star") + col, rows, colAt, x0, y0, sc); return; }
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+    const c = colAt(rows[y][x], x, y);
+    if (c) { ctx.fillStyle = c; ctx.fillRect(x0 + x * sc, y0 + y * sc, sc, sc); }
   }
 }
 function prBox(x, y, w, h, fill, edge) {
+  if (FINE > 1) { fineBox(ctx, x, y, w, h, fill, edge); return; }
   ctx.fillStyle = edge; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 }
@@ -484,7 +489,7 @@ function drawHangar(p) {
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1422", sel ? "#ffffff" : on ? "#52e6ff" : "#29445a");
     const T = hgTall(), bx = b.x + (T ? 56 : 42), Y = T ? [7, 17, 28, 35, 43] : [4, 12, 20, 27, 34];
     ctx.fillStyle = "#050b13"; if (T) ctx.fillRect(b.x + 3, b.y + 3, 48, 48); else ctx.fillRect(b.x + 3, b.y + 3, 35, 35);
-    ctx.drawImage(shipSprite(p, sel || on ? time * 1.2 : 0, h.id), T ? b.x + 11 : b.x + 4, T ? b.y + 10 : b.y + 4, 32, 32);
+    drawShipPic(p, sel || on ? time * 1.2 : 0, h.id, T ? b.x + 11 : b.x + 4, T ? b.y + 10 : b.y + 4);
     text(h.name, bx, b.y + Y[0], "#ffffff");
     text(h.cls + " FRAME", bx, b.y + Y[1], HG_CLS_COL[h.cls] || "#9a98b8");
     if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + Y[1], masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
@@ -502,8 +507,8 @@ function drawHangar(p) {
     text("DRONES", 8, 217, "#aab8ca");
     if (!orbs.length) text("NONE", 38, 217, "#6b7280");
     orbs.forEach((id, i) => {                      // up to 4: icon and short name (ATK2, SHD1...)
-      const c = ORB.classes[id], x = 38 + i * 50, img = sprite(c.sprite || "orbiter_attack1", p, false);
-      ctx.drawImage(img, x, 217 + Math.round((5 - img.height) / 2));
+      const c = ORB.classes[id], x = 38 + i * 50, img = sprite(c.sprite || "orbiter_attack1", p, false, true), iw = img.width / img.fine, ih = img.height / img.fine;
+      ctx.drawImage(img, x, 217 + Math.round((5 - ih) / 2), iw, ih);
       text(c.short || c.name, x + 9, 217, "#ffffff");
     });
   }
@@ -522,6 +527,11 @@ function drawHangar(p) {
   prBox(HG_GO.x, HG_GO.y, HG_GO.w, HG_GO.h, "#102a36", "#52e6ff");
   text("LAUNCH", HG_GO.x + HG_GO.w / 2, HG_GO.y + 7, "#62eaff", 1, "center");
 }
+// a ship in the Hangar, turned to angle a, in the 32 x 32 px spot at (x, y); its fine art is drawn at twice its size instead
+function drawShipPic(p, a, id, x, y) {
+  const img = shipSprite(p, a, id, null, true), s = img.fine > 1 ? img.width / img.fine * 2 : 32;
+  ctx.drawImage(img, x + 16 - s / 2, y + 16 - s / 2, s, s);
+}
 // growth rate color: gold for the fast growers, cyan normal, grey slow
 const hangarGrowCol = h => (h.growth || 1) >= 1.2 ? "#ffd23a" : (h.growth || 1) >= 1 ? "#62eaff" : "#8ea9c4";
 // a frame's LORE page: big turning sprite, name, class and its story (shipLore in data/config.js)
@@ -530,7 +540,7 @@ function drawHangarLore(p, h) {
   const b = HG_PANEL, own = shipOwned(h.id), on = prShop.s2 === h.id;
   prBox(b.x, b.y, b.w, b.h, "#0b1422", "#52e6ff");
   ctx.fillStyle = "#050b13"; ctx.fillRect(b.x + 4, b.y + 4, 48, 48);
-  ctx.drawImage(shipSprite(p, time * 1.2, h.id), b.x + 12, b.y + 12, 32, 32);
+  drawShipPic(p, time * 1.2, h.id, b.x + 12, b.y + 12);
   text(h.name, b.x + 58, b.y + 6, "#ffffff", 2);
   text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
   text(shipLine(h) || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
@@ -559,7 +569,7 @@ function drawHangarBlueprint(p, h) {
   const b = HG_PANEL, own = shipOwned(h.id), bp = SALVAGE.ships[h.id], st = shipState(h.id);
   prBox(b.x, b.y, b.w, b.h, "#0b1422", "#c8902c");
   ctx.fillStyle = "#050b13"; ctx.fillRect(b.x + 4, b.y + 4, 48, 48);
-  ctx.drawImage(shipSprite(p, time * 1.2, h.id), b.x + 12, b.y + 12, 32, 32);
+  drawShipPic(p, time * 1.2, h.id, b.x + 12, b.y + 12);
   text(h.name, b.x + 58, b.y + 6, "#ffffff", 2);
   text("BLUEPRINT", b.x + 58, b.y + 20, "#c8902c");
   for (const [r, s] of [[HG_PREV, "<"], [HG_NEXT, ">"]]) {

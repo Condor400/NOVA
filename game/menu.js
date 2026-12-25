@@ -131,25 +131,25 @@ const MENU = {
       { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO A MEDIUM METEOR, USUALLY TWO."] },
       { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO A SMALL METEOR, USUALLY TWO."] },
       { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY, SOMETIMES LEAVING A GEM. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
-      { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal()), lines: ["RARE SALVAGE: POINTS AND A GEM FOR YOUR PURSE. WHILE YOUR SHIP IS MISSING AN ORBITER IT LOST THIS SECTOR, EVERY " + CFG.stats.gemOrbiter.base + " GEMS BRING ONE BACK. COMETS ALWAYS LEAVE ONE; METEORS AND ALIENS SELDOM DO."] },
+      { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal(), false, true), lines: ["RARE SALVAGE: POINTS AND A GEM FOR YOUR PURSE. WHILE YOUR SHIP IS MISSING AN ORBITER IT LOST THIS SECTOR, EVERY " + CFG.stats.gemOrbiter.base + " GEMS BRING ONE BACK. COMETS ALWAYS LEAVE ONE; METEORS AND ALIENS SELDOM DO."] },
     ] },
     { title: "ALIENS", cards: [
-      { name: "DRONE", boss: true, pts: String(ENEMIES.manta.points), art: () => [sprite("manta0", pal()), sprite("manta1", pal())], lines: ["THE HIVE'S WORKERS. THEY FLOCK, DART AND GLIDE AROUND YOU, SPITTING SINGLE SHOTS IN RANDOM DIRECTIONS. EVERY ALIEN CORE GLOWS ON THE HIVE'S HEARTBEAT."] },
-      { name: "STINGER", boss: true, pts: String(ENEMIES.needle.points), fps: 8, art: () => [sprite("needle0", pal()), sprite("needle1", pal())], lines: ["DEADLY. HANGS BACK, AIMS STRAIGHT AT YOU AND GETS SHARPER AS YOU SCORE. A RED RING GROWS AROUND IT JUST BEFORE EVERY SHOT: MOVE THEN. IT SLIPS ASIDE AFTER FIRING."] },
-      { name: "LARVA", pts: FLIT.points + "   FROM WAVE " + FLIT.fromWave, fps: 6, scale: 3, art: () => [sprite("flit0", pal()), sprite("flit1", pal())], lines: ["VETCH YOUNG IN A TIGHT SWARM. HARMLESS: FLY THROUGH THEM OR SHOOT ONE AND THE WHOLE CLUMP POPS. LEFT ALONE TOO LONG A SWARM FLASHES, THEN HATCHES INTO A DRONE. THEY CHARGE YOUR ABILITIES."] },
+      { name: "DRONE", boss: true, pts: String(ENEMIES.manta.points), art: () => [sprite("manta0", pal(), false, true), sprite("manta1", pal(), false, true)], lines: ["THE HIVE'S WORKERS. THEY FLOCK, DART AND GLIDE AROUND YOU, SPITTING SINGLE SHOTS IN RANDOM DIRECTIONS. EVERY ALIEN CORE GLOWS ON THE HIVE'S HEARTBEAT."] },
+      { name: "STINGER", boss: true, pts: String(ENEMIES.needle.points), fps: 8, art: () => [sprite("needle0", pal(), false, true), sprite("needle1", pal(), false, true)], lines: ["DEADLY. HANGS BACK, AIMS STRAIGHT AT YOU AND GETS SHARPER AS YOU SCORE. A RED RING GROWS AROUND IT JUST BEFORE EVERY SHOT: MOVE THEN. IT SLIPS ASIDE AFTER FIRING."] },
+      { name: "LARVA", pts: FLIT.points + "   FROM WAVE " + FLIT.fromWave, fps: 6, scale: 3, art: () => [sprite("flit0", pal(), false, true), sprite("flit1", pal(), false, true)], lines: ["VETCH YOUNG IN A TIGHT SWARM. HARMLESS: FLY THROUGH THEM OR SHOOT ONE AND THE WHOLE CLUMP POPS. LEFT ALONE TOO LONG A SWARM FLASHES, THEN HATCHES INTO A DRONE. THEY CHARGE YOUR ABILITIES."] },
     ] },
     { title: "MORE ALIENS", cards: [
-      { name: "WEAVER", pts: ENEMIES.skimmer.points + "   FROM WAVE " + ENEMIES.skimmer.fromWave, fps: 6, scale: 3, art: () => [sprite("skimmer0", pal()), sprite("skimmer1", pal())], lines: ["WEAVES IN ITS OWN RHYTHM AND SHOOTS AT YOU. WEAVERS CIRCLE YOU FROM BOTH SIDES. DRONES AND WEAVERS CAN COME IN GROUPS OF 2 OR 3."] },
-      { name: "RAVAGER", pts: ENEMIES.lancer.points + "   FROM WAVE " + ENEMIES.lancer.fromWave, fps: 6, scale: 3, art: () => [sprite("lancer0", pal()), sprite("lancer1", pal())], lines: ["DEADLY. NO GUN: IT HUNTS YOU IN BURSTS. CLOSE IN, ITS MANDIBLES OPEN (A RED RING), THEN IT LUNGES STRAIGHT AT YOU: SIDESTEP, IT BARELY TURNS."] },
-      { name: "OVERSEER", pts: ENEMIES.layer.points + "   FROM WAVE " + ENEMIES.layer.fromWave, fps: 4, scale: 3, art: () => [sprite("layer0", pal()), sprite("layer1", pal())], lines: ["A SLOW, ARMORED COMMANDER CASTE. TAKES " + ENEMIES.layer.hp + " SHOTS AND FIRES ONE SLOW SHOT AT YOU. IT LEADS FORMATIONS: KILL IT AND ITS WING BREAKS."] },
+      { name: "WEAVER", pts: ENEMIES.skimmer.points + "   FROM WAVE " + ENEMIES.skimmer.fromWave, fps: 6, scale: 3, art: () => [sprite("skimmer0", pal(), false, true), sprite("skimmer1", pal(), false, true)], lines: ["WEAVES IN ITS OWN RHYTHM AND SHOOTS AT YOU. WEAVERS CIRCLE YOU FROM BOTH SIDES. DRONES AND WEAVERS CAN COME IN GROUPS OF 2 OR 3."] },
+      { name: "RAVAGER", pts: ENEMIES.lancer.points + "   FROM WAVE " + ENEMIES.lancer.fromWave, fps: 6, scale: 3, art: () => [sprite("lancer0", pal(), false, true), sprite("lancer1", pal(), false, true)], lines: ["DEADLY. NO GUN: IT HUNTS YOU IN BURSTS. CLOSE IN, ITS MANDIBLES OPEN (A RED RING), THEN IT LUNGES STRAIGHT AT YOU: SIDESTEP, IT BARELY TURNS."] },
+      { name: "OVERSEER", pts: ENEMIES.layer.points + "   FROM WAVE " + ENEMIES.layer.fromWave, fps: 4, scale: 3, art: () => [sprite("layer0", pal(), false, true), sprite("layer1", pal(), false, true)], lines: ["A SLOW, ARMORED COMMANDER CASTE. TAKES " + ENEMIES.layer.hp + " SHOTS AND FIRES ONE SLOW SHOT AT YOU. IT LEADS FORMATIONS: KILL IT AND ITS WING BREAKS."] },
     ] },
     { title: "THE HARROW", cards: [
-      { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal()), sprite("harrow1", pal())], lines: ["A BOSS COMES EVERY " + BOSS.every + "TH WAVE, IN TURN: THE SPINDLE, THE MAW, THEN THE HARROW, THE HIVE'S COMMANDER AND THE STRONGEST. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + ABILITIES[0].bossDamage + "). " + BOSS.relays.n + " NERVE NODES FEED ITS SHIELD: POP THEM TO HURT IT. ITS DECK LAUNCHES TROOPS, AND EACH BROKEN PHASE SENDS A SQUAD. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT YOU AT ONCE: THIN THEM OUT OR HIDE BEHIND A ROCK. IT GROWS STRONGER EACH TIME IT RETURNS. A SOLAR FLARE NOW AND THEN STUNS IT."] },
-      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal()), lines: ["A RARE FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO SMALL PIECES. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE MORE GEMS."] },
+      { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal(), false, true), sprite("harrow1", pal(), false, true)], lines: ["A BOSS COMES EVERY " + BOSS.every + "TH WAVE, IN TURN: THE SPINDLE, THE MAW, THEN THE HARROW, THE HIVE'S COMMANDER AND THE STRONGEST. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + ABILITIES[0].bossDamage + "). " + BOSS.relays.n + " NERVE NODES FEED ITS SHIELD: POP THEM TO HURT IT. ITS DECK LAUNCHES TROOPS, AND EACH BROKEN PHASE SENDS A SQUAD. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT YOU AT ONCE: THIN THEM OUT OR HIDE BEHIND A ROCK. IT GROWS STRONGER EACH TIME IT RETURNS. A SOLAR FLARE NOW AND THEN STUNS IT."] },
+      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A RARE FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO SMALL PIECES. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE MORE GEMS."] },
     ] },
     { title: "MORE BOSSES", cards: [
-      { name: ENEMY_DATA.maw.name, boss: true, pts: ENEMY_DATA.maw.points + " X BOSS NUMBER", fps: 4, art: () => [sprite("maw0", pal()), sprite("maw1", pal())], lines: ["THE VETCH ELDER. IT WARPS IN, DRIFTS AND FIRES STREAMS OF AIMED BARBS. ITS HIDE TURNS ASIDE MOST FIRE. WHEN RINGS CLOSE IN ON IT, IT IS INHALING: YOUR SHIP IS DRAGGED TOWARD IT AND IT REELS IN A BIG METEOR. SHOOT THE METEOR INTO ITS MOUTH BEFORE THE BREATH ENDS AND IT CHOKES: HIT THE GLOWING CORE. MISS, AND WHEN ITS MOUTH FLASHES RED IT SPITS THE METEOR BACK AT YOU."] },
-      { name: ENEMY_DATA.spindle.name, boss: true, pts: ENEMY_DATA.spindle.points + " X BOSS NUMBER", fps: 6, art: () => [sprite("spindle0", pal()), sprite("spindle1", pal())], lines: ["THE FIRST BOSS. IT STREAKS ACROSS THE SKY, THEN HANGS NEAR THE TOP FIRING AIMED PAIRS. NOW AND THEN IT SLIPS OFF THE SIDE AND A RED LINE FLICKERS WHERE IT WILL DASH THROUGH: GET OFF THE LINE. LATER IT CAN DASH TWICE. THE DASH LEAVES SPORE PODS TETHERED TO IT: SHOOT THEM TO SHOCK AND STUN IT, ALL OF THEM TO OVERLOAD IT. FLY ALONG ITS WAKE AND YOU GO FASTER THAN YOUR ENGINE CAN."] },
+      { name: ENEMY_DATA.maw.name, boss: true, pts: ENEMY_DATA.maw.points + " X BOSS NUMBER", fps: 4, art: () => [sprite("maw0", pal(), false, true), sprite("maw1", pal(), false, true)], lines: ["THE VETCH ELDER. IT WARPS IN, DRIFTS AND FIRES STREAMS OF AIMED BARBS. ITS HIDE TURNS ASIDE MOST FIRE. WHEN RINGS CLOSE IN ON IT, IT IS INHALING: YOUR SHIP IS DRAGGED TOWARD IT AND IT REELS IN A BIG METEOR. SHOOT THE METEOR INTO ITS MOUTH BEFORE THE BREATH ENDS AND IT CHOKES: HIT THE GLOWING CORE. MISS, AND WHEN ITS MOUTH FLASHES RED IT SPITS THE METEOR BACK AT YOU."] },
+      { name: ENEMY_DATA.spindle.name, boss: true, pts: ENEMY_DATA.spindle.points + " X BOSS NUMBER", fps: 6, art: () => [sprite("spindle0", pal(), false, true), sprite("spindle1", pal(), false, true)], lines: ["THE FIRST BOSS. IT STREAKS ACROSS THE SKY, THEN HANGS NEAR THE TOP FIRING AIMED PAIRS. NOW AND THEN IT SLIPS OFF THE SIDE AND A RED LINE FLICKERS WHERE IT WILL DASH THROUGH: GET OFF THE LINE. LATER IT CAN DASH TWICE. THE DASH LEAVES SPORE PODS TETHERED TO IT: SHOOT THEM TO SHOCK AND STUN IT, ALL OF THEM TO OVERLOAD IT. FLY ALONG ITS WAKE AND YOU GO FASTER THAN YOUR ENGINE CAN."] },
     ] },
     { title: "ELITES AND DEPOTS", text: [
       "#ELITE ALIENS",
@@ -161,7 +161,7 @@ const MENU = {
       "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",
     ] },
     { title: "YOUR SHIP", cards: [
-      { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
+      { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id, null, true)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
       { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU RIGHT BESIDE AN ENEMY AND LANDS WITH A MINI NOVA. IT RECHARGES ON ITS OWN AFTER EACH JUMP."] },
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
@@ -171,6 +171,7 @@ const MENU = {
 };
 function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play page
   const p = pal();
+  if (FINE > 1) return fineKeep("icon" + key + p.id, () => fineRows(rows, c => c === "." ? null : c === "W" ? "#ffffff" : p.plHi));
   return menuCanvas("icon" + key + p.id, 7, 7, g => rows.forEach((row, y) => [...row].forEach((c, x) => {
     if (c === ".") return;
     g.fillStyle = c === "W" ? "#ffffff" : p.plHi; g.fillRect(x, y, 1, 1);
@@ -178,22 +179,22 @@ function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play
 }
 function menuOrbitArt() {
   const p = pal();
-  const sh = shipSprite(p, 0), orb = sprite("orbiter_attack1", p, false), size = sh.width + 10, mid = size / 2;
+  const sh = shipSprite(p, 0, null, null, true), orb = sprite("orbiter_attack1", p, false, true), K = sh.fine, size = sh.width + 10 * K, mid = size / 2;
   return Array.from({ length: 8 }, (_, k) => menuCanvas("orbit" + p.id + k, size, size, g => {
     g.drawImage(sh, Math.round(mid - sh.width / 2), Math.round(mid - sh.height / 2));
     const a = k / 8 * Math.PI * 2;
-    g.drawImage(orb, Math.round(mid - orb.width / 2 + Math.cos(a) * 9), Math.round(mid - orb.height / 2 + Math.sin(a) * 9));
-  }));
+    g.drawImage(orb, Math.round(mid - orb.width / 2 + Math.cos(a) * 9 * K), Math.round(mid - orb.height / 2 + Math.sin(a) * 9 * K));
+  }, K));
 }
-function menuSpin(size, iron) { return Array.from({ length: SPIN_FRAMES }, (_, f) => rockSprite(ROCK_SIZES[size], 2, f, iron ? ironPal(pal()) : pal())); }
+function menuSpin(size, iron) { return Array.from({ length: SPIN_FRAMES }, (_, f) => rockSprite(ROCK_SIZES[size], 2, f, iron ? ironPal(pal()) : pal(), true)); }
 function menuWarpArt() {
   const p = pal();
-  const sh = shipSprite(p, 0), size = sh.width, mid = Math.floor(size / 2);
+  const sh = shipSprite(p, 0, null, null, true), K = sh.fine, size = sh.width, mid = Math.floor(size / 2);
   return [0, 1, 2].map(k => menuCanvas("warp" + p.id + k, size, size, g => {
     g.globalAlpha = 1 - k * 0.3; g.drawImage(sh, 0, 0);
     g.globalAlpha = 1; g.fillStyle = "#ffffff";
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.fillRect(Math.round(mid + Math.cos(a) * (3 + k * 2)), Math.round(mid + Math.sin(a) * (3 + k * 2)), 1, 1); }
-  }));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.fillRect(Math.round(mid + Math.cos(a) * (3 + k * 2) * K), Math.round(mid + Math.sin(a) * (3 + k * 2) * K), K, K); }
+  }, K));
 }
 
 // ==== standalone game menu ====
@@ -209,7 +210,7 @@ const MENU_ITEMS = [["RESUME", () => menuClose()], ["ACHIEVEMENTS", () => menuGo
 for (const [k, v] of Object.entries({ ",": "000000000010100", "(": "001010010010001", ")": "100010010010100",
   "?": "111001010000010", "<": "001010100010001", ">": "100010001010100", "%": "101001010100101" })) if (!FONT[k]) FONT[k] = v;   // a few extra glyphs for menu text
 const mnuC = document.createElement("canvas");
-mnuC.width = FW; mnuC.height = FH;  // a CAB.full game's screen is bigger than W x H
+mnuC.width = FW * FINE; mnuC.height = FH * FINE;  // a CAB.full game's screen is bigger than W x H
 mnuC.style.cssText = "position:fixed;z-index:3;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges";
 document.body.appendChild(mnuC);
 const mg = mnuC.getContext("2d");
@@ -304,6 +305,7 @@ function mText(s, x, y, col, sc, align) {
   drawText(mg, s, x, y, col, sc);
 }
 function mBox(x, y, w, h, edge, fill) {
+  if (FINE > 1) { fineBox(mg, x, y, w, h, fill || "#000000", edge); return; }
   mg.fillStyle = fill || "#000000"; mg.fillRect(x, y, w, h);
   mg.fillStyle = edge;
   mg.fillRect(x, y, w, 1); mg.fillRect(x, y + h - 1, w, 1); mg.fillRect(x, y, 1, h); mg.fillRect(x + w - 1, y, 1, h);
@@ -317,6 +319,7 @@ const menuHud = () => { try { return MENU.hud(); } catch (e) { return "#ffffff";
 const inR = (q, x, y, w, h) => q.x >= x && q.x < x + w && q.y >= y && q.y < y + h;
 const MENU_ICON = ["#######", ".......", "#######", ".......", "#######"];
 function menuIcon(x, y, col) {
+  if (FINE > 1) { drawFineRows(mg, "menu" + col, MENU_ICON, ch => ch === "#" ? col : null, x, y); return; }
   mg.fillStyle = col;
   MENU_ICON.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === "#") mg.fillRect(x + i, y + j, 1, 1); });
 }
@@ -345,7 +348,7 @@ function menuSetTall() {                          // keep the menu canvas the si
   const key = FW + "x" + FH;
   if (key === menuSizeKey) return;
   menuSizeKey = key; menuPageCache = null;
-  mnuC.width = FW; mnuC.height = FH; mg.imageSmoothingEnabled = false;
+  mnuC.width = FW * FINE; mnuC.height = FH * FINE; mnuC.fine = FINE; mg.scale(FINE, FINE); mg.imageSmoothingEnabled = false;
   menuLastPos = "";
 }
 // how tall a boss picture may be: big when alone, and bosses that share a page
@@ -364,7 +367,7 @@ function cardsNeed(cards) {
     const img = menuArt(c);
     if (img) {
       const big = bossBig(bosses, rest);
-      h += img.height * Math.max(1, Math.min(8, Math.floor((HT.w - 20) / img.width), Math.floor(big / img.height))) + 12;
+      h += artH1(img) * Math.max(1, Math.min(8, Math.floor((HT.w - 20) / artW1(img)), Math.floor(big / artH1(img)))) + 12;
     }
     h += 12 + (c.pts ? 8 : 0) + wrapText(c.lines || [], 52).length * 7 + 6;
   }
@@ -412,12 +415,14 @@ function menuArt(card) {
   const frames = Array.isArray(a) ? a : [a];
   return frames[Math.floor(mnu.t * (card.fps || 4)) % frames.length];
 }
+// a picture's size on the page: fine art has .fine dots to a pixel
+const artW1 = img => img.width / (img.fine || 1), artH1 = img => img.height / (img.fine || 1);
 // a small canvas drawn by fn(g), for How to Play art that isn't a sprite (cached by key)
 const menuArtCache = new Map();
-function menuCanvas(key, w, h, fn) {
+function menuCanvas(key, w, h, fn, fine = 1) {     // fine: its dots per menu pixel
   let c = menuArtCache.get(key);
   if (c) return c;
-  c = document.createElement("canvas"); c.width = w; c.height = h;
+  c = document.createElement("canvas"); c.width = w; c.height = h; c.fine = fine;
   try { fn(c.getContext("2d")); } catch (e) {}
   menuArtCache.set(key, c);
   return c;
@@ -425,11 +430,11 @@ function menuCanvas(key, w, h, fn) {
 // the card list's layout: one art column for the page, wide enough for the widest picture
 function cardsLay(rest) {
   const imgs = rest.map(c => menuArt(c));
-  const kOf = (c, img) => c.scale || Math.max(1, Math.min(4, Math.floor(36 / img.width), Math.floor(30 / img.height)));
-  const artW = Math.max(40, ...rest.map((c, i) => imgs[i] ? imgs[i].width * kOf(c, imgs[i]) + 6 : 0));
+  const kOf = (c, img) => c.scale || Math.max(1, Math.min(4, Math.floor(36 / artW1(img)), Math.floor(30 / artH1(img))));
+  const artW = Math.max(40, ...rest.map((c, i) => imgs[i] ? artW1(imgs[i]) * kOf(c, imgs[i]) + 6 : 0));
   const chars = Math.floor((HT.w - artW - 10) / 4);
   const rowsOf = c => wrapText(c.lines || [], chars);
-  const hOf = (c, i) => Math.max(28, 7 + rowsOf(c).length * 7 + 4, imgs[i] ? imgs[i].height * kOf(c, imgs[i]) + 6 : 0);
+  const hOf = (c, i) => Math.max(28, 7 + rowsOf(c).length * 7 + 4, imgs[i] ? artH1(imgs[i]) * kOf(c, imgs[i]) + 6 : 0);
   const total = rest.reduce((s, c, i) => s + hOf(c, i), 0);
   return { imgs, kOf, artW, rowsOf, hOf, total };
 }
@@ -442,8 +447,8 @@ function drawCards(cards, col) {
     const img = menuArt(c);
     const big = bossBig(bosses, rest);
     if (img) {
-      const k = Math.max(1, Math.min(8, Math.floor((HT.w - 20) / img.width), Math.floor(big / img.height)));
-      const bw = img.width * k, bh = img.height * k, bx = Math.round(W / 2 - bw / 2);
+      const k = Math.max(1, Math.min(8, Math.floor((HT.w - 20) / artW1(img)), Math.floor(big / artH1(img))));
+      const bw = artW1(img) * k, bh = artH1(img) * k, bx = Math.round(W / 2 - bw / 2);
       const bob = Math.round(Math.sin(mnu.t * 3) * 2);
       const glow = 0.14 + 0.08 * Math.sin(mnu.t * 5);
       mg.globalAlpha = glow; mg.fillStyle = menuCol(c, col); mg.fillRect(bx - 4, y + 2, bw + 8, bh + 4); mg.globalAlpha = 1;
@@ -464,8 +469,8 @@ function drawCards(cards, col) {
     const h = hOf(c, i), img = imgs[i];
     mg.fillStyle = mixHex(menuCol(c, col), "#000000", 0.8); mg.fillRect(HT.x + 2, y, artW, h - 2);
     if (img) {
-      const k = kOf(c, img);
-      mg.drawImage(img, Math.round(HT.x + 2 + artW / 2 - img.width * k / 2), Math.round(y + (h - 2) / 2 - img.height * k / 2), img.width * k, img.height * k);
+      const k = kOf(c, img), iw = artW1(img) * k, ih = artH1(img) * k;
+      mg.drawImage(img, Math.round(HT.x + 2 + artW / 2 - iw / 2), Math.round(y + (h - 2) / 2 - ih / 2), iw, ih);
     }
     const tx = HT.x + artW + 8;
     mText(c.name, tx, y + 1, menuCol(c, col), 1);
@@ -532,7 +537,8 @@ function drawAchPage(col) {
     mBox(SUB.x + 6, y, SUB.w - 12, rh - 3, has ? "#62eaff" : "#444444", has ? "#071b2a" : "#000000");
     const sc = 2, ix = SUB.x + 11, iy = y + 7;
     mg.fillStyle = has ? (Math.floor(mnu.t * 3 + i) % 6 ? "#62eaff" : "#ffffff") : "#333333";
-    ACH_ICON.forEach((r, j) => { for (let k = 0; k < 5; k++) if (r[k] === "#") mg.fillRect(ix + k * sc, iy + j * sc, sc, sc); });
+    if (FINE > 1) fineStar(mg, ix + 5, iy + 5, 5.8, mg.fillStyle);
+    else ACH_ICON.forEach((r, j) => { for (let k = 0; k < 5; k++) if (r[k] === "#") mg.fillRect(ix + k * sc, iy + j * sc, sc, sc); });
     mText(a.name, SUB.x + 26, y + 4, has ? "#62eaff" : "#888888", 1);
     for (const [j, l] of wrapText([a.desc || ""], 46).slice(0, 2).entries()) mText(l, SUB.x + 26, y + 11 + j * 6, has ? "#ffffff" : "#666666", 1);
     if (has) mText("GOT", SUB.x + SUB.w - 10, y + 4, "#62eaff", 1, "right");
@@ -593,6 +599,7 @@ function padPageLayout() {      // every button, in logical px
 }
 function padMiniIcon(art, x, y, col) {
   const dark = mixHex(col, "#000000", 0.45);
+  if (FINE > 1) { drawFineRows(mg, "pad" + art.join("") + col, art, ch => ch === "." ? null : ch === "O" ? col : ch === "D" ? dark : "#ffffff", x, y); return; }
   art.forEach((row, ry) => [...row].forEach((ch, rx) => {
     if (ch === ".") return;
     mg.fillStyle = ch === "O" ? col : ch === "D" ? dark : "#ffffff";

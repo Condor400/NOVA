@@ -47,10 +47,12 @@ function drawText(g, str, x, y, color, sc = 1, align = "left") {
   const w = textWidth(str, sc);
   if (align === "center") x = Math.round(x - w / 2);
   else if (align === "right") x = x - w;
+  const fine = g.canvas.fine > 1;                    // a canvas with finer dots: rounded letters (engine/fine.js)
   g.fillStyle = color;
   for (let i = 0; i < str.length; i++) {
     const f = FONT[str[i]];
     if (!f) continue;
+    if (fine) { drawFineGlyph(g, str[i], f, x + i * 4 * sc, y, color, sc); continue; }
     for (let p = 0; p < 15; p++)
       if (f[p] === "1") g.fillRect(x + i * 4 * sc + (p % 3) * sc, y + Math.floor(p / 3) * sc, sc, sc);
   }

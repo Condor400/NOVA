@@ -28,6 +28,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/screen.js` | NOVA's screen size, canvas and `layoutScreen()`. |
 | `engine/collide.js` | Wraparound positions and distances. |
 | `engine/render.js` | Colors, sprite caches (ship headings, spinning meteors), text, drawing across the wrap. |
+| `engine/fine.js` | Art drawn by code on a fine field: shots, missiles, letters, icons, boxes, the derelict, the convoy and the station. |
 | `engine/sound.js` | `playSound`, `sfx.<event>()` and per-ship sounds. |
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |

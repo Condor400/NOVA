@@ -46,8 +46,9 @@ const cvs = document.getElementById("c");
 const fieldCtx = cvs.getContext("2d");
 let ctx = fieldCtx;                          // where drawing goes: the field, or the 240 x 256 screen while it is drawn
 const uiC = document.createElement("canvas"); // the 240 x 256 screen, drawn here and then scaled onto the field
-uiC.width = W; uiC.height = H;
+uiC.width = W * FINE; uiC.height = H * FINE; uiC.fine = cvs.fine = FINE;      // .fine: dots per pixel, for the letters (drawText)
 const uiCtx = uiC.getContext("2d");
+uiCtx.scale(FINE, FINE);
 cvs.width = W * FINE; cvs.height = H * FINE;
 fieldCtx.scale(FINE, FINE);
 fieldCtx.imageSmoothingEnabled = false; uiCtx.imageSmoothingEnabled = false;

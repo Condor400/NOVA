@@ -327,7 +327,7 @@ function updateSigFx(dt) {
 function sigRamp(ramp, f) { return ramp[Math.min(ramp.length - 1, Math.floor(clamp(f, 0, 0.999) * ramp.length))]; }
 function sigPx(x, y, col, size = 1) {
   const h = size >> 1;
-  ctx.fillStyle = col; ctx.fillRect(Math.round(wrapX(x)) - h, Math.round(wrapY(y)) - h + TOP, size, size);
+  ctx.fillStyle = col; pip(snap(wrapX(x)) - h, snap(wrapY(y)) - h + TOP, size);
 }
 const SIG_SHAPES = {
   // three claw slashes raked across the hit, one after another, thick in the middle and thin at the ends
@@ -357,8 +357,9 @@ const SIG_SHAPES = {
   flash(f, k, t) {                                       // a bright square that shrinks and cools
     const r = Math.max(0, Math.round(f.r * (1 - k)));
     ctx.globalAlpha = 1 - k * 0.5; ctx.fillStyle = sigRamp(f.ramp, k);
-    ctx.fillRect(Math.round(f.x) - r, Math.round(f.y) - r + TOP, 2 * r + 1, 2 * r + 1);
-    if (r >= 2) ctx.fillRect(Math.round(f.x) - r - 1, Math.round(f.y) + TOP, 2 * r + 3, 1), ctx.fillRect(Math.round(f.x), Math.round(f.y) - r - 1 + TOP, 1, 2 * r + 3);
+    if (FINE > 1) { fineDisc(f.x, f.y, f.r * (1 - k) * 1.15 + 0.4, ctx.fillStyle); return; }
+    ctx.fillRect(snap(f.x) - r, snap(f.y) - r + TOP, 2 * r + 1, 2 * r + 1);
+    if (r >= 2) ctx.fillRect(snap(f.x) - r - 1, snap(f.y) + TOP, 2 * r + 3, 1), ctx.fillRect(snap(f.x), snap(f.y) - r - 1 + TOP, 1, 2 * r + 3);
   },
   ring(f, k, t) {                                        // an expanding ring of pixels, fast then easing out
     const e = 1 - (1 - k) * (1 - k), r = f.r0 + (f.r1 - f.r0) * e;
@@ -386,12 +387,17 @@ const SIG_SHAPES = {
   fireball(f, k, t) {                                    // a dithered ball that swells then burns down, white to red
     const r = f.r * (k < 0.3 ? 0.4 + k / 0.3 * 0.6 : 1 - (k - 0.3) / 0.7 * 0.5), R = Math.ceil(r);
     ctx.globalAlpha = 1 - k * 0.6;
+    if (FINE > 1) {                                      // fine: shells of heat with a boiling edge
+      for (let j = 0; j < 14; j++) { const a = j * 0.449 + f.x, w = r * (0.18 + 0.14 * Math.sin(j * 7 + Math.floor(t * 30))); fineDisc(f.x + Math.cos(a) * r * 0.82, f.y + Math.sin(a) * r * 0.82, w, sigRamp(f.ramp, 0.55 + k * 0.6)); }
+      for (const d of [0.86, 0.68, 0.48, 0.26]) fineDisc(f.x, f.y, Math.max(0.4, r * d), sigRamp(f.ramp, d * 0.6 + k * 0.6));
+      return;
+    }
     for (let oy = -R; oy <= R; oy++) for (let ox = -R; ox <= R; ox++) {
       const d = Math.hypot(ox, oy) / Math.max(0.5, r);
       if (d > 1) continue;
       if (d > 0.7 && ((ox + oy + Math.floor(t * 30)) & 1)) continue;   // ragged edge
       ctx.fillStyle = sigRamp(f.ramp, d * 0.6 + k * 0.6);
-      ctx.fillRect(Math.round(f.x) + ox, Math.round(f.y) + oy + TOP, 1, 1);
+      ctx.fillRect(snap(f.x) + ox, snap(f.y) + oy + TOP, 1, 1);
     }
   },
   pinwheel(f, k, t) {                                    // curved arms spinning out from the bore point
