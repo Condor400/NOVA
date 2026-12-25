@@ -8,12 +8,14 @@
    lit edges use the hi/light tones, the lower right uses dark/deep.
 
    Ship sprites (ship_*) are square, nose up, and take their colors from
-   PALETTE.shipColors, so their rows only use those letters:
+   PALETTE.shipColors unless a sprite defines its own colors. Default letters:
      W white  A hull light  M hull mid  D hull shadow  K deepest/seams
      C cyan   c cyan shade  G canopy    B violet  b violet shade  E engine
      N gun muzzle
+   Custom colors must define every non-empty letter used in the rows
+   (N falls back to the default muzzle color).
    The game turns them to CFG.shipHeadings headings, so keep them square and
-   centered (any odd size; 9x9 up to 13x13). Hardpoints come from the rows:
+   centered (odd size, usually 9x9 to 13x13). Hardpoints come from the rows:
      E  the lowest E in each column is an engine nozzle: two or more = twin exhaust
      N  each N is a gun muzzle. With two or more the main gun fires from them in
         turn, left to right (alternating twin fire). None: shots leave the nose.
@@ -22,14 +24,15 @@
      H enemy hi  A enemy main  B enemy dark  D enemy deep  W white  K black
    ===================================================================== */
 const ENEMY_KEYS = id => ({ H: "enemy." + id + ".hi", A: "enemy." + id, B: "enemy." + id + ".dark", D: "enemy." + id + ".deep", W: "#ffffff", K: "#000000" });
-// b62 the Vetch castes: one shared chitin shell (H rim, A shell, B shadow, D deep) and a core in the caste's color
+// the Vetch castes: one shared chitin shell (H rim, A shell, B shadow, D deep) and a core in the caste's color
 // (C core, c core shadow, W white-hot center); the caste colors are PALETTE.colors.enemy.<id>
 const VETCH_KEYS = id => ({ H: "#d6c8ff", A: "#8c6cdc", B: "#58429e", D: "#2f2262", C: "enemy." + id, c: "enemy." + id + ".dark", W: "#ffffff", K: "#140c2c" });
 
 const SPRITES = {
 
-  // ---------------- the Nova Fleet (nose up; 11x11, the heavy Aegis and Starforge 13x13) ----------------
-  ship_sparrow: { rows: [  // SPARROW (b69): the plain starter fighter, a simple delta with one gun
+  // ---- Fleet and alternate ship frames (nose up; active assignments in config.js) ----
+
+  ship_sparrow: { rows: [  // Alternate Sparrow delta
     ".....W.....",
     ".....A.....",
     "....WAD....",
@@ -41,8 +44,8 @@ const SPRITES = {
     "AMK.KEK.KDK",
     ".K...E...K.",
     "..........." ] },
-   
-    ship_arrow: { rows: [
+
+  ship_arrow: { rows: [  // NOVA PRIME
     ".....M.....",
     ".....M.....",
     "....WCD....",
@@ -54,19 +57,20 @@ const SPRITES = {
     "ACK.BEb.KcK",
     "CK...E...Kc",
     "..........." ],
-    colors: { W: "#ffffff", 
-              A: "#e8faff", 
-              M: "#a9c0d6", 
-              D: "#62798f", 
-              K: "#2c3a52", 
-              C: "player", 
-              c: "#2a8fb8",  
-              B: "violet", 
-              b: "#5c45b4", 
-              E: "#ffb04a",} },
-   
-    // b83 WINGMEN: the Sparrow delta in escort green (its own colors, so you never mistake one for your ship)
-    ship_wingman: { rows: [
+    colors: { W: "#ffffff",
+              A: "#e8faff",
+              M: "#a9c0d6",
+              D: "#62798f",
+              K: "#2c3a52",
+              C: "player",
+              c: "#2a8fb8",
+              B: "violet",
+              b: "#5c45b4",
+              E: "#ffb04a" } },
+
+  // WINGMEN: escort green distinguishes them from the player ship
+
+  ship_wingman: { rows: [
     ".....W.....",
     ".....A.....",
     "....WAD....",
@@ -80,8 +84,7 @@ const SPRITES = {
     "..........." ],
     colors: { W: "#ffffff", A: "#e2ffe8", M: "#8fd4a4", D: "#4c8a62", K: "#24402e", G: "#1f6a46", c: "#2ab86a", E: "#ffb04a" } },
 
-    ship_sparrow2: { rows: [
-            
+  ship_sparrow2: { rows: [  // Alternate Sparrow
     ".....M.....",
     ".....M.....",
     "....MAM....",
@@ -92,10 +95,9 @@ const SPRITES = {
     ".AMKDBDKDM.",
     "MDK.KEK.KDM",
     ".M...E...M.",
-    "..........." ] }, 
-   
-   ship_arrowLarge: { rows: [ 
-      
+    "..........." ] },
+
+  ship_arrowLarge: { rows: [  // Alternate heavy frame
     ".............",
     "......A......",
     ".....DAM.....",
@@ -109,10 +111,9 @@ const SPRITES = {
     ".KMK.DED.KMK.",
     "..K.......K..",
     "............." ],
-    colors: { A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a" } }, 
-    
-   ship_arrow4: { rows: [
-      
+    colors: { A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a" } },
+
+  ship_arrow4: { rows: [  // Alternate heavy frame
     ".............",
     "......A......",
     ".....DAM.....",
@@ -126,10 +127,9 @@ const SPRITES = {
     ".KMK.DED.KMK.",
     "..K.......K..",
     "............." ],
-    colors: { W: "#ffffff", A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", c: "#2a8fb8", G: "#1f5a96", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#011d57", H: "#5d0bff", I: "#ff00ff" } }, 
-          
-   ship_arrowLarge2: { rows: [
-      
+    colors: { W: "#ffffff", A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", c: "#2a8fb8", G: "#1f5a96", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#011d57", H: "#5d0bff", I: "#ff00ff" } },
+
+  ship_arrowLarge2: { rows: [  // AEGIS
     "......K......",
     "......F......",
     ".....FAA.....",
@@ -144,11 +144,8 @@ const SPRITES = {
     "KMK.......KMK",
     "............." ],
     colors: { A: "#e8faff", M: "#a9c0d6", D: "#69798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#defaff", G: "#0057c3" } },
-    
-    
-      
-   ship_ArrowJet: { rows: [
-      
+
+  ship_ArrowJet: { rows: [  // Alternate jet frame
     "......K......",
     "......F......",
     ".....FAA.....",
@@ -163,9 +160,8 @@ const SPRITES = {
     ".DD.......DD.",
     "............." ],
     colors: { A: "#e8faff", M: "#a9c0d6", D: "#69798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#defaff", G: "#0057c3" } },
-  
-   ship_sparrowCompact: { rows: [
-       
+
+  ship_sparrowCompact: { rows: [  // SPARROW
     "....A....",
     "....W....",
     "...WCA...",
@@ -176,8 +172,7 @@ const SPRITES = {
     "...KEK...",
     "....E...." ] },
 
-   ship_sparrowCompactAlt: { rows: [
-      
+  ship_sparrowCompactAlt: { rows: [  // Alternate compact Sparrow
     "...........",
     ".....W.....",
     ".....W.....",
@@ -189,8 +184,8 @@ const SPRITES = {
     ".AWDKEKDAA.",
     "..AK.E.KA..",
     "..........." ] },
-   
-  ship_dart: { rows: [     // COMET: needle nose, two oversized engine pods
+
+  ship_dart: { rows: [     // Alternate Comet: needle nose, twin engine pods
     ".....W.....",
     ".....C.....",
     "....WCD....",
@@ -202,6 +197,7 @@ const SPRITES = {
     "AMKAKEKDKDK",
     "AEK.....KED",
     ".E.......E." ] },
+
   ship_glider: { rows: [   // WRAITH: long rail spine, wide dark stealth wings
     ".....C.....",
     ".....W.....",
@@ -214,7 +210,8 @@ const SPRITES = {
     "BAb.MEM.bDb",
     "AK.......DK",
     "..........." ] },
-  ship_wisp: { rows: [     // PULSE: tiny reactor orb with twin forward prongs
+
+  ship_wisp: { rows: [     // Alternate Pulse: reactor orb with twin prongs
     "...........",
     "...........",
     "...W...M...",
@@ -225,10 +222,9 @@ const SPRITES = {
     "..AMcccMD..",
     "...AMKMD...",
     "....KEK....",
-    "..........." ] }, 
-   
-   ship_wisp2: { rows: [
-      
+    "..........." ] },
+
+  ship_wisp2: { rows: [  // PULSE
     "...........",
     ".....W.....",
     ".....W.....",
@@ -240,8 +236,8 @@ const SPRITES = {
     ".AWWKEKAAA.",
     ".KAK.N.KAK.",
     "..........." ] },
-   
-  ship_bulwark: { rows: [  // AEGIS: shield-nosed heavy, three armor plates, flak barrel
+
+  ship_bulwark: { rows: [  // Alternate Aegis: shield-nosed heavy
     "......W......",
     ".....WMD.....",
     "...WAAGMDD...",
@@ -255,6 +251,7 @@ const SPRITES = {
     "AMMKEKMKEKMDK",
     ".AK.E...E.KD.",
     "............." ] },
+
   ship_harbinger: { rows: [   // HARBINGER (prototype): Harrow-style forked crescent, relay nodes, captured core
     "..W.....W..",
     "..AW...WD..",
@@ -267,6 +264,7 @@ const SPRITES = {
     "..AKBEbKD..",
     "...K.E.K...",
     "..........." ] },
+
   ship_hauler: { rows: [   // STARFORGE: mining claws, laser, broad ore hull, twin engines
     ".............",
     "..W.......M..",
@@ -282,8 +280,8 @@ const SPRITES = {
     ".AK.E...E.KD.",
     "............." ] },
 
-  // ---- 13x13 twin-gun frames (b80): N marks a gun muzzle (shots alternate between them), each
-  // lowest E in a column is an engine nozzle. Not on a ship yet: pick one with USE ON SHIP or ships[].sprite.
+  // ---- 13x13 twin-gun frames ----
+  // To assign a frame, set ships[].sprite in config.js.
   ship_talon: { rows: [   // TALON: twin gun booms, twin engines
     "..N.......N..",
     "..K.......K..",
@@ -298,7 +296,7 @@ const SPRITES = {
     ".AKEK...KEKD.",
     "..KE.....EK..",
     "............." ] },
-  ship_kestrel: { rows: [   // KESTREL: swept interceptor, wing-root guns, twin engines (NOVA PRIME, b80)
+  ship_kestrel: { rows: [   // COMET: Kestrel interceptor, wing-root guns, twin engines
     "......W......",
     "......C......",
     ".....WCD.....",
@@ -312,7 +310,7 @@ const SPRITES = {
     ".AK.KEKEK.KD.",
     ".....E.E.....",
     "............." ],
-    colors: { W: "#ffffff", A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", c: "#2a8fb8",   // NOVA PRIME's flagship colors (from ship_arrow)
+    colors: { W: "#ffffff", A: "#e8faff", M: "#a9c0d6", D: "#62798f", K: "#2c3a52", C: "player", c: "#2a8fb8",   // Custom hull colors
               G: "#1f5a96", B: "violet", b: "#5c45b4", E: "#ffb04a", N: "#ffe08a" } },
   ship_vanguard: { rows: [   // VANGUARD: broad gunship, shoulder guns, twin engines
     ".............",
@@ -372,7 +370,7 @@ const SPRITES = {
     ".AAAMB.",
     "..AMB..",
     "...B..." ],
-    colors: { W: "#ffffff", H: "#ffd4f5", A: "pal.gem", M: "#b02a98", B: "#5c1252" } },   // b63: one magenta gem everywhere
+    colors: { W: "#ffffff", H: "#ffd4f5", A: "pal.gem", M: "#b02a98", B: "#5c1252" } },   // one magenta gem everywhere
   // orbiters: color = type (attack a diamond, breaker a block, shield a ring);
   // level II adds white tips/corners. Breakers shoot meteors, attack enemies.
   // all 3x3, level II too
@@ -395,22 +393,22 @@ const SPRITES = {
     "WCW",
     "CWc",
     "WcW" ],
-    colors: { C: "#ff9a4a", c: "#a8502a", W: "#ffffff" } }, 
+    colors: { C: "#ff9a4a", c: "#a8502a", W: "#ffffff" } },
 
   orbiter_shield1: { rows: [
     ".B.",
     "BWB",
     ".B." ],
     colors: { W: "#ffffff",  B: "player" } },
-   
+
   orbiter_shield2: { rows: [
     ".B.",
     "BWB",
     ".B." ],
-    colors: { B: "#ffffff",  W: "player" } }, 
+    colors: { B: "#ffffff",  W: "player" } },
 
   // ---------------- raiders ----------------
-  pylon0: { rows: [                // b76: the Spindle's SPORE POD (the b23 pylon): a chitin pod with a charged gold core
+  pylon0: { rows: [                // The Spindle's SPORE POD: a chitin pod with a charged gold core
     "..H..",
     ".HAB.",
     "HcCcD",
@@ -424,7 +422,7 @@ const SPRITES = {
     "AcCcD",
     ".BcB.",
     ".c..." ], colors: VETCH_KEYS("pylon") },
-  relay0: { rows: [                // b76: the Harrow's NERVE NODE (the b18 shield relay): a chitin pod with a cyan core
+  relay0: { rows: [                // The Harrow's NERVE NODE: a chitin pod with a cyan core
     "..HHA..",
     ".HAABB.",
     "HAcCcBD",
@@ -440,7 +438,7 @@ const SPRITES = {
     "BAcCcBD",
     ".BBBDD.",
     ".c...c." ], colors: VETCH_KEYS("relay") },
-  manta0: { rows: [   // DRONE (b62 Vetch: chitin shell, one glowing core)
+  manta0: { rows: [   // DRONE: chitin shell, one glowing core
     "H..............D",
     "HA....HHAB....BD",
     ".HAA.HACCAB.ABD.",
@@ -490,7 +488,7 @@ const SPRITES = {
     "ABcCCBD",
     ".BBBB..",
     "BDD...D" ], colors: VETCH_KEYS("lancer") },
-  mender0: { rows: [   // MENDER (b71): a soft jelly bell, cyan core, tendrils trailing below
+  mender0: { rows: [   // MENDER: a soft jelly bell, cyan core, tendrils trailing below
     "..HAAB..",
     ".HACWAB.",
     "HAcCCcBD",
@@ -534,7 +532,7 @@ const SPRITES = {
     "D...D" ], colors: VETCH_KEYS("flitter") },
 
   // ---------------- the Harrow (boss, 28x12) ----------------
-  // b76 THE HARROW (Connor's boss rework): the ore tender the Vetch grew into. Chitin dome over a grey metal keel, a white
+  // THE HARROW: the ore tender the Vetch grew into. Chitin dome over a grey metal keel, a white
   // commander core, tendrils hanging below (they sway in frame 1). Its metal plates (harrow_plate, harrow_plateT) are
   // drawn on top and tear off one per broken phase (ENEMY_DATA.boss.plates), showing the chitin underneath.
   harrow0: { rows: [
@@ -586,7 +584,7 @@ const SPRITES = {
     "MMmmmnnnnmmmmm" ],
     colors: { M: "#c8ccd6", m: "#8a909e", n: "#4a4f5c", W: "#ffffff" } },
   // the other bosses (data/enemies.js maw, spindle)
-  // b76 THE MAW, the Vetch elder: a violet hide dome with a fanged mouth and an orange core deep in its throat. Three
+  // THE MAW, the Vetch elder: a violet hide dome with a fanged mouth and an orange core deep in its throat. Three
   // mouth states (maw closed, maw_open firing or choking, maw_gape inhaling), 2 frames each (feelers twitch); its
   // chitin scales (maw_plate) tear off at each choke (ENEMY_DATA.maw.plates)
   maw0: { rows: [
@@ -715,7 +713,7 @@ const SPRITES = {
     "DABBBD",
     ".DDDD." ],
     colors: VETCH_KEYS("maw") },
-  // b76 THE BONDED SPINDLE: a swept chitin blade with the fused pilot's amber core in its canopy; the raider hull's
+  // THE BONDED SPINDLE: a swept chitin blade with the fused pilot's amber core in its canopy; the raider hull's
   // last metal plates sit on its wings (spindle_plate, torn off as its hp falls: ENEMY_DATA.spindle.plates)
   spindle0: { rows: [
     "..................HHAA..................",
@@ -799,12 +797,12 @@ const ABILITY_ART = {
   warp:   ["C.....C", ".C.W.C.", "...W...", "CWWWWWC", "...W...", ".C.W.C.", "C.....C"],
   drive:  ["......W", "....WW.", "..WWW..", ".CWWW..", "CCWW...", "CC.....", "C......"],
   arc:    ["....WW.", "...WW..", "..WW...", ".CWWWC.", "...WW..", "..WW...", ".WW...."],
-  wing:   ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...W..."],   // b83: you and two escorts
-  wingPrime: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "..CWC.."],   // b91: Nova Prime escorts
-  wingPulse: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...C..."],   // b91: Pulse escorts
-  decoy:  ["..C.C..", ".C...C.", "C..W..C", "..WWW..", ".WWWWW.", "W..W..W", "...W..."],   // b83: a ship and its flickering ghost
-  stasis: [".CCCCC.", "C..W..C", "C..W..C", "C..WWWC", "C.....C", "C.....C", ".CCCCC."],   // b83: a frozen clock
-  overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."],   // b83: a hail of shots
+  wing:   ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...W..."],   // you and two escorts
+  wingPrime: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "..CWC.."],   // Nova Prime escorts
+  wingPulse: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...C..."],   // Pulse escorts
+  decoy:  ["..C.C..", ".C...C.", "C..W..C", "..WWW..", ".WWWWW.", "W..W..W", "...W..."],   // a ship and its flickering ghost
+  stasis: [".CCCCC.", "C..W..C", "C..W..C", "C..WWWC", "C.....C", "C.....C", ".CCCCC."],   // a frozen clock
+  overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."],   // a hail of shots
 };
 
 // MISSILE_ART: the signature bolts drawn as missiles, by look name (the "missile" looks in config.js).
