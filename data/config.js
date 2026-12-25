@@ -1585,19 +1585,17 @@ const NOVA_CONFIG = {
 
 	// Visual effects. 0 turns one off, 1 = normal, higher = stronger.
 	graphics: {
-		finePixels: 1, // dots per game pixel each way: 1 = normal, 3 = the fine art in data/sprites-fine.js (add ?fine=1 to the page's address to try it)
+		finePixels: 3, // dots per game pixel each way: 3 = the fine art in data/sprites-fine.js, 1 = the plain sprites (?fine=0 or ?fine=1 in the page's address overrides it)
 		blasts: 1, // chunks and sparks thrown by explosions
 		shake: 1, // screen shake on big kills (off when the device's Reduce Motion is on)
 		glow: 1, // halos on shots, engines, gems and alien cores
 		nebula: 1, // colored clouds behind each sector (colors: palettes[].nebula in palette.js)
 		particlesMax: 600, // sparks and debris on screen at once
 		// star layers, far to near. n: stars per 240 x 248 px. drift: share of the ship's speed they slide by.
-		// dim: how far their color fades to black (0-1). white: share of them that are white,
-		// whiteDim: how far those fade to black (0-1, none = 0)
+		// dim: how far their color fades to black (0-1). white: share of them that are white
 		stars: [
 			{ n: 40, drift: 0.06, dim: 0.5, white: 0 },
 			{ n: 24, drift: 0.16, dim: 0.1, white: 0.2 },
-			{ n: 8, drift: 0.27, dim: 0.2, white: 0.7, whiteDim: 0.2 },
 		],
 		nebulaDrift: 0.03, // share of the ship's speed the nebula slides by
 		nebulaSlide: 0.35, // share of a screen the nebula glides by during a sector change, while its colors blend

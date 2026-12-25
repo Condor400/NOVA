@@ -14,7 +14,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, Armory upgrades, charms, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`, `MISSILE_ART`: every sprite (16-bit style), menu icon, ability slot and signature missile. |
-| `data/sprites-fine.js` | `FINE_SPRITES`: the same sprites with 3 x 3 dots per pixel, drawn only when the field is fine (`graphics.finePixels: 3`, or `?fine=1` in the page's address). |
+| `data/sprites-fine.js` | `FINE_SPRITES`: the same sprites with 3 x 3 dots per pixel, drawn when the field is fine (`graphics.finePixels: 3`; `?fine=0` or `?fine=1` in the page's address overrides it). |
 | `data/sounds.js` | `SOUNDS` (the sound FX library), `HULL_SOUNDS`, `SHIP_SOUND_DEFAULTS`, `SOUND_EVENTS`, `MUSIC`. |
 | `data/enemies.js` | `ENEMY_DATA`: the Vetch alien castes (ids still `manta`, `needle` ...; each with a `move` steering profile), elite affixes, the bosses (Harrow, Maw, Spindle) and their lore, comets, larvae (`flitters`), orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
