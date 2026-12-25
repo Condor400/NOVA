@@ -105,6 +105,7 @@ function breakRock(i, hitVX, hitVY) {
   const t = rockTier(r.size);
   explode(r.x, r.y, p.rock, 8 + (2 - t) * 6, 30 + Math.max(t, 0) * 15);
   explode(r.x, r.y, p.rockHi, 4 + (2 - t) * 3, 20 + Math.max(t, 0) * 10);
+  blast(r.x, r.y, ROCK_SIZES[r.size] / 2, [p.rockHi, p.rock, p.rockHi, p.rockLo], r.size >= HUGE ? 2.5 : r.size === XL ? 1.2 : 0);
   if (t <= 0) sfx.big(); else if (t === 1) sfx.mid(); else sfx.small();
   if (r.size !== SMALL) {
     const dir = Math.atan2(r.vy + (hitVY || 0) * MET.hitPush, r.vx + (hitVX || 0) * MET.hitPush);
@@ -124,6 +125,7 @@ function shatterRock(i) {
   const r = rocks[i], p = pal(), n = MET.shatterPieces[r.size] || 4, a0 = rnd(0, Math.PI * 2);
   rocks.splice(i, 1);
   explode(r.x, r.y, p.rock, 30, 70); explode(r.x, r.y, p.rockHi, 14, 50);
+  blast(r.x, r.y, ROCK_SIZES[r.size] / 2, [p.rockHi, p.rock], r.size >= XL ? 2 : 0);
   sfx.big();
   for (let k = 0; k < n; k++) {
     const a = a0 + k * Math.PI * 2 / n, d = ROCK_SIZES[r.size] / 4;
@@ -788,6 +790,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
   const p = pal(), R = raiderDef(e.kind), st = S();
   explode(e.x, e.y, raiderCol(e.kind, p), 22, 60);
   explode(e.x, e.y, "#ffffff", 8, 30);
+  blast(e.x, wrapY(e.y), enemyRadius(e) * 1.6, [raiderCol(e.kind), "#8a78c8", (ENEMY_COL[e.kind] || ENEMY_COL.manta)[1]], e.elite ? 1.5 : 0);
   sfx.enemy();
   if (byPlayer) {
     let pts = R.points + (e.kind === "needle" ? st.needleBonus : 0);
@@ -1062,6 +1065,7 @@ function updateBossFx(dt) {
   }
   if (W.t >= B.secs) {                             // the last flash: the core goes
     for (let k = 0; k < 3; k++) explode(W.x + rnd(-6, 6), W.y + rnd(-3, 3), k ? ENEMY_DATA.ichor[0] : "#ffffff", 24, 70);
+    blast(W.x, W.y, 34, [W.col, "#ffffff", ENEMY_DATA.ichor[0]], 4);
     bossWreck = null;
   }
 }
@@ -1178,6 +1182,7 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
 function killBoss(chargeAbility = true) {
   const b = boss, D = bossDef(), n = Math.max(1, Math.floor(wave / BOSS.every)), pts = D.points * n;
   for (let k = 0; k < 2; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
+  blast(b.x, b.y, 24, [(ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], "#8a78c8", "#ffffff"], 3);
   startBossWreck(b);                               // b76: it shudders and bursts apart for a moment
   for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + ENEMY_DATA.bossGemLife });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
@@ -1294,6 +1299,7 @@ function cometBlast(x, y, big = 1) {
     const a = Math.random() * Math.PI * 2, v = 95 * (0.2 + Math.random());
     particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.8, color: COMET_BLUE[(Math.random() * COMET_BLUE.length) | 0], tw: rnd(0, 9) });
   }
+  blast(x, y, 12 * big, ["#7fe0ff", p.rockHi, p.rock], 1.2);
   blastRings.push({ x, y, t: 0, life: 0.35, r: 22 * big });
   sfx.cometBlast();
 }

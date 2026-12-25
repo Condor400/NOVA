@@ -26,7 +26,8 @@ function fitScreen(canvas, pixel, setSize, minW, minH, opts) {
   if (minW > 0 && minH > 0) s = Math.max(1, Math.min(s, Math.floor(Math.min(aw / minW, ah / minH) * 100) / 100));
   const fw = Math.max(160, Math.floor(aw / s)), fh = Math.max(160, Math.floor(ah / s));
   if (fw !== canvas.width || fh !== canvas.height) setSize(fw, fh);
-  const gw = Math.round(canvas.width * s), gh = Math.round(canvas.height * s);
+  const dpr = window.devicePixelRatio || 1;            // whole device pixels, so every game pixel comes out the same size
+  const gw = Math.round(canvas.width * s * dpr) / dpr, gh = Math.round(canvas.height * s * dpr) / dpr;
   const x = Math.round(sL + (aw - gw) / 2), y = Math.round(sT + (ah - gh) / 2);
   Object.assign(canvas.style, { position: "fixed", zIndex: "1", left: x + "px", top: y + "px", width: gw + "px", height: gh + "px" });
   screenGeo = { vw, vh, sT, sR, sB, sL, s, x, y, gw, gh, land: vw > vh * 1.05 };

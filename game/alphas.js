@@ -198,6 +198,7 @@ function fleeAlpha(g, dt) {
 function killAlpha(g, chg = true) {
   const G = g.D, col = ENEMY_COL[g.kind][0];
   for (let k = 0; k < 3; k++) explode(g.x + rnd(-6, 6), g.y + rnd(-3, 3), k % 2 ? "#ffffff" : col, 22, 65);
+  blast(g.x, g.y, 20, [col, "#8a78c8", "#ffffff"], 2.5);
   alphaPay(g, chg); statKill(g.kind); statAlphaEnd(g.kind, true); statPower(g.kind + " down");
   if (!g.touched) medal(g.kind, g.x, g.y);
   const T = ALPHA_TYPES[g.kind];

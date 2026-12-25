@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 106,
+	balance: 107,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -32,7 +32,7 @@ const NOVA_CONFIG = {
 	     5. Boons            boons
 	     6. Upgrades         upgrades, upgradeCosts, growth
 	     7. Charms           charms
-	     8. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen
+	     8. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
 	     9. Flight, player   controls, physics, player, hits, speedBonus, charge
 	    10. Expedition       expedition, pulsar
 	    11. Economy          economy, rarity
@@ -1569,12 +1569,12 @@ const NOVA_CONFIG = {
 	// field. Best values on iPad are multiples of 0.5 (1, 1.5, 2): a 2x iPad
 	// display has 2 device pixels per point, so these keep edges sharp.
 	// ===================================================================
-	pixelScale: 1.6,
+	pixelScale: 1.5,
 
 	// Duo inner display: use this scale when the window's short side
 	// falls within duoScreen (screen points). Rechecked on resize.
 	// For crisp pixels on 3x displays, use multiples of 1/3.
-	pixelScaleDuo: 1.34,
+	pixelScaleDuo: 4 / 3,
 	duoScreen: { shortMin: 600, shortMax: 760 }, // window short side, points
 
 	// Phones and the Duo outer display: use this scale when the window's
@@ -1582,6 +1582,24 @@ const NOVA_CONFIG = {
 	pixelScaleSmall: 4 / 3,
 	// padScale scales touch controls, gauges, and stick throw.
 	smallScreen: { shortMax: 520, padScale: 2 / 3 }, // window short side, points
+
+	// Visual effects. 0 turns one off, 1 = normal, higher = stronger.
+	graphics: {
+		blasts: 1, // chunks and sparks thrown by explosions
+		shake: 1, // screen shake on big kills (off when the device's Reduce Motion is on)
+		glow: 1, // halos on shots, engines, gems and alien cores
+		nebula: 1, // colored clouds behind each sector (colors: palettes[].nebula in palette.js)
+		particlesMax: 600, // sparks and debris on screen at once
+		// star layers, far to near. n: stars per 240 x 248 px. drift: share of the ship's speed they slide by.
+		// dim: how far their color fades to black (0-1). white: share of them that are white
+		stars: [
+			{ n: 40, drift: 0.02, dim: 0.5, white: 0 },
+			{ n: 24, drift: 0.05, dim: 0.1, white: 0.2 },
+			{ n: 10, drift: 0.11, dim: 0, white: 0.7 },
+		],
+		nebulaDrift: 0.01, // share of the ship's speed the nebula slides by
+		idleDrift: 12, // px/s: the sky keeps moving this much when the ship stands still
+	},
 
 	// ===================================================================
 	// 9. FLIGHT AND PLAYER
