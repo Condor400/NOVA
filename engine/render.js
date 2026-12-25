@@ -113,7 +113,9 @@ function rockShape(size, seed) {
   rockShapes.set(k, sh);
   return sh;
 }
-function rockSprite(size, seed, frame, p) {
+// fine: painted with FINE x FINE dots per game pixel when the field is fine
+function rockSprite(size, seed, frame, p, fine) {
+  if (fine && FINE > 1) return fineRock(size, seed, frame, p);
   const k = "rock|" + size + "|" + seed + "|" + frame + "|" + p.id;
   let c = spriteCache.get(k);
   if (c) return c;
@@ -156,12 +158,102 @@ function rockSprite(size, seed, frame, p) {
   return c;
 }
 
+// ---------- fine meteors ----------
+// The same outline and craters as rockShape(), as a real surface: a height map (a dome, lumps, craters with raised
+// rims) kept as slopes. Every spin frame turns the slopes and lights them from the top left, so the light stays
+// put while the rock turns.
+const reliefs = new Map();
+function rockRelief(size, seed) {
+  const k = size + "|" + seed;
+  let M = reliefs.get(k);
+  if (M) return M;
+  const sh = rockShape(size, seed), n = size * FINE, c = (n - 1) / 2, R = n / 2, r = seeded(seed * 104729 + size * 131 + 7), m = sh.radii.length;
+  const G = 32, grid = Float32Array.from({ length: G * G }, r);          // smooth noise, 0..1
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), tx = x - xi, ty = y - yi, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const a = (yi & 31) * G, b = ((yi + 1) & 31) * G, i = xi & 31, j = (xi + 1) & 31;
+    return (grid[a + i] * (1 - sx) + grid[a + j] * sx) * (1 - sy) + (grid[b + i] * (1 - sx) + grid[b + j] * sx) * sy;
+  };
+  // craters: the shape's own, then more: a few wide ones on the giants and small pits on all but the smallest
+  const cr = sh.craters.map(q => ({ x: Math.cos(q.a) * q.d * R, y: Math.sin(q.a) * q.d * R, r: q.cr * FINE * (size > 30 ? 1.3 : 1) }));
+  const add = (count, lo, hi, far) => {
+    for (let i = 0, t = 0; i < count && t < count * 6; t++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * far * R, q = { x: Math.cos(a) * d, y: Math.sin(a) * d, r: lo + r() * (hi - lo) };
+      if (cr.some(o => Math.hypot(o.x - q.x, o.y - q.y) < (o.r + q.r) * 1.15)) continue;
+      cr.push(q); i++;
+    }
+  };
+  if (size > 30) add(size > 45 ? 4 : 2, R * 0.16, R * 0.26, 0.65);
+  if (size < 10) add(1, R * 0.26, R * 0.34, 0.35);
+  add(Math.round(size * size / 130) + (size > 20 ? 2 : 0), 2, 3.8, 0.8);
+  const H = new Float32Array(n * n), inn = new Uint8Array(n * n), gx = new Float32Array(n * n), gy = new Float32Array(n * n);
+  const f1 = 2.6 / R, f2 = Math.max(6 / R, 1 / 14), f3 = 1 / 6, rough = size < 10 ? 0.5 : size < 20 ? 0.9 : 1.4;
+  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
+    const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+    if (d > R + 1) { H[i] = 0; continue; }
+    const t = ((Math.atan2(dy, dx) / (Math.PI * 2)) % 1 + 1) % 1 * m, a = Math.floor(t), f = t - a;
+    const edge = R * (sh.radii[a % m] * (1 - f) + sh.radii[(a + 1) % m] * f) + (noise(dx * f3 + 40, dy * f3 + 40) - 0.5) * 2.2;
+    const q = d / edge;
+    inn[i] = q <= 1 ? 1 : 0;
+    let h = Math.sqrt(Math.max(0, 1 - Math.min(1, q) ** 2.6)) * R * 0.5;
+    H[i] = h + (noise(dx * f1 + 9, dy * f1 + 9) - 0.5) * R * 0.3 + (noise(dx * f2 + 70, dy * f2) - 0.5) * rough * 2.6 + (noise(dx * f3, dy * f3 + 90) - 0.5) * rough;
+  }
+  for (const o of cr) {                                                   // press each crater in: a bowl and its rim
+    const w = o.r * 1.6, x1 = Math.min(n - 1, Math.floor(c + o.x + w)), y1 = Math.min(n - 1, Math.floor(c + o.y + w));
+    for (let y = Math.max(0, Math.ceil(c + o.y - w)); y <= y1; y++) for (let x = Math.max(0, Math.ceil(c + o.x - w)); x <= x1; x++) {
+      const e = Math.hypot(x - c - o.x, y - c - o.y) / o.r;
+      if (e > 1.6) continue;
+      H[y * n + x] += (e < 1 ? (e * e - 1) * o.r * 0.7 : 0) + Math.exp(-(((e - 1) / 0.22) ** 2)) * o.r * 0.2;
+      if (e < 0.95 && inn[y * n + x]) inn[y * n + x] = 2;
+    }
+  }
+  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+    const i = y * n + x;
+    gx[i] = (H[i + 1] - H[i - 1]) / 2; gy[i] = (H[i + n] - H[i - n]) / 2;
+  }
+  M = { n, inn, gx, gy };                                                // inn: 0 outside, 1 rock, 2 in a crater
+  if (reliefs.size > 60) reliefs.delete(reliefs.keys().next().value);
+  reliefs.set(k, M);
+  return M;
+}
+// the painted frames, oldest dropped first once they take more than ROCK_CACHE dots
+const fineRocks = new Map(), ROCK_CACHE = 8e6;
+let fineRockDots = 0;
+function fineRock(size, seed, frame, p) {
+  const k = size + "|" + seed + "|" + frame + "|" + p.id;
+  let c = fineRocks.get(k);
+  if (c) { fineRocks.delete(k); fineRocks.set(k, c); return c; }        // used again: now the newest
+  const M = rockRelief(size, seed), n = M.n, ctr = (n - 1) / 2, rot = frame / SPIN_FRAMES * Math.PI * 2, ca = Math.cos(rot), sa = Math.sin(rot);
+  const tones = [p.crater, mixHex(p.crater, p.rockLo, 0.6), p.rockLo, mixHex(p.rock, p.rockLo, 0.5), p.rock, mixHex(p.rock, p.rockHi, 0.45), p.rockHi, mixHex(p.rockHi, "#ffffff", 0.3)]
+    .map(h => { const v = parseInt(h.slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; });
+  c = document.createElement("canvas");
+  c.width = c.height = n; c.fine = FINE;
+  const g = c.getContext("2d"), img = g.createImageData(n, n), D = new Uint32Array(img.data.buffer), T = tones.length;
+  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
+    const dx = x - ctr, dy = y - ctr, bx = Math.round(dx * ca + dy * sa + ctr), by = Math.round(dy * ca - dx * sa + ctr);
+    if (bx < 0 || by < 0 || bx >= n || by >= n) continue;
+    const j = by * n + bx;
+    if (!M.inn[j]) continue;
+    const u = M.gx[j] * ca - M.gy[j] * sa, v = M.gx[j] * sa + M.gy[j] * ca;           // the slope, turned with the rock
+    const l = (0.5 * u + 0.55 * v + 0.67) / Math.sqrt(u * u + v * v + 1);              // the light: top left, a little above
+    const s = (l * 0.74 + 0.05) * T + ((BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5) * 0.45, lo = M.inn[j] > 1 ? 0 : 2;   // only craters go darker than the shadow side
+    D[i] = tones[s < lo ? lo : s >= T ? T - 1 : s | 0];
+  }
+  g.putImageData(img, 0, 0);
+  fineRocks.set(k, c); fineRockDots += n * n;
+  for (const [ok, o] of fineRocks) {
+    if (fineRockDots <= ROCK_CACHE || o === c) break;
+    fineRocks.delete(ok); fineRockDots -= o.width * o.height; o.width = o.height = 0;
+  }
+  return c;
+}
+
 // text on the game screen (the 3x5 font in shared/pixels.js)
 const text = (str, x, y, color, sc = 1, align = "left") => drawText(ctx, str, x, y, color, sc, align);
 
 // draw an image centered at (x, y) in play space, with copies across the wrap edges
 function drawAt(img, x, y) {                  // no wrap copy (small meteors fly off the edge)
-  ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2) + TOP);
+  drawCentered(img, x, y);
 }
 // a sprite centered on (x, y) in play space, no wrap; fine art moves in fine steps
 function drawCentered(img, x, y) {

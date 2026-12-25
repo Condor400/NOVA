@@ -297,8 +297,8 @@ function drawComet(c, p) {
     ctx.globalAlpha = 0.3; ctx.fillStyle = "#7fe0ff"; ctx.fillRect(x - 4, y - 3, 9, 7); ctx.fillRect(x - 3, y - 4, 7, 9);
   }
   ctx.globalAlpha = 1;
-  const img = rockSprite(8, c.seed, Math.floor(c.spin), p);
-  ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height / 2) + TOP);
+  const img = rockSprite(8, c.seed, Math.floor(c.spin), p, true);
+  drawCentered(img, c.x, c.y);
   if (c.ore) for (let k = 0; k < 3; k++) {                       // blue sparks crawling over its surface
     if (Math.random() < 0.35) continue;
     const a = rnd(0, Math.PI * 2), r = rnd(0, 3.5);
@@ -323,7 +323,7 @@ function drawLayer(starList, rockList, p, ox, oy) {
     ctx.fillRect(x, y + TOP, 1, 1);
   }
   if (!moved) drawEventWarp("stars");               // b55: a black hole bends the sky behind it (game/events.js)
-  for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p), r.x, r.y);
+  for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p, true), r.x, r.y);
   if (!moved) drawEventWarp("rocks");
   if (moved) ctx.restore();
 }
@@ -442,16 +442,20 @@ function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
   if (!slide && !arrival) ctx.setTransform(FINE, 0, 0, FINE, shake.x * FINE, shake.y * FINE);   // the field shakes, the HUD does not (game/fx.js)
-  lensBegin();                                     // b75: a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
-  if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
-  novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
-  if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
+  const passes = lensFine() ? 2 : 1;               // a fine black hole: the sky as it is, then again bent round the hole
+  for (let k = 1; k <= passes; k++) {
+    lensBg.hold = k < passes;
+    if (!lensBg.hold) lensBegin();         // a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
+    if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
+    novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
+    if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
-  if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0);
-  drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
-  drawEventBack();                                 // a sector event under the meteors (game/events.js)
-  if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
-  else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
+    if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0);
+    drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
+    drawEventBack();                                 // a sector event under the meteors (game/events.js)
+    if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
+    else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
+  }
   if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
   else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs) drawLootGate(paths);   // ...once the loot is in (game/paths.js)
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
