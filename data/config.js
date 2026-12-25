@@ -75,7 +75,7 @@ const NOVA_CONFIG = {
 	exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 105,
+	balance: 106,
 
 	// ===================================================================
 	// 1. BASE SHIP STATS
@@ -92,7 +92,7 @@ const NOVA_CONFIG = {
 		turnRate: { base: 3, min: 1, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio)
 		drag: { base: 0.55, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
 		coastBrake: { base: 0, min: 0 }, // extra drag while not thrusting (0.3 = +30%)
-		hitRadius: { base: 4, min: 2, label: "SIZE" }, // px; smaller is harder to hit
+		hitRadius: { base: 4, fromSprite: 1, min: 2, label: "SIZE" }, // px; smaller is harder to hit. fromSprite: the ship's art sets its base: a circle with the same area as its drawn pixels, x this (0 = every ship uses base)
 		// main gun
 		fireGap: { base: 0.25, min: 0.125, label: "FIRE GAP" }, // seconds between shots
 		shots: { base: 2, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
@@ -338,7 +338,6 @@ const NOVA_CONFIG = {
 			weapon: "rapid",
 			abilities: ["wing", "drive"],
 			boons: { engine: 10, velocity: 12, gyro: 4, glide: 4, rapid: 4, barrel: 2, range: 4, pierce: 1, shield: 1, brake: 2 },
-			mods: { hitRadius: { add: 0.8 } }, // hitRadius matches its 13x13 sprite
 			sprite: "ship_kestrel",
 			orbiters: ["attack2", "attack2"],
 			hull: "light"
@@ -379,7 +378,7 @@ const NOVA_CONFIG = {
 			weapon: "repeater",
 			abilities: ["wing", "arc"],
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
-			mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 }, hitRadius: { add: 0.8 } }, // heavy; hitRadius matches its 13x13 sprite
+			mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } }, // heavy
 			sprite: "ship_arrowLarge2",
 			orbiters: ["shield2", "shield2"],
 			hull: "heavy"
@@ -393,7 +392,7 @@ const NOVA_CONFIG = {
 			weapon: "mining",
 			abilities: ["storm", "overdrive"],
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
-			mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 }, hitRadius: { add: 0.8 } }, // slow hauler; hitRadius matches its 13x13 sprite
+			mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } }, // slow hauler
 			sprite: "ship_hauler",
 			orbiters: ["breaker2", "breaker2", "shield2"],
 			hull: "heavy"
@@ -422,7 +421,6 @@ const NOVA_CONFIG = {
 			weapon: "nova",
 			abilities: ["overdrive", "warp"],
 			boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
-			mods: { hitRadius: { add: 0.4 } },
 			sprite: "ship_arrow",
 			orbiters: ["shield2", "shield2"],
 			hull: "standard"

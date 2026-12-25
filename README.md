@@ -135,7 +135,9 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Tune a ship.** Change the levels in its `boons`, for example `{ engine: 2, rapid: 1 }`. You can also give it a quirk or a drawback with `mods`, for example `mods: { shotLife: { pct: -0.3 } }`.
 
-**Add a ship.** Copy an entry in `ships` and give it a new `id`, `name`, `cost`, `weapon`, `boons`, `orbiters`, `hull` and `sprite`. Draw its sprite in `data/sprites.js` as an 11×11 `ship_<name>` entry, nose up; the letters are listed at the top of that file (colors in `PALETTE.shipColors`). The ship appears in the Hangar automatically. The Hangar has room for 6 cards.
+**Add a ship.** Copy an entry in `ships` and give it a new `id`, `name`, `cost`, `weapon`, `boons`, `orbiters`, `hull` and `sprite`. Draw its sprite in `data/sprites.js` as a square `ship_<name>` entry (9×9 to 13×13), nose up; the letters are listed at the top of that file (colors in `PALETTE.shipColors`). The ship appears in the Hangar automatically. The Hangar has room for 6 cards.
+
+**Ship hitboxes.** A ship's hitbox follows its art: it is a circle with the same area as the sprite's drawn pixels, so redrawing a ship or swapping its `sprite` resizes it by itself. `fromSprite` on `stats.hitRadius` scales every ship at once (0.9 = 10% smaller, 0 = the same `base` for all). For one ship, use `mods: { hitRadius: { add: -0.3 } }`. The HITBOXES toggle in the dev menu shows them.
 
 **Change a ship's sounds.** Change its `weapon` (the gun sound) or its `hull` class (engine, warp, hit and death), or change the sounds of that weapon or hull class (see Sounds above). To hear a sound from the console: `playSound("railgun")`.
 
