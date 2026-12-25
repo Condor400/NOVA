@@ -64,7 +64,9 @@ function spawnAlpha(kind) {
   if (!elite) alphaEscort(diveRules(wave).escort);
   codexSee("alpha." + kind); statAlphaStart(kind, hp);
   if (elite) codexSee("bigelite");
-  bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name; bannerText2 = ""; bannerTimer = 1.2; sfx.comet();   // b66 (Connor: more mini, less boss): a short call-out, no boss fanfare
+  bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name; bannerText2 = ""; bannerTimer = 1.2;   // a short call-out, no boss fanfare
+  const snd = playSound(D.arrive || "comet");
+  if (snd && D.arrive) snd.keep = true;                    // a busy fight can't cut its entrance short
 }
 // elites that fly in with a mini boss; the wave waits for them too
 function alphaEscort(n) {

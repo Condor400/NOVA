@@ -148,7 +148,8 @@ const SOUNDS = {
   raiderArriveSynth:   [{ arp: [220, 311, 233, 349], dur: 0.16, wave: "sawtooth", vol: 0.035, step: 0.09, slide: 0.8 }],
   raiderArriveAlarm:   [{ arp: [440, 440, 330, 330], dur: 0.12, wave: "square", vol: 0.04, step: 0.16, slide: 0.85 }],
   raiderArriveAlien:   [{ arp: [660, 990, 740, 1175], dur: 0.12, wave: "sine", vol: 0.045, step: 0.085, slide: 0.65 }],
-  saucerArrive:        [{ tone: 759, dur: 1.297, wave: "triangle", vol: 0.037, slide: 695, vib: 430, vibRate: 8.175, atk: 0.014, dec: 0.05, sus: 0.683, rel: 0.127 }],
+  saucerArrive:        [{ tone: 759, dur: 1.297, wave: "triangle", vol: 0.037, slide: 695, vib: 430, vibRate: 8.175, atk: 0.014, dec: 0.05, sus: 0.683, rel: 0.127 }],   // the Gyre flies in: a warbling saucer
+  stalkerArrive:       [{ noise: 0.3, vol: 0.05, filter: 2200, fType: "bandpass", sweep: 7500, q: 5, atk: 0.12 }, { tone: 1480, dur: 0.55, wave: "sine", vol: 0.022, slide: 1400, at: 0.2, fm: 0.9, fmRatio: 2.76, atk: 0.004 }, { tone: 233, dur: 1.15, wave: "sawtooth", vol: 0.06, slide: 110, at: 0.22, detune: 24, trem: 0.75, tremRate: 13, atk: 0.03, dec: 0.2, sus: 0.8, rel: 0.5 }],   // the Stalker flies in: a blade drawn, then a low growl that flickers out as it cloaks
   enemyShot:           [{ tone: 520, dur: 0.12, wave: "sawtooth", vol: 0.025, slide: 1300 }],
   raiderDash:          [{ tone: 1400, dur: 0.18, wave: "sawtooth", vol: 0.03, slide: 300 }],
   raiderHit:           [{ tone: 700, dur: 0.04, wave: "square", vol: 0.03 }],
