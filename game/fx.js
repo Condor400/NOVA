@@ -125,10 +125,9 @@ function nebulaFor(list, p) {
   const STEP = 8, gw = Math.ceil(FW / STEP) + 1, gh = Math.ceil(PH / STEP) + 1, LV = 6, HU = 4;
   const field = base => {                            // smooth noise from 0 to 1 at every STEP px, the same at opposite edges
     const out = new Float32Array(gw * gh), r = PH / FW;
-    let amp = 0.55, tot = 0;
+    let amp = 0.55;
     for (let o = 0; o < 3; o++, amp *= 0.5) {
       const nx = base << o, ny = Math.max(2, Math.round(nx * r)), v = Float32Array.from({ length: nx * ny }, () => Math.random());
-      tot += amp;
       for (let j = 0; j < gh; j++) {
         const fy = j * STEP / PH * ny, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty), a = (y0 % ny) * nx, b = ((y0 + 1) % ny) * nx;
         for (let i = 0; i < gw; i++) {
@@ -137,7 +136,10 @@ function nebulaFor(list, p) {
         }
       }
     }
-    for (let i = 0; i < out.length; i++) out[i] /= tot;
+    // stretched to the full 0..1, so no sector comes out nearly empty
+    let lo = Infinity, hi = -Infinity;
+    for (const n of out) { if (n < lo) lo = n; if (n > hi) hi = n; }
+    for (let i = 0; i < out.length; i++) out[i] = (out[i] - lo) / (hi - lo);
     return out;
   };
   const dens = field(3), hue = field(2), lut = [], [ca, cb] = p.nebula || PALETTES[0].nebula;
@@ -152,7 +154,7 @@ function nebulaFor(list, p) {
     const j = Math.floor(y / STEP), ty = y / STEP - j;
     for (let x = 0; x < FW; x++, q += 4) {
       const i = Math.floor(x / STEP), tx = x / STEP - i, n = j * gw + i, b = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-      const l = Math.floor(clamp((at(dens, n, tx, ty) - 0.38) * 2.6, 0, 1) * (LV - 0.01) + b), h = Math.floor(clamp((at(hue, n, tx, ty) - 0.3) * 2.5, 0, 1) * (HU - 1.01) + b);
+      const l = Math.floor(clamp((at(dens, n, tx, ty) - 0.32) * 1.5, 0, 1) * (LV - 0.01) + b), h = Math.floor(clamp((at(hue, n, tx, ty) - 0.25) * 2, 0, 1) * (HU - 1.01) + b);
       const k = lut[h * (LV + 1) + l];
       D[q] = k[0]; D[q + 1] = k[1]; D[q + 2] = k[2]; D[q + 3] = 255;
     }
