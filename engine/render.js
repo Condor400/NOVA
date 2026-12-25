@@ -22,6 +22,18 @@ function colorOf(token, p) {
   return token;
 }
 
+// ---------- single dots ----------
+// a position rounded to the field's grid: whole game pixels, or thirds of one while the field is fine
+const snap = FINE > 1 ? v => Math.round(v * FINE) / FINE : Math.round;
+// a dot size px wide (whole or not, on a fine field), with rounded corners when it is big and the field is fine
+function pip(x, y, size) {
+  if (FINE === 1) { ctx.fillRect(Math.round(x), Math.round(y), size, size); return; }
+  const q = 1 / FINE, n = Math.max(1, Math.round(size * FINE)), s = n * q;
+  x = snap(x + (size < 1 ? (1 - size) / 2 : 0) - 0.5); y = snap(y + (size < 1 ? (1 - size) / 2 : 0) - 0.5);
+  if (n < 5) { ctx.fillRect(x, y, s, s); return; }
+  ctx.fillRect(x + q, y, s - 2 * q, s); ctx.fillRect(x, y + q, s, s - 2 * q);
+}
+
 // ---------- pixel sprites (rows and colors in SPRITES, data/sprites.js) ----------
 const SPR = SPRITES;
 const spriteCache = new Map();
@@ -324,10 +336,11 @@ function drawWrapped(img, x, y) {
 // jitter = max random radial offset in px for a ragged, sparky ring
 function pixRing(cx, cy, r, color, n, size = 1, rot = 0, jitter = 0, sq = 1) {   // sq: squash it up and down (an ellipse)
   ctx.fillStyle = color;
+  if (FINE > 1 && size === 1) { n *= 2; size = 2 / FINE; }      // a fine field: twice the dots, each smaller
   const half = (size - 1) / 2;
   for (let i = 0; i < n; i++) {
     const a = rot + i / n * Math.PI * 2;
     const rr = jitter ? r + (Math.random() * 2 - 1) * jitter : r;
-    ctx.fillRect(Math.round(wrapX(cx + Math.cos(a) * rr) - half), Math.round(wrapY(cy + Math.sin(a) * rr * sq) - half) + TOP, size, size);
+    pip(wrapX(cx + Math.cos(a) * rr) - half, wrapY(cy + Math.sin(a) * rr * sq) - half + TOP, size);
   }
 }

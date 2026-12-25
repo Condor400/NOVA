@@ -294,7 +294,7 @@ function drawBoosts() {
   bars.forEach((b, i) => {
     const bw = 30, bx = Math.round(FW / 2 - bw / 2), by = TOP + 15 + i * 11, late = b.t < 2 && fl;
     ctx.fillStyle = "#1a1a24"; ctx.fillRect(bx, by, bw, 2);
-    ctx.fillStyle = late ? "#ffffff" : b.col; ctx.fillRect(bx, by, Math.round(bw * clamp(b.k, 0, 1)), 2);
+    ctx.fillStyle = late ? "#ffffff" : b.col; ctx.fillRect(bx, by, snap(bw * clamp(b.k, 0, 1)), 2);
     text(b.name, FW / 2, by + 3, b.col, 1, "center");
   });
 }
@@ -499,7 +499,7 @@ const EV_TYPES = {
         ctx.globalAlpha = a * (m.b ? 1 : 0.75) * (front ? 1 : 0.7);
         ctx.fillStyle = m.b && Math.floor(time * 10 + m.r * 7) % 2 ? "#ffffff" : hot;
         const sz = m.r < 2 ? 2 : 1;
-        ctx.fillRect(Math.round(x), Math.round(y) + TOP, sz, sz);
+        pip(x, y + TOP, sz);
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
@@ -527,7 +527,7 @@ const EV_TYPES = {
         const rr = v.h * (1.2 + j * 0.32), an = v.dir * time * 1.6 + arm * Math.PI + j * 0.42 * v.dir;
         ctx.globalAlpha = a * 0.5 * (1 - j / 26);
         ctx.fillStyle = j < 8 ? "#ffcf7a" : j < 16 ? "#ff7a3a" : "#9a4aff";
-        ctx.fillRect(Math.round(v.x + Math.cos(an) * rr), Math.round(v.y + Math.sin(an) * rr * 0.8) + TOP, 1, 1);
+        pip(v.x + Math.cos(an) * rr, v.y + Math.sin(an) * rr * 0.8 + TOP, 1);
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       this.disk(v, false, gl);
@@ -670,7 +670,7 @@ const EV_TYPES = {
           const kk = clamp(1 - v.pt / PULSAR.warn, 0, 1);
           for (let t = 6; t < L; t += 4) {
             ctx.globalAlpha = a * (0.25 + kk * 0.6); ctx.fillStyle = t % 8 < 4 ? "#ffffff" : "#7fe8ff";
-            ctx.fillRect(Math.round(x + dx * t), Math.round(y + dy * t), 1, 1);
+            pip(x + dx * t, y + dy * t, 1);
           }
           ctx.globalAlpha = 1;
         } else if (v.ph === "on") {                  // the beam: layered light, a white-hot core
@@ -687,7 +687,7 @@ const EV_TYPES = {
       if (v.ph === "warn") {
         ctx.globalAlpha = a * (0.4 + 0.6 * v.flare);
         pixRing(v.x, v.y, 5 + v.flare * 16, v.beats <= 1 ? "#ffffff" : "#7fe8ff", 24, 1, time * 6);
-        for (let i = 0; i < Math.max(0, v.beats); i++) { ctx.fillStyle = "#dffaff"; ctx.fillRect(Math.round(x) - (v.beats - 1) * 2 + i * 4, Math.round(y) - 11, 2, 2); }
+        for (let i = 0; i < Math.max(0, v.beats); i++) { ctx.fillStyle = "#dffaff"; ctx.fillRect(snap(x) - (v.beats - 1) * 2 + i * 4, snap(y) - 11, 2, 2); }
         ctx.globalAlpha = 1;
       }
       // grazing: a thin bright ring round your ship while the beam charges you
@@ -697,10 +697,11 @@ const EV_TYPES = {
       ctx.globalAlpha = a;
       for (let i = 0; i < 4; i++) {                  // diffraction spikes turning with the beams
         const an = v.a + i * Math.PI / 2 + Math.PI / 4, L = 5 + beat * 4;
-        for (let t = 2; t < L; t++) { ctx.fillStyle = t < 4 ? "#ffffff" : "#9fe8ff"; ctx.fillRect(Math.round(x + Math.cos(an) * t), Math.round(y + Math.sin(an) * t), 1, 1); }
+        for (let t = 2; t < L; t++) { ctx.fillStyle = t < 4 ? "#ffffff" : "#9fe8ff"; pip(x + Math.cos(an) * t, y + Math.sin(an) * t, 1); }
       }
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
-      ctx.fillStyle = "#dffaff"; ctx.fillRect(Math.round(x) - 2, Math.round(y), 5, 1); ctx.fillRect(Math.round(x), Math.round(y) - 2, 1, 5);
+      if (FINE > 1) { fineDisc(v.x, v.y, 2.6, "#dffaff"); ctx.globalAlpha = a; fineDisc(v.x, v.y, 1.9, "#ffffff"); ctx.globalAlpha = 1; return; }
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(snap(x) - 1, snap(y) - 1, 3, 3);
+      ctx.fillStyle = "#dffaff"; ctx.fillRect(snap(x) - 2, snap(y), 5, 1); ctx.fillRect(snap(x), snap(y) - 2, 1, 5);
       ctx.globalAlpha = 1;
     },
     clear(v) { if (!waveLost) medal("beamdancer"); },
@@ -809,7 +810,7 @@ const EV_TYPES = {
       ctx.globalAlpha = a * 0.22;
       for (let t = (time * 24) % 7; t < L; t += 7) {
         ctx.fillStyle = t / L < 0.5 ? A.col[0] : B.col[0];
-        ctx.fillRect(Math.round(A.x + dx * t / L), Math.round(A.y + dy * t / L) + TOP, 1, 1);
+        pip(A.x + dx * t / L, A.y + dy * t / L + TOP, 1);
       }
       ctx.globalAlpha = 1;
       for (const P of v.P) {
@@ -826,7 +827,7 @@ const EV_TYPES = {
           const rr = R * (1.35 - j * 0.08), an = P.spin * (time * 3.2 + j * 0.38) + arm * 2.094;
           ctx.globalAlpha = a * (0.25 + j / 16);
           ctx.fillStyle = j > 8 ? "#ffffff" : j > 4 ? c0 : c1;
-          ctx.fillRect(Math.round(P.x + Math.cos(an) * rr), Math.round(P.y + Math.sin(an) * rr) + TOP, 1, 1);
+          pip(P.x + Math.cos(an) * rr, P.y + Math.sin(an) * rr + TOP, 1);
         }
         ctx.globalCompositeOperation = "source-over";
         // the mouth: a dark throat with a bright lip
@@ -1022,7 +1023,7 @@ const EV_TYPES = {
         for (let i = 0; i < 30; i++) {
           const an = rnd(0, Math.PI * 2), d = R * Math.sqrt(Math.random()) * 0.85;
           ctx.fillStyle = Math.random() < 0.5 ? "#ffffff" : "#ff9a4a";
-          ctx.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d), 1, 1);
+          pip(x + Math.cos(an) * d, y + Math.sin(an) * d, 1);
         }
         for (let p = 0; p < 3; p++) {                // prominences: loops of fire arching off it
           const base = time * 0.2 + p * 2.1, rr = 5 + 3 * Math.sin(time * 1.3 + p);
@@ -1030,7 +1031,7 @@ const EV_TYPES = {
           for (let j = 0; j <= 12; j++) {
             const an = base - Math.PI / 2 + j / 12 * Math.PI;
             ctx.fillStyle = j % 3 ? "#ff8a3a" : "#ffe08a";
-            ctx.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(cy + Math.sin(an) * rr), 1, 1);
+            pip(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr, 1);
           }
         }
         ctx.globalAlpha = 1;
@@ -1046,7 +1047,7 @@ const EV_TYPES = {
       const cx = Math.round(clamp(x, 3, FW - 4)), cy = Math.round(clamp(v.y, 3, PH - 4)) + TOP;
       if (v.core === "pulsar") {
         evGlow(cx, cy, 10 + hivePulse * 4, [[0, "rgba(220,250,255,0.8)"], [0.4, "rgba(110,210,255,0.35)"], [1, "rgba(30,90,255,0)"]], a, true);
-        ctx.globalAlpha = a; ctx.fillStyle = "#ffffff"; ctx.fillRect(cx - 1, cy - 1, 3, 3); ctx.globalAlpha = 1;
+        ctx.globalAlpha = a; ctx.fillStyle = "#ffffff"; if (FINE > 1) fineDisc(cx, cy - TOP, 1.8, "#ffffff"); else ctx.fillRect(cx - 1, cy - 1, 3, 3); ctx.globalAlpha = 1;
       } else if (Math.floor(time * 8) % 2) { ctx.globalAlpha = a; ctx.fillStyle = "#ffffff"; ctx.fillRect(cx, cy, 2, 2); ctx.globalAlpha = 1; }
     },
     // shadow wedges behind every big and XL meteor, with a cold rim on the lit side
@@ -1066,8 +1067,8 @@ const EV_TYPES = {
         ctx.globalAlpha = a * 0.7;
         for (let t = 0; t < 200; t += 3) {           // the wedge's edges, dotted
           ctx.fillStyle = "#8fc8ff";
-          ctx.fillRect(Math.round(x1 + Math.cos(th + al) * t), Math.round(y1 + Math.sin(th + al) * t), 1, 1);
-          ctx.fillRect(Math.round(x2 + Math.cos(th - al) * t), Math.round(y2 + Math.sin(th - al) * t), 1, 1);
+          pip(x1 + Math.cos(th + al) * t, y1 + Math.sin(th + al) * t, 1);
+          pip(x2 + Math.cos(th - al) * t, y2 + Math.sin(th - al) * t, 1);
         }
         ctx.globalAlpha = 1;
       }
@@ -1133,7 +1134,8 @@ const EV_TYPES = {
     // the wreck, painted once (stern on the left, bow on the right; mirrored when it flies left):
     // dead engines, a long spine with cargo racks, a section torn open to the ribs, the bridge at the bow
     paint(v) {
-      const c = document.createElement("canvas"); c.width = v.w; c.height = v.h;
+      const c = document.createElement("canvas"); c.width = v.w * FINE; c.height = v.h * FINE; c.fine = FINE;
+      c.getContext("2d").scale(FINE, FINE);
       const g = c.getContext("2d"), W = v.w, H = v.h, seed = Math.random() * 1000;
       const R = i => { const x = Math.sin(seed + i * 12.9898) * 43758.5453; return x - Math.floor(x); };
       const box = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -1168,7 +1170,8 @@ const EV_TYPES = {
       box(W - 9, 8, 5, H - 16, "#3c414d"); box(W - 4, 11, 3, H - 22, "#30343e"); box(W - 9, 8, 5, 1, "#7a8296");   // the nose
       box(W - 20, 0, 1, 2, "#7a8296"); box(W - 22, 0, 5, 1, "#7a8296");   // the dish, knocked askew
       box(Math.round(W * 0.3), 0, 1, 3, "#7a8296");                       // a broken mast
-      if (v.dir < 0) { const m = document.createElement("canvas"); m.width = W; m.height = H; const mg = m.getContext("2d"); mg.translate(W, 0); mg.scale(-1, 1); mg.drawImage(c, 0, 0); return m; }
+      if (FINE > 1) fineWreck(c, W, H, R);                // seams, rivets and light on the plating (engine/fine.js)
+      if (v.dir < 0) { const m = document.createElement("canvas"); m.width = c.width; m.height = c.height; const mg = m.getContext("2d"); mg.translate(c.width, 0); mg.scale(-1, 1); mg.drawImage(c, 0, 0); return m; }
       return c;
     },
     hull(v) { return { x0: v.x - v.w / 2 + 1, x1: v.x + v.w / 2 - 1, y0: v.y - v.h / 2 + 2, y1: v.y + v.h / 2 - 2 }; },   // b39: the racks and containers are solid too
@@ -1245,16 +1248,20 @@ const EV_TYPES = {
     },
     back(v) {
       if (v.wait > 0 || v.done) return;
-      const a = v.fade, x0 = Math.round(v.x - v.w / 2), y0 = Math.round(v.y - v.h / 2) + TOP;
+      const a = v.fade, x0 = snap(v.x - v.w / 2), y0 = snap(v.y - v.h / 2) + TOP;
       evGlow(v.x, v.y + TOP, v.w * 0.7, [[0, "rgba(90,110,150,0.16)"], [1, "rgba(40,50,80,0)"]], a);
-      ctx.globalAlpha = a; ctx.drawImage(v.img, x0, y0);
+      ctx.globalAlpha = a; ctx.drawImage(v.img, x0, y0, v.w, v.h);
       const bow = v.dir > 0 ? x0 + v.w - 20 : x0 + 19;
       if (Math.floor(v.blink * 1.5) % 2) { ctx.fillStyle = "#ff2a3a"; ctx.fillRect(bow, y0, 2, 1); evGlow(bow + 1, y0, 5, [[0, "rgba(255,60,60,0.6)"], [1, "rgba(255,0,0,0)"]], a, true); }   // a dying beacon
       if (Math.floor(time * 3 + 1) % 5 === 0) { ctx.fillStyle = "#9fd8ff"; ctx.fillRect(bow + (v.dir > 0 ? -4 : 2), y0 + 14, 2, 1); }   // a window flickers
       const st = v.dir > 0 ? x0 + 2 : x0 + v.w - 3;   // the one engine still glowing
       evGlow(st, y0 + 17, 5 + Math.sin(time * 3), [[0, "rgba(255,110,50,0.5)"], [1, "rgba(255,60,20,0)"]], a, true);
       for (const c of v.crates) {
-        const b = this.crateAt(v, c), bx = Math.round(b.x), by = Math.round(b.y) + TOP;
+        const b = this.crateAt(v, c), bx = snap(b.x), by = snap(b.y) + TOP;
+        if (FINE > 1) {
+          const col = c.open ? null : c.flash > 0 ? "#ffffff" : c.col, hurt = c.hp < v.E.crateHp;
+          ctx.drawImage(fineCrate(col, b.w, b.h, hurt), bx, by, b.w, b.h); continue;
+        }
         if (c.open) { ctx.fillStyle = "#14161b"; ctx.fillRect(bx, by, b.w, b.h); ctx.fillStyle = "#4a505e"; ctx.fillRect(bx, by, b.w, 1); ctx.fillRect(bx, by, 1, b.h); ctx.fillRect(bx + b.w - 1, by, 1, b.h); continue; }
         const col = c.flash > 0 ? "#ffffff" : c.col;
         ctx.fillStyle = col; ctx.fillRect(bx, by, b.w, b.h);
@@ -1270,7 +1277,7 @@ const EV_TYPES = {
         if (v.wait > (E.warnSecs || 3) || Math.floor(time * 6) % 2) return;   // b56: only in the last few s before it comes
         const ax = v.dir > 0 ? 3 : FW - 4, ay = Math.round(v.y) + TOP;
         ctx.fillStyle = "#c8ccd8";
-        for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
+        if (FINE > 1) fineArrow(v.dir > 0 ? ax : ax + 1, ay, v.dir, 3); else for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
         text("DERELICT", v.dir > 0 ? 9 : FW - 9, ay - 2, "#c8ccd8", 1, v.dir > 0 ? "left" : "right");
       }
     },
@@ -1402,10 +1409,15 @@ const EV_TYPES = {
     front(v, E) {
       this.drawPods(v, E);
       if (v.st === "wait" || v.st === "lost" || v.st === "gone") return;
-      const a = v.fade, d = v.dir, x = Math.round(v.x), y = Math.round(v.y) + TOP, hw = v.w / 2;
-      const px = (ox, oy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(d > 0 ? x + ox : x - ox - w, y + oy, w, h); };
+      const a = v.fade, d = v.dir, x = snap(v.x), y = snap(v.y) + TOP, hw = v.w / 2;
+      const px = FINE > 1 ? () => {} : (ox, oy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(d > 0 ? x + ox : x - ox - w, y + oy, w, h); };
       ctx.globalAlpha = a;
       evGlow(x - d * (hw + 2), y, 7 + (Math.floor(time * 20) % 2), [[0, "rgba(160,240,255,0.8)"], [1, "rgba(60,160,255,0)"]], a, true);   // engine glow
+      if (FINE > 1) {
+        const img = fineHauler(v.w, v.flash > 0), w = img.width / FINE, h = img.height / FINE;
+        ctx.save(); ctx.translate(x, y); ctx.scale(d, 1); ctx.drawImage(img, -hw - 2, -9, w, h); ctx.restore();
+        if (Math.floor(time * 2) % 2) { fineDisc(x + d * (hw - 7.5), y - 7.5 - TOP, 0.7, "#4aff6a"); fineDisc(x + d * (hw - 7.5), y + 7.5 - TOP, 0.7, "#ff4a4a"); }
+      }
       const hull = v.flash > 0 ? "#ffffff" : "#c8d8ec", dark = "#6a7c96";
       px(-hw + 3, -2, v.w - 9, 5, hull);                 // body
       px(-hw + 3, -2, v.w - 9, 1, "#ffffff");
@@ -1427,7 +1439,7 @@ const EV_TYPES = {
       const bw = 20, bx = x - bw / 2, by = y - v.h / 2 - 7;
       ctx.fillStyle = "#1a2433"; ctx.fillRect(bx, by, bw, 2);
       ctx.fillStyle = v.hp <= E.hp * 0.3 && Math.floor(time * 8) % 2 ? "#ffffff" : v.hp <= E.hp * 0.5 ? "#ffb347" : "#4aff8a";
-      ctx.fillRect(bx, by, Math.round(bw * clamp(v.hp / E.hp, 0, 1)), 2);
+      ctx.fillRect(bx, by, snap(bw * clamp(v.hp / E.hp, 0, 1)), 2);
       if (v.since < 3.5 && Math.floor(time * 4) % 2) text("PROTECT", x, by - 8, "#4aff8a", 1, "center");
     },
     // b75: a supply pod: a little canister in its kind's colour, blinking as it runs out
@@ -1435,9 +1447,10 @@ const EV_TYPES = {
       const CT = AREAS.events.derelict.cacheTypes;
       for (const p of v.pods) {
         if (p.life < 3 && Math.floor(time * 8) % 2) continue;
-        const C = CT[p.kind], x = Math.round(p.x), y = Math.round(p.y) + TOP, fl = Math.floor(p.t * 4) % 2;
+        const C = CT[p.kind], x = snap(p.x), y = snap(p.y) + TOP, fl = Math.floor(p.t * 4) % 2;
         evGlow(x, y, 7 + fl, [[0, rgba(C.col, 0.55)], [1, rgba(C.col, 0)]], v.fade, true);
         ctx.globalAlpha = v.fade;
+        if (FINE > 1) { drawCentered(finePod(C.col, fl), p.x, p.y); ctx.globalAlpha = 1; continue; }
         ctx.fillStyle = "#1a2433"; ctx.fillRect(x - 3, y - 3, 7, 7);
         ctx.fillStyle = C.col; ctx.fillRect(x - 2, y - 2, 5, 5);
         ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 2, y - 2, 5, 1); ctx.fillRect(fl ? x : x - 1, y, 1, 1);
@@ -1448,7 +1461,7 @@ const EV_TYPES = {
       if (v.st !== "wait" || v.won || v.wait > (E.warnSecs || 3) || Math.floor(time * 6) % 2) return;   // b75: only in the last few s
       const ax = v.dir > 0 ? 3 : FW - 4, ay = Math.round(v.y) + TOP;
       ctx.fillStyle = "#4aff8a";
-      for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
+      if (FINE > 1) fineArrow(v.dir > 0 ? ax : ax + 1, ay, v.dir, 3); else for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
       text("CONVOY", v.dir > 0 ? 9 : FW - 9, ay - 2, "#4aff8a", 1, v.dir > 0 ? "left" : "right");
     },
   },

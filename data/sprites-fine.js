@@ -1996,4 +1996,185 @@ const FINE_SPRITES = {
 		],
 		colors: FINE_BOSS("flitter")
 	},
+
+	// ---------------- gems, orbiters, crates ----------------
+	gem: {
+		rows: [
+			"..........W..........",
+			".........WHW.........",
+			"........WHHAW........",
+			".......WHHHAAW.......",
+			"......WHHHHAAAP......",
+			".....WHHHHHAAAAP.....",
+			"....WWHHHHWAAAMMP....",
+			"...WWWWHWWHWAMMMMD...",
+			"..WWWWWWWHHHAMMMMMD..",
+			".WWWWWWWHHHPPAMMMMMD.",
+			"WHHHHHWHHHPPPPAMMMMMD",
+			".WAAAAAWHPPPPABBBBBD.",
+			"..WAAAAAAPPPABBBBBD..",
+			"...WAAALLAPAMBBBBD...",
+			"....PALLLLAMMMBBD....",
+			".....PLLLLMMMMMD.....",
+			"......PLLLMMMMD......",
+			".......DLLMMMD.......",
+			"........DLMMD........",
+			".........DMD.........",
+			"..........D.........."
+		],
+		colors: { W: "#ffffff", H: "#ffd4f5", P: "#ff9ae6", A: "pal.gem", L: "#d63cb8", M: "#b02a98", B: "#7c1a6e", D: "#4a0e44" }
+	},
+	mini: {
+		rows: [
+			"......W.W......",
+			"......WhW......",
+			".....WhhhW.....",
+			".....Whhhs.....",
+			".....hhChs.....",
+			"....WhCCCss....",
+			"...WhhhChsss...",
+			"..WhhhhhhhsSs..",
+			".WhhsShhhSssSS.",
+			"WhhS..hhh..SssS",
+			"hSS...sSs...SSs",
+			"S......C......S"
+		],
+		colors: { W: "#ffffff", h: "#d6ecf6", s: "#8fb0c4", S: "#4d6a80", C: "player" }
+	},
+	orbiter_attack1: {
+		rows: [
+			"....C....",
+			"...CCC...",
+			"..CCLCC..",
+			".CCLWLcc.",
+			"CCLWWWLcc",
+			".CCLWLcc.",
+			"..CcLcc..",
+			"...ccc...",
+			"....c...."
+		],
+		colors: { W: "#ffffff", L: "#c8f8ff", C: "player", c: "#2a8fb8" }
+	},
+	orbiter_attack2: {
+		rows: [
+			"....W....",
+			"...CWC...",
+			"..CCLCC..",
+			".CCLWLcc.",
+			"WWLWWWLWW",
+			".CCLWLcc.",
+			"..CcLcc..",
+			"...cWc...",
+			"....W...."
+		],
+		colors: { W: "#ffffff", L: "#c8f8ff", C: "player", c: "#2a8fb8" }
+	},
+	orbiter_breaker1: {
+		rows: [
+			"..LLLLL..",
+			".CCCCCCC.",
+			"LCdddddcd",
+			"LCdLWLdcd",
+			"LCdWWWdcd",
+			"LCdLWLdcd",
+			"LCdddddcd",
+			".Ccccccc.",
+			"..ddddd.."
+		],
+		colors: { W: "#ffffff", L: "#ffd09a", C: "#ff9a4a", c: "#a8502a", d: "#6a2e16" }
+	},
+	orbiter_breaker2: {
+		rows: [
+			".WLLLLLW.",
+			"WWCCCCCWW",
+			"LCdddddcd",
+			"LCdLWLdcd",
+			"LCdWWWdcd",
+			"LCdLWLdcd",
+			"LCdddddcd",
+			"WWcccccWW",
+			".WdddddW."
+		],
+		colors: { W: "#ffffff", L: "#ffd09a", C: "#ff9a4a", c: "#a8502a", d: "#6a2e16" }
+	},
+	orbiter_shield1: {
+		rows: [
+			"...LLL...",
+			".LLL.BBB.",
+			".L..w..B.",
+			"LL.WWW.Bb",
+			"L.wWWWw.b",
+			"LB.WWW.bb",
+			".B..w..b.",
+			".BBB.bbb.",
+			"...bbb..."
+		],
+		colors: { W: "#ffffff", w: "#9fe8ff", L: "#c8f8ff", B: "player", b: "#2a8fb8" }
+	},
+	orbiter_shield2: {
+		rows: [
+			"...LLL...",
+			".LLL.BBB.",
+			".L..w..B.",
+			"LL.WWW.Bb",
+			"L.wWWWw.b",
+			"LB.WWW.bb",
+			".B..w..b.",
+			".BBB.bbb.",
+			"...bbb..."
+		],
+		colors: { W: "player", w: "#2a8fb8", L: "#ffffff", B: "#e8faff", b: "#a9c0d6" }
+	},
+	crate0: {
+		rows: [
+			".DDDDDDDDHGgDDDDDDDD.",
+			"DhhhhhhhhHGghhhhhhhhD",
+			"DhpppppppHGgpppppppdD",
+			"DhpHpppppHGgpppppHpdD",
+			"DhddDddddHGgddddddDdD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPPPPPDDDDDDDPPPPPdD",
+			"DhPPPPPDgggggDPPPPPdD",
+			"HHHHHHHDgHHHgDHHHHHHH",
+			"GGGGGGGDgHHHgDGGGGGGG",
+			"gggggggDgHHHgDggggggg",
+			"DhpppppDgggggDpppppdD",
+			"DhpppppDDDDDDDpppppdD",
+			"DhdddddddHGgddddddddD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPHPPPPPHGgPPPPPHPdD",
+			"DhPPDPPPPHGgPPPPPPDdD",
+			"DhdddddddHGgddddddddD",
+			".DDDDDDDDHGgDDDDDDDD."
+		],
+		colors: { W: "#ffffff", H: "#ffeaa0", G: "#ffd23a", g: "#b8821c", h: "#f0bc5a", P: "#c8902c", p: "#b67e24", d: "#7a5216", D: "#3a2a10" }
+	},
+	crate1: {
+		rows: [
+			".DDDDDDDDHGgDDDDDDDD.",
+			"DhhhhhhhhHGghhhhhhhhD",
+			"DhpppppppHGgpppppppdD",
+			"DhpHpppppHGgpppppHpdD",
+			"DhddDddddHGgddddddDdD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPPPPPDDDDDDDPPPPPdD",
+			"DhPPPPPDgggggDPPPPPdD",
+			"HHHHHHHDgWWWgDHHHHHHH",
+			"GGGGGGGDgWWWgDGGGGGGG",
+			"gggggggDgWWWgDggggggg",
+			"DhpppppDgggggDpppppdD",
+			"DhpppppDDDDDDDpppppdD",
+			"DhdddddddHGgddddddddD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPPPPPPPHGgPPPPPPPdD",
+			"DhPHPPPPPHGgPPPPPHPdD",
+			"DhPPDPPPPHGgPPPPPPDdD",
+			"DhdddddddHGgddddddddD",
+			".DDDDDDDDHGgDDDDDDDD."
+		],
+		colors: { W: "#ffffff", H: "#ffeaa0", G: "#ffd23a", g: "#b8821c", h: "#f0bc5a", P: "#c8902c", p: "#b67e24", d: "#7a5216", D: "#3a2a10" }
+	},
 };

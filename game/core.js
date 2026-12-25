@@ -570,7 +570,8 @@ function drawAchToast() {
   ctx.fillStyle = "#62eaff";
   ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
   const glint = Math.floor(a.t * 8) % 2 ? "#ffffff" : "#62eaff";
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (ACH_STAR[r][c] === "#") {
+  if (FINE > 1) fineStar(ctx, x + 7.5, y + 8.7, 3.4, glint);
+  else for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (ACH_STAR[r][c] === "#") {
     ctx.fillStyle = glint; ctx.fillRect(x + 5 + c, y + 6 + r, 1, 1);
   }
   text(label, x + 14, y + 3, "#62eaff");

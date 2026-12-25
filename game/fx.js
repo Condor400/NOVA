@@ -40,12 +40,15 @@ function drawFading(q, lens) {
     glowAt(q.x, q.y, q.flash * 2.4, q.color, 1 - k * 0.6);
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     ctx.fillStyle = k < 0.5 ? "#ffffff" : ramp[1];
+    if (FINE > 1) { fineDisc(q.x, q.y, q.flash * (1 - k * 0.7), ctx.fillStyle); return; }
     for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt(r * r - j * j + 0.5)); ctx.fillRect(x - w, y + j, w * 2 + 1, 1); }
     return;
   }
   if (lens) { drawLensed(q.x, q.y, col, NFX.lens.particles); return; }
+  ctx.fillStyle = col;
+  if (FINE > 1) { const s = Math.max(0.34, (q.size > 1 ? q.size : 1) * (1.25 - k)); pip(q.x + 0.5 - s / 2, q.y + 0.5 - s / 2 + TOP, s); return; }
   const s = q.size > 1 ? Math.max(1, Math.round(q.size * (1.25 - k))) : 1;
-  ctx.fillStyle = col; ctx.fillRect(Math.round(q.x - (s - 1) / 2), Math.round(q.y - (s - 1) / 2) + TOP, s, s);
+  ctx.fillRect(Math.round(q.x - (s - 1) / 2), Math.round(q.y - (s - 1) / 2) + TOP, s, s);
 }
 
 // ---------- screen shake ----------
@@ -67,8 +70,10 @@ function glowSprite(col, r) {
   let c = glowCache.get(k);
   if (c) return c;
   if (glowCache.size > 300) glowCache.clear();
-  c = document.createElement("canvas"); c.width = c.height = r * 2;
-  const g = c.getContext("2d"), f = g.createRadialGradient(r, r, 0, r, r, r);
+  c = document.createElement("canvas"); c.width = c.height = r * 2 * FINE;
+  const g = c.getContext("2d");
+  g.scale(FINE, FINE);
+  const f = g.createRadialGradient(r, r, 0, r, r, r);
   for (const [o, a] of [[0, 0.75], [0.25, 0.42], [0.55, 0.13], [1, 0]]) f.addColorStop(o, rgba(col, a));
   g.fillStyle = f; g.fillRect(0, 0, r * 2, r * 2);
   glowCache.set(k, c);
@@ -79,7 +84,7 @@ function glowAt(x, y, r, col, a) {
   r = Math.round(r);
   if (a <= 0.02 || r < 1 || typeof col !== "string" || col[0] !== "#") return;
   ctx.globalAlpha = Math.min(1, a);
-  ctx.drawImage(glowSprite(col, r), Math.round(x) - r, Math.round(y) - r + TOP);
+  ctx.drawImage(glowSprite(col, r), snap(x) - r, snap(y) - r + TOP, r * 2, r * 2);
 }
 // the halos of everything bright, under the things themselves and over the meteors, which catch the light
 function drawGlows(p) {
@@ -114,6 +119,7 @@ function drawGlows(p) {
 // sky: how far you have flown; every layer slides against it by its own drift, so near stars pass faster
 const sky = { x: 0, y: 0 };
 const skyMod = (v, n) => { const m = Math.floor(v) % n; return m < 0 ? m + n : m; };
+const skyAt = (v, n) => FINE > 1 ? skyMod(v * FINE, n * FINE) / FINE : skyMod(v, n);      // the same in the field's own steps
 function updateSky(dt) {
   const f = ship && ship.alive && state === "play";
   sky.x += (GFX.idleDrift + (f ? ship.vx : 0)) * dt; sky.y += (f ? ship.vy : 0) * dt;
@@ -121,7 +127,7 @@ function updateSky(dt) {
 // the sector's nebula: two colors (palettes[].nebula) through tiling noise, dithered into a few dark bands.
 // Painted once per sector and size, and kept on the sector's star list.
 function nebulaFor(list, p) {
-  if (list.neb && list.nebKey === p.id && list.neb.width === FW && list.neb.height === PH) return list.neb;
+  if (list.neb && list.nebKey === p.id && list.neb.width === FW * FINE && list.neb.height === PH * FINE) return list.neb;
   const STEP = 8, gw = Math.ceil(FW / STEP) + 1, gh = Math.ceil(PH / STEP) + 1, LV = 6, HU = 4;
   const field = base => {                            // smooth noise from 0 to 1 at every STEP px, the same at opposite edges
     const out = new Float32Array(gw * gh), r = PH / FW;
@@ -160,15 +166,26 @@ function nebulaFor(list, p) {
     }
   }
   g.putImageData(img, 0, 0);
+  if (FINE > 1) {                                    // a fine field: enlarged once, so the dither melts into smooth clouds; copies round it keep its edges tiling
+    const big = document.createElement("canvas"); big.width = FW * FINE; big.height = PH * FINE;
+    const bg = big.getContext("2d");
+    bg.scale(FINE, FINE); bg.imageSmoothingEnabled = true;
+    const pad = document.createElement("canvas"); pad.width = FW + 2; pad.height = PH + 2;
+    const pg = pad.getContext("2d");
+    for (const x of [1 - FW, 1, 1 + FW]) for (const y of [1 - PH, 1, 1 + PH]) pg.drawImage(c, x, y);
+    bg.drawImage(pad, -1, -1);
+    list.neb = big; list.nebKey = p.id;
+    return big;
+  }
   list.neb = c; list.nebKey = p.id;
   return c;
 }
 // a sector's nebula over the whole field, shifted by (ox, oy) px; it tiles, so it has no edge
 function drawNebula(list, p, ox, oy, a = 1) {
   if (!(GFX.nebula > 0)) return;
-  const c = nebulaFor(list, p), sx = skyMod(sky.x * GFX.nebulaDrift - ox, FW), sy = skyMod(sky.y * GFX.nebulaDrift - oy, PH);
+  const c = nebulaFor(list, p), sx = skyAt(sky.x * GFX.nebulaDrift - ox, FW), sy = skyAt(sky.y * GFX.nebulaDrift - oy, PH);
   ctx.globalAlpha = a;
-  for (const x of sx ? [-sx, FW - sx] : [0]) for (const y of sy ? [-sy, PH - sy] : [0]) ctx.drawImage(c, x, y + TOP);
+  for (const x of sx ? [-sx, FW - sx] : [0]) for (const y of sy ? [-sy, PH - sy] : [0]) ctx.drawImage(c, x, y + TOP, FW, PH);
   ctx.globalAlpha = 1;
 }
 // the sector change: the old clouds melt into the new ones while both glide along with the slide, more

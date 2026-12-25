@@ -137,7 +137,7 @@ function drawStarBackdrop() {
   const c = starAt([22, 20]), x = Math.round(c.x), y = Math.round(c.y) + TOP;
   if (nx[2] === "pulsar") {
     evGlow(x, y, 16 + hivePulse * 4, [[0, "rgba(220,250,255,0.6)"], [0.4, "rgba(110,210,255,0.25)"], [1, "rgba(30,90,255,0)"]], 0.8, true);
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, y - 1, 2, 2);
+    ctx.fillStyle = "#ffffff"; if (FINE > 1) fineDisc(x, y - TOP, 1.3, "#ffffff"); else ctx.fillRect(x - 1, y - 1, 2, 2);
   } else {
     evGlow(x, y, 18, [[0, "rgba(255,190,110,0.5)"], [0.5, "rgba(140,70,220,0.25)"], [1, "rgba(20,0,40,0)"]], 0.8);
     ctx.fillStyle = "#000000"; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();

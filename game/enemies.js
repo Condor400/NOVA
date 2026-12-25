@@ -1025,7 +1025,7 @@ function drawTendril(x0, y0, x1, y1, col, col2, amp = 2) {
   for (let k = 1; k < n; k++) {
     const f = k / n, w = Math.sin(f * Math.PI) * Math.sin(time * 9 + f * 7) * amp;
     ctx.fillStyle = (k + Math.floor(time * 12)) % 4 ? col : col2;
-    ctx.fillRect(Math.round(wrapX(x0 + dx * f - dy / l * w)), Math.round(wrapY(y0 + dy * f + dx / l * w)) + TOP, 1, 1);
+    pip(wrapX(x0 + dx * f - dy / l * w), wrapY(y0 + dy * f + dx / l * w) + TOP, 1);
   }
 }
 // pieces thrown off a boss (a torn plate, its hull in the break-up): they tumble and fade
@@ -1078,7 +1078,7 @@ function drawBossFx(p) {
   for (const o of bossBits) {
     const img = sprite(o.name, p, o.flip, true), K = img.fine || 1, w = img.width / K, h = img.height / K;
     ctx.globalAlpha = Math.min(1, o.t / 0.5);
-    ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y) + TOP); ctx.rotate(o.a); ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2), w, h); ctx.restore();
+    ctx.save(); ctx.translate(snap(o.x), snap(o.y) + TOP); ctx.rotate(o.a); ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2), w, h); ctx.restore();
   }
   ctx.globalAlpha = 1;
   const W = bossWreck;
@@ -1245,7 +1245,7 @@ function drawFlare() {
     for (let i = 0; i < 3; i++) {
       const a = time * 5 + i * 2.1;
       ctx.fillStyle = i % 2 ? "#ffe066" : "#ffffff";
-      ctx.fillRect(Math.round(boss.x + Math.cos(a) * (D.w / 2)), Math.round(boss.y - D.h / 2 - 3 + Math.sin(a) * 2) + TOP, 1, 1);
+      pip(boss.x + Math.cos(a) * (D.w / 2), boss.y - D.h / 2 - 3 + Math.sin(a) * 2 + TOP, 1);
     }
   }
 }

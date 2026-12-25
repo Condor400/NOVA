@@ -72,8 +72,9 @@ const SHOT_STYLES = {
     if (F && !sigDropping(s)) {
       const t = s.l0 - s.life, kick = t >= 0 && t < 0.25 ? 1 + (0.25 - t) * 3.5 : 1;
       const n = Math.round(L.flameLen * kick * (0.8 + Math.random() * 0.35)), bx = cx - dx * (h / 2 - 0.5), by = cy - dy * (h / 2 - 0.5);
-      ctx.globalAlpha = 0.3; ctx.fillStyle = L.glow; ctx.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 5, 5);
-      for (let k = n; k >= 0; k--) {
+      if (FINE > 1) fineFlame(bx, by, dx, dy, n, L.flameW, F);
+      else ctx.globalAlpha = 0.3, ctx.fillStyle = L.glow, ctx.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 5, 5);
+      if (FINE === 1) for (let k = n; k >= 0; k--) {
         const f = k / (n + 1), w = f < 0.55 ? L.flameW : 0;
         ctx.globalAlpha = 1 - f * 0.55;
         for (let j = -w; j <= w; j++) {
@@ -83,7 +84,9 @@ const SHOT_STYLES = {
       }
       ctx.globalAlpha = 1;
     }
-    const img = missileSprite(s.look, Math.atan2(dx, -dy), art.length > 1 ? Math.floor(time * (L.fps || 12)) % art.length : 0);
+    const frame = art.length > 1 ? Math.floor(time * (L.fps || 12)) % art.length : 0;
+    if (FINE > 1) { drawCentered(fineMissile(s.look, Math.atan2(dx, -dy), frame), cx, cy - TOP); return; }
+    const img = missileSprite(s.look, Math.atan2(dx, -dy), frame);
     ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(cy - img.height / 2));
   },
   // PULSE ORB: a hollow pink ring that throbs, white core
@@ -121,7 +124,7 @@ function drawNovaStar(s, x, y, L, p) {
   const sp = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / sp, dy = s.vy / sp, px = -dy, py = dx;
   const ph = s.nvPhase || 0, flare = novaFlaring(s);
   const core = colorOf(L.core, p), mid = colorOf(L.mid, p), glow = colorOf(L.glow, p), deep = colorOf(L.trail, p);
-  const dot = (ax, ay, col, a) => { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(ax), Math.round(ay), 1, 1); };
+  const dot = (ax, ay, col, a) => { ctx.globalAlpha = a; ctx.fillStyle = col; pip(ax, ay, 1); };
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
 
@@ -156,7 +159,12 @@ function drawNovaStar(s, x, y, L, p) {
   }
 
   const C = NFX.core;                               // the 3x3 core: a white center, four pixels chasing round it
-  if (C && C.on) {
+  if (FINE > 1) {                                   // fine: a round one, with two sparks chasing round it
+    const a = time * (C && C.on ? C.spin : 0) + ph;
+    ctx.globalAlpha = flare ? 0.7 : 0.5; fineDisc(x, y - TOP, flare ? 2.3 : 1.9, flare ? glow : mid);
+    ctx.globalAlpha = 1; fineDisc(x, y - TOP, 1.2, core);
+    for (const h of [0, Math.PI]) fineDisc(x + Math.cos(a + h) * 1.9, y - TOP + Math.sin(a + h) * 1.9, 0.5, flare ? core : glow);
+  } else if (C && C.on) {
     const a = time * C.spin + ph, q = Math.floor(a / (Math.PI / 2));
     const O = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     ctx.globalAlpha = flare ? 0.55 : 0.4; ctx.fillStyle = flare ? glow : mid; ctx.fillRect(x - 1, y - 1, 3, 3);   // faint fill so it reads as one body
@@ -182,7 +190,7 @@ function drawNovaStar(s, x, y, L, p) {
         const t = i / 20 * Math.PI * 2 + time * 2 + ph;
         if ((i + Math.floor(time * 20)) % 3 === 0) continue;
         const r = novaRingR(s, t);
-        ctx.fillRect(Math.round(x + Math.cos(t) * r), Math.round(y + Math.sin(t) * r), 1, 1);
+        pip(x + Math.cos(t) * r, y + Math.sin(t) * r, 1);
       }
     }
     if (Ls.glints > 0) for (let g = 0; g < 2; g++) {
@@ -229,15 +237,15 @@ function novaLensAt(x, y, str) {
 function drawLensed(x, y, col, str, alpha = 1) {
   const I = novaLensAt(x, y, str);
   ctx.fillStyle = col;
-  if (!I) { ctx.globalAlpha = alpha; ctx.fillRect(Math.round(x), Math.round(y) + TOP, 1, 1); ctx.globalAlpha = 1; return; }
+  if (!I) { ctx.globalAlpha = alpha; pip(x, y + TOP, 1); ctx.globalAlpha = 1; return; }
   ctx.globalAlpha = alpha;
-  ctx.fillRect(Math.round(wrapX(I.x)), Math.round(wrapY(I.y)) + TOP, 1, 1);
+  pip(wrapX(I.x), wrapY(I.y) + TOP, 1);
   for (let k = 1; k <= I.arc; k++) {
     ctx.globalAlpha = alpha * (1 - k / (I.arc + 1)) * 0.8;
-    ctx.fillRect(Math.round(wrapX(I.x + I.tx * k)), Math.round(wrapY(I.y + I.ty * k)) + TOP, 1, 1);
-    ctx.fillRect(Math.round(wrapX(I.x - I.tx * k)), Math.round(wrapY(I.y - I.ty * k)) + TOP, 1, 1);
+    pip(wrapX(I.x + I.tx * k), wrapY(I.y + I.ty * k) + TOP, 1);
+    pip(wrapX(I.x - I.tx * k), wrapY(I.y - I.ty * k) + TOP, 1);
   }
-  if (I.ma > 0.04) { ctx.globalAlpha = alpha * I.ma; ctx.fillRect(Math.round(wrapX(I.mx)), Math.round(wrapY(I.my)) + TOP, 1, 1); }
+  if (I.ma > 0.04) { ctx.globalAlpha = alpha * I.ma; pip(wrapX(I.mx), wrapY(I.my) + TOP, 1); }
   ctx.globalAlpha = 1;
 }
 function drawNovaAfterimages() {
@@ -249,8 +257,9 @@ function drawNovaAfterimages() {
     const fade = Math.max(0, q.life / q.maxLife);
     ctx.globalAlpha = fade * 0.78;
     ctx.fillStyle = q.color;
-    const h = q.size >> 1, I = lensTrail ? novaLensAt(q.x, q.y, NFX.lens.trail) : null;   // b47: bent a little near a bolt
-    ctx.fillRect(Math.round(I ? wrapX(I.x) : q.x) - h, Math.round(I ? wrapY(I.y) : q.y) - h + TOP, q.size, q.size);
+    const I = lensTrail ? novaLensAt(q.x, q.y, NFX.lens.trail) : null;   // b47: bent a little near a bolt
+    const h = q.size >> 1;
+    pip(snap(I ? wrapX(I.x) : q.x) - h, snap(I ? wrapY(I.y) : q.y) - h + TOP, q.size);
   }
   ctx.restore();
 }
@@ -274,7 +283,8 @@ function missileSprite(look, a, frame) {
 }
 function drawShot(s, p) {
   const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;
-  draw(s, Math.round(s.x), Math.round(s.y) + TOP, L, p);
+  if (FINE > 1 && L.style !== "missile" && !s.nvFx) { drawFineShot(s.x, s.y, s.vx, s.vy, L.style, L, s.look, p); return; }   // engine/fine.js
+  draw(s, snap(s.x), snap(s.y) + TOP, L, p);
 }
 // the fast meteor: a tapering hot trail; an ore-rich one glows blue and sparks over its surface
 function drawComet(c, p) {
@@ -285,16 +295,19 @@ function drawComet(c, p) {
     const w = c.ore ? (f < 0.3 ? 2 : f < 0.65 ? 1 : 0) : (f < 0.35 ? 1 : 0);
     ctx.globalAlpha = c.ore ? 1 - f * 0.75 : 1 - f * 0.85;
     ctx.fillStyle = hot[Math.min(hot.length - 1, Math.floor(f * hot.length))];
-    for (let k = -w; k <= w; k++) ctx.fillRect(Math.round(tx + nx * k * 0.8), Math.round(ty + ny * k * 0.8) + TOP, 1, 1);
+    for (let k = -w; k <= w; k++) pip(tx + nx * k * 0.8, ty + ny * k * 0.8 + TOP, 1);
     if (c.ore && i % 3 === 1 && Math.floor(time * 30 + i) % 2) {   // glints flickering in the glow
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(tx + nx * rnd(-3, 3)), Math.round(ty + ny * rnd(-3, 3)) + TOP, 1, 1);
+      ctx.fillStyle = "#ffffff"; pip(tx + nx * rnd(-3, 3), ty + ny * rnd(-3, 3) + TOP, 1);
     }
   }
   const x = Math.round(c.x), y = Math.round(c.y) + TOP;
   if (c.ore) {                                                   // a soft blue halo
     ctx.globalAlpha = 0.18 + 0.08 * Math.sin(time * 18); ctx.fillStyle = "#3fa8ff";
-    ctx.fillRect(x - 6, y - 4, 13, 9); ctx.fillRect(x - 4, y - 6, 9, 13);
-    ctx.globalAlpha = 0.3; ctx.fillStyle = "#7fe0ff"; ctx.fillRect(x - 4, y - 3, 9, 7); ctx.fillRect(x - 3, y - 4, 7, 9);
+    if (FINE > 1) { fineDisc(c.x, c.y, 7, "#3fa8ff"); ctx.globalAlpha = 0.3; fineDisc(c.x, c.y, 5, "#7fe0ff"); }
+    else {
+      ctx.fillRect(x - 6, y - 4, 13, 9); ctx.fillRect(x - 4, y - 6, 9, 13);
+      ctx.globalAlpha = 0.3; ctx.fillStyle = "#7fe0ff"; ctx.fillRect(x - 4, y - 3, 9, 7); ctx.fillRect(x - 3, y - 4, 7, 9);
+    }
   }
   ctx.globalAlpha = 1;
   const img = rockSprite(8, c.seed, Math.floor(c.spin), p, true);
@@ -302,7 +315,7 @@ function drawComet(c, p) {
   if (c.ore) for (let k = 0; k < 3; k++) {                       // blue sparks crawling over its surface
     if (Math.random() < 0.35) continue;
     const a = rnd(0, Math.PI * 2), r = rnd(0, 3.5);
-    ctx.fillStyle = COMET_BLUE[(Math.random() * 3) | 0]; ctx.fillRect(Math.round(c.x + Math.cos(a) * r), Math.round(c.y + Math.sin(a) * r) + TOP, 1, 1);
+    ctx.fillStyle = COMET_BLUE[(Math.random() * 3) | 0]; pip(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r + TOP, 1);
   }
 }
 // the background stars and the meteors of one sector, shifted by (ox, oy) and clipped to the field
@@ -317,10 +330,10 @@ function drawLayer(starList, rockList, p, ox, oy) {
   for (const s of starList) {
     if (s.L !== L) { L = s.L; col = mixHex(starCol, "#000000", L.dim); sx = sky.x * L.drift; sy = sky.y * L.drift; }   // the next layer (game/fx.js)
     if (Math.sin(time * 2 + s.tw) <= -0.6) continue;
-    const x = skyMod(s.x - sx, FW), y = skyMod(s.y - sy, PH);
+    const x = skyAt(s.x - sx, FW), y = skyAt(s.y - sy, PH);
     if (lens) { drawLensed(x, y, s.b ? "#ffffff" : col, 1); continue; }
     ctx.fillStyle = s.b ? "#ffffff" : col;
-    ctx.fillRect(x, y + TOP, 1, 1);
+    if (FINE > 1 && s.b) fineSparkle(x + 0.5, y + 0.5, 1, "#ffffff"); else ctx.fillRect(x, y + TOP, 1, 1);
   }
   if (!moved) drawEventWarp("stars");               // b55: a black hole bends the sky behind it (game/events.js)
   for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p, true), r.x, r.y);
@@ -339,7 +352,7 @@ function drawHUD(p) {
   text("HI " + String(hi).padStart(6, "0"), FW / 2, 1, "#ffffff", 1, "center");
   if (state !== "title") {
     const spare = Math.max(0, lives - 1);
-    for (let i = 0; i < Math.min(spare, 5); i++) ctx.drawImage(sprite("mini", p, false), FW - 24 - i * 7, 2);
+    for (let i = 0; i < Math.min(spare, 5); i++) ctx.drawImage(sprite("mini", p, false, true), FW - 24 - i * 7, 2, 5, 4);
   }
   // speaker / mute button (top right)
   ctx.save(); ctx.translate(FW - W, 0);
@@ -463,9 +476,10 @@ function draw() {
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
     if (g.crate) { drawCrate(g); continue; }         // b41: a salvage crate (a ship part)
-    drawWrapped(sprite("gem", p, false), g.x, g.y);
+    drawWrapped(sprite("gem", p, false, true), g.x, g.y);
     const tw = (time * 1.3 + g.x * 0.037 + g.y * 0.051) % 1;   // b63: a white twinkle now and then so gems catch the eye
     if (tw < 0.16) {
+      if (FINE > 1) { fineSparkle(g.x - 1, g.y - 1, 5 * Math.sin(tw / 0.16 * Math.PI), "#ffffff"); continue; }
       const k = tw < 0.08 ? 2 : 1, gx = Math.round(g.x), gy = Math.round(g.y) + TOP;
       ctx.fillStyle = "#ffffff"; ctx.fillRect(gx - k - 1, gy, 2 * k + 3, 1); ctx.fillRect(gx, gy - k - 1, 1, 2 * k + 3);
     }
@@ -475,7 +489,7 @@ function draw() {
     if (m.t > MINE_LIFE - 1.5 && Math.floor(time * 10) % 2) continue;
     const on = m.t > MINE_ARM && Math.floor(time * 4 + m.x) % 2;
     ctx.fillStyle = on ? "#ffffff" : p.flit;
-    ctx.fillRect(Math.round(m.x) - 1, Math.round(m.y) + TOP, 3, 1); ctx.fillRect(Math.round(m.x), Math.round(m.y) - 1 + TOP, 1, 3);
+    ctx.fillRect(snap(m.x) - 1, snap(m.y) + TOP, 3, 1); ctx.fillRect(snap(m.x), snap(m.y) - 1 + TOP, 1, 3);
   }
   for (const e of raiders) {
     if (e.age < RAID.safeSecs && Math.floor(time * 16) % 2) continue;
@@ -490,7 +504,8 @@ function draw() {
     if (e.cmd && ea > 0.5) {                       // a formation COMMANDER: a gold chevron over it
       ctx.fillStyle = Math.floor(time * 4) % 2 ? "#ffffff" : "#ffd23a";
       const cx = Math.round(e.x), cy = Math.round(ey - enemyRadius(e) - 6) + TOP;
-      ctx.fillRect(cx - 2, cy + 1, 1, 1); ctx.fillRect(cx - 1, cy, 3, 1); ctx.fillRect(cx + 2, cy + 1, 1, 1);
+      if (FINE > 1) fineChevron(e.x, ey - enemyRadius(e) - 6 + TOP, 0, -1, 2.4);
+      else ctx.fillRect(cx - 2, cy + 1, 1, 1), ctx.fillRect(cx - 1, cy, 3, 1), ctx.fillRect(cx + 2, cy + 1, 1, 1);
     }
     const shl = shellLeft(e);
     if (shl > 0) {                                 // b63: chitin plates (def.shell): a thick rim of shell that cracks off
@@ -505,7 +520,8 @@ function draw() {
     ctx.globalAlpha = 1;
     if (!e.pylon && hivePulse > 0 && ea > 0.5) {   // b62: its core glows on the hive heartbeat
       ctx.globalAlpha = hivePulse * 0.7; ctx.fillStyle = "#ffffff";
-      const cx = Math.round(e.x), cy = Math.round(ey) + TOP; ctx.fillRect(cx - 1, cy, 3, 1); ctx.fillRect(cx, cy - 1, 1, 3);
+      const cx = Math.round(e.x), cy = Math.round(ey) + TOP;
+      if (FINE > 1) fineDisc(e.x, ey, 1.2, "#ffffff"); else ctx.fillRect(cx - 1, cy, 3, 1), ctx.fillRect(cx, cy - 1, 1, 3);
       ctx.globalAlpha = 1;
     }
     if (e.tell) drawTell(e.x, ey, enemyRadius(e), e.tellK || 0);
@@ -515,7 +531,7 @@ function draw() {
     for (let k = 0; k <= n; k++) {
       const f = k / n, w = Math.sin(f * Math.PI) * Math.sin(time * 18 + f * 9) * 2.5, l = Math.hypot(dx, dy) || 1;
       ctx.fillStyle = (k + Math.floor(time * 20)) % 3 ? MC[0] : "#ffffff";
-      ctx.fillRect(Math.round(wrapX(e.x + dx * f - dy / l * w)), Math.round(wrapY(e.y + dy * f + dx / l * w)) + TOP, 1, 1);
+      pip(wrapX(e.x + dx * f - dy / l * w), wrapY(e.y + dy * f + dx / l * w) + TOP, 1);
     }
   }
   for (const k in swarms) {                        // b83: an Overseer rallying a swarm: a faint thread that pulses on the heartbeat
@@ -523,7 +539,7 @@ function draw() {
     if (!o || !raiders.includes(o)) continue;
     const dx = wdx(S.x - o.x), dy = wdy(S.y - o.y), n = Math.max(2, Math.round(Math.hypot(dx, dy) / 4));
     ctx.globalAlpha = 0.35 + hivePulse * 0.5; ctx.fillStyle = raiderCol(o.kind);
-    for (let i = 1; i < n; i++) if ((i + Math.floor(time * 12)) % 3) ctx.fillRect(Math.round(wrapX(o.x + dx * i / n)), Math.round(wrapY(o.y + dy * i / n)) + TOP, 1, 1);
+    for (let i = 1; i < n; i++) if ((i + Math.floor(time * 12)) % 3) pip(wrapX(o.x + dx * i / n), wrapY(o.y + dy * i / n) + TOP, 1);
     ctx.globalAlpha = 1;
   }
   drawAlpha();                                     // b65/b70: the alpha mini boss (game/alphas.js)
@@ -531,8 +547,8 @@ function draw() {
     if (c.warn > 0) {                              // warning: a blinking arrow at the edge it comes from
       if (Math.floor(time * 8) % 2) continue;
       const wx = clamp(c.x, 3, FW - 4), wy = clamp(c.y, 3, PH - 4);
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(wx) - 1, Math.round(wy) - 1 + TOP, 3, 3);
-      ctx.fillStyle = p.rock; ctx.fillRect(Math.round(wx), Math.round(wy) + TOP, 1, 1);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(snap(wx) - 1, snap(wy) - 1 + TOP, 3, 3);
+      ctx.fillStyle = p.rock; pip(wx, wy + TOP, 1);
       continue;
     }
     drawComet(c, p);
@@ -549,7 +565,7 @@ function draw() {
   for (const f of flitters) {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
     const w = swarmWarn(f.fl);                       // b62: about to hatch into a Drone: blinks faster and faster
-    if (w > 0 && Math.floor(time * (6 + w * 18)) % 2) { ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(f.x) - 1, Math.round(f.y) - 1 + TOP, 3, 3); continue; }
+    if (w > 0 && Math.floor(time * (6 + w * 18)) % 2) { ctx.fillStyle = "#ffffff"; ctx.fillRect(snap(f.x) - 1, snap(f.y) - 1 + TOP, 3, 3); continue; }
     drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0, true), f.x, f.y);
   }
   drawNovaAfterimages();
@@ -565,8 +581,8 @@ function draw() {
 for (const s of seekers) {
   if (s.wait > 0) continue;
 
-  const x = Math.round(s.x);
-  const y = Math.round(s.y) + TOP;
+  const x = snap(s.x);
+  const y = snap(s.y) + TOP;
 
   // Normalize projectile velocity
   const len = Math.hypot(s.vx, s.vy) || 1;
@@ -582,11 +598,7 @@ for (const s of seekers) {
 
   // Trailing energy glow
   ctx.fillStyle = p.gem;
-  ctx.fillRect(
-    Math.round(x - dx * 2),
-    Math.round(y - dy * 2),
-    2, 2
-  );
+  pip(x - dx * 2, y - dy * 2, 2);
 
   // Directional shard body
   ctx.fillStyle = flash ? "#ffffff" : p.gem;
@@ -600,21 +612,22 @@ for (const s of seekers) {
 
   // Bright leading tip
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(
-    Math.round(x + dx * 2),
-    Math.round(y + dy * 2),
-    1, 1
-  );
+  pip(x + dx * 2, y + dy * 2, 1);
 }
 
 
   for (const s of eshots) {
+    if (FINE > 1) {                                // engine/fine.js
+      const C = s.barb ? ENEMY_COL[s.col] || ENEMY_COL.boss : null, col = C ? C[0] : raiderCol(s.k, p), big = s.big || 0;
+      drawFineShot(s.x, s.y, C ? s.vx : 1, C ? s.vy : 0, C ? "barb" : "blob", { head: col, trail: C ? C[1] : mixHex(col, "#000000", 0.45), big }, "e" + col + big + (C ? "b" : ""), p);
+      continue;
+    }
     if (s.barb) {                                  // b76: a boss's Vetch barb: a white-hot head on a short tail in its color
       const l = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / l, uy = s.vy / l, C = ENEMY_COL[s.col] || ENEMY_COL.boss, fl = Math.floor(time * 16) % 2;
       for (let k = 3; k >= 0; k--) {
         ctx.fillStyle = k === 0 ? "#ffffff" : k === 1 ? (fl ? "#ffffff" : C[0]) : k === 2 ? C[0] : C[1];
         const sz = k < 2 ? 2 : 1;
-        ctx.fillRect(Math.round(s.x - ux * k * 1.6) - (sz >> 1), Math.round(s.y - uy * k * 1.6) - (sz >> 1) + TOP, sz, sz);
+        ctx.fillRect(snap(s.x - ux * k * 1.6) - (sz >> 1), snap(s.y - uy * k * 1.6) - (sz >> 1) + TOP, sz, sz);
       }
       continue;
     }
@@ -631,9 +644,9 @@ for (const s of seekers) {
     if (!blink && boltReady(gunWeapon()) && !gunWeapon().charged.only && Math.floor(time * 8) % 2) {   // an armed signature bolt glows on its wing: it goes with the next round
       const q = wingAt(ship, wingSide);
       ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
-      ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1);
+      pip(q.x, q.y + TOP, 1);
     }
-    orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false), q.x, q.y); });
+    orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false, true), q.x, q.y); });
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
   }
   if (nova && nova.phase === "pull") {              // the pull: rings closing in on the ship
@@ -657,10 +670,10 @@ for (const s of seekers) {
   if (lance) {
     const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), fade = Math.min(1, lance.t / 0.08);
     for (let d = 0; d < lance.range; d += 2) {
-      const x = Math.round(wrapX(lance.x + dx * d)), y = Math.round(wrapY(lance.y + dy * d)) + TOP;
+      const x = snap(wrapX(lance.x + dx * d)), y = snap(wrapY(lance.y + dy * d)) + TOP;
       ctx.fillStyle = d % 6 === 0 ? "#ffffff" : PLAYER_COL;
-      ctx.fillRect(x, y, 2, 2);
-      if (d % 8 === 0) { ctx.fillStyle = VIOLET; ctx.fillRect(x + 1, y - 1, 1, 1); }
+      pip(x, y, FINE > 1 ? 2.4 : 2);
+      if (d % 8 === 0) { ctx.fillStyle = VIOLET; pip(x + 1, y - 1, 1); }
     }
     ctx.globalAlpha = fade; pixRing(lance.x, lance.y, 5, "#ffffff", 20); ctx.globalAlpha = 1;
   }
@@ -686,8 +699,8 @@ for (const s of seekers) {
         const u = j / steps, off = j < steps ? rnd(-3.5, 3.5) : 0, qx = x0 + dx * u + nx * off, qy = y0 + dy * u + ny * off;
         const n = Math.max(1, Math.round(Math.hypot(qx - px, qy - py)));
         for (let m = 0; m < n; m++) {
-          const x = Math.round(wrapX(px + (qx - px) * m / n)), y = Math.round(wrapY(py + (qy - py) * m / n)) + TOP;
-          ctx.fillStyle = (j + m) % 5 === 0 ? "#ffffff" : col; ctx.fillRect(x, y, w, w);
+          const x = wrapX(px + (qx - px) * m / n), y = wrapY(py + (qy - py) * m / n) + TOP;
+          ctx.fillStyle = (j + m) % 5 === 0 ? "#ffffff" : col; pip(x, y, w);
         }
         px = qx; py = qy;
       }
@@ -701,6 +714,7 @@ for (const s of seekers) {
   for (const q of particles) {
     if (q.tw != null) {                          // a twinkling sparkle: blinks, and shows a little cross while fresh
       if (Math.floor(time * 24 + q.tw) % 3 === 0) continue;
+      if (FINE > 1) { fineSparkle(q.x, q.y, q.life > 0.45 && Math.floor(time * 12 + q.tw) % 2 ? 1.7 : 0.7, q.color); continue; }
       const x = Math.round(q.x), y = Math.round(q.y) + TOP;
       ctx.fillStyle = q.color; ctx.fillRect(x, y, 1, 1);
       if (q.life > 0.45 && Math.floor(time * 12 + q.tw) % 2) { ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); }
@@ -708,7 +722,7 @@ for (const s of seekers) {
     }
     if (q.max) { drawFading(q, lensParts); continue; }   // cools and shrinks as it goes (game/fx.js)
     if (lensParts) { drawLensed(q.x, q.y, q.color, NFX.lens.particles); continue; }   // b47: bent near a Nova Bolt
-    ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1);
+    ctx.fillStyle = q.color; pip(q.x, q.y + TOP, FINE > 1 && q.life < 0.2 ? 0.67 : 1);
   }
   drawSigFx(1);                                    // signature shot explosions
   for (const q of popups) if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
@@ -720,7 +734,7 @@ for (const s of seekers) {
     const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;
     ctx.fillStyle = "#333333"; ctx.fillRect(bx, by, bw, 3);
     const bc = (ENEMY_COL[boss.kind] || ENEMY_COL.boss)[0], lab = bossDef().short;
-    ctx.fillStyle = boss.hp < boss.max / 2 ? "#ffffff" : bc; ctx.fillRect(bx, by, Math.round(bw * clamp(boss.hp / boss.max, 0, 1)), 3);
+    ctx.fillStyle = boss.hp < boss.max / 2 ? "#ffffff" : bc; ctx.fillRect(bx, by, snap(bw * clamp(boss.hp / boss.max, 0, 1)), 3);
     text(lab, bx - 2 - lab.length * 4, by - 1, bc);   // hull bar label
   }
 
@@ -841,6 +855,7 @@ function drawBox(p) {
 function drawCrate(g) {
   const x = Math.round(g.x) - 3, y = Math.round(g.y) - 3 + TOP, on = Math.floor(time * 4) % 2;
   if (on) pixRing(g.x, g.y, 6, "#ffd23a", 24);
+  if (FINE > 1) { drawCentered(sprite("crate" + on, pal(), false, true), g.x, g.y); return; }
   ctx.fillStyle = "#3a2a10"; ctx.fillRect(x, y, 7, 7);
   ctx.fillStyle = "#c8902c"; ctx.fillRect(x + 1, y + 1, 5, 5);
   ctx.fillStyle = "#ffd23a"; ctx.fillRect(x, y + 3, 7, 1); ctx.fillRect(x + 3, y, 1, 7);
@@ -855,5 +870,5 @@ function drawTell(x, y, r, k) {
   pixRing(x, y, R, on ? "#ff3048" : "#ffffff", Math.max(12, Math.round(R * 3)), 1, time * 2);
   pixRing(x, y, R + 1, "#ff3048", Math.max(12, Math.round(R * 3)), 1, -time * 2);
   ctx.fillStyle = on ? "#ffffff" : "#ff3048";
-  ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1 + TOP, 3, 3);
+  if (FINE > 1) fineDisc(x, y, 1.6, ctx.fillStyle); else ctx.fillRect(snap(x) - 1, snap(y) - 1 + TOP, 3, 3);
 }

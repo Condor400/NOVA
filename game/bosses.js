@@ -139,7 +139,7 @@ function drawRoar(R, M) {
     drawTell(R.x, R.y, 8, k);
     ctx.fillStyle = "#8affc0";
     for (const s of [-1, 1]) for (let d = 16; d < 16 + (M.reach - 16) * Math.min(1, k * 2); d += 5) {
-      const a = R.a + s * M.gap / 2; ctx.fillRect(Math.round(R.x + Math.cos(a) * d), Math.round(R.y + Math.sin(a) * d) + TOP, 2, 1);
+      const a = R.a + s * M.gap / 2; ctx.fillRect(snap(R.x + Math.cos(a) * d), snap(R.y + Math.sin(a) * d) + TOP, 2, 1);
     }
     return;
   }
@@ -150,7 +150,7 @@ function drawRoar(R, M) {
     ctx.globalAlpha = fade * (1 - j * 0.35); ctx.fillStyle = j ? "#ff3048" : "#ffffff";
     for (let k = 0; k < n; k++) {
       const a = R.a + M.gap / 2 + (Math.PI * 2 - M.gap) * k / (n - 1);
-      ctx.fillRect(Math.round(R.x + Math.cos(a) * r), Math.round(R.y + Math.sin(a) * r) + TOP, 2, 2);
+      pip(R.x + Math.cos(a) * r, R.y + Math.sin(a) * r + TOP, 2);
     }
   }
   ctx.globalAlpha = 1;
@@ -222,7 +222,7 @@ BOSS_AI.maw = {
       const rr = ROCK_SIZES[r.size] / 2 + 2, n = Math.max(2, Math.round(wdist(r.x, r.y, b.x, b.y) / 4)), o = (time * 5) % 1;
       if (!tell) pixRing(r.x, r.y, rr, Math.floor(time * 8) % 2 ? "#ffffff" : ENEMY_COL.maw[2], 20);
       ctx.fillStyle = ENEMY_COL.maw[2];
-      for (let k = 1; k < n; k++) { const t = (k - o) / n; ctx.fillRect(Math.round(r.x + wdx(b.x - r.x) * t), Math.round(r.y + wdy(b.y - r.y) * t) + TOP, 1, 1); }
+      for (let k = 1; k < n; k++) { const t = (k - o) / n; pip(r.x + wdx(b.x - r.x) * t, r.y + wdy(b.y - r.y) * t + TOP, 1); }
     }
     // b76: its mouth gapes while it inhales, opens while it fires or chokes, else stays shut
     const mouth = b.inhale > 0 && !tell ? "maw_gape" : tell || b.sq > 0 || L && L.st !== "back" || b.roar && b.roar.t > 0 || mawChoking(b) ? "maw_open" : "maw";
@@ -232,7 +232,7 @@ BOSS_AI.maw = {
       const c = bossCore(b), k = 1 - L.t / D.lunge.tell;
       drawTell(c.x, c.y, D.core.r, k);
       ctx.fillStyle = Math.floor(k * 6) % 2 ? "#ffffff" : "#ff3048";
-      for (let d = 20; d < D.lunge.reach; d += 6) ctx.fillRect(Math.round(b.x + Math.cos(L.a) * d), Math.round(b.y + Math.sin(L.a) * d) + TOP, 2, 2);
+      for (let d = 20; d < D.lunge.reach; d += 6) pip(b.x + Math.cos(L.a) * d, b.y + Math.sin(L.a) * d + TOP, 2);
     }
     if (tell) {                                            // SPIT-BACK tell: the red ring on its mouth and on the meteor it will spit
       const k = 1 - b.inhale / D.spitTell, c = bossCore(b);
@@ -244,8 +244,11 @@ BOSS_AI.maw = {
   over(b) {                                                // choking: the weak point glows in its open mouth
     if (!mawChoking(b)) return;
     const c = bossCore(b), x = Math.round(c.x), y = Math.round(c.y) + TOP, on = Math.floor(time * 10) % 2;
+    if (FINE > 1) { fineDisc(c.x, c.y, 2.8, on ? "#ffffff" : "#ffe066"); fineDisc(c.x, c.y, 1.4, on ? "#ff3a3a" : "#ffffff"); }
+    else {
     ctx.fillStyle = on ? "#ffffff" : "#ffe066"; ctx.fillRect(x - 2, y - 1, 5, 3);
     ctx.fillStyle = on ? "#ff3a3a" : "#ffffff"; ctx.fillRect(x - 1, y, 3, 1);
+    }
     pixRing(c.x, c.y, 6 + (Math.floor(time * 6) % 3), on ? "#ffe066" : "#ffffff", 16);
   },
   // its dive moves that reach your ship away from the hull (r: your ship's hit radius)
@@ -321,7 +324,7 @@ function drawWire(b, W) {
     for (let i = 1; i < n; i++) {
       const j = live ? Math.round(Math.sin(i * 1.9 + flick * 2.3) * 1.4) : 0;
       ctx.fillStyle = live ? (i + flick) % 5 ? "#ff3048" : "#ffffff" : Math.floor(k * 8) % 2 ? "#ff3048" : ENEMY_COL.pylon[1];
-      ctx.fillRect(Math.round(p.x + (q.x - p.x) * i / n), Math.round(p.y + (q.y - p.y) * i / n) + j + TOP, live ? 2 : 1, 1);
+      ctx.fillRect(snap(p.x + (q.x - p.x) * i / n), snap(p.y + (q.y - p.y) * i / n) + j + TOP, live ? 2 : 1, 1);
     }
   });
 }
@@ -460,10 +463,11 @@ function drawEcho(b, img, k) {
 function drawDashTell(L, dir, k) {
   const on = Math.floor(clamp(k, 0, 0.999) * 6) % 2 === 0;
   ctx.fillStyle = on ? "#ff3048" : "#ffffff";
-  for (let x = 0; x < FW; x += 6) { const y = dashY(L, x); for (let j = 0; j < 3; j++) ctx.fillRect(x + j, Math.round(y + j * L.tn) + TOP, 1, 1); }
+  for (let x = 0; x < FW; x += 6) { const y = dashY(L, x); for (let j = 0; j < 3; j++) ctx.fillRect(x + j, snap(y + j * L.tn) + TOP, 1, 1); }
   const ex = dir > 0 ? 2 : FW - 3, ey = Math.round(dashY(L, ex));
   ctx.fillStyle = "#ffffff";
-  for (let q = 0; q < 4; q++) ctx.fillRect(ex + dir * q, ey - q + TOP, 1, 2 * q + 1);
+  if (FINE > 1) fineArrow(dir > 0 ? ex : ex + 1, ey + TOP, dir, 4);
+  else for (let q = 0; q < 4; q++) ctx.fillRect(ex + dir * q, ey - q + TOP, 1, 2 * q + 1);
 }
 // ---------- b76 the Spindle's slipstream ----------
 // Each dash leaves its wake along the line it flew: shimmering while it runs and for slip.life s after. Fly along it
@@ -502,7 +506,7 @@ function drawSlipstream(b) {
     for (let x = Math.ceil(lo / 3) * 3; x <= hi; x += 3) {
       const ph = (x * 0.21 + time * 14 * w.dir) % 6, y = dashY(w.L, x) + Math.sin(x * 0.15 + time * 9) * 1.5;
       ctx.fillStyle = ph < 1.5 ? "#ffffff" : ENEMY_COL.spindle[2];
-      ctx.fillRect(x, Math.round(y) + TOP, ph < 3 ? 2 : 1, 1);
+      ctx.fillRect(x, snap(y) + TOP, ph < 3 ? 2 : 1, 1);
     }
   }
   ctx.globalAlpha = 1;
@@ -559,7 +563,7 @@ function drawPylonLinks(b) {
     ctx.fillStyle = Math.floor(time * 30) % 2 ? "#ffffff" : col;
     for (let k = 0; k <= n * 3; k++) {
       const t = k / (n * 3), jx = (k % 3 ? rnd(-3, 3) : 0);
-      ctx.fillRect(Math.round(z.x + (clamp(b.x, 0, FW) - z.x) * t + jx), Math.round(z.y + (b.y - z.y) * t) + TOP, 1, 2);
+      ctx.fillRect(snap(z.x + (clamp(b.x, 0, FW) - z.x) * t + jx), snap(z.y + (b.y - z.y) * t) + TOP, 1, 2);
     }
   }
 }

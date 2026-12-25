@@ -431,13 +431,16 @@ function drawDepotIntel() {
 // the station on the field: a hub with turning arms and blinking lights (sized from DEPOT.stationR)
 function drawStation() {
   const d = depot, x = Math.round(d.x), y = Math.round(d.y) + TOP, a = d.t * 0.8, R = DEPOT.stationR;
+  if (FINE > 1) drawFineStation(d, R);
+  else {
   const arm = R - 1, hub = Math.round(R * 0.4), dot = R >= 16 ? 3 : 2;
   for (let k = 0; k < 4; k++) {                        // four arms
     const c = Math.cos(a + k * Math.PI / 2), s = Math.sin(a + k * Math.PI / 2);
-    for (let r = hub; r <= arm; r++) { ctx.fillStyle = r >= arm - 1 ? (Math.floor(d.t * 4 + k) % 2 ? "#ffffff" : "#6ffff0") : "#4a6a70"; ctx.fillRect(Math.round(x + c * r - dot / 2), Math.round(y + s * r - dot / 2), dot, dot); }
+    for (let r = hub; r <= arm; r++) { ctx.fillStyle = r >= arm - 1 ? (Math.floor(d.t * 4 + k) % 2 ? "#ffffff" : "#6ffff0") : "#4a6a70"; pip(x + c * r - dot / 2, y + s * r - dot / 2, dot); }
   }
   ctx.fillStyle = "#2a4a50"; ctx.fillRect(x - hub, y - hub, hub * 2 + 1, hub * 2 + 1);
   ctx.fillStyle = "#6ffff0"; ctx.fillRect(x - hub + 1, y - hub + 1, hub * 2 - 1, hub * 2 - 1);
   ctx.fillStyle = "#e8fffd"; ctx.fillRect(x - 1, y - 1, 3, 3);
+  }
   if (Math.floor(d.t * 2) % 2) pixRing(d.x, d.y, R + 3 + Math.sin(d.t * 3), "#6ffff0", 40);
 }

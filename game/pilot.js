@@ -263,6 +263,7 @@ const medalGold = () => medalRun ? PILOT.medals.filter(m => m.tier >= 2).reduce(
 // ---------- drawing: medals on the field, top left ----------
 const MEDAL_ART = [".RR.RR.", "..R.R..", ".#####.", "##w####", "#w#####", "#######", ".#####."];
 function drawMedalIcon(x, y, col, sc = 1, dim = false) {
+  if (FINE > 1) { drawFineRows(ctx, "medal" + (dim ? "" : col), MEDAL_ART, (ch, c, r) => ch === "." ? null : dim ? "#33333d" : ch === "R" ? "#c8456a" : ch === "w" ? "#ffffff" : r >= 5 ? mixHex(col, "#000000", 0.3) : col, x, y, sc); return; }
   for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
     const ch = MEDAL_ART[r][c];
     if (ch === ".") continue;
@@ -271,6 +272,7 @@ function drawMedalIcon(x, y, col, sc = 1, dim = false) {
   }
 }
 function drawRankStar(x, y, col) {
+  if (FINE > 1) { drawFineRows(ctx, "rank" + col, ["...#...", "..###..", "..###..", "#######", "..###..", "..###..", "...#..."], ch => ch === "#" ? col : null, x, y); return; }
   ctx.fillStyle = col;
   ctx.fillRect(x + 3, y, 1, 7); ctx.fillRect(x, y + 3, 7, 1); ctx.fillRect(x + 2, y + 2, 3, 3);
 }

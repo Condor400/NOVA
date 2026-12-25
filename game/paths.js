@@ -240,11 +240,13 @@ const HEAT_COL = "#ff8a3a", EVENT_COL = AREAS.eventCol || "#d58cff";
 // a heat pip: a flame, or for a sector event (b38) a twinkling 3 x 3 star
 function drawHeatPip(x, y, h) {
   if (!h.event) return drawFlame(x, y, HEAT_COL);
+  if (FINE > 1) { fineSparkle(x + 1.5, y + 1.5 - TOP, 1.8, Math.floor(time * 5) % 2 ? "#ffffff" : EVENT_COL); return; }
   ctx.fillStyle = Math.floor(time * 5) % 2 ? "#ffffff" : EVENT_COL;
   ctx.fillRect(x + 1, y, 1, 3); ctx.fillRect(x, y + 1, 3, 1);
   ctx.fillStyle = EVENT_COL; ctx.fillRect(x + 1, y + 1, 1, 1);
 }
 function drawFlame(x, y, col) {                          // a 3 x 4 heat pip
+  if (FINE > 1) { drawFineRows(ctx, "flame" + col, [".#.", "###", "#w#", ".#."], ch => ch === "w" ? "#fff0c0" : ch === "#" ? col : null, x, y); return; }
   ctx.fillStyle = col;
   ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y + 1, 3, 2); ctx.fillRect(x + 1, y + 3, 1, 1);
 }
@@ -270,7 +272,8 @@ function drawGates() {
     for (let c = 0; c < 3; c++) {                           // chevrons
       const d = 10 + c * 4 - (Math.floor(time * 8) % 4), cx = vert ? (g.side === "left" ? d : FW - d) : FW / 2, cy = vert ? r.y + r.h / 2 : d;
       ctx.fillStyle = c === 0 ? "#ffffff" : col;
-      for (let k = -2; k <= 2; k++) ctx.fillRect(Math.round(cx + (vert ? -dx * Math.abs(k) : k)), Math.round(cy + (vert ? k : -dy * Math.abs(k))) + TOP, 1, 1);
+      if (FINE > 1) fineChevron(cx, cy + TOP, dx, dy, 2.4);
+      else for (let k = -2; k <= 2; k++) pip((cx + (vert ? -dx * Math.abs(k) : k)), (cy + (vert ? k : -dy * Math.abs(k))) + TOP, 1);
     }
     // the label: area, multiplier and heat pips, heat names (or the area's description)
     const lines = g.heat.length ? g.heat.map(h => h.name) : [g.area.desc];
@@ -303,7 +306,7 @@ function drawDepotGate(P) {
     for (let c = 0; c < 3; c++) {                         // chevrons pointing down
       const d = 10 + c * 4 - (Math.floor(time * 8) % 4), cy = yb - d;
       ctx.fillStyle = c === 0 ? "#ffffff" : col;
-      for (let k = -2; k <= 2; k++) ctx.fillRect(Math.round(FW / 2 + k), cy - Math.abs(k), 1, 1);
+      if (FINE > 1) fineChevron(FW / 2, cy, 0, 1, 2.4); else for (let k = -2; k <= 2; k++) ctx.fillRect(Math.round(FW / 2 + k), cy - Math.abs(k), 1, 1);
     }
   }
   if (open <= 0) return;
@@ -324,7 +327,7 @@ function drawLootGate(P) {
   for (let c = 0; c < 3; c++) {                             // chevrons pointing down
     const d = 10 + c * 4 - (Math.floor(time * 8) % 4), cy = yb - d;
     ctx.fillStyle = c === 0 ? "#ffffff" : col;
-    for (let j = -2; j <= 2; j++) ctx.fillRect(Math.round(FW / 2 + j), cy - Math.abs(j), 1, 1);
+    if (FINE > 1) fineChevron(FW / 2, cy, 0, 1, 2.4); else for (let j = -2; j <= 2; j++) ctx.fillRect(Math.round(FW / 2 + j), cy - Math.abs(j), 1, 1);
   }
 }
 // the sector change: the old sector slides out as the new one slides in
