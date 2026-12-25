@@ -131,6 +131,7 @@ const MENU = {
       { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO A MEDIUM METEOR, USUALLY TWO."] },
       { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO A SMALL METEOR, USUALLY TWO."] },
       { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY, SOMETIMES LEAVING A GEM. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
+      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A RARE FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO SMALL PIECES. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE MORE GEMS."] },
       { name: "GEM", pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal(), false, true), lines: ["RARE SALVAGE: POINTS AND A GEM FOR YOUR PURSE. WHILE YOUR SHIP IS MISSING AN ORBITER IT LOST THIS SECTOR, EVERY " + CFG.stats.gemOrbiter.base + " GEMS BRING ONE BACK. COMETS ALWAYS LEAVE ONE; METEORS AND ALIENS SELDOM DO."] },
     ] },
     { title: "ALIENS", cards: [
@@ -144,8 +145,7 @@ const MENU = {
       { name: "OVERSEER", pts: ENEMIES.layer.points + "   FROM WAVE " + ENEMIES.layer.fromWave, fps: 4, scale: 3, art: () => [sprite("layer0", pal(), false, true), sprite("layer1", pal(), false, true)], lines: ["A SLOW, ARMORED COMMANDER CASTE. TAKES " + ENEMIES.layer.hp + " SHOTS AND FIRES ONE SLOW SHOT AT YOU. IT LEADS FORMATIONS: KILL IT AND ITS WING BREAKS."] },
     ] },
     { title: "THE HARROW", cards: [
-      { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal(), false, true), sprite("harrow1", pal(), false, true)], lines: ["A BOSS COMES EVERY " + BOSS.every + "TH WAVE, IN TURN: THE SPINDLE, THE MAW, THEN THE HARROW, THE HIVE'S COMMANDER AND THE STRONGEST. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + ABILITIES[0].bossDamage + "). " + BOSS.relays.n + " NERVE NODES FEED ITS SHIELD: POP THEM TO HURT IT. ITS DECK LAUNCHES TROOPS, AND EACH BROKEN PHASE SENDS A SQUAD. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT YOU AT ONCE: THIN THEM OUT OR HIDE BEHIND A ROCK. IT GROWS STRONGER EACH TIME IT RETURNS. A SOLAR FLARE NOW AND THEN STUNS IT."] },
-      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A RARE FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO SMALL PIECES. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE MORE GEMS."] },
+      { name: BOSS.name, boss: true, pts: BOSS.points + " X WAVE / " + BOSS.every, fps: 4, art: () => [sprite("harrow0", pal(), false, true), sprite("harrow1", pal(), false, true)], lines: ["A BOSS COMES EVERY " + BOSS.every + "TH WAVE, IN TURN: THE SPINDLE, THE MAW, THEN THE HARROW, THE HIVE'S COMMANDER AND THE STRONGEST. IT TAKES " + BOSS.hp + " HITS (MORE EACH TIME IT RETURNS; A NOVA PULSE DOES " + (ABILITIES.find(a => a.type === "pulse") || {}).bossDamage + "). " + BOSS.relays.n + " NERVE NODES FEED ITS SHIELD: POP THEM TO HURT IT. ITS DECK LAUNCHES TROOPS, AND EACH BROKEN PHASE SENDS A SQUAD. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT YOU AT ONCE: THIN THEM OUT OR HIDE BEHIND A ROCK. IT GROWS STRONGER EACH TIME IT RETURNS. A SOLAR FLARE NOW AND THEN STUNS IT."] },
     ] },
     { title: "MORE BOSSES", cards: [
       { name: ENEMY_DATA.maw.name, boss: true, pts: ENEMY_DATA.maw.points + " X BOSS NUMBER", fps: 4, art: () => [sprite("maw0", pal(), false, true), sprite("maw1", pal(), false, true)], lines: ["THE VETCH ELDER. IT WARPS IN, DRIFTS AND FIRES STREAMS OF AIMED BARBS. ITS HIDE TURNS ASIDE MOST FIRE. WHEN RINGS CLOSE IN ON IT, IT IS INHALING: YOUR SHIP IS DRAGGED TOWARD IT AND IT REELS IN A BIG METEOR. SHOOT THE METEOR INTO ITS MOUTH BEFORE THE BREATH ENDS AND IT CHOKES: HIT THE GLOWING CORE. MISS, AND WHEN ITS MOUTH FLASHES RED IT SPITS THE METEOR BACK AT YOU."] },
@@ -208,7 +208,7 @@ const MENU_ITEMS = [["RESUME", () => menuClose()], ["ACHIEVEMENTS", () => menuGo
   ["SETTINGS", () => menuGo("set")], ["CONTROLS", () => menuGo("pad")], ["HOW TO PLAY", () => menuGo("howto")],
   ["RETURN TO TITLE", () => menuReturnToTitle()]];
 for (const [k, v] of Object.entries({ ",": "000000000010100", "(": "001010010010001", ")": "100010010010100",
-  "?": "111001010000010", "<": "001010100010001", ">": "100010001010100", "%": "101001010100101" })) if (!FONT[k]) FONT[k] = v;   // a few extra glyphs for menu text
+  "?": "111001010000010", "<": "001010100010001", ">": "100010001010100", "%": "101001010100101", ";": "000010000010100" })) if (!FONT[k]) FONT[k] = v;   // a few extra glyphs for menu text
 const mnuC = document.createElement("canvas");
 mnuC.width = FW * FINE; mnuC.height = FH * FINE;  // a CAB.full game's screen is bigger than W x H
 mnuC.style.cssText = "position:fixed;z-index:3;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges";
@@ -383,7 +383,14 @@ function menuPages() {
       const prev = out[out.length - 1], lone = cs => cs.length === 1 && cs[0].boss;
       if (pg.cards && prev && prev.cards && prev.title === pg.title && !lone(pg.cards) && !lone(prev.cards)
         && cardsNeed(prev.cards.concat(pg.cards)) <= HT.h - 4) { out[out.length - 1] = Object.assign({}, prev, { cards: prev.cards.concat(pg.cards) }); continue; }
-      out.push(pg); continue;
+      // more cards than one page holds run on to the next
+      let left = pg.cards || [];
+      while (left.length > 1 && cardsNeed(left) > HT.h - 4) {
+        let k = left.length - 1;
+        while (k > 1 && cardsNeed(left.slice(0, k)) > HT.h - 4) k--;
+        out.push(Object.assign({}, pg, { cards: left.slice(0, k) })); left = left.slice(k);
+      }
+      out.push(pg.cards ? Object.assign({}, pg, { cards: left }) : pg); continue;
     }
     // lay the text out, then cut it into pages, before a heading where possible
     const rows = [];
@@ -505,8 +512,8 @@ function drawHowTo(col) {
   mButton(W - 58, fy + 2, 52, 18, "NEXT >", col, false);
   if (mnu.page === 0) { mg.fillStyle = "rgba(0,0,0,0.7)"; mg.fillRect(6, fy + 2, 52, 18); }
   if (mnu.page >= n - 1) { mg.fillStyle = "rgba(0,0,0,0.7)"; mg.fillRect(W - 58, fy + 2, 52, 18); }
-  const dw = Math.min(10, Math.floor(100 / Math.max(1, n)));
-  for (let i = 0; i < n; i++) { mg.fillStyle = i === mnu.page ? "#ffffff" : mixHex(col, "#000000", 0.4); mg.fillRect(Math.round(W / 2 - n * dw / 2 + i * dw + 1), fy + 6, dw - 3, 3); }
+  const dw = Math.max(4, Math.min(10, Math.floor(100 / Math.max(1, n))));
+  for (let i = 0; i < n; i++) { mg.fillStyle = i === mnu.page ? "#ffffff" : mixHex(col, "#000000", 0.4); mg.fillRect(Math.round(W / 2 - n * dw / 2 + i * dw + 1), fy + 6, Math.max(2, dw - 3), 3); }
   mText((mnu.page + 1) + "/" + n, W / 2, fy + 13, "#888888", 1, "center");
 }
 function howToTap(q) {
