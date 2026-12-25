@@ -159,8 +159,7 @@ function rockSprite(size, seed, frame, p, fine) {
 }
 
 // ---------- fine meteors ----------
-// The same outline as rockShape(), as a real surface: a height map (a dome, soft lumps, craters with
-// raised rims) kept as slopes. Every spin frame turns the slopes and lights them from the top left, so the light stays
+// The same outline as rockShape(), as a real surface: a height map (a dome, soft lumps, craters) kept as slopes. Every spin frame turns the slopes and lights them from the top left, so the light stays
 // put while the rock turns.
 const reliefs = new Map();
 function rockRelief(size, seed) {
@@ -170,46 +169,49 @@ function rockRelief(size, seed) {
   const sh = rockShape(size, seed), n = size * FINE, c = (n - 1) / 2, R = n / 2, r = seeded(seed * 104729 + size * 131 + 7), m = sh.radii.length;
   const G = 32, grid = Float32Array.from({ length: G * G }, r);          // smooth noise, 0..1
   const noise = (x, y) => {
-    const xi = Math.floor(x), yi = Math.floor(y), tx = x - xi, ty = y - yi, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const xi = Math.floor(x), yi = Math.floor(y), tx = x - xi, ty = y - yi, sx = tx ** 3 * (tx * (tx * 6 - 15) + 10), sy = ty ** 3 * (ty * (ty * 6 - 15) + 10);
     const a = (yi & 31) * G, b = ((yi + 1) & 31) * G, i = xi & 31, j = (xi + 1) & 31;
     return (grid[a + i] * (1 - sx) + grid[a + j] * sx) * (1 - sy) + (grid[b + i] * (1 - sx) + grid[b + j] * sx) * sy;
   };
-  // craters: mostly wide ones, then a few small pits. Each is a little out of round, and some are worn shallow
+  // craters: a few middling ones, then many small pits, all long or lopsided and some worn shallow
   const cr = [];
   const add = (count, lo, hi, far) => {
     for (let i = 0, t = 0; i < count && t < count * 6; t++) {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * far * R, q = { x: Math.cos(a) * d, y: Math.sin(a) * d, r: lo + r() * (hi - lo) };
-      if (cr.some(o => Math.hypot(o.x - q.x, o.y - q.y) < (o.r + q.r) * 1.15)) continue;
+      if (cr.some(o => Math.hypot(o.x - q.x, o.y - q.y) < (o.r + q.r) * 1.1)) continue;
       cr.push(q); i++;
     }
   };
-  if (size < 10) add(1, R * 0.3, R * 0.38, 0.35);
+  if (size < 10) add(2, R * 0.2, R * 0.28, 0.5);
   else {
-    add(1, R * 0.27, R * 0.33, 0.5);
-    add(size > 45 ? 4 : size > 20 ? 3 : 1, R * 0.17, R * 0.25, 0.68);
-    add(size > 45 ? 5 : size > 20 ? 2 : 0, R * 0.07, R * 0.12, 0.75);
+    add(size > 45 ? 5 : size > 20 ? 3 : 2, R * 0.12, R * 0.18, 0.72);
+    add(size > 45 ? 9 : size > 20 ? 5 : 2, Math.max(2.2, R * 0.07), Math.max(2.8, R * 0.11), 0.85);
+    if (size > 20) add(size > 45 ? 26 : size > 30 ? 14 : 5, 1.6, Math.max(2.4, R * 0.05), 0.9);
   }
-  for (const o of cr) { o.k = 1 - r() * 0.45; o.a2 = r() * 6.28; o.a3 = r() * 6.28; }
+  for (const o of cr) {                                                   // k: depth, long: how stretched, along the angle a
+    const a = r() * Math.PI;
+    o.k = 1 - r() * 0.4; o.long = 1.05 + r() * 0.35; o.ca = Math.cos(a); o.sa = Math.sin(a); o.a3 = r() * 6.28; o.a5 = r() * 6.28;
+  }
   const H = new Float32Array(n * n), inn = new Uint8Array(n * n), gx = new Float32Array(n * n), gy = new Float32Array(n * n);
   const f1 = 2.6 / R, f2 = Math.max(6 / R, 1 / 14), f3 = 1 / 6, rough = size < 20 ? 0.3 : 0.5;
   for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
     const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
-    if (d > R + 1) { H[i] = 0; continue; }
+    if (d > R + 4) { H[i] = 0; continue; }
     const t = ((Math.atan2(dy, dx) / (Math.PI * 2)) % 1 + 1) % 1 * m, a = Math.floor(t), f = t - a;
     const edge = R * (sh.radii[a % m] * (1 - f) + sh.radii[(a + 1) % m] * f);
     const q = d / edge;
-    inn[i] = d <= edge + (noise(dx * f3 + 40, dy * f3 + 40) - 0.5) * 2.2 ? 1 : 0;      // a slightly rough outline
+    inn[i] = x > 0 && y > 0 && x < n - 1 && y < n - 1 && d <= edge + (noise(dx * f3 + 40, dy * f3 + 40) - 0.5) * 2.2 ? 1 : 0;      // a slightly rough outline
     let h = Math.sqrt(Math.max(0, 1 - Math.min(1, q) ** 2.6)) * R * 0.5;
     H[i] = h + (noise(dx * f1 + 9, dy * f1 + 9) - 0.5) * R * 0.24 + (noise(dx * f2 + 70, dy * f2) - 0.5) * rough * 2.6 + (noise(dx * f3, dy * f3 + 90) - 0.5) * rough;
   }
-  for (const o of cr) {                                                   // press each crater in: a bowl and its rim
-    const w = o.r * 1.9, x1 = Math.min(n - 1, Math.floor(c + o.x + w)), y1 = Math.min(n - 1, Math.floor(c + o.y + w));
+  for (const o of cr) {                                                   // press each crater in: steep sides, a flat floor, hardly any rim
+    const w = o.r * 2.2, x1 = Math.min(n - 1, Math.floor(c + o.x + w)), y1 = Math.min(n - 1, Math.floor(c + o.y + w));
     for (let y = Math.max(0, Math.ceil(c + o.y - w)); y <= y1; y++) for (let x = Math.max(0, Math.ceil(c + o.x - w)); x <= x1; x++) {
-      const ux = x - c - o.x, uy = y - c - o.y, an = Math.atan2(uy, ux);
-      const e = Math.hypot(ux, uy) / o.r / (1 + Math.sin(an * 2 + o.a2) * 0.07 + Math.sin(an * 3 + o.a3) * 0.055);
-      if (e > 1.6) continue;
-      H[y * n + x] += (e < 1 ? (e * e - 1) * o.r * 0.7 * o.k : 0) + Math.exp(-(((e - 1) / 0.22) ** 2)) * o.r * 0.2 * o.k;
-      if (e < 0.95 && inn[y * n + x]) inn[y * n + x] = 2;
+      const dx = x - c - o.x, dy = y - c - o.y, u = (dx * o.ca + dy * o.sa) / o.long, v = (dy * o.ca - dx * o.sa) * o.long ** 0.6, an = Math.atan2(v, u);
+      const e = Math.hypot(u, v) / o.r / (1 + Math.sin(an * 3 + o.a3) * 0.07 + Math.sin(an * 5 + o.a5) * 0.03);
+      if (e > 1.3) continue;
+      H[y * n + x] += (e < 1 ? (e ** 2.5 - 1) * o.r * 0.7 * o.k : 0) + Math.exp(-(((e - 1) / 0.2) ** 2)) * o.r * 0.04;
+      if (e < 1 && inn[y * n + x]) inn[y * n + x] = 2;
     }
   }
   for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
