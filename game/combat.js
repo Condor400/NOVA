@@ -264,20 +264,22 @@ function subStepShots(dt) {
 // ---------- effects ----------
 function explode(x, y, color, n = 12, spd = 50) {
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, v = spd * (0.3 + Math.random());
-    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.35 + Math.random() * 0.45, color });
+    const a = Math.random() * Math.PI * 2, v = spd * 1.6 * (0.3 + Math.random()), life = 0.35 + Math.random() * 0.45;   // fast out, then the drag catches it
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, drag: 2.2, size: n >= 10 && i % 4 === 0 ? 2 : 1, color });
   }
 }
 function popup(x, y, txt) { popups.push({ x, y, text: String(txt), life: 1 }); }
 function updateParticles(dt) {
   updateSigFx(dt);                                   // signature shot trails and explosions (game/sigfx.js)
+  updateShake(dt);
   for (const p of particles) {
+    if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.nw) { if (p.x < 0 || p.x > FW || p.y < 0 || p.y > PH) p.life = 0; }   // b57: no wrap (a derelict half off screen: its sparks used to wrap across)
     else { p.x = wrapX(p.x); p.y = wrapY(p.y); }
   }
   particles = particles.filter(p => p.life > 0);
-  if (particles.length > 400) particles.splice(0, particles.length - 400);
+  if (particles.length > GFX.particlesMax) particles.splice(0, particles.length - GFX.particlesMax);
   for (const p of popups) { p.y -= 10 * dt; p.life -= dt; }
   popups = popups.filter(p => p.life > 0);
   const st = S(), pull = st.gemPull > 0 && ship && ship.alive && state === "play";
@@ -327,6 +329,7 @@ function killShip(cause) {
   lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; customFx = []; overdrive = 0; evBoosts = {}; clearB83(); statsDirty();
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
+  blast(ship.x, ship.y, 14, [PLAYER_COL, pal().pl, VIOLET], 3);
   shipSfx("death");
 }
 function centerClear() {

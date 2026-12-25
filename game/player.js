@@ -47,7 +47,8 @@ const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0
 
 function makeStars() {
   stars = [];
-  for (let i = 0, n = Math.round(60 * FW * PH / 240 / 248); i < n; i++) stars.push({ x: (Math.random() * FW) | 0, y: (Math.random() * PH) | 0, tw: Math.random() * 6, b: Math.random() < 0.2 });
+  for (const L of CFG.graphics.stars) for (let i = 0, n = Math.round(L.n * FW * PH / 240 / 248); i < n; i++)
+    stars.push({ x: Math.random() * FW, y: Math.random() * PH, tw: Math.random() * 6, b: Math.random() < L.white, L });
 }
 
 // ---------- ship ----------

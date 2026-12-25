@@ -313,12 +313,14 @@ function drawLayer(starList, rockList, p, ox, oy) {
     ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip(); ctx.translate(ox, oy);
   }
   const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length;   // b47: stars near a Nova Bolt bend round it
+  let L = null, col, sx, sy;
   for (const s of starList) {
-    const on = Math.sin(time * 2 + s.tw) > -0.6;
-    if (!on) continue;
-    if (lens) { drawLensed(s.x, s.y, s.b ? "#ffffff" : starCol, 1); continue; }
-    ctx.fillStyle = s.b ? "#ffffff" : starCol;
-    ctx.fillRect(s.x, s.y + TOP, 1, 1);
+    if (s.L !== L) { L = s.L; col = mixHex(starCol, "#000000", L.dim); sx = sky.x * L.drift; sy = sky.y * L.drift; }   // the next layer (game/fx.js)
+    if (Math.sin(time * 2 + s.tw) <= -0.6) continue;
+    const x = skyMod(s.x - sx, FW), y = skyMod(s.y - sy, PH);
+    if (lens) { drawLensed(x, y, s.b ? "#ffffff" : col, 1); continue; }
+    ctx.fillStyle = s.b ? "#ffffff" : col;
+    ctx.fillRect(x, y + TOP, 1, 1);
   }
   if (!moved) drawEventWarp("stars");               // b55: a black hole bends the sky behind it (game/events.js)
   for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p), r.x, r.y);
@@ -437,11 +439,13 @@ function exhaustEmbers(s, thrust, dt) {
 function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
+  if (!slide && !arrival) ctx.setTransform(1, 0, 0, 1, shake.x, shake.y);   // the field shakes, the HUD does not (game/fx.js)
   lensBegin();                                     // b75: a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
   if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
   novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
   if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
+  if (slide) drawSlideLayers((list, rocks, q, ox, oy) => drawNebula(list, q, ox, oy)); else drawNebula(stars, p, 0, 0);
   drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
   drawEventBack();                                 // a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
@@ -449,6 +453,7 @@ function draw() {
   if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
   else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs) drawLootGate(paths);   // ...once the loot is in (game/paths.js)
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
+  drawGlows(p);                                    // halos of everything bright (game/fx.js)
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
     if (g.crate) { drawCrate(g); continue; }         // b41: a salvage crate (a ship part)
@@ -684,7 +689,7 @@ for (const s of seekers) {
   }
   for (const r of blastRings) {                  // a comet impact's shock ring
     const f = r.t / r.life;
-    ctx.globalAlpha = 1 - f; pixRing(r.x, r.y, 3 + f * r.r, f < 0.4 ? "#ffffff" : "#7fe0ff", 28); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1 - f; pixRing(r.x, r.y, 3 + f * r.r, f < 0.4 ? "#ffffff" : r.col || "#7fe0ff", Math.max(28, Math.round(r.r * 2))); ctx.globalAlpha = 1;
   }
   const lensParts = novaLenses.length && NFX.lens.particles > 0;
   for (const q of particles) {
@@ -695,6 +700,7 @@ for (const s of seekers) {
       if (q.life > 0.45 && Math.floor(time * 12 + q.tw) % 2) { ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); }
       continue;
     }
+    if (q.max) { drawFading(q, lensParts); continue; }   // cools and shrinks as it goes (game/fx.js)
     if (lensParts) { drawLensed(q.x, q.y, q.color, NFX.lens.particles); continue; }   // b47: bent near a Nova Bolt
     ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x), Math.round(q.y) + TOP, 1, 1);
   }
@@ -702,6 +708,7 @@ for (const s of seekers) {
   for (const q of popups) if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
   for (const q of popups) if (q.m) drawMedalPopup(q);    // medals over the kills, on top of the plain "+score" popups
 
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   drawArrival();                                   // the corner star bringing a boss in (game/star.js)
   if (boss && state !== "title") {               // the Harrow's hull bar, under the second row
     const bw = 100, bx = Math.round(FW / 2 - bw / 2), by = TOP + 10;
