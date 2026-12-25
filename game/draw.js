@@ -476,7 +476,7 @@ function draw() {
   for (const e of raiders) {
     if (e.age < RAID.safeSecs && Math.floor(time * 16) % 2) continue;
     const R = raiderDef(e.kind);
-    const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false);
+    const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false, true);
     const ey = e.escort ? e.y : wrapY(e.y), A = e.elite ? AFFIX[e.elite] : null, ea = A ? eliteAlpha(e) : 1;
     if (A) {                                       // an elite: a ring in its affix's color (SHIELDED: solid while the shield holds)
       ctx.globalAlpha = ea;
@@ -497,7 +497,7 @@ function draw() {
       ctx.globalAlpha = 1;
     }
     ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through; a broken wingman blinks
-    ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(ey - img.height / 2) + TOP);
+    drawCentered(img, e.x, ey);
     ctx.globalAlpha = 1;
     if (!e.pylon && hivePulse > 0 && ea > 0.5) {   // b62: its core glows on the hive heartbeat
       ctx.globalAlpha = hivePulse * 0.7; ctx.fillStyle = "#ffffff";
@@ -546,7 +546,7 @@ function draw() {
     if (f.age < FLIT_SAFE && Math.floor(time * 16) % 2) continue;     // flickers while it enters
     const w = swarmWarn(f.fl);                       // b62: about to hatch into a Drone: blinks faster and faster
     if (w > 0 && Math.floor(time * (6 + w * 18)) % 2) { ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(f.x) - 1, Math.round(f.y) - 1 + TOP, 3, 3); continue; }
-    drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0), f.x, f.y);
+    drawWrapped(sprite("flit" + (Math.floor(f.ph * 1.5) % 2), p, f.vx < 0, true), f.x, f.y);
   }
   drawNovaAfterimages();
   drawSigFx(0);                                    // signature shot trails (game/sigfx.js)

@@ -819,7 +819,7 @@ function drawWingmen(p) {
     if (w.ph === "hunt" && w.t < 1.5 && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.6;   // about to leave: it blinks
     const img = w.A.sprite ? shipSprite(p, w.a, null, w.A.sprite, true) : shipSprite(p, w.a, w.A.ship, null, true);   // b91: or a fleet ship's own frame
     if (w.ph === "hunt") drawWrapped(img, w.x, w.y);
-    else { const K = img.fine, iw = img.width / K; ctx.drawImage(img, Math.round((w.x - iw / 2) * K) / K, Math.round((w.y - iw / 2) * K) / K + TOP, iw, iw); }   // half off the edge: no wrap
+    else drawCentered(img, w.x, w.y);   // half off the edge: no wrap
     ctx.globalAlpha = 1;
     if (w.sh > 0 && Math.floor(time * 3) % 3) pixRing(w.x, w.y, w.A.r + 3 + (w.sh > 1 ? 1 : 0), w.sh > 1 ? "#ffffff" : "#7fe8ff", 18);   // b93: its shield
   }
