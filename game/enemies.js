@@ -1002,15 +1002,20 @@ function bossShot(b, a, spd) {
 function bossCore(b) { const C = (b.def || bossDef(b)).core || { x: 0, y: 0 }; return { x: b.x + C.x, y: b.y + C.y }; }
 // the hull: its sprite (blinking when hit), its plates still on (def.plates, b.shed torn off so far), the core on the heartbeat
 function drawBossBody(b, img) {
-  const D = b.def || bossDef(b), x0 = Math.round(b.x - img.width / 2), y0 = Math.round(b.y - img.height / 2) + TOP, p = pal();
+  const D = b.def || bossDef(b), p = pal(), K = img.fine || 1, on = v => Math.round(v * K) / K;      // fine art moves in fine steps
+  const x0 = on(b.x - img.width / K / 2), y0 = on(b.y - img.height / K / 2) + TOP;
   if (b.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
-  ctx.drawImage(img, x0, y0);
-  if (D.plates) for (let k = b.shed || 0; k < (b.nPlates || 0); k++) { const P = D.plates[k]; ctx.drawImage(sprite(P.sprite, p, !!P.flip), x0 + P.x, y0 + P.y); }
+  ctx.drawImage(img, x0, y0, img.width / K, img.height / K);
+  if (D.plates) for (let k = b.shed || 0; k < (b.nPlates || 0); k++) {
+    const P = D.plates[k], im = sprite(P.sprite, p, !!P.flip, true), k2 = im.fine || 1;
+    ctx.drawImage(im, x0 + P.x, y0 + P.y, im.width / k2, im.height / k2);
+  }
   ctx.globalAlpha = 1;
   if (D.core && hivePulse > 0) {
-    const c = bossCore(b), cx = Math.round(c.x), cy = Math.round(c.y) + TOP;
+    const c = bossCore(b), cx = on(c.x), cy = on(c.y) + TOP;
     ctx.globalAlpha = hivePulse * 0.8; ctx.fillStyle = "#ffffff";
-    ctx.fillRect(cx - 2, cy, 5, 1); ctx.fillRect(cx, cy - 2, 1, 5); ctx.fillRect(cx - 1, cy - 1, 3, 3);
+    if (K > 1) for (let j = -8; j <= 8; j++) { const w = Math.round(Math.sqrt(72 - j * j)); ctx.fillRect(cx + (1 - w) / K, cy + (1 + j) / K, (2 * w + 1) / K, 1 / K); }
+    else { ctx.fillRect(cx - 2, cy, 5, 1); ctx.fillRect(cx, cy - 2, 1, 5); ctx.fillRect(cx - 1, cy - 1, 3, 3); }
     ctx.globalAlpha = 1;
   }
 }
@@ -1071,16 +1076,16 @@ function updateBossFx(dt) {
 }
 function drawBossFx(p) {
   for (const o of bossBits) {
-    const img = sprite(o.name, p, o.flip);
+    const img = sprite(o.name, p, o.flip, true), K = img.fine || 1, w = img.width / K, h = img.height / K;
     ctx.globalAlpha = Math.min(1, o.t / 0.5);
-    ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y) + TOP); ctx.rotate(o.a); ctx.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2)); ctx.restore();
+    ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y) + TOP); ctx.rotate(o.a); ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2), w, h); ctx.restore();
   }
   ctx.globalAlpha = 1;
   const W = bossWreck;
   if (!W) return;
-  const img = sprite(W.name + (Math.floor(time * 6) % 2), p, false), f = W.t / ENEMY_DATA.bossWreck.secs;
+  const img = sprite(W.name + (Math.floor(time * 6) % 2), p, false, true), f = W.t / ENEMY_DATA.bossWreck.secs;
   ctx.globalAlpha = Math.floor(time * 24) % 2 ? 1 - f * 0.6 : 0.35;
-  ctx.drawImage(img, Math.round(W.x - img.width / 2 + rnd(-1, 1) * (1 + f * 2)), Math.round(W.y - img.height / 2 + rnd(-1, 1)) + TOP);
+  drawCentered(img, W.x + rnd(-1, 1) * (1 + f * 2), W.y + rnd(-1, 1));
   ctx.globalAlpha = 1;
 }
 // the angle from a boss to your ship, leading it: lead 1 aims where you will be when the shot

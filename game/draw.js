@@ -538,10 +538,10 @@ function draw() {
     drawComet(c, p);
   }
   if (boss) {                                       // its own extras first (BOSS_AI[kind].draw returns true to skip the sprite)
-    const img = sprite(bossDef().sprite + anim, p, false), ai = BOSS_AI[boss.kind];
+    const img = sprite(bossDef().sprite + anim, p, false, true), ai = BOSS_AI[boss.kind];
     if (!(ai && ai.draw && ai.draw(boss, p, img))) {
       if (boss.flash > 0 && Math.floor(time * 30) % 2) ctx.globalAlpha = 0.5;
-      ctx.drawImage(img, Math.round(boss.x - img.width / 2), Math.round(boss.y - img.height / 2) + TOP); ctx.globalAlpha = 1;
+      drawCentered(img, boss.x, boss.y); ctx.globalAlpha = 1;
     }
     if (ai && ai.over) ai.over(boss, p);             // drawn over its sprite (the Maw's weak point)
   }
