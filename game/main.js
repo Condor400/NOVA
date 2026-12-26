@@ -90,16 +90,15 @@ function update(dt) {
       if (cleanRun >= 5) unlock("streak5");
       if (cleanRun > 1) bannerText2 = cleanRun + " CLEAN IN A ROW";
     }
-    const bounty = SEC().bounty | 0;                 // heat BOUNTY: gems for the depot (data/areas.js heat[].gems)
-    if (bounty > 0 && ship) { earn(bounty, "bounty"); statPower("heat bounty"); popup(ship.x, ship.y - 12, "BOUNTY +" + bounty + " GEMS"); sfx.gem(); }
+    const bounty = routeAt(wave).gems;               // the wave's bounty, for the depot (AREAS.route)
+    if (bounty > 0 && ship) { earn(bounty, "bounty"); statPower("bounty"); popup(ship.x, ship.y - 12, "BOUNTY +" + bounty + " GEMS"); sfx.gem(); }
   }
   if (clearing && !paths && !depot) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
-      if (arrivalDue()) { if (!holdForLoot(dt)) startArrival(); }   // no gates before a boss: the star brings it, once the loot is in (game/star.js)
-      else if (wave >= AREAS.firstChoiceWave) openPaths();  // three gates: fly into one (game/paths.js)
-      else nextSector(false);
+      if (arrivalDue()) { if (!holdForLoot(dt)) startArrival(); }   // a boss or a new act comes by itself, once the loot is in (game/star.js)
+      else openPaths();                              // the next gate, or the depot (game/paths.js)
     }
   }
   if (paths) updatePaths(dt);

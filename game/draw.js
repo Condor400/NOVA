@@ -475,11 +475,11 @@ function draw() {
   if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
   drawSky(p);                                      // the nebula and the event's widest glows (game/fx.js)
-  drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
+  drawStarBackdrop();                              // the next act's star, far off (game/star.js)
   drawEventBack();                                 // a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
-  if (paths && !paths.autoDepot) drawGates();          // before a boss the ship heads to the depot first
+  if (paths && !paths.autoDepot) drawGates();          // not when the ship heads to the depot first
   else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs) drawLootGate(paths);   // ...once the loot is in (game/paths.js)
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
   drawGlows(p);                                    // halos of everything bright (game/fx.js)
@@ -816,20 +816,23 @@ function drawBox(p) {
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
     if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");
   } else if (paths && state === "play") {
-    text("CHOOSE YOUR PATH", W / 2, 44, "#ffffff", 2, "center");
-    text("FLY INTO A GATE", W / 2, 60, p.hud, 1, "center");
-    if (isBossWave(wave + 1)) text(bossNext().name + " WAITS IN EVERY SECTOR" + (intelFor(bossKind(wave + 1)) ? ". " + intelFor(bossKind(wave + 1)).name + " READY" : ""), W / 2, 70, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
-    if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
-    if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
-    if (diveMission) text(missionLine(), W / 2, 96, HG_CLS_COL[shipClass(diveMission.ship)], 1, "center");
+    const al = routeRow(wave + 1).alert, side = (paths.gates[0].side || "").toUpperCase();
+    text(al ? al[0] : side + " GATE UNLOCKED", W / 2, 88, al && Math.floor(time * 4) % 2 ? EVENT_COL : "#ffffff", 2, "center");
+    if (al) text(al[1], W / 2, 102, EVENT_COL, 1, "center");
+    text("FLY INTO THE " + side + " GATE", W / 2, al ? 111 : 104, p.hud, 1, "center");
+    if (curText) text(curText, W / 2, 122, PROG.curCol, 1, "center");
+    if (depotJob) text(jobLine(), W / 2, 131, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
+    if (diveMission) text(missionLine(), W / 2, 140, HG_CLS_COL[shipClass(diveMission.ship)], 1, "center");
   } else if (depot && state === "play") {
     if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
   } else if (arrival && !arrival.out) {
-    text(ARRIVAL_TEXT[arrival.id], W / 2, 104, "#ffffff", 2, "center");
-    text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
+    const act = arrival.id === "leap" ? actOf(wave + 1) : null;
+    text(act ? act.name : ARRIVAL_TEXT[arrival.id], W / 2, 104, "#ffffff", 2, "center");
+    if (act) text(act.title, W / 2, 120, EVENT_COL, 1, "center");
+    else text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
   } else if (starHold && state === "play") {
     text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
-    text(bossNext().name + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
+    text((isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
     if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (clearing && (state === "play" || state === "dying")) {
     text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");

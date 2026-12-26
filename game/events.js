@@ -398,6 +398,7 @@ const EV_TYPES = {
       v.h = clamp(Math.max(st.size, c.h), E.horizon, v.hMax); v.R = clamp(v.R0 + Math.max(c.dR, (v.h - E.horizon) / E.growH * E.growR), v.R0, v.RMax); v.ate = c.ate;
       v.maxed = v.h >= v.hMax;
       v.tilt = rnd(-0.45, 0.45); v.gulp = 0; v.dir = Math.random() < 0.5 ? 1 : -1;
+      v.jet = { ph: "off", t: E.jet.first, a: 0, len: [0, 0] };   // the quasar's two jets
       v.motes = [];
       for (let i = 0; i < 220; i++) v.motes.push({ r: 1.3 + Math.pow(Math.random(), 1.5) * 4.6, a: rnd(0, Math.PI * 2), s: rnd(0.85, 1.15), b: Math.random() < 0.15 });
       sfx.swallow();
@@ -408,10 +409,11 @@ const EV_TYPES = {
       if (v.gulp > 0) v.gulp -= dt;
       for (const m of v.motes) m.a += dt * v.dir * 5 * m.s / Math.pow(m.r, 1.5);
       // b39 (Connor): a longer reach (falloff E.falloff) and more pull as it grows
-      const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (v.h - E.horizon) * E.growPull);
+      const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (v.h - E.horizon) * E.growPull) * (v.stage.pull || 1);
       const pull = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k : 0 }; };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
       for (const q of particles) { const g = pull(q.x, q.y); if (g.f) { q.vx += g.ux * E.particle * g.f * dt; q.vy += g.uy * E.particle * g.f * dt; if (g.d < v.h) q.life = 0; } }
+      if (v.stage.jets) this.jets(v, E.jet, dt, live);
       if (!live) return;
       const eat = (x, y, col, n) => this.swallow(v, E, x, y, col, n);
       // your ship: pulled, and the horizon is a hit that throws you clear
@@ -477,6 +479,58 @@ const EV_TYPES = {
         if (!g.f) continue;
         c.vx += g.ux * E.comet * g.f * dt; c.vy += g.uy * E.comet * g.f * dt;
         if (g.d < v.h + 2) { eat(c.x, c.y, "#7fe0ff", 3); killComet(c, false, false, false); }
+      }
+    },
+    // THE QUASAR'S JETS (E.jet): they swing toward your ship and hold their line for the warning, then burn along it
+    jets(v, J, dt, live) {
+      const j = v.jet;
+      j.t -= dt;
+      if (!live) { j.ph = "off"; j.t = 99; return; }
+      if (j.ph === "off") {
+        if (j.t > 0 || !ship || !ship.alive) return;
+        // the jet you are nearest to comes round to you, the short way; its disk turns with it
+        j.from = v.tilt; j.a = Math.atan2(ship.y - v.y, ship.x - v.x);
+        const d = j.a - Math.PI / 2 - v.tilt; j.to = v.tilt + Math.atan2(Math.sin(2 * d), Math.cos(2 * d)) / 2;
+        j.ph = "warn"; j.t = J.warn; sfx.pulsarWarn();
+      }
+      if (j.ph === "warn") {
+        const k = Math.min(1, (1 - j.t / J.warn) * 3); v.tilt = j.from + (j.to - j.from) * k * k * (3 - 2 * k);
+        if (j.t <= 0) { j.ph = "on"; j.t = J.on; sfx.pulsarBeam(); addShake(2.5); codexSee("jet"); }
+      }
+      for (let k = 0; k < 2; k++) j.len[k] = rayEdge(v.x, v.y, Math.cos(j.a + k * Math.PI), Math.sin(j.a + k * Math.PI));
+      if (j.ph !== "on") return;
+      if (j.t <= 0) { j.ph = "off"; j.t = rnd(J.every[0], J.every[1]); return; }
+      const W = J.w / 2;
+      for (let k = 0; k < 2; k++) {
+        const dx = Math.cos(j.a + k * Math.PI), dy = Math.sin(j.a + k * Math.PI), in_ = (x, y, r) => { const q = onRay(v.x, v.y, dx, dy, x, y); return q.t > v.h && q.d < W + r; };
+        for (let i = rocks.length - 1; i >= 0; i--) {
+          const r = rocks[i];
+          if (!in_(r.x, r.y, ROCK_SIZES[r.size] / 2 - 2)) continue;
+          if (r.size === SMALL) scoreBreak(i, dx * 40, dy * 40, "beam"); else { r.vx += dx * J.push * dt; r.vy += dy * J.push * dt; r.flash = 0.05; }
+        }
+        for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && in_(e.x, wrapY(e.y), enemyRadius(e))) { spark(e.x, wrapY(e.y), "#ffcf7a", 10, 50); killEnemy(e, true); }
+        for (const f of flitters.slice()) if (in_(f.x, f.y, 2)) killFlitter(f, true);
+        for (const s of eshots) if (in_(s.x, s.y, 0)) s.life = 0;
+        if (shipFree() && in_(ship.x, ship.y, shipR() - 2)) evHurt("quasar jet");
+        if (Math.random() < dt * 60) { const t = rnd(v.h, j.len[k]); particles.push({ x: v.x + dx * t, y: v.y + dy * t, vx: dx * 160 + rnd(-20, 20), vy: dy * 160 + rnd(-20, 20), life: 0.3, color: Math.random() < 0.5 ? "#ffffff" : "#d8b0ff", nw: true }); }
+      }
+    },
+    drawJets(v, J) {
+      const j = v.jet, x = v.x, y = v.y + TOP;
+      if (j.ph === "off") return;
+      for (let k = 0; k < 2; k++) {
+        const dx = Math.cos(j.a + k * Math.PI), dy = Math.sin(j.a + k * Math.PI), L = j.len[k], h = v.h * 1.2;
+        if (j.ph === "warn") {                       // both edges of where it will burn, dashed, brighter and brighter
+          const q = clamp(1 - j.t / J.warn, 0, 1);
+          ctx.fillStyle = Math.floor(time * 16) % 2 ? "#ffffff" : "#ffb0e0"; ctx.globalAlpha = v.fade * (0.35 + 0.6 * q);
+          for (let t = h; t < L; t += 6) for (const s of [-1, 1]) pip(x + dx * t - dy * s * J.w / 2, y + dy * t + dx * s * J.w / 2, 1);
+          ctx.globalAlpha = 1;
+          continue;
+        }
+        const a = v.fade * Math.min(1, j.t / 0.25), fl = 0.85 + 0.15 * Math.sin(time * 40 + k), ex = x + dx * L, ey = y + dy * L, sx = x + dx * h, sy = y + dy * h;
+        ctx.globalCompositeOperation = "lighter";
+        evLine(sx, sy, ex, ey, J.w * 1.7, "#6a3cff", a * 0.25 * fl); evLine(sx, sy, ex, ey, J.w, "#b070ff", a * 0.5 * fl); evLine(sx, sy, ex, ey, J.w * 0.45, "#ffffff", a * 0.9);
+        ctx.globalCompositeOperation = "source-over";
       }
     },
     // won: hand its size on to the next sector of its act
@@ -620,6 +674,7 @@ const EV_TYPES = {
     },
     front(v, E) {
       const x = v.x, y = v.y + TOP, h = v.h, gl = this.glow(v, E), a = v.fade * gl, sh = h * (E.shadow || 1);
+      if (v.stage.jets) { this.drawJets(v, E.jet); evGlow(x, y, h * 4.5, [[0, "rgba(255,230,180,0.55)"], [0.45, "rgba(255,140,90,0.22)"], [1, "rgba(120,40,220,0)"]], a * (0.8 + 0.2 * hivePulse), true); }   // a quasar: its disk blazes
       // b63 (Connor): beyond the horizon it is completely black: a solid shadow (shadow x the horizon), drawn at
       // full strength from the start, so it blots out the stars and lensed light behind it
       ctx.globalAlpha = v.fade; ctx.fillStyle = "#000000";
@@ -639,21 +694,25 @@ const EV_TYPES = {
   },
 
   // ------------------------------------------------------------------
-  // PULSAR: two beams sweep round; meteors block them; raiders caught burn
+  // PULSAR: the neutron star of act II, by stage (CFG.pulsar.stages): it pulls, or its beams sweep round (meteors block
+  // them; raiders caught burn), or it throws magnetic bursts too
   // ------------------------------------------------------------------
   pulsar: {
     start(v, E) {
       const st = v.stage = starStage("pulsar", PULSAR);
       this.place(v);
-      v.a = rnd(0, Math.PI * 2); v.w = st.spin * (Math.random() < 0.5 ? -1 : 1); v.gap = Math.PI * 2 / st.beams;   // gap: between two beams
+      const G = st.pull && st.pull.reach; v.reach = G ? clamp(evShort() * G[0], G[1], G[2]) : 0;
+      v.a = rnd(0, Math.PI * 2); v.w = st.spin * (Math.random() < 0.5 ? -1 : 1); v.gap = Math.PI * 2 / Math.max(1, st.beams);   // gap: between two beams
       v.ph = "off"; v.pt = PULSAR.first; v.len = []; v.end = [];
       v.beats = 0; v.flare = 0; v.surge = 0; v.graze = 0; v.grazing = 0;
+      v.bt = st.burst ? rnd(st.burst.every[0], st.burst.every[1]) : 0; v.ring = 0;   // bt: s to the next burst's ring, ring: its radius (0 = none)
       for (let k = 0; k < st.beams; k++) this.trace(v, k);
     },
     place(v) { v.x = FW * PULSAR.spot[0]; v.y = PH * PULSAR.spot[1]; },   // every frame: the field can change size
     // the beams keep the hive's heartbeat: once the rest is over it spins up on the next beat and fires on the
     // warnBeats-th beat after that (never sooner than warn s). While they burn, every beat makes them surge.
     beat(v) {
+      if (!v.stage.beams) return;
       if (v.ph === "off" && v.pt <= 0) this.spinUp(v);
       else if (v.ph === "warn") { v.flare = 1; v.beats--; if (v.beats <= 0 && v.pt <= 0) this.fire(v); }
       else if (v.ph === "on") v.surge = 1;
@@ -673,13 +732,58 @@ const EV_TYPES = {
       v.len[k] = L; v.end[k] = hit;
       return { dx, dy, L, hit };
     },
+    // GRAVITY (stage.pull): your ship, meteors and gems fall toward it; shots keep their speed and bend round it
+    gravity(v, E, P, dt) {
+      const at = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < v.reach ? 1 - d / v.reach : 0 }; };
+      if (shipFree()) { const g = at(ship.x, ship.y); if (g.f) tugShip(g.ux * P.ship * g.f * dt, g.uy * P.ship * g.f * dt); }
+      for (const [list, k] of [[rocks, P.rock], [gems, P.gem]]) for (const o of list) {
+        const g = at(o.x, o.y);
+        if (!g.f || o.crate) continue;
+        const out = g.d < 26 ? -2 : 1;               // nothing piles up on the star: it swings on past
+        o.vx += g.ux * k * g.f * out * dt; o.vy += g.uy * k * g.f * out * dt;
+        const sp = Math.hypot(o.vx, o.vy); if (sp > 80) { o.vx *= 80 / sp; o.vy *= 80 / sp; }
+      }
+      for (const list of [shots, eshots]) for (const q of list) {
+        const g = at(q.x, q.y);
+        if (!g.f) continue;
+        const s0 = Math.hypot(q.vx, q.vy) || 1;
+        q.vx += g.ux * P.shots * g.f * dt; q.vy += g.uy * P.shots * g.f * dt;
+        const s1 = Math.hypot(q.vx, q.vy) || 1; q.vx *= s0 / s1; q.vy *= s0 / s1;
+        if (g.d < E.coreR) q.life = 0;
+      }
+    },
+    // MAGNETIC BURSTS (stage.burst): a closing ring warns, then a ring runs out and shoves what it passes
+    bursts(v, B, dt, live) {
+      if (v.ring > 0) {
+        const r0 = v.ring, far = Math.hypot(FW, PH) / 2;
+        v.ring += B.speed * dt;
+        const shove = (o, push) => {
+          const dx = o.x - v.x, dy = o.y - v.y, d = Math.hypot(dx, dy) || 0.01;
+          if (d <= r0 || d > v.ring) return 0;
+          const p = push * (1 - (1 - B.far) * Math.min(1, d / far));
+          return [dx / d * p, dy / d * p];
+        };
+        const q = shipFree() && !novaShield() && shove(ship, B.ship);
+        if (q) { tugShip(q[0], q[1]); addShake(2); spark(ship.x, ship.y, v.stage.colors[1], 14, 70); }
+        for (const r of rocks) { const k = shove(r, B.rock); if (k) { r.vx += k[0]; r.vy += k[1]; } }
+        if (v.ring > far * 1.05) { v.ring = 0; v.bt = rnd(B.every[0], B.every[1]); }
+        return;
+      }
+      if (!live) return;
+      const b0 = v.bt; v.bt -= dt;
+      if (b0 > B.warn && v.bt <= B.warn) sfx.novaTick();
+      if (v.bt <= 0) { v.ring = 1; v.flare = 1; sfx.cometBlast(); addShake(1.5); }
+    },
     update(v, E, dt, live) {
       this.place(v);
+      if (live && v.stage.pull) this.gravity(v, E, v.stage.pull, dt);
+      if (v.stage.burst) this.bursts(v, v.stage.burst, dt, live);
       v.a += v.w * dt * (v.ph === "warn" ? 1 + 0.6 * v.flare : 1);   // a kick of spin on every beat of the spin-up
       v.pt -= dt;
       v.flare = Math.max(0, v.flare - dt * 2.5); v.surge = Math.max(0, v.surge - dt * 3);
       const late = -PULSAR.waitMax;                  // no heartbeat came (the last alien is down): go on the clock
-      if (v.ph === "off" && v.pt <= late) this.spinUp(v);
+      if (!v.stage.beams) v.pt = 1;                  // no beams: it only turns
+      else if (v.ph === "off" && v.pt <= late) this.spinUp(v);
       else if (v.ph === "warn" && v.pt <= late - PULSAR.warn * 2) this.fire(v);
       else if (v.ph === "on" && v.pt <= 0) { v.ph = "off"; v.pt = rnd(v.stage.off[0], v.stage.off[1]); }
       if (!live) { v.ph = "off"; v.pt = 99; }
@@ -723,16 +827,32 @@ const EV_TYPES = {
         while (v.graze >= G.every) { v.graze -= G.every; chargeSlot1(G.charge); }
         if (!v.grazed) { v.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: CHARGING"); }
       } else v.grazing = Math.max(0, v.grazing - dt);
-      if (live && v.t > PULSAR.first && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < E.coreR + shipR()) evHurt("pulsar");
+      if (live && v.t > PULSAR.first && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < E.coreR + shipR()) {
+        evHurt("pulsar");
+        if (ship.alive) {                            // it throws you clear, so its pull can't hold you on it
+          const a = Math.atan2(ship.y - v.y, ship.x - v.x), d = E.coreR + shipR() + 2;
+          ship.x = v.x + Math.cos(a) * d; ship.y = v.y + Math.sin(a) * d; ship.vx = Math.cos(a) * PULSAR.fling; ship.vy = Math.sin(a) * PULSAR.fling;
+        }
+      }
+    },
+    // the pull: a haze over its reach
+    sky(v) {
+      const P = v.stage.pull;
+      if (P) evGlow(v.x, v.y + TOP, v.reach * 0.75, [[0, rgba(v.stage.colors[1], 0.26)], [0.4, rgba(v.stage.colors[0], 0.12)], [1, rgba(v.stage.colors[0], 0)]], v.fade);
     },
     back(v, E) {
-      const a = v.fade;
+      const a = v.fade, [deep, main] = v.stage.colors;
+      if (v.stage.pull) for (let i = 0; i < 3; i++) {   // rings falling in
+        const k = (time * 0.35 + i / 3) % 1;
+        ctx.globalAlpha = a * 0.4 * Math.sin(k * Math.PI); pixRing(v.x, v.y, (1 - k) * v.reach * 0.6 + 5, main, 56, 1, time * 0.4);
+      }
+      ctx.globalAlpha = 1;
       // where the beams point, always: two faint cones of light, so you can read the sweep
       ctx.globalCompositeOperation = "lighter";
       for (let k = 0; k < v.stage.beams; k++) {
         const an = v.a + k * v.gap, L = v.len[k], s = 0.07;
         ctx.globalAlpha = a * (v.ph === "warn" ? 0.12 : 0.06);
-        ctx.fillStyle = "#3fc8ff";
+        ctx.fillStyle = deep;
         ctx.beginPath(); ctx.moveTo(v.x, v.y + TOP);
         ctx.lineTo(v.x + Math.cos(an - s) * L, v.y + Math.sin(an - s) * L + TOP);
         ctx.lineTo(v.x + Math.cos(an + s) * L, v.y + Math.sin(an + s) * L + TOP); ctx.closePath(); ctx.fill();
@@ -741,7 +861,7 @@ const EV_TYPES = {
       // its magnetic field: two loops pulsing out of the star
       const pulse = (time * 1.6) % 1;
       ctx.globalAlpha = a * 0.35 * (1 - pulse);
-      ctx.strokeStyle = "#5fb8ff"; ctx.lineWidth = 1;
+      ctx.strokeStyle = main; ctx.lineWidth = 1;
       for (const sgn of [1, -1]) {
         ctx.beginPath();
         ctx.ellipse(v.x + Math.cos(v.a + Math.PI / 2) * 9 * sgn * (0.6 + pulse), v.y + Math.sin(v.a + Math.PI / 2) * 9 * sgn * (0.6 + pulse) + TOP,
@@ -751,6 +871,20 @@ const EV_TYPES = {
       ctx.globalAlpha = 1;
     },
     front(v, E) {
+      const [deep, main, pale] = v.stage.colors, B = v.stage.burst;
+      if (B) {
+        if (!v.ring && v.bt < B.warn && !v.won) {     // the warning: rings close in on the star
+          const k = 1 - v.bt / B.warn;
+          for (const off of [0, 0.25]) { ctx.globalAlpha = v.fade * (0.35 + 0.6 * k); pixRing(v.x, v.y, 7 + 60 * Math.max(0, 1 - k - off * (1 - k)), Math.floor(time * 16) % 2 ? "#ffffff" : main, 48, 1, -time * 4); }
+          ctx.globalAlpha = 1;
+          text("MAGNETIC BURST", v.x, v.y + TOP + 14, Math.floor(time * 8) % 2 ? "#ffffff" : main, 1, "center");
+        } else if (v.ring > 0) {
+          const k = v.ring / (Math.hypot(FW, PH) / 2);
+          ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = deep;
+          for (const [d, w, al] of [[5, 10, 0.3], [1, 3, 0.7]]) { ctx.globalAlpha = v.fade * al * (1 - 0.5 * k); ctx.lineWidth = w; ctx.beginPath(); ctx.arc(v.x, v.y + TOP, Math.max(1, v.ring - d), 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = pale; }
+          ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+        }
+      }
       // b64: the halo throbs on the hive's heartbeat (hivePulse), harder while it spins up
       const x = v.x, y = v.y + TOP, a = v.fade, beat = Math.max(hivePulse * (v.ph === "warn" ? 1 : 0.6), v.flare);
       for (let k = 0; k < v.stage.beams; k++) {
@@ -758,42 +892,42 @@ const EV_TYPES = {
         if (v.ph === "warn" && Math.floor(time * 20) % 2) {   // the warning: a thin dashed line that flickers brighter
           const kk = clamp(1 - v.pt / PULSAR.warn, 0, 1);
           for (let t = 6; t < L; t += 4) {
-            ctx.globalAlpha = a * (0.25 + kk * 0.6); ctx.fillStyle = t % 8 < 4 ? "#ffffff" : "#7fe8ff";
+            ctx.globalAlpha = a * (0.25 + kk * 0.6); ctx.fillStyle = t % 8 < 4 ? "#ffffff" : main;
             pip(x + dx * t, y + dy * t, 1);
           }
           ctx.globalAlpha = 1;
         } else if (v.ph === "on") {                  // the beam: layered light, a white-hot core
           const w = 1 + Math.floor(time * 30) % 2 + Math.round(v.surge * 3);   // b64: it surges on every heartbeat
           ctx.globalCompositeOperation = "lighter";
-          evLine(x, y, ex, ey, 9 + w, "#2a9cff", a * (0.16 + 0.14 * v.surge));
-          evLine(x, y, ex, ey, 4 + w, "#7fe8ff", a * 0.45);
+          evLine(x, y, ex, ey, 9 + w, deep, a * (0.16 + 0.14 * v.surge));
+          evLine(x, y, ex, ey, 4 + w, main, a * 0.45);
           evLine(x, y, ex, ey, 2, "#ffffff", a * 0.95);
           ctx.globalCompositeOperation = "source-over";
-          if (v.end[k]) evGlow(ex, ey, 9, [[0, "rgba(255,255,255,0.9)"], [0.3, "rgba(127,232,255,0.5)"], [1, "rgba(40,140,255,0)"]], a, true);
+          if (v.end[k]) evGlow(ex, ey, 9, [[0, "rgba(255,255,255,0.9)"], [0.3, rgba(main, 0.5)], [1, rgba(deep, 0)]], a, true);
         }
       }
       // the spin-up: a ring that closes in on the star with every beat, and a dot for each beat still to come
       if (v.ph === "warn") {
         ctx.globalAlpha = a * (0.4 + 0.6 * v.flare);
-        pixRing(v.x, v.y, 5 + v.flare * 16, v.beats <= 1 ? "#ffffff" : "#7fe8ff", 24, 1, time * 6);
-        for (let i = 0; i < Math.max(0, v.beats); i++) { ctx.fillStyle = "#dffaff"; ctx.fillRect(snap(x) - (v.beats - 1) * 2 + i * 4, snap(y) - 11, 2, 2); }
+        pixRing(v.x, v.y, 5 + v.flare * 16, v.beats <= 1 ? "#ffffff" : main, 24, 1, time * 6);
+        for (let i = 0; i < Math.max(0, v.beats); i++) { ctx.fillStyle = pale; ctx.fillRect(snap(x) - (v.beats - 1) * 2 + i * 4, snap(y) - 11, 2, 2); }
         ctx.globalAlpha = 1;
       }
       // grazing: a thin bright ring round your ship while the beam charges you
       if (v.grazing > 0 && ship && ship.alive) { ctx.globalAlpha = Math.min(1, v.grazing / 0.15); pixRing(ship.x, ship.y, 8, Math.floor(time * 20) % 2 ? "#ffffff" : "#7fe8ff", 12, 1, -time * 8); ctx.globalAlpha = 1; }
       // the star: a hot white core in a halo that beats like a heart
-      evGlow(x, y, 18 + beat * 6, [[0, "rgba(220,250,255,0.85)"], [0.25, "rgba(110,210,255,0.45)"], [1, "rgba(30,90,255,0)"]], a, true);
+      evGlow(x, y, 18 + beat * 6, [[0, rgba(pale, 0.85)], [0.25, rgba(main, 0.45)], [1, rgba(deep, 0)]], a, true);
       ctx.globalAlpha = a;
       for (let i = 0; i < 4; i++) {                  // diffraction spikes turning with the beams
         const an = v.a + i * Math.PI / 2 + Math.PI / 4, L = 5 + beat * 4;
-        for (let t = 2; t < L; t++) { ctx.fillStyle = t < 4 ? "#ffffff" : "#9fe8ff"; pip(x + Math.cos(an) * t, y + Math.sin(an) * t, 1); }
+        for (let t = 2; t < L; t++) { ctx.fillStyle = t < 4 ? "#ffffff" : main; pip(x + Math.cos(an) * t, y + Math.sin(an) * t, 1); }
       }
       if (FINE > 1) { fineDisc(v.x, v.y, 2.6, "#dffaff"); ctx.globalAlpha = a; fineDisc(v.x, v.y, 1.9, "#ffffff"); ctx.globalAlpha = 1; return; }
       ctx.fillStyle = "#ffffff"; ctx.fillRect(snap(x) - 1, snap(y) - 1, 3, 3);
       ctx.fillStyle = "#dffaff"; ctx.fillRect(snap(x) - 2, snap(y), 5, 1); ctx.fillRect(snap(x), snap(y) - 2, 1, 5);
       ctx.globalAlpha = 1;
     },
-    clear(v) { if (!waveLost) medal("beamdancer"); },
+    clear(v) { if (!waveLost && v.stage.beams) medal("beamdancer"); },
   },
 
   // ------------------------------------------------------------------
