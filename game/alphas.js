@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: alphas (b65 mini bosses, from the alien rework doc)
    An alpha is an oversized Vetch that leads the sectors in ENEMY_DATA.alphas.schedule,
-   with the normal aliens still flying. One flies at a time, or both together deep in a dive (CFG.expedition.dives), and the wave isn't won until they are down.
+   with the normal aliens still flying. One flies at a time, or both together deep in a run (CFG.expedition.depths), and the wave isn't won until they are down.
    An alpha steers clear of a black hole's pull and of pulsar beams, and a beam
    that does catch it only scorches it (pulsarDmg; the Gyre takes nothing). Nothing can pull or pin an alpha.
    b87 (Connor): your abilities hurt an alpha whose entry says abilities: true (the Gyre), by their boss numbers
@@ -33,8 +33,8 @@ function alphaKinds(w) {
   const k = ALPHA && !isBossWave(w) && ALPHA.schedule[starPos(w)];
   return !k || !ALPHA_TYPES[k] ? [] : diveRules(w).pair && !isBigElite(k) ? ALPHA.order : [k];
 }
-// how often a mini boss has grown by wave w: once per dive
-const alphaVisit = w => Math.min(diveOf(w) + 1, ALPHA.visitMax);
+// how often a mini boss has grown by wave w: once per depth (CFG.expedition.depths)
+const alphaVisit = w => Math.min(depthOf(w) + 1, ALPHA.visitMax);
 // which half of its fight a mini boss brings to wave w, from the schedule (so a resumed run agrees): its 1st, 3rd ...
 // sector of a dive is a fight it flees from, the next one is its return. "": a whole fight (no return is scheduled)
 function alphaPart(kind, w) {

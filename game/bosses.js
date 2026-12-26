@@ -22,9 +22,9 @@ function bossWander(b, M, box, dt, k = 1, keep = box) {   // keep: the box it ma
   b.x = clamp(b.x + b.vx * dt, keep[0], keep[1]); b.y = clamp(b.y + b.vy * dt, keep[2], keep[3]);
 }
 
-// a boss's numbers for this visit: on a dive that dive's row (def.dives), else in its first fight def.first, over the rest
+// a boss's numbers for this visit: past the first expedition that depth's row (def.dives), else in its first fight def.first, over the rest
 function visitDef(b, D) {
-  const k = diveOf(wave), row = k ? (D.dives || [])[Math.min(k, (D.dives || []).length) - 1] : b.turn === 1 ? D.first : null;
+  const k = depthOf(wave), row = k ? (D.dives || [])[Math.min(k, (D.dives || []).length) - 1] : b.turn === 1 ? D.first : null;
   return row ? { ...D, ...row } : D;
 }
 // a short call-out the first time a fight shows a move

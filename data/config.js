@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 109,
+	balance: 110,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -192,7 +192,7 @@ const NOVA_CONFIG = {
 			orbiters: ["breaker2", "breaker2", "shield2"]
 		},
 
-		// HARBINGER: a prototype. Its HARROW CORE part drops only from the Harrow (data/salvage.js).
+		// HARBINGER: a prototype. Its parts are dive missions (data/salvage.js).
 		{
 			name: "HARBINGER",
 			growth: 1.1,
@@ -1688,8 +1688,10 @@ const NOVA_CONFIG = {
 	// 10. EXPEDITION: sectors, deeper dives and the pulsar
 	// ===================================================================
 	// a run is an expedition of this many sectors: beating the boss of the last one is a win, and the depot after it
-	// offers GO HOME or DIVE DEEPER (as many sectors again). Keep it a multiple of the boss cycle, so it ends on the Harrow.
-	// dives: the extra rules of the first expedition, dive 1, dive 2 and so on (the last row covers every deeper dive).
+	// offers GO HOME or DIVE DEEPER. Keep it a multiple of the boss cycle, so it ends on the Harrow.
+	// dive: a dive's length in sectors (one boss each). The depot after every dive offers the same choice again, and
+	// each dive can be a mission for a ship part (missions in data/salvage.js).
+	// depths: the extra rules of the first expedition, of the next `sectors` sectors, and so on (the last row covers everything deeper).
 	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
 	//   minHeat    every gate carries at least this many heat modifiers
 	//   encounter  chance per sector of a random encounter beside the corner star (0: AREAS.encounterRoll decides)
@@ -1697,8 +1699,9 @@ const NOVA_CONFIG = {
 	//   pair       true: both mini bosses lead the wave, the second one pairSecs after the first
 	expedition: {
 		sectors: 15,
+		dive: 5,
 		pairSecs: 4,
-		dives: [
+		depths: [
 			{ atOnce: 0, minHeat: 0, encounter: 0, escort: 0, pair: false },
 			{ atOnce: 2, minHeat: 1, encounter: 0.7, escort: 1, pair: false },
 			{ atOnce: 2, minHeat: 2, encounter: 0.9, escort: 0, pair: true },

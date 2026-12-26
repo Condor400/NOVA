@@ -219,6 +219,7 @@ let playStart = Date.now();                 // local run timing only
 // b40: gm = gems [earned into the purse, spent from the purse, banked into the vault (after haul
 // and Vault Interest), lost at game over/quit]; c = gems banked (it held Nova Shards before b40).
 // b41: cr = salvage crates picked up [source, shipId, partId, 0 lost / 1 kept / 2 scrap].
+// mi = dive missions taken [shipId, partId, the sector it was taken after, 1 won / 0 not].
 // v 4: who does the work and how you fly.
 //   by   {source: [aliens, larvae, meteors, boss damage, mini boss damage]}. Sources: "gun" (main gun
 //        rounds), "sig" (signature bolts), "ab <ability id>", "orb", "spark" (Fracture Rounds), "ram",
@@ -263,7 +264,7 @@ function statNorm(r) {
   const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, gm: [0, 0, 0, 0], x: {}, xs: {}, lo: [],
     m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {},
-    by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0 };
+    by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0, mi: [] };
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
   return r;
@@ -458,7 +459,7 @@ function statsEnd(finalScore, end) {
     dc: r.dc, hits: r.hits, waves: r.wt, p: r.p, pu: r.pu, c: r.c, lo: r.lo, x: r.x || {}, xs: r.xs || {},
     m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xw: r.xw, xp, rk1: rk,
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
-    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, by: statRound(r.by), du: r.du, gs: r.gs, sv: r.sv, as: r.as, wn: r.wn, gm: (r.gm || [0, 0, 0, 0]).slice(0, 4), cr: (r.cr || []).slice(0, 60) };
+    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, by: statRound(r.by), du: r.du, gs: r.gs, sv: r.sv, as: r.as, wn: r.wn, mi: r.mi, gm: (r.gm || [0, 0, 0, 0]).slice(0, 4), cr: (r.cr || []).slice(0, 60) };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
     if (!Array.isArray(a)) a = [];

@@ -82,7 +82,7 @@ function spawnWave(fresh) {
   if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
-  bannerText = (diveOf(wave) && starPos(wave) === 1 ? "DIVE " + diveOf(wave) + "  " : "") + "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
+  bannerText = (isDiveStart(wave) ? "DIVE " + diveOf(wave) + "  " : "") + "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
   planAlpha();                                     // the mini boss or big elite scheduled for this sector (game/alphas.js)
   startEvent();                                    // b38: the sector's event, if its gate carried one (game/events.js)
 }
@@ -841,7 +841,7 @@ function killMine(m, byPlayer) {
 const isBossWave = w => w % BOSS.every === 0;
 // the bosses take turns: the Harrow, the Maw, the Spindle, then the Harrow again (ENEMY_DATA.bossOrder)
 const BOSS_TYPES = { harrow: BOSS, maw: ENEMY_DATA.maw, spindle: ENEMY_DATA.spindle };
-const bossKind = w => { const o = ENEMY_DATA.bossOrder.filter(k => BOSS_TYPES[k]); return o[(Math.max(1, Math.floor(w / BOSS.every)) - 1) % o.length] || "harrow"; };
+const bossKind = w => { const M = missionAt(w); if (M && M.boss && BOSS_TYPES[M.boss]) return M.boss; const o = ENEMY_DATA.bossOrder.filter(k => BOSS_TYPES[k]); return o[(Math.max(1, Math.floor(w / BOSS.every)) - 1) % o.length] || "harrow"; };
 const bossDef = (b = boss) => BOSS_TYPES[b ? b.kind : "harrow"] || BOSS;
 const bossNext = () => bossDef({ kind: bossKind(wave + 1) });
 // REGISTRY: what each boss does. spawn(b) sets it up, update(b, dt, rage) moves and attacks,
@@ -1203,7 +1203,7 @@ function killBoss(chargeAbility = true) {
   sfx.bossDown();
   boss = null;
   clearHostiles(true);                             // its Flitters and shots go with it
-  expeditionBoss();                                // the last boss of an expedition: a win (game/expedition.js)
+  expeditionBoss();                                // the end of an expedition or a dive mission? (game/expedition.js)
 }
 
 // ---------- solar flare (b18): a cosmic event in boss fights (ENEMY_DATA.flare) ----------

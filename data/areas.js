@@ -206,7 +206,7 @@ const AREAS = {
   // ===================================================================
   // THE CORNER STAR: one dying star follows the run: in the same top corner (left or right, picked per run), but in the
   // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js).
-  // acts: [first sector, last sector, event], counted from 1 inside each expedition or dive (CFG.expedition.sectors).
+  // acts: [first sector, last sector, event], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
   //   so there are no gates there (game/star.js). Sector k of an act uses entry k of the event's `stages`.
   // pay: what clearing the last sector of an act pays (gems into the purse, points before the sector multiplier)

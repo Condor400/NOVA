@@ -66,11 +66,17 @@ const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
 // derelict or a convoy, never both. It turns up arrive[0..1] s into the wave.
 let encLast = null;
 function rollEncounter() {
+  const M = missionAt(wave);
+  if (M && M.encounter) return isBossWave(wave) ? null : makeEncounter(AREAS.heat.find(x => x.event === M.encounter));   // a mission that brings its own
   const row = (AREAS.encounterRoll || []).find(([w]) => wave >= w);
   if (!row || isBossWave(wave) || Math.random() >= Math.max(row[1], diveRules(wave).encounter)) return null;
   const pool = AREAS.heat.filter(x => x.event && x.random && x.event !== encLast && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
   if (!pool.length) return null;
-  const h = weightedPick(pool, x => x.weight || 1), E = AREAS.events[h.event], v = evMake(h.event, h.name);
+  return makeEncounter(weightedPick(pool, x => x.weight || 1));
+}
+function makeEncounter(h) {
+  if (!h) return null;
+  const E = AREAS.events[h.event], v = evMake(h.event, h.name);
   if (v && E.arrive) v.wait = rnd(E.arrive[0], E.arrive[1]);
   if (v) encLast = h.event;
   if (v && !E.arrive) { codexSee("event." + h.event); statPower("event " + h.event); }

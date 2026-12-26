@@ -791,7 +791,7 @@ function drawBox(p) {
       panel(20, 56, 200, 150);
       text("MISSION ENDED", W / 2, 66, p.manta, 3, "center");
       text("SCORE " + score, W / 2, 92, "#ffffff", 2, "center");
-      text("REACHED WAVE " + wave + (wave > EXPED.sectors && diveOf(wave) ? ", DIVE " + diveOf(wave) : ""), W / 2, 106, "#cccccc", 1, "center");
+      text("REACHED WAVE " + wave + (diveOf(wave) ? ", DIVE " + diveOf(wave) : ""), W / 2, 106, "#cccccc", 1, "center");
       if (isBest && Math.floor(time * 3) % 2 === 0) text("NEW HIGH SCORE!", W / 2, 115, p.hud, 1, "center");
     }
     if (medalRun && medalRun.n && !homeRun) text("MEDALS " + medalRun.n + (medalGold() ? "  GOLD " + medalGold() : ""), W / 2, 133, "#ffd23a", 1, "center");
@@ -810,7 +810,7 @@ function drawBox(p) {
     if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (paths && paths.autoDepot && state === "play") {
     text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
-    text(isFinale(wave) ? "EXPEDITION WON. GO HOME OR DIVE DEEPER" : "RESTOCK BEFORE " + bossNext().name, W / 2, 60, "#ffffff", 1, "center");
+    text(isExit(wave) ? (isFinale(wave) ? "EXPEDITION WON" : "DIVE " + diveOf(wave) + " SURVIVED") + ". GO HOME OR DIVE DEEPER" : "RESTOCK BEFORE " + bossNext().name, W / 2, 60, "#ffffff", 1, "center");
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
     if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");
   } else if (paths && state === "play") {
@@ -819,6 +819,7 @@ function drawBox(p) {
     if (isBossWave(wave + 1)) text(bossNext().name + " WAITS IN EVERY SECTOR" + (intelFor(bossKind(wave + 1)) ? ". " + intelFor(bossKind(wave + 1)).name + " READY" : ""), W / 2, 70, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
     if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
+    if (diveMission) text(missionLine(), W / 2, 96, HG_CLS_COL[shipClass(diveMission.ship)], 1, "center");
   } else if (depot && state === "play") {
     if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
   } else if (arrival && !arrival.out) {
