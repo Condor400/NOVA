@@ -265,9 +265,11 @@ const AREAS = {
     // launch: how far down the field (0 top, 1 bottom) ships launch, and arrive from below, while it is there
     // stages, by sector of its act: size = the horizon it starts at (or bigger, if it had grown past that),
     // max = the biggest it can grow there, pull = x its pull (none: 1), jets = it is a quasar (see jet),
-    // reach = the share of growRMax it can reach, glow = how bright it is at least
+    // reach = the share of growRMax it can reach, glow = how bright it is at least,
+    // sling = its own numbers over the slingshot's below (the quasar throws you hard enough to outrun the Gyre)
     blackhole: { spot: [0.5, 96], launch: 0.22,
-      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2 }, { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25 }, { size: 16, max: 24, reach: 1, glow: 1, jets: true }],
+      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2 }, { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25 }, { size: 16, max: 24, reach: 1, glow: 1, jets: true,
+        sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, near: 1.5, nearPx: 22, outPull: 0.1, drag: 0.35, decay: 50 } }],
       // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
       // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
       // They cost a ship or a shield, kill aliens (your kills) and burn small meteors; bigger ones are shoved along at push px/s/s
@@ -287,6 +289,9 @@ const AREAS = {
       // only brakes you by outPull of its strength, so a close pass throws you out faster than your engine can.
       // the boost wears off (drag, decay), and player.js holds the ship to top speed + that allowance
       sling: { max: 1.3,                           // the most it can throw you: x your ship's top speed
+        least: 0,                                  // ... or this many px/s if that is more, so slow ships get away too
+        close: null,                               // [a, b]: max and least only count in full within a px of the horizon, and beyond b px it is this max (none: everywhere)
+        near: 0, nearPx: 20,                       // extra pull on your ship right by the horizon: x (1 + near), fading over nearPx px
         assist: 110, assistFalloff: 2.5,           // px/s each second along your heading at the horizon, x (1 - d/pull radius)^assistFalloff
         assistMin: 0.7,                            // only while you fly faster than this x top speed (no help just drifting about)
         outPull: 0.2,                              // pull on the ship while it heads away from the hole (x ship)
