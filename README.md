@@ -65,6 +65,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 | `dev/tools.js` | Cheats, spawning, wave jumps and the on-screen overlays. Wraps `update`, `draw`, `hurt` and `hitBoss`; settings are kept in `localStorage` under `nova.dev`. |
 | `dev/menu.js` | DEVELOPER in the title menu and the pause menu, with its tabs. |
 | `dev/runs.js` | The RUNS tab: run history, lifetime totals and the stats export. |
+| `dev/tune.js` | The TUNE tab: every ship's boons, mass, growth, glide and sail. Changes are kept in `localStorage` under `nova.tune`. |
 
 DEVELOPER menu tabs:
 
@@ -73,9 +74,10 @@ DEVELOPER menu tabs:
 - **WAVE:** start a game at any wave from the title, or jump to a wave, the next Harrow wave, finish or restart the current one.
 - **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, charges) and the red error box.
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
-- **RUNS:** lifetime totals and every recorded run (orange = cheats were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
+- **RUNS:** lifetime totals and every recorded run (orange = cheats or a tuned ship were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
 - **UNLOCK:** add vault gems, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
+- **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current Armory and mastery. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship or every ship back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked.
 
 ## Menus
 
@@ -181,7 +183,7 @@ A run record holds:
 | `t`, `te`, `secs` | Start and end time, seconds flown. |
 | `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
 | `wn` | The sectors whose finale was won, such as `[15, 30]`. |
-| `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab). Empty in a normal run. |
+| `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab), or `tune` for a tuned ship (the changes are in `m.tune`: { value: [config.js, tuned] }). Empty in a normal run. |
 | `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |

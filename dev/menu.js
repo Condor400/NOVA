@@ -2,14 +2,14 @@
 /* NOVA dev: the developer menu
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
    CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
-   export for analysis: dev/runs.js), LOG and UNLOCK (vault gems, XP, fleet,
-   charms, Armory, achievements). Backup, restore and erase are on the game's own
+   export for analysis: dev/runs.js), LOG, UNLOCK (vault gems, XP, fleet,
+   charms, Armory, achievements) and TUNE (each ship's values: dev/tune.js). Backup, restore and erase are on the game's own
    PROFILE page (game/profile.js). Only buttons act. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
-const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "RUNS", "LOG", "UNLOCK"];
-const DEV_TAB_SHORT = { CHEATS: "CHEAT", MEDALS: "MEDAL", UNLOCK: "UNLCK" };   // 9 tabs: short labels fit
-const DEV_TAB_X = i => 8 + i * 25, DEV_TAB_W = 24;
+const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "RUNS", "LOG", "UNLOCK", "TUNE"];
+const DEV_TAB_SHORT = { CHEATS: "CHT", SPAWN: "SPWN", MEDALS: "MEDL", STATS: "STAT", UNLOCK: "UNLK" };   // 10 tabs: 4 letters fit
+const DEV_TAB_X = i => 10 + i * 22, DEV_TAB_W = 21;
 const DEV_CHEAT_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS"];   // a run that used these is marked as a dev run
 let devTab = 0, devPage = 0;
 const devOnOff = v => v ? "ON" : "OFF";
@@ -123,6 +123,8 @@ function devButtons() {
     }
   } else if (tab === "RUNS") {
     devRunsButtons(B, half);
+  } else if (tab === "TUNE") {
+    tuneButtons(B);
   } else if (tab === "LOG") {
     B.push({ x: 18, y: 214, w: 60, h: 16, label: "CLEAR", act: () => { DEV_LOG.length = 0; devToastHide(); devPage = 0; } });
     const pages = Math.max(1, Math.ceil(devLogLines().length / DEV_LOG_PER));
@@ -178,6 +180,8 @@ function devDrawTab(col) {
     if (pages > 1) mText((devPage + 1) + "/" + pages, W / 2, 219, "#888888", 1, "center");
   } else if (tab === "RUNS") {
     devRunsDraw(col);
+  } else if (tab === "TUNE") {
+    tuneDraw(col);
   } else if (tab === "LOG") {
     const lines = devLogLines();
     if (!lines.length) mText("NO ERRORS OR WARNINGS", W / 2, 60, "#888888", 1, "center");
@@ -187,7 +191,7 @@ function devDrawTab(col) {
 
 function devMenuDraw(col) {
   menuFrame("DEVELOPER", col);
-  DEV_TABS.forEach((t, i) => {                     // 9 tabs across the top
+  DEV_TABS.forEach((t, i) => {                     // the tabs across the top
     const x = DEV_TAB_X(i), on = devTab === i;
     mBox(x, 28, DEV_TAB_W, 13, on ? "#ffffff" : col, on ? col : "#000000");
     mText(DEV_TAB_SHORT[t] || t, x + DEV_TAB_W / 2, 32, on ? "#ffffff" : col, 1, "center");
@@ -206,6 +210,7 @@ function devMenuTap(q) {
   const b = devButtons().find(b => inR(q, b.x, b.y, b.w, b.h));
   if (!b || b.off) return;
   b.act(); beep(1046);
+  tuneHoldStart(b);                                // the TUNE tab's - and + repeat while held
   if (devInRun() && DEV_CHEAT_TABS.includes(DEV_TABS[devTab])) statFlag(DEV_TABS[devTab].toLowerCase());
 }
 
