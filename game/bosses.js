@@ -187,7 +187,7 @@ BOSS_AI.maw = {
       }
       const dx = wdx(b.x - ship.x), dy = wdy(b.y - ship.y), d = Math.hypot(dx, dy) || 1, f = D.pull[rage ? 1 : 0] * Math.min(1, PH / (D.pullRefH || PH));
       const pulling = b.inhale > (D.spitTell || 0);         // b46: the last spitTell s let go (the spit tell)
-      if (ship.warping <= 0 && pulling) { ship.vx += dx / d * f * dt; ship.vy += dy / d * f * dt; }
+      if (ship.warping <= 0 && pulling) tugShip(dx / d * f * dt, dy / d * f * dt);
       if (pulling && Math.random() < dt * 30) { const a = rnd(0, 6.3), r = rnd(40, 70);
         particles.push({ x: wrapX(b.x + Math.cos(a) * r), y: wrapY(b.y + Math.sin(a) * r), vx: -Math.cos(a) * r * 2, vy: -Math.sin(a) * r * 2, life: 0.45, color: "#ffffff" }); }
       if (!pulling && !b.told) { b.told = true; tellSound(); }   // b76: the spit-back's tell starts

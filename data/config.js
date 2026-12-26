@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 119,
+	balance: 120,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -120,6 +120,10 @@ const NOVA_CONFIG = {
 	// Its one-line summary is in shipLines and its story in shipLore (section 13), by ship id.
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
 	// shedding speed above top still use the drag stat, so a low glideDrag glides longer with the same launch.
+	// Optional sail { push, turn, blend } scales the THRUST stat by where the nose points: x push along the drift and
+	// from a standstill, x turn across or against it (vector thrusting, flip and brake), blended in between. Lower
+	// push = slower to build speed; lower turn = softer turns and stops. turn fades in up to `blend` px/s of drift.
+	// Against a black hole or the Maw's inhale the engine pushes harder to match the pull, up to turn.
 	// Optional mods are ship-only quirks/drawbacks, like a boon's mods.
 	// ===================================================================
 	ships: [
@@ -155,6 +159,7 @@ const NOVA_CONFIG = {
 			weapon: "accelerator",
 			abilities: ["decoy", "overdrive"],
 			glideDrag: 0.01, // near frictionless: it keeps its speed until you brake
+			sail: { push: 0.38, turn: 1, blend: 30 }, // gathers speed slowly, but turns its drift and brakes at full thrust
 			boons: { engine: 5, velocity: 7, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
 			sprite: "ship_glider",
 			orbiters: ["shield1"]
