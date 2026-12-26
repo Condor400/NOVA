@@ -215,7 +215,7 @@ function lensMap(R, E2) {
 // with lens.rocks, the meteors) into lensBg instead of the screen; the lens bends it there, then it is
 // copied onto the screen in one go (lensEnd). willReadFrequently keeps lensBg in plain memory, where
 // reading its pixels is cheap.
-// A fine field has too many dots for that: there lensRings() bends the finished sky with plain picture copies.
+// A fine field has too many dots for that: there bendDot() and bendRock() draw each thing where it appears.
 const lensBg = { c: null, g: null, on: false };
 const lensR = (v, L) => Math.round(Math.min(v.R * L.reach, L.maxR));      // how far the bend reaches, px
 function lensBegin() {
@@ -235,46 +235,90 @@ function lensEnd() {
   lensBg.on = false; ctx = fieldCtx;
   ctx.drawImage(lensBg.c, 0, TOP, FW, PH, 0, TOP, FW, PH);
 }
-// The lens on a fine field: copy the square round the hole, then lay it back ring by ring, each ring scaled so it
-// shows the light from its source radius (r x q; negative = the far side). Rings are thin where the bend changes
-// fast. No pixel is ever read back, so it all stays on the graphics chip.
-let lensSky = null;
-// lensWatch(dt), once a frame: if frames are clearly slower while the lens runs than they were without it, it steps down
-// a level for the rest of the session: 0 = full, 1 = half as many rings, 2 = no bending
-const lensLoad = { level: 0, drew: false, base: 1 / 60, avg: 0, n: 0 };
-function lensWatch(dt) {
-  const W = lensLoad;
-  if (!W.drew) { if (dt > 0) W.base += (dt - W.base) * 0.02; W.n = W.avg = 0; return; }
-  W.drew = false; W.avg += dt; W.n++;
-  if (W.n < 60) return;
-  if (W.avg / W.n > 1 / 48 && W.avg / W.n > W.base * 1.25 && W.level < 2) W.level++;
-  W.n = W.avg = 0;
+// The lens on a fine field works on the things in the sky, not on pixels: dots move to where they appear, and each
+// meteor near the hole is drawn in thin slices of ring. The soft clouds stay as they are. So it costs about the same
+// however big the hole grows.
+// bend: the running lens { x, y (its middle), R, E2, rMin, out, inn }, or null. out[s], inn[s]: where something s px
+// from the middle appears, on its own side (out) and on the far side, inside the ring (inn; 0 = not seen)
+let bend = null;
+const bendQ = (r, R, E2) => { const f = 1 - r / R; return f <= 0 ? 1 : 1 - E2 * f * f * (3 - 2 * f) / (r * r); };      // source radius / r
+function bendSet() {
+  const v = evt, L = v && v.T.warp && v.E.lens;
+  if (FINE === 1 || !L || !L.on || slide || !evDrawOk()) { bend = null; return; }
+  const R = lensR(v, L), Ein = v.h * L.ring, E2 = Math.round(Ein * Ein * v.fade), rMin = v.h * (v.E.shadow || 1);
+  if (R < 8 || rMin >= R) { bend = null; return; }
+  if (!bend || bend.R !== R || bend.E2 !== E2) {
+    const out = new Float32Array(R + 2), inn = new Float32Array(R + 2);
+    for (let r = 1; r <= R; r += 0.25) {
+      const s = r * bendQ(r, R, E2), k = Math.round(Math.abs(s));
+      if (k > R) continue;
+      if (s >= 0) { if (!out[k]) out[k] = r; } else inn[k] = r;
+    }
+    for (let k = 1; k < R + 2; k++) if (!out[k]) out[k] = Math.max(k, out[k - 1]);       // no gaps
+    bend = { R, E2, out, inn };
+  }
+  bend.x = v.x; bend.y = v.y; bend.rMin = rMin;
 }
-function lensRings(cx, cy, R, E2, rMin) {
-  lensLoad.drew = true;
-  if (lensLoad.level > 1) return;
-  const F = FINE, S = 2 * R * F, step = lensLoad.level ? 4 : 2;
-  if (!lensSky) lensSky = document.createElement("canvas").getContext("2d");
-  if (lensSky.canvas.width < S) lensSky.canvas.width = lensSky.canvas.height = S;
-  const m = ctx.getTransform(), y0 = Math.max(0, (TOP - cy + R) * F);      // the score row is not sky
-  lensSky.clearRect(0, 0, S, S);
-  if (y0 >= S) return;
-  lensSky.drawImage(ctx.canvas, (cx - R) * F + Math.round(m.e), (cy - R) * F + Math.round(m.f) + y0, S, S - y0, 0, y0, S, S - y0);
-  const q = r => { const f = 1 - r / R; return 1 - E2 * f * f * (3 - 2 * f) / (r * r); };
-  ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
-  ctx.translate(cx, cy);
-  for (let r1 = R; r1 > rMin;) {
-    const w = Math.max(step / 3, Math.min(5 * step, step / (r1 * Math.abs(q(r1) - q(r1 - 1)) + 0.01))), r0 = Math.max(rMin, r1 - w);
-    let k = q((r0 + r1) / 2);
-    if (Math.abs(k) < 0.02) k = k < 0 ? -0.02 : 0.02;
-    const h = Math.min(R, Math.ceil(r1 * Math.abs(k)) + 1);
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r1, 0, Math.PI * 2); ctx.arc(0, 0, Math.max(0, r0 - 0.5), 0, Math.PI * 2, true); ctx.clip("evenodd");
-    ctx.scale(1 / k, 1 / k);
-    ctx.drawImage(lensSky.canvas, (R - h) * F, (R - h) * F, 2 * h * F, 2 * h * F, -h, -h, 2 * h, 2 * h);
-    ctx.restore();
+// a dot at (x, y) in play space as the lens shows it: moved out and smeared along the ring, with a faint twin on the
+// far side. The caller has set the color. star: a sparkle where it is hardly smeared. False = the lens doesn't reach it
+function bendDot(x, y, size, star) {
+  const B = bend, dx = x - B.x, dy = y - B.y, s = Math.hypot(dx, dy);
+  if (s >= B.R || s < 0.5) return false;
+  const k = Math.floor(s), t = s - k, r1 = B.out[k] * (1 - t) + B.out[k + 1] * t, ux = dx / s, uy = dy / s, px = B.x + ux * r1, py = B.y + uy * r1, m = r1 / s;
+  if (r1 > B.rMin) {
+    if (m < 1.4) { if (star) fineSparkle(px, py, 1, "#ffffff"); else pip(px, py + TOP, size); }
+    else {
+      const l = Math.min(m * size, r1 * 0.35) / 2, thin = (B.out[Math.min(B.R, k + 3)] - B.out[Math.max(1, k - 2)]) / 5;      // longer along the ring, thinner across it
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineCap = "butt"; ctx.lineWidth = size * clamp(thin, 0.6, 1);
+      ctx.beginPath(); ctx.moveTo(px - uy * l, py + ux * l + TOP); ctx.lineTo(px + uy * l, py - ux * l + TOP); ctx.stroke();
+    }
+  }
+  const r2 = B.inn[k];
+  if (r2 > B.rMin) pip(B.x - ux * r2, B.y - uy * r2 + TOP, size * clamp(r2 / s, 0.34, 1));
+  return true;
+}
+// a beam w px wide running len px out of the hole both ways along (ux, uy): it flares where the ring magnifies it
+function bendBeam(ux, uy, w, len, col, a) {
+  const B = bend, end = B.out[Math.min(B.R, Math.round(len))], side = [];
+  for (let i = 0; i <= 40; i++) {
+    const r = B.rMin + (end - B.rMin) * i / 40, s = Math.abs(r * bendQ(r, B.R, B.E2));
+    side.push([r, Math.min(w / 2 * r / Math.max(s, 0.5), r * 0.22)]);
+  }
+  ctx.globalAlpha = a; ctx.fillStyle = col;
+  for (const g of [1, -1]) {
+    ctx.beginPath();
+    for (const [r, h] of side) ctx.lineTo(B.x + g * ux * r - uy * h, B.y + g * uy * r + ux * h + TOP);
+    for (const [r, h] of side.slice().reverse()) ctx.lineTo(B.x + g * ux * r + uy * h, B.y + g * uy * r - ux * h + TOP);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+// how far out a circle of radius r round the hole appears
+const bendRing = r => bend && r < bend.R ? bend.out[Math.round(r)] : r;
+// a meteor (fine art) centred on (x, y) in play space, bent; false = the lens doesn't reach it
+function bendRock(img, x, y) {
+  const B = bend, K = img.fine || 1, w = img.width / K, a = w / 2, dx = x - B.x, dy = y - B.y, d = Math.hypot(dx, dy);
+  if (d - a >= B.R) return false;
+  const th = Math.atan2(dy, dx), half = d > a * 1.05 ? Math.asin(a / d) + 0.05 : Math.PI, lo = d - a, hi = d + a;
+  ctx.save(); ctx.translate(B.x, B.y + TOP);
+  const slice = (r0, r1, k) => {                     // the ring from r0 to r1, showing the light from k times as far out
+    const c = k < 0 ? th + Math.PI : th;
+    ctx.save(); ctx.beginPath();
+    ctx.arc(0, 0, r1, c - half, c + half); ctx.arc(0, 0, Math.max(0, r0 - 0.4), c + half, c - half, true); ctx.closePath(); ctx.clip();
+    ctx.scale(1 / k, 1 / k); ctx.drawImage(img, dx - a, dy - a, w, w); ctx.restore();
+  };
+  if (hi > B.R) slice(B.R, hi + 2, 1);               // the part beyond the lens
+  for (let r1 = B.R; r1 > B.rMin;) {
+    const q1 = bendQ(r1, B.R, B.E2), st = clamp(1.4 / (r1 * Math.abs(q1 - bendQ(r1 - 1, B.R, B.E2)) + 0.01), 0.7, 8), r0 = Math.max(B.rMin, r1 - st);
+    const s1 = r1 * q1, s0 = r0 * bendQ(r0, B.R, B.E2);
+    if (s1 < -hi) break;                              // further in, only light from beyond it
+    let k = bendQ((r0 + r1) / 2, B.R, B.E2);
+    if (Math.abs(k) < 0.03) k = k < 0 ? -0.03 : 0.03;
+    if (s1 >= 0 ? s1 >= lo && s0 <= hi : s0 <= -lo) slice(r0, r1, k);
     r1 = r0;
   }
   ctx.restore();
+  return true;
 }
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; };
 function spark(x, y, col, n, spd, life = 0.5, tw = false) {
@@ -459,11 +503,10 @@ const EV_TYPES = {
     // so nothing is ever read back from the screen (that made the iPad's graphics chip stop and wait).
     warp(v, E) {
       const L = E.lens;
-      if (!L || !L.on) return;
+      if (!L || !L.on || FINE > 1) return;                    // a fine field bends things, not pixels (bendSet)
       const R = lensR(v, L);
       if (R < 1) return;
       const Ein = v.h * L.ring, E2 = Math.round(Ein * Ein * v.fade);
-      if (FINE > 1) { lensRings(Math.round(v.x), Math.round(v.y + TOP), R, E2, v.h * 0.8); return; }
       const M = lensMap(R, E2), S = M.S;
       const ox = Math.round(v.x) - R, oy = Math.round(v.y + TOP) - R;      // the square's top left on the field
       const bx0 = Math.max(0, -ox), by0 = Math.max(0, TOP - oy), bx1 = Math.min(S, FW - ox), by1 = Math.min(S, FH - oy);
@@ -520,7 +563,7 @@ const EV_TYPES = {
         ctx.globalAlpha = a * (m.b ? 1 : 0.75) * (front ? 1 : 0.7);
         ctx.fillStyle = m.b && Math.floor(time * 10 + m.r * 7) % 2 ? "#ffffff" : hot;
         const sz = m.r < 2 ? 2 : 1;
-        pip(x, y + TOP, sz);
+        if (front || !bend || !bendDot(x, y, sz)) pip(x, y + TOP, sz);
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
@@ -531,12 +574,20 @@ const EV_TYPES = {
       // gravitational lensing: two shimmering Einstein rings (b55: fainter, the real lens in warp() does the bending)
       const lr = E.lens && E.lens.on ? 0.4 : 1;
       ctx.globalAlpha = a * lr * (0.3 + 0.12 * Math.sin(time * 3));
-      pixRing(v.x, v.y, v.h * 2.6, "#cfe0ff", 48, 1, time * 0.25);
-      ctx.globalAlpha = a * lr * 0.16; pixRing(v.x, v.y, v.h * 4.2, "#a58cff", 60, 1, -time * 0.15);
+      pixRing(v.x, v.y, bendRing(v.h * 2.6), "#cfe0ff", 48, 1, time * 0.25);
+      ctx.globalAlpha = a * lr * 0.16; pixRing(v.x, v.y, bendRing(v.h * 4.2), "#a58cff", 60, 1, -time * 0.15);
       ctx.globalAlpha = 1;
       // relativistic jets out of the poles, flickering
       const jx = -Math.sin(v.tilt), jy = Math.cos(v.tilt), L = v.R * 0.42;
-      if (a > 0.01) for (const sgn of [1, -1]) {
+      if (a > 0.01 && bend) {
+        const fl = 0.6 + 0.4 * Math.sin(time * 23);
+        bendBeam(jx, jy, 5, L, "#6a3cff", a * 0.18 * fl); bendBeam(jx, jy, 2, L * 0.8, "#b9a8ff", a * 0.4 * fl); bendBeam(jx, jy, 1, L * 0.5, "#ffffff", a * 0.4 * fl);
+        // the Einstein ring itself: the light from straight behind the hole
+        for (const [w, c, k] of [[3, "#6a3cff", 0.22], [1, "#b9a8ff", 0.4]]) {
+          ctx.globalAlpha = a * k * (0.75 + 0.25 * fl); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, bend.out[1], 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else if (a > 0.01) for (const sgn of [1, -1]) {
         const fl = 0.6 + 0.4 * Math.sin(time * 23 + sgn);
         evLine(x, y, x + jx * L * sgn, y + jy * L * sgn, 5, "#6a3cff", a * 0.18 * fl);
         evLine(x, y, x + jx * L * 0.8 * sgn, y + jy * L * 0.8 * sgn, 2, "#b9a8ff", a * 0.4 * fl);
@@ -548,7 +599,8 @@ const EV_TYPES = {
         const rr = v.h * (1.2 + j * 0.32), an = v.dir * time * 1.6 + arm * Math.PI + j * 0.42 * v.dir;
         ctx.globalAlpha = a * 0.5 * (1 - j / 26);
         ctx.fillStyle = j < 8 ? "#ffcf7a" : j < 16 ? "#ff7a3a" : "#9a4aff";
-        pip(v.x + Math.cos(an) * rr, v.y + Math.sin(an) * rr * 0.8 + TOP, 1);
+        const px = v.x + Math.cos(an) * rr, py = v.y + Math.sin(an) * rr * 0.8;
+        if (!bend || !bendDot(px, py, 1)) pip(px, py + TOP, 1);
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       this.disk(v, false, gl);
@@ -563,7 +615,10 @@ const EV_TYPES = {
       evGlow(x, y, sh + 6, [[0, "rgba(255,190,90,0)"], [sh / (sh + 6) * 0.92, "rgba(255,200,110,0.0)"], [sh / (sh + 6), "rgba(255,236,190,0.95)"], [1, "rgba(255,120,40,0)"]], a, true);
       ctx.globalAlpha = v.fade; ctx.fillStyle = "#000000";
       ctx.beginPath(); ctx.arc(x, y, sh - 0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = a; pixRing(v.x, v.y, sh + 0.5, Math.floor(time * 12) % 2 ? "#fff3c4" : "#ffb347", Math.round(sh * 7), 1, time * 2);
+      ctx.globalAlpha = a;
+      const lip = Math.floor(time * 12) % 2 ? "#fff3c4" : "#ffb347";
+      if (FINE > 1) { ctx.strokeStyle = lip; ctx.lineWidth = 2 / FINE; ctx.beginPath(); ctx.arc(x, y, sh + 0.5, 0, Math.PI * 2); ctx.stroke(); }
+      else pixRing(v.x, v.y, sh + 0.5, lip, Math.round(sh * 7), 1, time * 2);
       ctx.globalAlpha = 1;
       this.disk(v, true, gl);
       if (v.gulp > 0) { ctx.globalAlpha = v.fade * Math.max(0.5, gl) * v.gulp / 0.35; pixRing(v.x, v.y, sh + 12 * v.gulp / 0.35, "#ffffff", 30); ctx.globalAlpha = 1; }
@@ -1092,7 +1147,12 @@ const EV_TYPES = {
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + Math.cos(th + al) * far, y1 + Math.sin(th + al) * far);
         ctx.lineTo(x2 + Math.cos(th - al) * far, y2 + Math.sin(th - al) * far); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fill();
         ctx.globalAlpha = a * 0.7;
-        for (let t = 0; t < 200; t += 3) {           // the wedge's edges, dotted
+        if (FINE > 1) {                              // the wedge's edges, dotted
+          ctx.strokeStyle = "#8fc8ff"; ctx.lineWidth = 1; ctx.lineCap = "butt"; ctx.setLineDash([1, 2]); ctx.beginPath();
+          ctx.moveTo(x1, y1); ctx.lineTo(x1 + Math.cos(th + al) * 200, y1 + Math.sin(th + al) * 200);
+          ctx.moveTo(x2, y2); ctx.lineTo(x2 + Math.cos(th - al) * 200, y2 + Math.sin(th - al) * 200);
+          ctx.stroke(); ctx.setLineDash([]);
+        } else for (let t = 0; t < 200; t += 3) {
           ctx.fillStyle = "#8fc8ff";
           pip(x1 + Math.cos(th + al) * t, y1 + Math.sin(th + al) * t, 1);
           pip(x2 + Math.cos(th - al) * t, y2 + Math.sin(th - al) * t, 1);
