@@ -1,12 +1,13 @@
 "use strict";
 /* NOVA: the corner star
-   One dying star follows the run: a SUPERNOVA star in a top corner, then a PULSAR in the middle of the field
+   One dying star follows the run: a dying star in a top corner (its event id is supernova), then a PULSAR in the middle of the field
    (CFG.pulsar.spot), then a BLACK HOLE by the same corner (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
-   cleared no gates open: the star changes, and the boss comes out of it. The events themselves are in
+   cleared no gates open: the star changes, and the boss comes out of it. The dying star only throws a massive flare: it
+   stays for the boss's fight and keeps flaring (starInFight). The events themselves are in
    game/events.js; this file decides which one a sector gets and plays the arrival scenes. */
 
 const STAR = AREAS.star;
-const ARRIVAL_TEXT = { supernova: "THE STAR GIVES WAY", pulsar: "THE PULSAR COLLAPSES", blackhole: "IT HAS YOU" };
+const ARRIVAL_TEXT = { supernova: "MASSIVE SOLAR FLARE", pulsar: "THE PULSAR COLLAPSES", blackhole: "IT HAS YOU" };
 let star = { side: "left", carry: null };   // its corner this run; carry: the black hole's size so far { h, dR, ate }
 let arrival = null;                         // the scene: { id, t, x, y (the ship), out: the boss's sector has started }
 
@@ -25,8 +26,11 @@ function starAct(w) {
   const p = starPos(w), a = isBossWave(w) ? null : STAR.acts.find(([lo, hi]) => p >= lo && p <= hi);
   return a ? { event: a[2], k: p - a[0], last: p === a[1] } : null;
 }
-// the stage of event `id` for this sector (its hardest one when the dev menu runs it out of turn)
+// a boss's sector right after the dying star's act: the star is still there, flaring
+const starInFight = w => { const a = isBossWave(w) && w > 1 ? starAct(w - 1) : null; return !!(a && a.last && a.event === "supernova"); };
+// the stage of event `id` for this sector (its boss stage in a boss's; its hardest one when the dev menu runs it out of turn)
 function starStage(id, E) {
+  if (E.boss && isBossWave(wave)) return E.boss;
   const a = starAct(wave), k = a && a.event === id ? a.k : E.stages.length - 1;
   return E.stages[Math.min(k, E.stages.length - 1)];
 }
@@ -125,7 +129,7 @@ function drawArrival() {
     if (r > 1 && r < far) { ctx.globalAlpha = 0.8; ctx.strokeStyle = "#ffcf7a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
     return;
   }
-  const nova = A.id === "supernova", col = nova ? "#fff2d0" : "#dffaff";
+  const nova = A.id === "supernova", col = nova ? "#ffd9a0" : "#dffaff";
   if (!A.out) {
     const c = starCentre(), q = clamp((k - 0.6) / 0.4, 0, 1);
     evGlow(c.x, c.y + TOP, 60 + k * far * 0.7, [[0, rgba(nova ? "#ffcf7a" : "#7fe8ff", 0.7)], [1, "rgba(0,0,0,0)"]], k, true);
@@ -135,7 +139,17 @@ function drawArrival() {
   }
   ctx.globalAlpha = Math.pow(1 - k, 1.5); ctx.fillStyle = col; ctx.fillRect(0, TOP, FW, PH);
   const c = A.id === "pulsar" ? A.from : starAt([0, 0]);   // a harmless ring of light runs out over the new field
-  ctx.globalAlpha = 1 - k; ctx.strokeStyle = nova ? "#ffb347" : "#a58cff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, k * far, 0, Math.PI * 2); ctx.stroke();
+  if (nova) {                                       // the massive flare: a deep front of fire
+    ctx.globalCompositeOperation = "lighter";
+    for (const [d, w, hue, al] of [[70, 60, "#a0206a", 0.3], [38, 40, "#ff4a2a", 0.5], [14, 20, "#ffb347", 0.75], [2, 5, "#ffffff", 1]]) {
+      const r = k * (far + 100) - d;
+      if (r <= 0) continue;
+      ctx.globalAlpha = al * (1 - k * 0.5); ctx.strokeStyle = hue; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    return;
+  }
+  ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#a58cff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, k * far, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = 1;
 }
 // a boss fight's sky: what the star has just become, far off in its corner. Looks only.
@@ -143,9 +157,12 @@ function drawStarBackdrop() {
   if (state === "title" || depot || !isBossWave(wave)) return;
   const nx = STAR.acts.find(([lo]) => lo > starPos(wave));
   if (!nx) return;
+  const a = evt ? 1 - evt.fade : 1;                 // the dying star stays through the fight; its remnant shows as it fades
+  if (a <= 0) return;
   const c = starAt([22, 20]), x = Math.round(c.x), y = Math.round(c.y) + TOP;
   if (nx[2] === "pulsar") {
-    evGlow(x, y, 16 + hivePulse * 4, [[0, "rgba(220,250,255,0.6)"], [0.4, "rgba(110,210,255,0.25)"], [1, "rgba(30,90,255,0)"]], 0.8, true);
+    evGlow(x, y, 16 + hivePulse * 4, [[0, "rgba(220,250,255,0.6)"], [0.4, "rgba(110,210,255,0.25)"], [1, "rgba(30,90,255,0)"]], 0.8 * a, true);
+    if (a < 1) return;
     ctx.fillStyle = "#ffffff"; if (FINE > 1) fineDisc(x, y - TOP, 1.3, "#ffffff"); else ctx.fillRect(x - 1, y - 1, 2, 2);
   } else {
     evGlow(x, y, 18, [[0, "rgba(255,190,110,0.5)"], [0.5, "rgba(140,70,220,0.25)"], [1, "rgba(20,0,40,0)"]], 0.8);

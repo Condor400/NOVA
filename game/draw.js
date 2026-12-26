@@ -582,7 +582,7 @@ function draw() {
   drawCustomFx(p);                                 // custom abilities (custom/abilities/*.js)
   drawB83(p);                                      // b83: Stasis Field, Holo Decoy, Wingmen, Overdrive (game/abilities.js)
   drawEventFront();                                // b38: beams, shockwaves, the convoy (game/events.js)
-  drawFlare();                                     // a solar flare in a boss fight (game/enemies.js)
+  drawBossStun();                                  // sparks over a stunned boss (game/enemies.js)
   
 
 // Shard Storm: directional energy shards

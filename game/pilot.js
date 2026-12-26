@@ -45,7 +45,7 @@ const CODEX = [
   { key: "formation", kind: "ALIEN FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
   { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
   { key: "pylon", kind: "SPINDLE TETHER", name: "PYLON", col: ENEMY_COL.pylon[0], lore: ENEMIES.pylon.lore },
-  { key: "flare", kind: "COSMIC EVENT", name: "SOLAR FLARE", col: "#ffb347", lore: ENEMY_DATA.flare.lore },
+  { key: "flare", kind: "COSMIC EVENT", name: "SOLAR FLARE", col: "#ffb347", lore: AREAS.events.supernova.flare.lore },
   // b38 sector events (data/areas.js AREAS.events)
   ...AREAS.heat.filter(h => h.event && AREAS.events[h.event]).map(h => ({ key: "event." + h.event, kind: "SECTOR EVENT", name: h.short || h.name, col: AREAS.eventCol, lore: AREAS.events[h.event].lore })),
 ];

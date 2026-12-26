@@ -290,7 +290,7 @@ const RAIDER_AI = {
     return false;
   },
   // b18: a Harrow shield relay. It flies out from the hull to its place on a ring round the boss
-  // (deploying: it can't be hit) and orbits with it; a solar flare stops the ring turning. No gun.
+  // (deploying: it can't be hit) and orbits with it. No gun.
   relay(e, R, dt) {
     const b = boss;
     if (!b || b.kind !== "harrow" || !b.def.relays) { e.gone = true; return false; }
@@ -1159,9 +1159,8 @@ function updateBoss(dt) {
   const b = boss;
   b.t += dt; b.flash = Math.max(0, b.flash - dt);
   if (b.grace > 0) b.grace -= dt;
-  updateFlare(b, dt);
   if (b.zaps) b.zaps = b.zaps.filter(z => (z.t -= dt) > 0);   // a Spindle pylon's shock bolts fade
-  if (b.stun > 0) { b.stun -= dt; b.tell = false; b.vt = 0; return; }   // a solar flare: it holds still and holds fire
+  if (b.stun > 0) { b.stun -= dt; b.tell = false; b.vt = 0; return; }   // a choke or a shock: it holds still and holds fire
   (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
 function hitBoss(dmg, x, y, chargeAbility = true) {
@@ -1206,51 +1205,14 @@ function killBoss(chargeAbility = true) {
   expeditionBoss();                                // the end of an expedition or a dive mission? (game/expedition.js)
 }
 
-// ---------- solar flare (b18): a cosmic event in boss fights (ENEMY_DATA.flare) ----------
-// The sky glows from one edge (the warning), then a white flash stuns the boss for a few seconds.
-const FLARE = ENEMY_DATA.flare;
-let flare = null;                                  // { boss, t: s to the next one, warn: s of warning left, side, flash }
-function updateFlare(b, dt) {
-  if (!FLARE || state !== "play") return;
-  if (!flare || flare.boss !== b) flare = { boss: b, t: rnd(FLARE.first[0], FLARE.first[1]), warn: 0, side: 0, flash: 0 };
-  if (flare.flash > 0) flare.flash -= dt;
-  if (!b.entered || b.ghost) return;
-  if (flare.warn > 0) {
-    flare.warn -= dt;
-    if (flare.warn > 0) return;
-    flare.flash = 0.6; flare.t = rnd(FLARE.gap[0], FLARE.gap[1]);
-    if (b.x > -10 && b.x < FW + 10 && b.y > -10 && b.y < PH + 10) b.stun = FLARE.stun;   // it only blinds what is on the field
-    sfx.cometBlast(); codexSee("flare"); statPower("solar flare");
-    return;
-  }
-  if ((flare.t -= dt) <= 0) {
-    flare.warn = FLARE.warn; flare.side = (Math.random() * 4) | 0;
-    bannerText = "SOLAR FLARE"; bannerText2 = ""; bannerTimer = FLARE.warn;
-    sfx.comet();
-  }
-}
-// drawn over the field: the warning glow on its edge, then the flash; the stunned boss sparkles
-function drawFlare() {
-  if (!flare || state === "title") return;
-  if (flare.warn > 0 && boss) {
-    const k = 1 - flare.warn / FLARE.warn, w = Math.round(6 + k * 40), sd = flare.side, blink = Math.floor(time * 12) % 2 ? 1 : 0.7;
-    for (let i = 0; i < 4; i++) {
-      ctx.globalAlpha = (0.1 + k * 0.25) * (1 - i / 4) * blink;
-      ctx.fillStyle = i ? "#ffb347" : "#fff3c4";
-      const d = Math.round(w * (i + 1) / 4);
-      if (sd === 0) ctx.fillRect(0, TOP, FW, d); else if (sd === 1) ctx.fillRect(0, TOP + PH - d, FW, d);
-      else if (sd === 2) ctx.fillRect(0, TOP, d, PH); else ctx.fillRect(FW - d, TOP, d, PH);
-    }
-    ctx.globalAlpha = 1;
-  }
-  if (flare.flash > 0 && boss) { ctx.globalAlpha = Math.min(0.45, flare.flash); ctx.fillStyle = "#fff8e0"; ctx.fillRect(0, TOP, FW, PH); ctx.globalAlpha = 1; }
-  if (boss && boss.stun > 0) {                       // dazed: sparks circle over the hull
-    const D = bossDef();
-    for (let i = 0; i < 3; i++) {
-      const a = time * 5 + i * 2.1;
-      ctx.fillStyle = i % 2 ? "#ffe066" : "#ffffff";
-      pip(boss.x + Math.cos(a) * (D.w / 2), boss.y - D.h / 2 - 3 + Math.sin(a) * 2 + TOP, 1);
-    }
+// a stunned boss: sparks circle over the hull
+function drawBossStun() {
+  if (state === "title" || !boss || !(boss.stun > 0)) return;
+  const D = bossDef();
+  for (let i = 0; i < 3; i++) {
+    const a = time * 5 + i * 2.1;
+    ctx.fillStyle = i % 2 ? "#ffe066" : "#ffffff";
+    pip(boss.x + Math.cos(a) * (D.w / 2), boss.y - D.h / 2 - 3 + Math.sin(a) * 2 + TOP, 1);
   }
 }
 

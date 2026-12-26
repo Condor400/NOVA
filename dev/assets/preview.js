@@ -23,7 +23,7 @@
     () => { paused = false; }, () => { prChoice = null; }, () => { prShopOpen = false; },
     () => { depotOpen = false; depot = null; }, () => { paths = null; }, () => { slide = null; }, () => { clearing = false; },
     () => { rocks = []; }, () => { raiders = []; }, () => { flitters = []; }, () => { comets = []; }, () => { mines = []; },
-    () => { eshots = []; }, () => { gems = []; }, () => { boss = null; }, () => { flare = null; },
+    () => { eshots = []; }, () => { gems = []; }, () => { boss = null; },
     () => { evt = null; }, () => { wreck = null; }, () => { cometDue = false; },
     () => { raidersLeft = 99; }, () => { bossT = 999; }, () => { cometTimer = 999; }, () => { enemyTimer = 999; },
     () => { rockTimer = 999; }, () => { flitTimer = 999; }, () => { lives = 3; }, () => { bannerTimer = 0; },
