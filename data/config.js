@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 118,
+	balance: 119,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -84,7 +84,7 @@ const NOVA_CONFIG = {
 		gemPickup: { base: 11, min: 2 }, // pickup radius, px
 		gemPull: { base: 0, min: 0 }, // > 0: gems accelerate toward you (px/s²)
 		gemPullCap: { base: 90, min: 0 }, // top speed of pulled gems
-		gemOrbiter: { base: 2, min: 1, round: "round" }, // gems that bring back one orbiter lost this sector
+		gemOrbiter: { base: 6, min: 1, round: "round" }, // gems that bring back one orbiter lost this sector
 		// scoring and specials
 		chainChance: { base: 0, min: 0, max: 1 }, // chance a broken big meteor's piece also crumbles
 		raiderPoints: { base: 1, min: 0 }, // raider points multiplier
@@ -1586,8 +1586,8 @@ const NOVA_CONFIG = {
 			gems: 7,
 			needs: "orbiters",
 			icon: "nova",
-			desc: "ONE GEM BRINGS BACK A LOST ORBITER",
-			mods: { gemOrbiter: { add: -1 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } }
+			desc: "3 GEMS BRING BACK A LOST ORBITER",
+			mods: { gemOrbiter: { add: -3 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } }
 		},
 		// attack and breaker orbiters get the range and fire rate, shield orbiters the shorter cooldown
 		{
