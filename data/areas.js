@@ -123,10 +123,10 @@ const AREAS = {
       // wing: what each buy adds to every wingman you call later this run
       //   secs: s longer on screen   shield: + shield hits   sigEvery: signature bolt that many shots sooner
       //   (never more often than every sigMin-th shot); wingmen with no bolt (Sparrows) get sigNew on the first buy
-      { id: "wingtime", name: "WINGMAN FUEL", desc: "YOUR WINGMAN STAYS 2 S LONGER, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { secs: 2 } },
-      { id: "wingarms", name: "WINGMAN ARMS", desc: "YOUR WINGMAN FIRES ITS SIGNATURE BOLT MORE OFTEN", cost: 5, max: 2, needs: "wingmen",
+      { id: "wingtime", name: "WINGMAN FUEL", desc: "WINGMAN OR GUNSHIP STAYS 2 S LONGER, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { secs: 2 } },
+      { id: "wingarms", name: "WINGMAN ARMS", desc: "WINGMAN OR GUNSHIP FIRES ITS BIG BOLT MORE OFTEN", cost: 5, max: 2, needs: "wingmen",
         wing: { sigEvery: -1, sigMin: 2, sigNew: { every: 5, dmg: 1, pierce: 0, speedMul: 1.15, lifeMul: 1 } } },
-      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON YOUR WINGMAN, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { shield: 1 } },
+      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON WINGMAN OR GUNSHIP, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { shield: 1 } },
       // LAST LIGHT and KINETIC PLATING are charms now (CFG.charms), sold below the items
     ],
     // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your

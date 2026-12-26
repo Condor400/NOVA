@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 116,
+	balance: 117,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -189,7 +189,7 @@ const NOVA_CONFIG = {
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "mining",
-			abilities: ["storm", "overdrive"],
+			abilities: ["storm", "gunship"],
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
 			mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.12 } }, // slow hauler
 			sprite: "ship_hauler",
@@ -215,7 +215,7 @@ const NOVA_CONFIG = {
 			growth: 1.35,
 			cls: "FLAGSHIP",
 			weapon: "novabolt",
-			abilities: ["overdrive", "warp"],
+			abilities: ["gunship", "warp"],
 			boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
 			mods: { thrust: { pct: -0.1 } }, // softer launch
 			sprite: "ship_arrow",
@@ -907,7 +907,11 @@ const NOVA_CONFIG = {
 		//   guns       one shot every gap s along the nose (within cone rad) at the nearest alien within range px
 		//              (a meteor about to hit them first, else any meteor in range when no alien is near),
 		//              weapon power x dmg a shot; look; pierce: hits a normal shot goes through
-		//   sig        every Nth shot is the signature bolt of ship (or sigShip): +dmg, pierce hits, speedMul, lifeMul
+		//   sig        every Nth shot is the signature bolt of ship (or sigShip): +dmg, pierce hits, speedMul,
+		//              lifeMul, splash (px of blast round what it hits)
+		//              guns: muzzles px left (-) and right of the nose, fired in turn (left out: from the nose);
+		//              gunSound: a name from sounds.js (left out: the small drone shot)
+		//   engines    exhausts px left (-) and right of the middle (left out: one)
 		//   hp         hull hits; shield = hits its shield takes first (a ring round it); shieldRegen = s without
 		//              a hit before one shield hit comes back (0 / left out: it never does)
 		// Their kills don't charge your buttons. Supply Depot upgrades (AREAS.depot.items, wing:) change these per run.
@@ -1025,6 +1029,48 @@ const NOVA_CONFIG = {
 			shieldRegen: 3,
 			r: 3,
 			sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 }
+		},
+		// GUNSHIP: an Aegis one size up. Slow and heavy, takes a beating, twin cannons and splash shells
+		{
+			id: "gunship",
+			type: "wing",
+			name: "GUNSHIP",
+			label: "GUNS",
+			icon: "wing",
+			sound: "gunshipCall",
+			stat: "gunship",
+			count: 1,
+			secs: 20,
+			sprite: "ship_gunship",
+			spread: 40,
+			enterMul: 0.6,
+			enterTurn: 0.6,
+			enterEase: 2,
+			leaveMul: 1.2,
+			speed: 90,
+			follow: 0.35,
+			accel: 120,
+			turn: 2.2,
+			grip: 3.2,
+			breakAt: 65,
+			breakSecs: 1.1,
+			cone: 0.9, // its cannons swivel, so it aims wider than its nose
+			escort: 55,
+			avoid: { look: 1, margin: 9, speedMargin: 0.04, push: 700, hole: 2.6, beam: 14 },
+			gap: 0.55,
+			range: 210,
+			shotSpeed: 290,
+			dmg: 2,
+			lead: 1,
+			look: "slug",
+			guns: [-4.2, 4.2],
+			gunSound: "gunshipCannon",
+			engines: [-2.3, 0, 2.3],
+			hp: 4,
+			shield: 2,
+			r: 7,
+			sigShip: "hull_bulwark", // the Aegis's Flak Shell
+			sig: { every: 4, dmg: 1, pierce: 0, speedMul: 1, lifeMul: 1.2, splash: 24 }
 		},
 
 		{
@@ -1833,6 +1879,10 @@ const NOVA_CONFIG = {
 		wingPulse: {
 			desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
 			help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ITS SHIELD TAKES A HIT AND RECHARGES AFTER A FEW SECONDS; A HIT WITH THE SHIELD DOWN TAKES IT OUT."
+		},
+		gunship: {
+			desc: "A HEAVY GUNSHIP LUMBERS IN AND POUNDS ALIENS",
+			help: "A HEAVY GUNSHIP, AN AEGIS BUILT ONE SIZE UP, FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS SLOW TO TURN AND SLOW TO MOVE, BUT ITS TWIN CANNONS HIT TWICE AS HARD AS A WINGMAN'S GUNS AND EVERY FOURTH SHOT IS A FLAK SHELL THAT BLASTS EVERYTHING AROUND ITS TARGET. ITS SHIELDS AND ARMOR TAKE SIX HITS. IT FLIES OFF WHEN ITS TIME IS UP."
 		},
 		nova: {
 			desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",

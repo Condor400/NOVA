@@ -121,6 +121,8 @@ const SOUNDS = {
   cometDrive:          [{ noise: 0.35, vol: 0.06, filter: 1800 }, { tone: 110, dur: 0.4, wave: "sawtooth", vol: 0.05, slide: 520 }, { tone: 600, dur: 0.12, wave: "square", vol: 0.02, slide: 1400, at: 0.05 }],
   arcDischarge:        [{ noise: 0.16, vol: 0.05, filter: 6000 }, { tone: 1400, dur: 0.05, wave: "square", vol: 0.025, slide: 300 }, { tone: 900, dur: 0.05, wave: "square", vol: 0.022, slide: 2200, at: 0.05 }, { tone: 1700, dur: 0.06, wave: "square", vol: 0.02, slide: 500, at: 0.11 }],
   wingCall:            [{ tone: 520, dur: 0.12, wave: "square", vol: 0.03, slide: 1040 }, { tone: 780, dur: 0.12, wave: "square", vol: 0.03, slide: 1560, at: 0.1 }, { noise: 0.25, vol: 0.04, filter: 2400, at: 0.05 }],   // b83 WINGMEN: two warp-ins
+  gunshipCall:         [{ tone: 130, dur: 0.4, wave: "sawtooth", vol: 0.04, slide: 260 }, { tone: 390, dur: 0.22, wave: "square", vol: 0.025, slide: 780, at: 0.18 }, { noise: 0.5, vol: 0.05, filter: 700 }],   // the GUNSHIP arrives
+  gunshipCannon:       [{ tone: 420, dur: 0.07, wave: "square", vol: 0.022, slide: 120 }, { tone: 130, dur: 0.11, wave: "triangle", vol: 0.032, slide: 55, at: 0.01 }],   // the GUNSHIP's twin cannons
   wingOut:             [{ tone: 900, dur: 0.14, wave: "sine", vol: 0.025, slide: 300 }],
   holoDecoy:           [{ tone: 1200, dur: 0.25, wave: "sine", vol: 0.035, slide: 600 }, { tone: 1205, dur: 0.25, wave: "sine", vol: 0.03, slide: 610, at: 0.04 }, { noise: 0.12, vol: 0.03, filter: 5000 }],   // b83 HOLO DECOY
   stasisField:         [{ tone: 1800, dur: 0.5, wave: "triangle", vol: 0.04, slide: 220 }, { tone: 220, dur: 0.6, wave: "sine", vol: 0.05, slide: 110, at: 0.05 }],   // b83 STASIS FIELD: time winds down

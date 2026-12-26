@@ -96,6 +96,30 @@ const SPRITES = {
 		colors: { W: "#ffffff", A: "#e2ffe8", M: "#8fd4a4", D: "#4c8a62", K: "#24402e", G: "#1f6a46", c: "#2ab86a", E: "#ffb04a" }
 	},
 
+	// GUNSHIP: the heavy ally, an Aegis one size up
+	ship_gunship: {
+		rows: [
+			"........M........",
+			"........MM.......",
+			"....D..MDD..D....",
+			"....K..MCD..K....",
+			"....D.AMCDD.K....",
+			"....MEAMCDDED....",
+			"...AMDMMGDDKMD...",
+			"...MDDAMMMMDKK...",
+			"...AMMAbBbDMMD...",
+			"..AAMDMBBbbDMDA..",
+			".AMMMMAbBbDDMDMA.",
+			"MMDAMMAMbMMDDMKMM",
+			"MDMMMMADDKDDDMDKD",
+			"BDMMMMDDKKDKDDDKb",
+			"DDDD.MKDEKDK.DDKK",
+			".KK...E.E.E...KK.",
+			"................."
+		],
+		colors: { A: "#e8faff", M: "#a9c0d6", D: "#69798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", G: "#1f5a96", E: "#ffb04a" }
+	},
+
 	ship_sparrowViolet: {
 		rows: [
 
@@ -1054,6 +1078,7 @@ const ABILITY_ART = {
 	wing: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...W..."], // you and two escorts
 	wingPrime: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "..CWC.."], // Nova Prime escorts
 	wingPulse: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...C..."], // Pulse escorts
+	gunship: ["...W...", "W.WWW.W", "W.WCW.W", "WWWCWWW", "WWWWWWW", "WW.W.WW", ".C.C.C."], // a heavy frame with two cannons
 	decoy: ["..C.C..", ".C...C.", "C..W..C", "..WWW..", ".WWWWW.", "W..W..W", "...W..."], // a ship and its flickering ghost
 	stasis: [".CCCCC.", "C..W..C", "C..W..C", "C..WWWC", "C.....C", "C.....C", ".CCCCC."], // a frozen clock
 	overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."], // a hail of shots
