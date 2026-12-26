@@ -150,7 +150,7 @@ const fpsMeter = /[?&]fps=1\b/.test(location.search) ? { at: 0, n: 0, max: 0, pr
 function drawFps(now) {
   const M = fpsMeter;
   M.n++; M.max = Math.max(M.max, now - M.prev); M.prev = now;
-  if (now - M.at >= 1000) { M.str = "FPS " + Math.round(M.n * 1000 / (now - M.at)) + "  SLOWEST " + Math.round(M.max) + " MS" + (lensLoad.level ? "  LENS " + lensLoad.level : ""); M.at = now; M.n = M.max = 0; }
+  if (now - M.at >= 1000) { M.str = "FPS " + Math.round(M.n * 1000 / (now - M.at)) + "  SLOWEST " + Math.round(M.max) + " MS"; M.at = now; M.n = M.max = 0; }
   text(M.str, 3, FH - 8, "#ffffff");
 }
 function frame(now) {
@@ -159,7 +159,6 @@ function frame(now) {
   if (!(dt > 0)) dt = 0;
   if (dt > 0.05) dt = 0.05;
   frameNo++;
-  if (!paused) lensWatch(dt);                   // eases the black hole's lens if it slows the game (game/events.js)
   screenWatch(now);                             // re-fit if the window changed without a resize event
   if (!paused) { update(dt); statTick(dt); }
   if (!paused) { updateAchToasts(dt); updateMedalToasts(dt); }

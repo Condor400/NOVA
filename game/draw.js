@@ -325,7 +325,7 @@ function drawLayer(starList, rockList, p, ox, oy) {
     if (ox >= FW || ox <= -FW || oy >= PH || oy <= -PH) return;
     ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip(); ctx.translate(ox, oy);
   }
-  const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length;   // b47: stars near a Nova Bolt bend round it
+  const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length, bent = !moved && bend;   // b47: stars near a Nova Bolt bend round it
   let L = null, col, sx, sy;
   for (const s of starList) {
     if (s.L !== L) { L = s.L; col = mixHex(starCol, "#000000", L.dim); sx = sky.x * L.drift; sy = sky.y * L.drift; }   // the next layer (game/fx.js)
@@ -333,10 +333,20 @@ function drawLayer(starList, rockList, p, ox, oy) {
     const x = skyAt(s.x - sx, FW), y = skyAt(s.y - sy, PH);
     if (lens) { drawLensed(x, y, s.b ? "#ffffff" : col, 1); continue; }
     ctx.fillStyle = s.b ? "#ffffff" : col;
+    if (bent && bendDot(x + 0.5, y + 0.5, 1, s.b)) continue;
     if (FINE > 1 && s.b) fineSparkle(x + 0.5, y + 0.5, 1, "#ffffff"); else ctx.fillRect(x, y + TOP, 1, 1);
   }
   if (!moved) drawEventWarp("stars");               // b55: a black hole bends the sky behind it (game/events.js)
-  for (const r of rockList) (r.size === SMALL ? drawAt : drawWrapped)(rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p, true), r.x, r.y);
+  for (const r of rockList) {
+    const img = rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p, true);
+    if (r.size === SMALL) { if (!bent || !bendRock(img, r.x, r.y)) drawAt(img, r.x, r.y); }
+    else if (!bent) drawWrapped(img, r.x, r.y);
+    else {                                            // its copies across the edges bend too
+      const h = ROCK_SIZES[r.size] / 2;
+      for (const x of [r.x, r.x < h ? r.x + FW : r.x > FW - h ? r.x - FW : null]) for (const y of [r.y, r.y < h ? r.y + PH : r.y > PH - h ? r.y - PH : null])
+        if (x !== null && y !== null && !bendRock(img, x, y)) drawCentered(img, x, y);
+    }
+  }
   if (!moved) drawEventWarp("rocks");
   if (moved) ctx.restore();
 }
@@ -455,6 +465,7 @@ function draw() {
   const p = pal();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FINE > 1 && !shake.x && !shake.y ? TOP : FH);      // on a fine field drawSky() covers the rest
   if (!slide && !arrival) ctx.setTransform(FINE, 0, 0, FINE, shake.x * FINE, shake.y * FINE);   // the field shakes, the HUD does not (game/fx.js)
+  bendSet();                                       // a black hole's lens on a fine field (game/events.js)
   lensBegin();                                     // a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
   if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
   novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
