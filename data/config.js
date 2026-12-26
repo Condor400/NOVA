@@ -8,10 +8,10 @@
      sprites.js   every sprite, menu icon, ability slot art and missile art
      sounds.js    the sound FX library (ships pick their sounds by name)
 
-   HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank, ship mods)
+   HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank)
    A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
        add  adds a flat amount       (shots: { add: 1 } = +1 shot per level)
-       pct  adds a percent of base   (fireGap: { pct: -0.06 } = 6% faster per level)
+       pct  adds a percent of base   (fireGap: { pct: -0.01 } = 1% faster per level)
        mul  multiplies               (orbiterGap: { mul: 0.7 })
    final = (base + all add) x (1 + all pct) x all mul, then clamped to
    the stat's min/max and rounded if the stat says so.
@@ -124,7 +124,16 @@ const NOVA_CONFIG = {
 	// from a standstill, x turn across or against it (vector thrusting, flip and brake), blended in between. Lower
 	// push = slower to build speed; lower turn = softer turns and stops. turn fades in up to `blend` px/s of drift.
 	// Against a black hole or the Maw's inhale the engine pushes harder to match the pull, up to turn.
-	// Optional mods are ship-only quirks/drawbacks, like a boon's mods.
+	//
+	// BOONS set every ship stat. A positive level is always better, a negative one is a penalty (engine: -5 = 5% less thrust).
+	//   1% a level:   engine (thrust), velocity (top speed), gyro (turning), glide (less drag), brake (stops sooner when
+	//                 coasting), fuel (tank), refill (fuel refill), rapid (fire rate), range (shot range), chain (big meteor
+	//                 pieces crumble), charging (ability charge), orbrate (orbiter fire rate), orbrange (orbiter range),
+	//                 recharge (orbiter shields come back)
+	//   whole steps:  barrel (+1 shot on screen), novac (+1 ability charge held), compact (hitbox 0.1 px smaller),
+	//                 gemluck, salvage, bounty, reserve (+1 spare ship)
+	//   on or off:    pierce, shield (1 = has it)
+	// Exact numbers for each are in section 5.
 	// ===================================================================
 	ships: [
 		// SPARROW: the starter
@@ -135,8 +144,7 @@ const NOVA_CONFIG = {
 			cls: "CORE",
 			weapon: "autocannon",
 			abilities: ["wing", "stasis"],
-			boons: { engine: 6, velocity: 4, gyro: 3, rapid: 1, barrel: 2, range: 3, shield: 1, brake: 1 },
-			mods: { thrust: { pct: -0.1 } }, // softer launch
+			boons: { engine: 14, velocity: 16, gyro: 15, brake: 15, rapid: 3, range: 30, barrel: 2, shield: 1 },
 			sprite: "ship_sparrowCompact",
 			orbiters: ["shield1"]
 		},
@@ -147,7 +155,7 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "rapid",
 			abilities: ["wing", "drive"],
-			boons: { engine: 10, velocity: 12, gyro: 4, glide: 4, rapid: 4, barrel: 2, range: 4, pierce: 1, shield: 1, brake: 2 },
+			boons: { engine: 40, velocity: 48, gyro: 20, glide: 24, brake: 30, rapid: 12, range: 40, barrel: 2, pierce: 1, shield: 1 },
 			sprite: "ship_kestrel",
 			orbiters: ["attack2", "attack2"]
 		},
@@ -160,7 +168,7 @@ const NOVA_CONFIG = {
 			abilities: ["decoy", "overdrive"],
 			glideDrag: 0.05, // very little drag: a long glide that slowly lets off
 			sail: { push: 0.38, turn: 1, blend: 30 }, // gathers speed slowly, but turns its drift and brakes at full thrust
-			boons: { engine: 5, velocity: 4, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
+			boons: { engine: 20, velocity: 16, gyro: 20, glide: 48, range: 80, barrel: 2, shield: 1, gemluck: 2, bounty: 2 },
 			sprite: "ship_glider",
 			orbiters: ["shield1"]
 		},
@@ -171,8 +179,7 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "twin",
 			abilities: ["wingPrime", "warp"],
-			boons: { engine: 8, velocity: 5, gyro: 6, brake: 2, compact: 6, rapid: 6, barrel: 5, novac: 1, chain: 2, shield: 1 },
-			mods: { shotLife: { pct: -0.15 } }, // short range
+			boons: { engine: 32, velocity: 20, gyro: 30, brake: 30, compact: 12, rapid: 18, range: -15, barrel: 5, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_wisp2",
 			orbiters: ["shield1"]
 		},
@@ -183,8 +190,7 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "repeater",
 			abilities: ["wing", "arc"],
-			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
-			mods: { thrust: { pct: 0.03 }, topSpeed: { pct: 0.04 }, orbiterCooldown: { pct: 0.5 } }, // strong engine to move its weight, slower shield recharge
+			boons: { engine: 3, velocity: 4, barrel: 3, pierce: 1, shield: 1, recharge: -50, novac: 1, chain: 15 },
 			sprite: "ship_arrowLarge2",
 			orbiters: ["shield2", "shield2"]
 		},
@@ -195,8 +201,7 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "mining",
 			abilities: ["storm", "gunship"],
-			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
-			mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.12 } }, // slow hauler
+			boons: { engine: -5, velocity: -12, barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
 			sprite: "ship_hauler",
 			orbiters: ["breaker2", "breaker2", "shield2"]
 		},
@@ -208,8 +213,7 @@ const NOVA_CONFIG = {
 			cls: "PROTOTYPE",
 			weapon: "hunter",
 			abilities: ["nova", "arc"],
-			boons: { engine: 4, velocity: 4, gyro: 4, glide: 4, rapid: 2, barrel: 1, range: 2, novac: 1, chain: 2, shield: 1 },
-			mods: { thrust: { pct: -0.1 } }, // softer launch
+			boons: { engine: 6, velocity: 16, gyro: 20, glide: 24, rapid: 6, range: 20, barrel: 1, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_harbinger",
 			orbiters: ["attack2", "shield2"]
 		},
@@ -221,8 +225,7 @@ const NOVA_CONFIG = {
 			cls: "FLAGSHIP",
 			weapon: "novabolt",
 			abilities: ["gunship", "warp"],
-			boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
-			mods: { thrust: { pct: -0.1 } }, // softer launch
+			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
 			sprite: "ship_arrow",
 			orbiters: ["shield2", "shield2"]
 		},
@@ -1283,166 +1286,50 @@ const NOVA_CONFIG = {
 
 	// ===================================================================
 	// 5. BOONS: the building blocks of every ship
-	// mods are PER LEVEL. max caps the level a ship (or a level-up card) can give;
-	// a ship's level sets how much of a boon it has. rar: card rarity (0 common,
-	// 1 rare, 2 epic), rank: Pilot Rank needed before it can show up as a level-up card.
-	// To add a boon: copy one, give it a new id, point mods at any stats.
+	// A ship lists { boonId: level }, and mods are PER LEVEL. A positive level helps, a negative one
+	// is a penalty. Percent boons are 1% a level, so the level is the percent: engine: 14 = +14% thrust.
+	// max caps the level; there is no cap on penalties, but every stat stops at its own min and max (section 1).
+	// To add a boon: copy a line, give it a new id, point mods at any stats.
+	//
+	// The rest is only for level-up cards (off unless economy.levelUpBoonCards is true):
+	// card: levels one card gives (1 if left out), lines: the card's text, rar: rarity (0 common, 1 rare,
+	// 2 epic), rank: Pilot Rank needed before it shows up.
 	// ===================================================================
-	boons: [{
-			id: "engine",
-			name: "ION ENGINE",
-			lines: ["+4% THRUST"],
-			max: 12,
-			rar: 0,
-			icon: "speed",
-			mods: { thrust: { pct: 0.04 } }
-		},
-		{
-			id: "velocity",
-			name: "VELOCITY CORE",
-			lines: ["+4% TOP SPEED"],
-			max: 12,
-			rar: 0,
-			icon: "speed",
-			mods: { topSpeed: { pct: 0.04 } }
-		},
-		{
-			id: "gyro",
-			name: "VECTOR GYRO",
-			lines: ["TURN 5%", "FASTER"],
-			max: 10,
-			rar: 0,
-			icon: "orbit",
-			mods: { turnRate: { pct: 0.05 } }
-		},
-		{
-			id: "glide",
-			name: "LOW-DRAG HULL",
-			lines: ["6% LESS DRAG:", "LONGER DRIFT"],
-			max: 10,
-			rar: 0,
-			icon: "wing",
-			mods: { drag: { pct: -0.06 } }
-		},
-		{
-			id: "brake",
-			name: "INERTIA BRAKE",
-			lines: ["COAST TO A STOP", "15% SOONER"],
-			max: 6,
-			rar: 0,
-			icon: "anchor",
-			mods: { coastBrake: { add: 0.15 } }
-		},
-		{
-			id: "compact",
-			name: "COMPACT FRAME",
-			lines: ["SMALLER HITBOX"],
-			max: 10,
-			rar: 1,
-			icon: "ship",
-			mods: { hitRadius: { add: -0.2 } }
-		}, // floor: hitRadius min 2
-		{
-			id: "rapid",
-			name: "OVERDRIVE COIL",
-			lines: ["FIRE 3%", "FASTER"],
-			max: 12,
-			rar: 0,
-			icon: "gap",
-			mods: { fireGap: { pct: -0.03 } }
-		},
-		{
-			id: "barrel",
-			name: "MULTI-BARREL",
-			lines: ["+1 SHOT", "ON SCREEN"],
-			max: 5,
-			rar: 0,
-			icon: "plus",
-			mods: { shots: { add: 1 } }
-		}, // whole shots: no smaller step
-		{
-			id: "range",
-			name: "LONG BARREL",
-			lines: ["+10% SHOT", "RANGE"],
-			max: 12,
-			rar: 0,
-			icon: "beam",
-			mods: { shotLife: { pct: 0.10 } }
-		},
-		{
-			id: "pierce",
-			name: "PIERCING ROUNDS",
-			lines: ["SHOTS PASS", "SMALL METEORS"],
-			max: 1,
-			rar: 1,
-			icon: "pierce",
-			mods: { pierce: { add: 1 } }
-		},
-		{
-			id: "novac",
-			name: "REACTOR CHARGE",
-			lines: ["ABILITY: HOLD", "1 MORE CHARGE"],
-			max: 4,
-			rar: 1,
-			icon: "nova",
-			mods: { charges: { add: 1 } }
-		},
-		{
-			id: "shield",
-			name: "AEGIS SHIELD",
-			lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"],
-			max: 1,
-			rar: 1,
-			icon: "shield",
-			mods: { shield: { add: 1 } }
-		},
-		{
-			id: "reserve",
-			name: "EMERGENCY FRAME",
-			lines: ["+1 SPARE SHIP"],
-			max: 3,
-			rar: 2,
-			icon: "heart",
-			mods: { extraLives: { add: 1 } }
-		},
-		{
-			id: "gemluck",
-			name: "SALVAGE LUCK",
-			lines: ["+20% GEMS,", "+25 EACH"],
-			max: 10,
-			rar: 0,
-			icon: "gem",
-			mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 25 } }
-		},
-		{
-			id: "salvage",
-			name: "SALVAGE BAY",
-			lines: ["GEMS LAST 1S MORE", "WIDER PICKUP"],
-			max: 6,
-			rar: 0,
-			icon: "gem",
-			mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } }
-		},
-		{
-			id: "chain",
-			name: "FRACTURE CHAIN",
-			lines: ["BIG METEORS MAY", "BREAK TWICE"],
-			max: 8,
-			rar: 1,
-			rank: 6,
-			icon: "pierce",
-			mods: { chainChance: { add: 0.075 } }
-		},
-		{
-			id: "bounty",
-			name: "BOUNTY CONTRACT",
-			lines: ["ALIENS +25%", "+5% GEM DROP"],
-			max: 6,
-			rar: 1,
-			rank: 6,
-			icon: "coin",
-			mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 0.05 } }
-		},
+	boons: [
+		// flight, 1% a level
+		{ id: "engine", mods: { thrust: { pct: 0.01 } }, max: 100, name: "ION ENGINE", icon: "speed", rar: 0, card: 4, lines: ["+4% THRUST"] },
+		{ id: "velocity", mods: { topSpeed: { pct: 0.01 } }, max: 100, name: "VELOCITY CORE", icon: "speed", rar: 0, card: 4, lines: ["+4% TOP SPEED"] },
+		{ id: "gyro", mods: { turnRate: { pct: 0.01 } }, max: 100, name: "VECTOR GYRO", icon: "orbit", rar: 0, card: 5, lines: ["TURN 5%", "FASTER"] },
+		{ id: "glide", mods: { drag: { pct: -0.01 } }, max: 80, name: "LOW-DRAG HULL", icon: "wing", rar: 0, card: 6, lines: ["6% LESS DRAG:", "LONGER DRIFT"] },
+		{ id: "brake", mods: { coastBrake: { add: 0.01 } }, max: 100, name: "INERTIA BRAKE", icon: "anchor", rar: 0, card: 15, lines: ["COAST TO A STOP", "15% SOONER"] }, // starts at 0, so a penalty does nothing
+		{ id: "fuel", mods: { fuel: { pct: 0.01 } }, max: 100, name: "AUX TANK", icon: "plus", rar: 0, card: 4, lines: ["+4% FUEL TANK"] },
+		{ id: "refill", mods: { fuelRegen: { pct: 0.01 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
+
+		// main gun
+		{ id: "rapid", mods: { fireGap: { pct: -0.01 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
+		{ id: "range", mods: { shotLife: { pct: 0.01 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
+		{ id: "barrel", mods: { shots: { add: 1 } }, max: 5, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
+		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "SMALL METEORS"] },
+		{ id: "chain", mods: { chainChance: { add: 0.01 } }, max: 60, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
+
+		// defense
+		{ id: "shield", mods: { shield: { add: 1 } }, max: 1, name: "AEGIS SHIELD", icon: "shield", rar: 1, lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"] },
+		{ id: "compact", mods: { hitRadius: { add: -0.1 } }, max: 20, name: "COMPACT FRAME", icon: "ship", rar: 1, card: 2, lines: ["SMALLER HITBOX"] }, // px off the hitbox radius; a penalty makes it bigger
+		{ id: "reserve", mods: { extraLives: { add: 1 } }, max: 3, name: "EMERGENCY FRAME", icon: "heart", rar: 2, lines: ["+1 SPARE SHIP"] },
+
+		// abilities
+		{ id: "novac", mods: { charges: { add: 1 } }, max: 4, name: "REACTOR CHARGE", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE CHARGE"] },
+		{ id: "charging", mods: { chargeNeed: { pct: -0.01 } }, max: 50, name: "CHARGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITIES CHARGE", "3% FASTER"] }, // 1% fewer kills per charge a level
+
+		// orbiters
+		{ id: "orbrate", mods: { orbiterGap: { pct: -0.01 } }, max: 50, name: "ORBITER COIL", icon: "orbit", rar: 0, card: 4, lines: ["ORBITERS FIRE", "4% FASTER"] },
+		{ id: "orbrange", mods: { orbiterRange: { pct: 0.01 } }, max: 100, name: "ORBITER OPTICS", icon: "orbit", rar: 0, card: 5, lines: ["+5% ORBITER", "RANGE"] },
+		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.01 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
+
+		// salvage
+		{ id: "gemluck", mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 25 } }, max: 10, name: "SALVAGE LUCK", icon: "gem", rar: 0, lines: ["+20% GEMS,", "+25 EACH"] },
+		{ id: "salvage", mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } }, max: 6, name: "SALVAGE BAY", icon: "gem", rar: 0, lines: ["GEMS LAST 1S MORE", "WIDER PICKUP"] },
+		{ id: "bounty", mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 0.05 } }, max: 6, name: "BOUNTY CONTRACT", icon: "coin", rar: 1, rank: 6, lines: ["ALIENS +25%", "+5% GEM DROP"] },
 	],
 
 	// ===================================================================
