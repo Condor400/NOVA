@@ -461,6 +461,10 @@ const EV_TYPES = {
       for (const gm of gems) {
         const g = pull(gm.x, gm.y);
         if (!g.f) continue;
+        if (gm.crate) {                              // it can't eat a ship part: one too close is pushed out to where you can reach it
+          if (g.d < v.h + E.crateKeep) { gm.x = wrapX(gm.x - g.ux * E.cratePush * dt); gm.y = wrapY(gm.y - g.uy * E.cratePush * dt); }
+          continue;
+        }
         gm.vx += g.ux * E.gem * g.f * dt; gm.vy += g.uy * E.gem * g.f * dt;
         if (g.d < v.h) { gm.life = 0; eat(gm.x, gm.y, pal().gem, 1); }
       }

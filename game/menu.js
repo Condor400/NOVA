@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
-      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, pp: pursePart, haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
+      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
       job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave() };   // Dec 21 2026: the depot's contract, counter item and HOLD     // the sector's area and heat (game/paths.js)
     // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run

@@ -45,7 +45,17 @@ function starActPay() {
 // ---------- the arrival scenes ----------
 // this sector is won and the next one is a boss's, with the star's act ending here
 const arrivalDue = () => { const a = clearing && !depot && !paths ? starAct(wave) : null; return !!(a && a.last && isBossWave(wave + 1)); };
+// the scene waits while loot is on the field (STAR.loot): { t: s waited, idle: s since the last piece }, or null
+let starHold = null;
+const starHoldLeft = () => Math.max(0, STAR.loot.maxSecs - starHold.t);
+function holdForLoot(dt) {
+  const left = lootLeft();
+  if (!starHold) { if (!left) return false; starHold = { t: 0, idle: 0 }; }
+  starHold.t += dt; starHold.idle = left ? 0 : starHold.idle + dt;
+  return left ? starHold.t < STAR.loot.maxSecs : starHold.idle < STAR.loot.settleSecs;
+}
 function startArrival() {
+  starHold = null;
   const id = starAct(wave).event;
   // a run resumed after the sector was won has no event running: the scene still needs its star
   if (!evt || evt.id !== id) { evt = evMake(id, ""); evt.won = true; evt.t = 5; }
@@ -77,8 +87,7 @@ const starCentre = () => evt && evt.x != null ? { x: evt.x, y: evt.y } : starAt(
 // the boss's sector starts behind the flash
 function arriveBoss() {
   const A = arrival;
-  for (const g of gems) collectGem(g);
-  gems = []; endEvent(); star.carry = null;
+  sweepLoot(true); endEvent(); star.carry = null;
   if (A.id === "blackhole") { ship.x = FW / 2; ship.y = PH * 0.7; ship.a = 0; }
   ship.vx = ship.vy = 0; ship.over = 0;
   setArea(area.id, []);                             // the same part of the sky, without the last gate's heat

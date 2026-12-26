@@ -211,7 +211,10 @@ const AREAS = {
   //   so there are no gates there (game/star.js). Sector k of an act uses entry k of the event's `stages`.
   // pay: what clearing the last sector of an act pays (gems into the purse, points before the sector multiplier)
   // arrive: s each arrival scene takes, fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
+  // loot: while gems or crates are still on the field the scene waits, up to maxSecs; it goes settleSecs after the
+  //   last piece is picked up. Nothing can hit you meanwhile, and anything left is swept up.
   star: {
+    loot: { maxSecs: 10, settleSecs: 0.8 },
     acts: [[1, 4, "supernova"], [6, 9, "pulsar"], [11, 14, "blackhole"]],
     pay: { gems: 4, points: 2500 },
     arrive: { supernova: 2.2, pulsar: 2.4, blackhole: 2.2 }, fade: 1.1, bossSecs: 0.7,
@@ -232,6 +235,7 @@ const AREAS = {
       horizon: 8, horizonMax: 24,                  // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
       ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
+      crateKeep: 16, cratePush: 40,                // ship parts are not pulled: one this close to the horizon (px) is pushed out at cratePush px/s
       falloff: 1.2,                                // pull x (1 - d/pullR)^falloff
       // it keeps swelling all wave: horizon, reach and pull all top out after ~55 meal points
       growH: 0.3, growR: 2, growRMax: 110,         // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)

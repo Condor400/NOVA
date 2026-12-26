@@ -67,6 +67,7 @@ const bigsOnField = () => rocks.filter(r => isBigRock(r.size)).length;
 const waveRaiders = w => isBossWave(w) ? 0 : Math.min(Math.round((RAID.perWave + RAID.perWaveStep * (w - 1)) * crowdK() * SEC().raiders), Math.round(RAID.perWaveMax * SEC().raiders));
 // a new wave: the meteors left over stay, and the field is topped up with big ones
 function spawnWave(fresh) {
+  starHold = null;
   if (fresh !== false) rocks = [];               // a new game (or the title screen) starts with a fresh field
   const n = rockTarget(), nIron = Math.round(ironRocks(wave) * crowdK());
   const nXL = Math.min(Math.round(xlRocks(wave) * crowdK()), n - nIron);   // a few come as XL
