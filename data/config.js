@@ -22,13 +22,13 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 121,
+	balance: 122,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
 	     2. Ships            ships, shipHeadings, exhaust
 	     3. Weapons          weapons, wingBolts, flySoundMax, edgeWrapKeep, novaFx, sigFx, looks, orbiterShot, shatterShot
-	     4. Abilities        abilities (wingmen first), abilityBoss, gemHome
+	     4. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     5. Boons            boons
 	     6. Upgrades         upgrades, upgradeCosts, growth
 	     7. Charms           charms
@@ -117,6 +117,7 @@ const NOVA_CONFIG = {
 	//   growth    x how much this ship gains from Armory upgrades and mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
+	//   wingman   its ally, on a third button with its own timer: the id of a type wing entry in section 4.
 	// Its one-line summary is in shipLines and its story in shipLore (section 13), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
@@ -144,7 +145,8 @@ const NOVA_CONFIG = {
 			growth: 1,
 			cls: "CORE",
 			weapon: "autocannon",
-			abilities: ["wing", "stasis"],
+			abilities: ["warp", "stasis"],
+			wingman: "wing",
 			boons: { engine: 14, velocity: 16, gyro: 15, brake: 15, rapid: 3, range: 30, barrel: 2, shield: 1 },
 			sprite: "ship_sparrowCompact",
 			orbiters: ["shield1"]
@@ -155,7 +157,8 @@ const NOVA_CONFIG = {
 			growth: 0.8,
 			cls: "FLEET",
 			weapon: "rapid",
-			abilities: ["wing", "drive"],
+			abilities: ["overdrive", "drive"],
+			wingman: "wing",
 			boons: { engine: 40, velocity: 48, gyro: 20, glide: 24, brake: 30, rapid: 12, range: 40, barrel: 2, pierce: 1, shield: 1 },
 			sprite: "ship_kestrel",
 			orbiters: ["attack2", "attack2"]
@@ -167,6 +170,7 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "accelerator",
 			abilities: ["decoy", "overdrive"],
+			wingman: "wingPrime",
 			glideDrag: 0.05, // very little drag: a long glide that slowly lets off
 			sail: { push: 0.38, turn: 1, blend: 30 }, // gathers speed slowly, but turns its drift and brakes at full thrust
 			boons: { engine: 20, velocity: 16, gyro: 20, glide: 48, range: 80, barrel: 2, shield: 1, gemluck: 2, bounty: 2 },
@@ -179,7 +183,8 @@ const NOVA_CONFIG = {
 			growth: 1.05,
 			cls: "FLEET",
 			weapon: "twin",
-			abilities: ["wingPrime", "warp"],
+			abilities: ["nova", "warp"],
+			wingman: "wingPrime",
 			boons: { engine: 32, velocity: 20, gyro: 30, brake: 30, compact: 12, rapid: 18, range: -15, barrel: 5, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_wisp2",
 			orbiters: ["shield1"]
@@ -190,7 +195,8 @@ const NOVA_CONFIG = {
 			growth: 0.9,
 			cls: "FLEET",
 			weapon: "repeater",
-			abilities: ["wing", "arc"],
+			abilities: ["stasis", "arc"],
+			wingman: "wing",
 			boons: { engine: 3, velocity: 4, barrel: 3, pierce: 1, shield: 1, recharge: -50, novac: 1, chain: 15 },
 			sprite: "ship_arrowLarge2",
 			orbiters: ["shield2", "shield2"]
@@ -201,7 +207,8 @@ const NOVA_CONFIG = {
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "mining",
-			abilities: ["storm", "gunship"],
+			abilities: ["storm", "warp"],
+			wingman: "gunship",
 			boons: { engine: -5, velocity: -12, barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
 			sprite: "ship_hauler",
 			orbiters: ["breaker2", "breaker2", "shield2"]
@@ -214,6 +221,7 @@ const NOVA_CONFIG = {
 			cls: "PROTOTYPE",
 			weapon: "hunter",
 			abilities: ["nova", "arc"],
+			wingman: "wingPulse",
 			boons: { engine: 6, velocity: 16, gyro: 20, glide: 24, rapid: 6, range: 20, barrel: 1, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_harbinger",
 			orbiters: ["attack2", "shield2"]
@@ -225,7 +233,8 @@ const NOVA_CONFIG = {
 			growth: 1.35,
 			cls: "FLAGSHIP",
 			weapon: "novabolt",
-			abilities: ["gunship", "warp"],
+			abilities: ["nova", "warp"],
+			wingman: "gunship",
 			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
 			sprite: "ship_arrow",
 			orbiters: ["shield2", "shield2"]
@@ -880,7 +889,7 @@ const NOVA_CONFIG = {
 	shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
 
 	// ===================================================================
-	// 4. ABILITIES: the two ability buttons (wingmen first)
+	// 4. ABILITIES: the two ability buttons, and the wingmen (first in the list)
 	// type picks the behavior; every other number is that behavior's
 	// tuning, so a new ability can reuse a type with different numbers:
 	//   pulse   pulls things in, then a ring grows from the ship (pullRadius, pullSecs, pullSpeed,
@@ -891,21 +900,27 @@ const NOVA_CONFIG = {
 	//   arc     a field that zaps shots and chains lightning (secs, radius, gap, links, bossDamage...)
 	//   ram     COMET DRIVE: fly unhittable at speed, smashing what you touch (speed, secs, radius, dmg...)
 	//   warp    jump next to an enemy and release a mini nova on landing (cooldown: its own timer, no charges)
-	//   wing    WINGMAN: allied fighters fly in and hunt for secs (count, speed, avoid, gap, range...)
+	//   wing    WINGMAN: allied fighters fly in and hunt for secs (count, recharge, speed, avoid, gap, range...)
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
 	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
 	// Every ship carries a fixed pair, ships[].abilities in section 2, one on each
 	// controller button. Each button keeps its own charges (every kill charges both);
-	// using one never spends the other's.
+	// using one never spends the other's. Every ship also has ships[].wingman, a type wing entry
+	// on a third button: it takes no charges and is ready again recharge seconds after it has gone.
 	// icon: menu icon (ICONS); its touchpad art is ABILITY_ART[id] in sprites.js.
 	// sound: a name from sounds.js. Its desc and help are in abilityText (section 13).
 	// Charges come from the charges/chargeNeed stats and economy.charge.
 	// ===================================================================
+	// wingmanRules: bossWaves: can wingmen and gunships fly in boss waves? false = the button is locked until the
+	// boss's wave is over, the recharge timer waits, and an ally still out when the wave starts flies off.
+	// An ally sent home early (a boss wave, the gates or a depot) recharges only for the share of its time it used.
+	wingmanRules: { bossWaves: false },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
 		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
 		// attack runs at it; with none on screen it loops round a spot escort px ahead of you.
+		//   recharge   s from when it leaves or is shot down until you can call it again
 		//   sprite / ship  the frame it is drawn as: a sprite, or a hull id (drawn in fleet colors)
 		//   flight     speed px/s top, plus your own top speed x follow; accel px/s/s; turn rad/s; grip (drift;
 		//              lower slides more); attack runs break off breakAt px from the target for breakSecs
@@ -934,6 +949,7 @@ const NOVA_CONFIG = {
 			stat: "wingman",
 			count: 1,
 			secs: 20,
+			recharge: 90,
 			sprite: "ship_wingman",
 			spread: 30,
 			enterMul: 0.45,
@@ -972,6 +988,7 @@ const NOVA_CONFIG = {
 			stat: "prime wingman",
 			count: 1,
 			secs: 20,
+			recharge: 90,
 			ship: "hull_arrow",
 			spread: 34,
 			enterMul: 0.45,
@@ -1004,13 +1021,14 @@ const NOVA_CONFIG = {
 		{
 			id: "wingPulse",
 			type: "wing",
-			name: "PULSE WINGMAN",
+			name: "PULSE WINGMEN",
 			label: "WING",
 			icon: "wing",
 			sound: "wingCall",
 			stat: "pulse wingman",
 			count: 2,
 			secs: 8,
+			recharge: 75,
 			ship: "hull_wisp",
 			spread: 26,
 			enterMul: 0.45,
@@ -1050,6 +1068,7 @@ const NOVA_CONFIG = {
 			stat: "gunship",
 			count: 1,
 			secs: 20,
+			recharge: 120,
 			sprite: "ship_gunship",
 			spread: 40,
 			enterMul: 0.6,
@@ -1768,11 +1787,11 @@ const NOVA_CONFIG = {
 		},
 		wingPrime: {
 			desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
-			help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS RAILS PIERCE AND REACH FAR, AND EVERY FOURTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS."
+			help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS RAILS PIERCE AND REACH FAR, AND EVERY SIXTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS."
 		},
 		wingPulse: {
-			desc: "A PULSE STRIKER DARTS IN AND HUNTS ALIENS",
-			help: "A PULSE STRIKE FRAME DARTS IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS QUICK AND SMALL, WITH FAST SHORT-RANGE TWIN LASERS, AND EVERY FIFTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. ITS SHIELD TAKES A HIT AND RECHARGES AFTER A FEW SECONDS; A HIT WITH THE SHIELD DOWN TAKES IT OUT."
+			desc: "TWO PULSE STRIKERS DART IN AND HUNT ALIENS",
+			help: "TWO PULSE STRIKE FRAMES DART IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNT ALIENS ON THEIR OWN. THEY ARE QUICK AND SMALL, WITH FAST SHORT-RANGE LASERS, AND EVERY EIGHTH SHOT IS A NOVA BOLT. THEY STAY A SHORT TIME, BUT RECHARGE SOONER. A SHIELD TAKES A HIT AND COMES BACK AFTER A FEW SECONDS; A HIT WITH THE SHIELD DOWN TAKES ONE OUT."
 		},
 		gunship: {
 			desc: "A HEAVY GUNSHIP LUMBERS IN AND POUNDS ALIENS",

@@ -63,22 +63,22 @@ function devRunsCopyJSON() {
   profIO("backup", { title: "RUN STATS (JSON)", text,
     note: "Every run in full plus lifetime totals. Tap COPY and paste it into a note or a file for analysis. Field names are explained in game/core.js (run stats)." });
 }
-const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2", "charms", "mastery", "rank", "warp", "startWave", "wave", "wavesCleared",
-  "score", "secs", "kills", "livesLost", "topDeath", "elites", "bossFights", "bossKills", "bossSecs", "ab1Uses", "ab1Fizz", "ab1Waste", "ab2Uses", "ab2Fizz", "ab2Waste",
+const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2", "wingman", "charms", "mastery", "rank", "warp", "startWave", "wave", "wavesCleared",
+  "score", "secs", "kills", "livesLost", "topDeath", "elites", "bossFights", "bossKills", "bossSecs", "ab1Uses", "ab1Fizz", "ab1Waste", "ab2Uses", "ab2Fizz", "ab2Waste", "wingmanUses",
   "shots", "shotHits", "accuracy", "gemsDropped", "gemsGot", "gemsExpired", "depotVisits", "depotBuys", "depotGems", "fuelBurn", "fuelDrySecs", "fuelDry", "gemsEarned", "gemsSpent", "gemsBanked", "gemsLost", "crates", "partsKept", "xp", "extraShips", "extraShipsWasted", "medals",
   "orbKills", "orbKillsMeteor", "orbKillsEnemy", "orbLost", "orbLostMeteor", "orbLostShot", "orbLostFlitter",
   "shieldsBroken", "shieldShip", "shieldPlate", "shieldOrbiter", "lastLight", "bossOrbKills", "bossOrbLost", "bossShields", "bossLastLight",
   "scoreMeteor", "scoreRaider", "scoreElite", "scoreBoss", "scoreComet", "scoreFlitter", "scoreGem", "scoreMedal", "areas", "heat",
   "device", "field", "avgSpeed", "avgSpeedPct", "maxSpeed", "thrustPct", "coastPct", "stillPct", "firePct",
   "gunShots", "gunHits", "gunAccuracy", "sigShots", "sigHits", "sigAccuracy",
-  "gunAliens", "gunLarvae", "gunMeteors", "sigAliens", "sigLarvae", "sigMeteors", "ab1Aliens", "ab1Larvae", "ab1Meteors", "ab2Aliens", "ab2Larvae", "ab2Meteors",
+  "gunAliens", "gunLarvae", "gunMeteors", "sigAliens", "sigLarvae", "sigMeteors", "ab1Aliens", "ab1Larvae", "ab1Meteors", "ab2Aliens", "ab2Larvae", "ab2Meteors", "wingmanAliens", "wingmanLarvae", "wingmanMeteors",
   "killsBy", "bossDamageBy", "miniBossDamageBy", "gunKillsDuring", "savedFrom", "losses", "bosses", "miniBosses", "depotItems", "wins"];
 // the v 4 columns (sources, flight, fights); blank for older runs. Lists read "name:value name:value"
 function devV4(r) {
   const m = r.m || {};
   const dp = (r.dp || []).map(d => d[0] + "@" + d[2]).join(" ");
   const fights = a => (a || []).map(b => b[0] + "@" + b[1] + ":" + b[2] + "s" + (b[4] === 2 ? ":driven off" : b[4] ? "" : ":not killed")).join(" ");
-  if (!(r.v >= 4)) return Array(33).fill("").concat([fights(r.bs), "", dp]);
+  if (!(r.v >= 4)) return Array(36).fill("").concat([fights(r.bs), "", dp]);
   const by = r.by || {}, gs = r.gs || [0, 0, 0, 0], sc = m.scr || [], und = s => String(s).replace(/ /g, "_");
   const list = o => Object.entries(o).filter(e => e[1]).sort((a, b) => b[1] - a[1]).map(([k, v]) => und(k) + ":" + v).join(" ");
   const col = i => Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v[i]]));
@@ -88,7 +88,7 @@ function devV4(r) {
   const acc = (a, b) => b ? (a / b).toFixed(3) : "";
   return [sc[0] || "", sc.length ? sc[1] + "x" + sc[2] : "", avg(1), avg(2), fl.length ? Math.max(...fl.map(f => f[3])) : "", avg(4), avg(5), avg(6), avg(7),
     gs[0], gs[1], acc(gs[1], gs[0]), gs[2], gs[3], acc(gs[3], gs[2]),
-    ...three("gun"), ...three("sig"), ...ab(0), ...ab(1),
+    ...three("gun"), ...three("sig"), ...ab(0), ...ab(1), ...ab(2),
     list(Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v[0] + v[1] + v[2]]))), list(col(3)), list(col(4)), list(r.du || {}),
     Object.entries(r.sv || {}).map(([k, o]) => list(Object.fromEntries(Object.entries(o).map(([c, v]) => [k + ">" + c, v])))).join(" "),
     (r.hits || []).map(h => und(h[3] ? h[3] + " shot" : h[0]) + "@" + h[1]).join(" "), fights(r.bs), fights(r.as), dp];
@@ -108,10 +108,10 @@ function devRunCSVRow(r) {
   const q = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const top = devTop(r.dc, 1)[0];
   const medals = Object.keys(r.x || {}).filter(k => k.indexOf("medal ") === 0).reduce((s, k) => s + r.x[k], 0);
-  const row = [new Date(r.t || 0).toISOString(), r.end || "dead", Object.keys(r.dv || {}).join("+"), m.ver || "", m.ship || "", m.ab ? m.ab[0] : "", m.ab ? m.ab[1] : "",
+  const row = [new Date(r.t || 0).toISOString(), r.end || "dead", Object.keys(r.dv || {}).join("+"), m.ver || "", m.ship || "", m.ab ? m.ab[0] : "", m.ab ? m.ab[1] : "", (m.ab || [])[2] || "",
     (m.ch || []).join("+"), m.mast || "", m.rk || "", m.warp || "", r.r0, r.r, r.w, r.s, r.secs, r.k, devSum(r.dc), top ? top[0] : "", devSum(r.el),
     bs.length, bs.filter(b => b[4]).length, bs.reduce((s, b) => s + b[2], 0),
-    (ab[0] || [])[0] | 0, (ab[0] || [])[1] | 0, (ab[0] || [])[2] | 0, (ab[1] || [])[0] | 0, (ab[1] || [])[1] | 0, (ab[1] || [])[2] | 0,
+    (ab[0] || [])[0] | 0, (ab[0] || [])[1] | 0, (ab[0] || [])[2] | 0, (ab[1] || [])[0] | 0, (ab[1] || [])[1] | 0, (ab[1] || [])[2] | 0, (ab[2] || [])[0] | 0,
     r.sf | 0, r.sh | 0, r.sf ? (r.sh / r.sf).toFixed(3) : "", r.gd | 0, (r.pu || {}).gem | 0, r.gx | 0, r.dvis | 0, dp.length, dp.reduce((s, d) => s + d[1], 0),
     r.fu ? r.fu[0] : "", r.fu ? r.fu[1] : "", r.fu ? r.fu[2] : "",
     ...[0, 1, 2, 3].map(i => (r.gm || [])[i] | 0), (r.cr || []).length, (r.cr || []).filter(c => c[3] === 1).length, r.xp | 0, r.xl | 0, r.xw | 0, medals,

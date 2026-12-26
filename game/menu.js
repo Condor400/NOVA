@@ -15,7 +15,7 @@ const MENU = {
     const lv = lost ? lives - 1 : lives;
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      s1: slotCharges.slice(), s1Kills: slotKills.slice(), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
+      s1: slotCharges.slice(), s1Kills: slotKills.slice(), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
       area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
       job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave() };   // Dec 21 2026: the depot's contract, counter item and HOLD     // the sector's area and heat (game/paths.js)
     // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
@@ -40,6 +40,8 @@ const MENU = {
       slotCharges[i] = clamp(c == null ? CFG.charge.start : c | 0, 0, s1Max());
       slotKills[i] = clamp(k | 0, 0, s1Need() - 1);
     }
+    const ally = slotAbility(ALLY_SLOT);
+    allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
     lastUsed = !!s.last; ironUsed = !!s.iron; gemsGot = Math.max(0, s.gems | 0);
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
     const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
@@ -103,7 +105,7 @@ const MENU = {
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
       "Beside the stick, FUEL shows your tank, THR your throttle and SPD your speed, with the speed bonus under it.",
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
-      "Hold FIRE to keep firing. The two buttons above it are the abilities you picked in the Armory: tap one to use it. WARP jumps you to the safest spot nearby.",
+      "Hold FIRE to keep firing. The two buttons around it are your ship's abilities: tap one to use it. The button farther out calls your WINGMAN or GUNSHIP. It is ready when you launch and recharges on a timer once your ally has gone. It is locked in boss sectors.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#SECTOR PATHS",
       "When a sector is cleared, three gates open: LEFT, TOP and RIGHT. Fly into one to pick where you go next. Nothing can hit you while the gates are open.",
@@ -170,7 +172,7 @@ const MENU = {
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
-      pts: "ON: " + (SHIPS.filter(h => (h.abilities || []).includes(a.id)).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
+      pts: "ON: " + (SHIPS.filter(h => (h.abilities || []).includes(a.id) || h.wingman === a.id).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
   ],
 };
 function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play page
@@ -669,7 +671,7 @@ function drawPadPage(col) {
   mText("FAST", sens[sens.length - 1].x + sens[sens.length - 1].w, sy, "#888888", 1, "right");
   const tips = { movefire: "DRAG THE STICK ON THE LEFT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE RIGHT.",
     firemove: "DRAG THE STICK ON THE RIGHT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE LEFT." };
-  const slotTip = " THE TWO BUTTONS ABOVE FIRE ARE YOUR SHIP'S TWO ABILITIES (EACH FRAME HAS ITS OWN PAIR, SHOWN IN THE HANGAR).";
+  const slotTip = " THE TWO BUTTONS AROUND FIRE ARE YOUR SHIP'S ABILITIES, THE ONE FARTHER OUT CALLS ITS WINGMAN (SEE THE HANGAR).";
   const tip = wrapText([(tips[cur] || "") + slotTip], 52);
   tip.forEach((l, i) => mText(l, W / 2, sy + 18 + i * 8, "#ffffff", 1, "center"));
   mText("LAYOUT IS SAVED FOR THIS GAME.", W / 2, SUB.y + SUB.h - 18, "#888888", 1, "center");

@@ -64,6 +64,7 @@ function update(dt) {
   updateOverdrive(dt);                               // b83: Overdrive, Holo Decoy, Wingmen (game/abilities.js)
   updateDecoy(dt);
   updateWingmen(dt);
+  updateAlly(dt);                                    // the wingman button's timer
   updateOrbiters(dt);
   updateFlitters(dt);
   asDecoy(updateEnemy, dt);                          // b83: with a Holo Decoy out, the aliens and alphas see it as your ship

@@ -29,10 +29,10 @@ update = function (dt) {
   if (DEV.inf) statFlag("inf");
   if (DEV.oneHit) statFlag("onehit");
   if (DEV.speed !== 1) statFlag("speed");
-  if (DEV.inf) {                                   // both ability buttons full, WARP ready
+  if (DEV.inf) {                                   // both ability buttons full, WARP and the wingman ready
     const m = s1Max();
     for (let i = 0; i < 2; i++) { slotCharges[i] = m; slotKills[i] = 0; }
-    warpTimer = 0;
+    warpTimer = 0; allyTimer = 0;
   }
   if (DEV.oneHit) {
     for (const e of raiders) if (e.hp > 1) e.hp = 1;
@@ -93,7 +93,7 @@ function devDrawInfo() {
     lines.push("NEXT RAIDER " + Math.max(0, enemyTimer).toFixed(1) + "  COMET " + (cometDue ? Math.max(0, cometTimer).toFixed(1) : "-") +
       (boss ? "  HARROW " + boss.hp + "/" + boss.max : bossT > 0 ? "  HARROW IN " + bossT.toFixed(1) : ""));
     if (ship) lines.push("SHIP " + Math.round(ship.x) + "," + Math.round(ship.y) + "  SPD " + Math.round(shipSpeed()) + "  INV " + Math.max(0, ship.inv).toFixed(1));
-    lines.push("CHARGES " + slotCharges.join("/") + "  KILLS " + slotKills.join("/") + "  WARP " + Math.max(0, warpTimer).toFixed(1));
+    lines.push("CHARGES " + slotCharges.join("/") + "  KILLS " + slotKills.join("/") + "  WARP " + Math.max(0, warpTimer).toFixed(1) + "  ALLY " + allyTimer.toFixed(0));
   }
   if (!lines.length) return;
   const x = 2, y0 = HUD_TAP ? HUD_TAP + 20 : TOP + 12;      // clear of the menu button
@@ -163,7 +163,7 @@ function devClearRaiders() {
 }
 function devAddLife() { if (devInRun()) lives = Math.min(lives + 1, MAX_LIVES); }
 function devLoseShip() { if (devAlive()) { ship.inv = 0; killShip("dev"); } }
-function devFillAbilities() { if (devInRun()) { const m = s1Max(); slotCharges = [m, m]; slotKills = [0, 0]; warpTimer = 0; } }
+function devFillAbilities() { if (devInRun()) { const m = s1Max(); slotCharges = [m, m]; slotKills = [0, 0]; warpTimer = 0; allyTimer = 0; } }
 function devFillOrbiters() { if (devAlive()) { orbiters = []; fillOrbiters(); } }
 function devAddScore(n) { if (devInRun()) addScore(n); }
 // fly another ship in this run (its boons, weapon and orbiters)

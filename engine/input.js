@@ -11,14 +11,14 @@
    ===================================================================== */
 const ready = () => state === "title" || (state === "gameover" && goTimer <= 0);
 
-// the touch controller's setup (see shared/touch.js); its two ability buttons
-// are the two abilities picked in the Armory
+// the touch controller's setup (see shared/touch.js); its buttons are the
+// ship's two abilities and its wingman
 function novaTouchInit() {
   touchInit({
     id: GAME_ID,
     // controls and gauges size (1 = normal): smaller on small screens (CFG.smallScreen)
     size: () => { const m = CFG.smallScreen; return m && Math.min(window.innerWidth, window.innerHeight) <= m.shortMax ? (m.padScale || 1) : 1; },
-    buttons: 2,
+    buttons: 3,                                    // two abilities, then the wingman (ALLY_SLOT)
     ability: i => slotInfo(i),
     use: i => useSlot(i),
     active: () => (state === "play" || state === "dying") && !paused && !prChoice && !depotOpen,
