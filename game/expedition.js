@@ -144,7 +144,7 @@ function drawExit() {
     const b = EX_MIS(k), h = SHIPS.find(s => s.id === id), why = missionBlock(id), M = missionNext(id), col = why ? "#6b7280" : HG_CLS_COL[h.cls];
     prBox(b.x, b.y, b.w, b.h, why ? "#101014" : "#1c1230", why ? "#33333d" : col);
     text(h.name + " " + partsOf(id).length + "/" + blueprint(id).length, b.x + b.w - 5, b.y + 5, col, 1, "right");
-    if (why) { text(h.name, b.x + 6, b.y + 5, col); text(why, W / 2, b.y + 21, "#8a8a98", 1, "center"); return; }
+    if (why) { text(why, W / 2, b.y + 21, "#8a8a98", 1, "center"); return; }
     text("MISSION", b.x + 6, b.y + 5, "#c0a0d8");
     text(M.name, b.x + 6, b.y + 13, "#ffffff", 2);
     text(M.desc, b.x + 6, b.y + 27, "#ff9a3a");
