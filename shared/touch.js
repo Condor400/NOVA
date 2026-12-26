@@ -37,7 +37,7 @@
    touchRole(e) says whether a pointer event landed on a control.
    ===================================================================== */
 const PAD_SET_KEY = "arcade.pad";                        // { sens: 0-6 }, every game
-const PAD_SENS = [0.5, 0.65, 0.8, 1, 1.25, 1.55, 1.9];   // drag multipliers; 3 = the game's own feel
+const PAD_SENS = [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3];     // drag multipliers; 3 = the game's own feel
 const PAD_SENS_DEFAULT = 3;
 const TOUCH_TOP_BAND = 64;                               // css px along the top the stick area leaves to the menu / speaker buttons
 const PAD_GAIN = 0.87;                                   // game units per css px of drag at sensitivity 4
