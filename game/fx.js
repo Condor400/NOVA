@@ -127,7 +127,7 @@ function updateSky(dt) {
 // the sector's nebula: two colors (palettes[].nebula) through tiling noise, dithered into a few dark bands.
 // Painted once per sector and size, and kept on the sector's star list.
 function nebulaFor(list, p) {
-  if (list.neb && list.nebKey === p.id && list.neb.width === FW * FINE && list.neb.height === PH * FINE) return list.neb;
+  if (list.neb && list.nebKey === p.id && list.neb.width === FW && list.neb.height === PH) return list.neb;
   const STEP = 8, gw = Math.ceil(FW / STEP) + 1, gh = Math.ceil(PH / STEP) + 1, LV = 6, HU = 4;
   const field = base => {                            // smooth noise from 0 to 1 at every STEP px, the same at opposite edges
     const out = new Float32Array(gw * gh), r = PH / FW;
@@ -166,26 +166,15 @@ function nebulaFor(list, p) {
     }
   }
   g.putImageData(img, 0, 0);
-  if (FINE > 1) {                                    // a fine field: enlarged once, so the dither melts into smooth clouds; copies round it keep its edges tiling
-    const big = document.createElement("canvas"); big.width = FW * FINE; big.height = PH * FINE;
-    const bg = big.getContext("2d");
-    bg.scale(FINE, FINE); bg.imageSmoothingEnabled = true;
-    const pad = document.createElement("canvas"); pad.width = FW + 2; pad.height = PH + 2;
-    const pg = pad.getContext("2d");
-    for (const x of [1 - FW, 1, 1 + FW]) for (const y of [1 - PH, 1, 1 + PH]) pg.drawImage(c, x, y);
-    bg.drawImage(pad, -1, -1);
-    list.neb = big; list.nebKey = p.id;
-    return big;
-  }
   list.neb = c; list.nebKey = p.id;
   return c;
 }
 // a sector's nebula over the whole field, shifted by (ox, oy) px; it tiles, so it has no edge
 function drawNebula(list, p, ox, oy, a = 1) {
   if (!(GFX.nebula > 0)) return;
-  const c = nebulaFor(list, p), sx = skyAt(sky.x * GFX.nebulaDrift - ox, FW), sy = skyAt(sky.y * GFX.nebulaDrift - oy, PH);
+  const c = nebulaFor(list, p), sx = skyMod(Math.floor(sky.x * GFX.nebulaDrift - ox), FW), sy = skyMod(Math.floor(sky.y * GFX.nebulaDrift - oy), PH);
   ctx.globalAlpha = a;
-  for (const x of sx ? [-sx, FW - sx] : [0]) for (const y of sy ? [-sy, PH - sy] : [0]) ctx.drawImage(c, x, y + TOP, FW, PH);
+  for (const x of [-sx, FW - sx]) for (const y of [-sy, PH - sy]) ctx.drawImage(c, x, y + TOP, FW, PH);
   ctx.globalAlpha = 1;
 }
 // the sector change: the old clouds melt into the new ones while both glide along with the slide, more
@@ -194,4 +183,24 @@ function drawNebulaSlide() {
   const e = slideEase(), s = slide, x = -s.dx * FW * GFX.nebulaSlide, y = -s.dy * PH * GFX.nebulaSlide;
   drawNebula(s.old.stars, s.old.pal, x * e, y * e);
   drawNebula(stars, pal(), x * (e - 1), y * (e - 1), e);
+}
+// The soft part of the sky: black, the nebula and the widest glows of the sector's event (their sky(), game/events.js).
+// On a fine field it is put together with one dot per game pixel and laid over the field in one smooth copy: nothing in
+// it is sharp, and a full-size layer for each part would be the costliest thing in the frame.
+let skyLow = null;
+function drawSky(p) {
+  const parts = () => { if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0); drawEventSky(); };
+  if (FINE === 1) { parts(); return; }
+  if (!skyLow) skyLow = document.createElement("canvas").getContext("2d", { alpha: false });
+  const c = skyLow.canvas, main = ctx;
+  if (c.width !== FW + 1 || c.height !== PH + 1) { c.width = FW + 1; c.height = PH + 1; }     // one spare row and column for the part-pixel shift below
+  skyLow.setTransform(1, 0, 0, 1, 0, -TOP); skyLow.imageSmoothingEnabled = false;
+  skyLow.globalAlpha = 1; skyLow.globalCompositeOperation = "source-over";
+  skyLow.fillStyle = "#000"; skyLow.fillRect(0, TOP, FW + 1, PH + 1);
+  ctx = skyLow;
+  try { parts(); } finally { ctx = main; }
+  const part = v => { v *= GFX.nebulaDrift; return slide ? 0 : Math.floor((v - Math.floor(v)) * FINE) / FINE; };     // the clouds drift in the field's own steps
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(c, -part(sky.x), TOP - part(sky.y), FW + 1, PH + 1);
+  ctx.imageSmoothingEnabled = false;
 }

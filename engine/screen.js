@@ -43,7 +43,7 @@ const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progre
 const SCORE_KEY = "arcade." + GAME_ID + ".scores";
 
 const cvs = document.getElementById("c");
-const fieldCtx = cvs.getContext("2d");
+const fieldCtx = cvs.getContext("2d", { alpha: false });      // nothing shows through the field, so the browser need not blend it
 let ctx = fieldCtx;                          // where drawing goes: the field, or the 240 x 256 screen while it is drawn
 const uiC = document.createElement("canvas"); // the 240 x 256 screen, drawn here and then scaled onto the field
 uiC.width = W * FINE; uiC.height = H * FINE; uiC.fine = cvs.fine = FINE;      // .fine: dots per pixel, for the letters (drawText)
@@ -52,6 +52,12 @@ uiCtx.scale(FINE, FINE);
 cvs.width = W * FINE; cvs.height = H * FINE;
 fieldCtx.scale(FINE, FINE);
 fieldCtx.imageSmoothingEnabled = false; uiCtx.imageSmoothingEnabled = false;
+// did anything land on the 240 x 256 screen this frame? In plain flight nothing does, and laying it over the field is skipped
+let uiUsed = false;
+for (const m of ["fillRect", "strokeRect", "fill", "stroke", "drawImage", "putImageData"]) {
+  const f = uiCtx[m];
+  uiCtx[m] = function (...a) { uiUsed = true; return f.apply(this, a); };
+}
 
 const warned = new Set();
 function warnOnce(msg) { if (!warned.has(msg)) { warned.add(msg); try { console.warn("NOVA config: " + msg); } catch (e) {} } }
