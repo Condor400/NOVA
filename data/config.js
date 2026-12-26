@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 113,
+	balance: 114,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -179,7 +179,7 @@ const NOVA_CONFIG = {
 			weapon: "repeater",
 			abilities: ["wing", "arc"],
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
-			mods: { thrust: { pct: 0.03 }, topSpeed: { pct: 0.04 } }, // strong engine to move its weight
+			mods: { thrust: { pct: 0.03 }, topSpeed: { pct: 0.04 }, orbiterCooldown: { pct: 0.5 } }, // strong engine to move its weight, slower shield recharge
 			sprite: "ship_arrowLarge2",
 			orbiters: ["shield2", "shield2"]
 		},
