@@ -17,9 +17,9 @@
 
    A game calls touchInit(cfg) once, with:
      id          its save id (the stick side is saved per game)
-     fireLabel   text on the fire button ("FIRE")
      buttons     how many ability buttons (0-3)
      ability(i)  null, or { label, icon: [pixel rows], ready, count, charge 0-1 }
+                 (the label only shows when there is no icon)
      use(i)      a tap on ability button i
      active()    true while the controller should show and take touches
      colors()    { a, c }: the trim colors (they may change with the level)
@@ -162,9 +162,10 @@ function touchAbility(i) { try { const a = touch.cfg.ability(i); return a && typ
 //   - FIRE is a round button in the other corner, with the ability buttons in an arc
 //     around it. FIRE also takes a touch anywhere else on its half, so it is easy to
 //     hit without looking; the ability buttons are checked first, so they always win.
-const PAD_FIRE_R = 54;                                      // css px: FIRE's drawn radius
+const PAD_FIRE_R = 68;                                      // css px: FIRE's drawn radius
 const PAD_SLOT_R = 32;                                      // css px: an ability button's drawn radius
 const PAD_SLOT_HIT = 8;                                     // css px of extra hit area around an ability button
+const PAD_BTN_ALPHA = 0.6;                                  // how solid FIRE and the ability buttons are drawn (1 = full, lower = more see-through)
 function touchLayout() {
   if (!touch.cfg) return;
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -311,27 +312,25 @@ function touchDraw() {
   // ---- FIRE: a round button in the corner (a touch anywhere on its half also fires) ----
   const C = b => ({ x: b.cx / u, y: b.cy / u, r: b.r / u });
   const fb = C(R.fireBtn), held = touch.fire.size > 0;
-  g.globalAlpha = held ? 0.16 : 0.06; touchDisc(g, fb.x, fb.y, fb.r, held ? hue : "#ffffff");
-  g.globalAlpha = held ? 0.6 : 0.3; pixelCircle(g, fb.x, fb.y, fb.r, held ? hue : "#ffffff");
-  g.globalAlpha = held ? 0.45 : 0.25;
-  drawIcon(g, CAB_FIRE_ICON, Math.round(fb.x - 6), Math.round(fb.y - 10), 1, hue);
-  drawText(g, touch.cfg.fireLabel || "FIRE", fb.x, Math.round(fb.y + 5), "#ffffff", 1, "center");
+  g.globalAlpha = PAD_BTN_ALPHA * (held ? 0.16 : 0.06); touchDisc(g, fb.x, fb.y, fb.r, held ? hue : "#ffffff");
+  g.globalAlpha = PAD_BTN_ALPHA * (held ? 0.6 : 0.3); pixelCircle(g, fb.x, fb.y, fb.r, held ? hue : "#ffffff");
+  g.globalAlpha = PAD_BTN_ALPHA * (held ? 0.45 : 0.25);
+  drawIcon(g, CAB_FIRE_ICON, Math.round(fb.x - 6), Math.round(fb.y - 6), 1, hue);
   g.globalAlpha = 1;
 
   // ---- ability buttons: small rounds in an arc around FIRE ----
   R.slotBtns.forEach((b, i) => {
     const r = C(b), a = slots[i], ready = !!a && a.ready !== false;
-    g.globalAlpha = ready ? 0.14 : 0.05; touchDisc(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
-    g.globalAlpha = ready ? 0.8 : 0.22; pixelCircle(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
+    g.globalAlpha = PAD_BTN_ALPHA * (ready ? 0.14 : 0.05); touchDisc(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
+    g.globalAlpha = PAD_BTN_ALPHA * (ready ? 0.8 : 0.22); pixelCircle(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
     if (a && !ready && a.charge != null) {                 // recharging: the ring fills clockwise from the top
-      g.globalAlpha = 0.7; touchArc(g, r.x, r.y, r.r, clamp(a.charge, 0, 1), hue);
+      g.globalAlpha = PAD_BTN_ALPHA * 0.7; touchArc(g, r.x, r.y, r.r, clamp(a.charge, 0, 1), hue);
     }
-    g.globalAlpha = ready ? 0.6 : 0.25;
+    g.globalAlpha = PAD_BTN_ALPHA * (ready ? 0.6 : 0.25);
     if (a && Array.isArray(a.icon)) {
       const sc = a.icon.length <= 8 ? 2 : 1, iw = a.icon[0].length * sc, ih = a.icon.length * sc;
-      drawIcon(g, a.icon, Math.round(r.x - iw / 2), Math.round(r.y - ih / 2 - 3), sc, ready ? hue : "#888888");
-    }
-    if (a && a.label) drawText(g, a.label, r.x, Math.round(r.y + r.r - 9), ready ? "#ffffff" : "#888888", 1, "center");
+      drawIcon(g, a.icon, Math.round(r.x - iw / 2), Math.round(r.y - ih / 2), sc, ready ? hue : "#888888");
+    } else if (a && a.label) drawText(g, a.label, r.x, Math.round(r.y - 3), ready ? "#ffffff" : "#888888", 1, "center");
     if (a && a.count > 1) drawText(g, String(a.count), Math.round(r.x + r.r * 0.75), Math.round(r.y - r.r * 0.95), "#ffffff", 1, "center");
     g.globalAlpha = 1;
   });
