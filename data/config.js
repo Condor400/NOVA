@@ -1572,7 +1572,7 @@ const NOVA_CONFIG = {
 	// ===================================================================
 	controls: {
 		stickTurnRatio: 6 / 4.3, // the stick turns the ship this many times its turnRate stat
-		stickDead: 16,
+		stickDead: 12.8, // how far the stick moves before the ship turns (thrust starts at stickThrust, full at stickFull)
 		stickThrust: 22,
 		stickFull: 34,
 		stickMax: 38,
