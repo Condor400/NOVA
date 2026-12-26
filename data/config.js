@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 114,
+	balance: 115,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -214,7 +214,7 @@ const NOVA_CONFIG = {
 			name: "NOVA PRIME",
 			growth: 1.35,
 			cls: "FLAGSHIP",
-			weapon: "nova",
+			weapon: "novabolt",
 			abilities: ["overdrive", "warp"],
 			boons: { engine: 9, velocity: 7, gyro: 5, rapid: 4, barrel: 3, range: 7, novac: 2, shield: 1, brake: 3 },
 			mods: { thrust: { pct: -0.1 } }, // softer launch
@@ -404,7 +404,7 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// NOVA PRIME: piercing rails, and a NOVA BOLT from the wings
+		// piercing rails, and a NOVA BOLT from the wings (on no ship right now)
 		nova: {
 			name: "NOVA CANNON",
 			look: "rail",
@@ -414,6 +414,7 @@ const NOVA_CONFIG = {
 			speedMul: 1.6,
 			lifeMul: 0.7,
 			gapMul: 1.3,
+			seek: { range: 180, turn: 1.6 },
 			pierceHits: 1,
 			crumble: 0.25,
 			charged: {
@@ -429,20 +430,21 @@ const NOVA_CONFIG = {
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
-				seek: { range: 180, turn: 0.5 }
+				seek: { range: 180, turn: 1.6 }
 			}
 		},
 
-		// the NOVA BOLT as a main gun: it fires nothing else (only: true)
+		// NOVA PRIME: the NOVA BOLT as a main gun: it fires nothing else (only: true)
 		novabolt: {
 			name: "NOVA LAUNCHER",
 			look: "novaBolt",
 			sound: "novaCannonGravity3",
 			count: 1,
 			spread: 0,
-			speedMul: 1.5,
-			lifeMul: 0.98,
-			gapMul: 2.7,
+			speedMul: 1.6,
+			lifeMul: 0.7,
+			gapMul: 2.2,
+			crumble: 0.25,
 			charged: {
 				name: "NOVA BOLT",
 				look: "novaBolt",
@@ -450,13 +452,13 @@ const NOVA_CONFIG = {
 				fx: "novaBolt",
 				burst: "#b48cff",
 				only: true,
-				speedMul: 1,
-				lifeMul: 1,
+				speedMul: 1.4,
+				lifeMul: 1.4,
 				dmg: 1,
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
-				seek: { range: 180, turn: 1.2 }
+				seek: { range: 180, turn: 1.6 }
 			}
 		},
 
