@@ -824,6 +824,10 @@ function drawBox(p) {
   } else if (arrival && !arrival.out) {
     text(ARRIVAL_TEXT[arrival.id], W / 2, 104, "#ffffff", 2, "center");
     text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
+  } else if (starHold && state === "play") {
+    text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
+    text(bossNext().name + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
+    if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (clearing && (state === "play" || state === "dying")) {
     text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");

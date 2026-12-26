@@ -151,15 +151,25 @@ function depotDiveNow(P, dt) {
   const r = gateRect("bottom");
   return ship.vy >= AREAS.gate.bottom.minSpeed && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y;
 }
+// leaving a sector: what is still on the field comes aboard. tell: a toast for ship parts, since the next
+// sector's banner covers their own. Returns { gems, crates }, or null if there was nothing.
+function sweepLoot(tell) {
+  const parts = gems.filter(g => g.crate), n = gems.length - parts.length;
+  if (!gems.length) return null;
+  for (const g of gems) collectGem(g);
+  gems = [];
+  if (tell && parts.length) {
+    const P = salvPart(parts[0].crate.ship, parts[0].crate.part);
+    pilotToast({ kind: "part", text: parts.length > 1 ? parts.length + " SHIP PARTS ABOARD" : "SHIP PART ABOARD", sub: parts.length > 1 || !P ? "" : P.name, col: "#ffd23a" });
+  }
+  return { gems: n, crates: parts.length };
+}
 let depotSwept = null;                                      // what the dive swept up, for the depot's arrival banner
 // the bottom gate: a side trip down to the Supply Depot. The three gates wait for you.
 function takeDepotGate() {
   endEvent();
   const back = { gates: paths.gates, area: area.id, heat: areaHeat.map(h => h.id) };
-  const nc = gems.filter(g => g.crate).length;
-  depotSwept = gems.length ? { gems: gems.length - nc, crates: nc } : null;
-  for (const gem of gems) collectGem(gem);
-  gems = [];
+  depotSwept = sweepLoot(false);
   const old = { rocks, stars, pal: pal() }, sx = ship.x, sy = ship.y, E = AREAS.enterPx;
   const ex = clamp(sx, E, FW - E), ey = E;
   setArea(DEPOT_AREA.id, []); codexSee("area." + DEPOT_AREA.id);
@@ -189,9 +199,7 @@ function returnFromDepot(back) {
 function takePath(g) {
   const [dx, dy] = GATE_DIR[g.side], E = AREAS.enterPx;
   endEvent();
-  // leftover gems are swept up on the way out
-  for (const gem of gems) collectGem(gem);
-  gems = [];
+  sweepLoot(true);
   const old = { rocks, stars, pal: pal() };
   const sx = ship.x, sy = ship.y;
   // the ship comes in from the opposite edge of the new sector
