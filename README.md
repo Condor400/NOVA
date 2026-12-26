@@ -37,7 +37,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
-| `game/abilities.js` | The two ability buttons, and orbiters (classes, stats, powers). |
+| `game/abilities.js` | The two ability buttons, the wingman button, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
 | `game/fx.js` | Explosions, screen shake, glow and the sky (star layers, nebulas), tuned in `CFG.graphics`. |
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Hunter Bolt, Skylark, Nova Bolt impact), tuned in `CFG.sigFx`. |
@@ -69,7 +69,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 
 DEVELOPER menu tabs:
 
-- **CHEATS:** god mode, infinite abilities (both buttons full, WARP ready), one-hit kills, game speed (0.25X to 4X), +1 ship, lose a ship, fill abilities, refill orbiters, +score, and switch ship mid-run.
+- **CHEATS:** god mode, infinite abilities (both buttons full, WARP and the wingman ready), one-hit kills, game speed (0.25X to 4X), +1 ship, lose a ship, fill abilities, refill orbiters, +score, and switch ship mid-run.
 - **SPAWN:** each raider, the Harrow, a comet, a Flitter flock, each meteor size, an iron meteor, a gem; clear meteors or raiders. Spawned raiders count toward the wave.
 - **WAVE:** start a game at any wave from the title, or jump to a wave, the next Harrow wave, finish or restart the current one.
 - **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, charges) and the red error box.
@@ -115,7 +115,7 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 
 - **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. The stick has no frame: it rests in the middle of its area and follows your thumb. While you drag, it shows the anchor ring, your thumb and the direction. The throttle (THR) and speedometer (SPD, with the speed bonus such as X1.5 and your speed in px/s under it) sit on the left of the stick.
 - **FIRE:** hold it.
-- **Ability buttons:** the ship's own two abilities (`abilities` on each ship in `data/config.js`, shown in the Hangar); there is no picker. Each button keeps its own charges from breaking things, except PHASE WARP, which jumps beside an enemy, lands with a mini nova and recharges on its own timer. The ship can't be hit while a Nova Pulse is out.
+- **Ability buttons:** the ship's own two abilities (`abilities` on each ship in `data/config.js`, shown in the Hangar); there is no picker. Each button keeps its own charges from breaking things, except PHASE WARP, which jumps beside an enemy, lands with a mini nova and recharges on its own timer. The third button, farther out, calls the ship's ally (`wingman` on each ship): ready at the start of a run, then on a timer (`recharge` on its entry in `abilities`) that starts when the ally has gone and waits at the gates and in boss waves, where the button is locked (`wingmanRules`). The ship can't be hit while a Nova Pulse is out.
 - Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.
 
 ## How ship stats work
@@ -152,7 +152,7 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 **Add a weapon type.** Add an entry to `weapons` (`count`, `spread`, `speedMul`, `lifeMul`, `gapMul`, `look`, `sound`) and set `weapon: "<id>"` on a ship. There is a commented-out `scatter` example. For a new projectile look, add an entry to `looks` that uses the style `bolt`, `dot` or `plasma`. A new style needs a draw function in `SHOT_STYLES` in the game code. A `charged` block gives the gun a signature bolt that fires from under the wings: it re-arms every `rearm` seconds, firing or not, and goes with the next round. The racks sit at `wingBolts.out` along the wing, or at the ship's own `wings: { x, y }`. Its `flySound` is a longer sound started with the bolt; it always plays to its own end, so write a fade-out into it. For a missile look, copy an entry with the style `missile` in `looks` and redraw its `art`.
 
-**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `arc`, `ram`, `warp`, `wing`, `decoy`, `stasis`, `overdrive`; a `wing` entry with `ship` set to a hull id flies that ship as wingmen, like `wingPrime` and `wingPulse`; `gunship` is a heavy one with its own sprite, twin muzzles and splash shells) with its own numbers, name and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`), then put its id in a ship's `abilities` pair. It shows up in the Hangar and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
+**Add an ability.** Add an entry to `abilities` that reuses one of the existing types (`pulse`, `seekers`, `beam`, `arc`, `ram`, `warp`, `wing`, `decoy`, `stasis`, `overdrive`; a `wing` entry with `ship` set to a hull id flies that ship as wingmen, like `wingPrime` and `wingPulse`; `gunship` is a heavy one with its own sprite, twin muzzles and splash shells) with its own numbers, name and `sound`, and its 7×7 slot art in `ABILITY_ART` (`data/sprites.js`), then put its id in a ship's `abilities` pair (a `wing` entry goes in a ship's `wingman`). It shows up in the Hangar and in How to Play. A completely new behavior needs a `use` function registered in `ABILITY_TYPES` in the game code.
 
 **Add an enemy.** Add an entry to `enemies` with `ai` (`cruise`, `weave` or `lancer`), `fire`, `points`, `fromWave` and `weight`. Then add its `<sprite>0` and `<sprite>1` frames to `SPRITES` and its four colors (main, dark, hi, deep) to `PALETTE.colors.enemy`. A new movement pattern needs a function in `RAIDER_AI` in the game code.
 
@@ -184,7 +184,7 @@ A run record holds:
 | `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
 | `wn` | The sectors whose finale was won, such as `[15, 30]`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab), or `tune` for a tuned ship (the changes are in `m.tune`: { value: [config.js, tuned] }). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
+| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |

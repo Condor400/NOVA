@@ -8,7 +8,8 @@
        anchor, your thumb, the direction and the throttle in real time.
      - a round FIRE button: hold it to fire. A touch anywhere else on its
        half of the screen fires too, so it never needs aiming.
-     - small round ability BUTTONS (up to 3) in an arc around FIRE.
+     - small round ability BUTTONS (up to 3) around FIRE: two in an arc, the
+       third farther out, between them.
    Everything sits small and faint in the two bottom corners, to keep the
    field clear, in landscape and portrait alike. The layout is worked out
    again whenever the screen turns or resizes.
@@ -18,8 +19,9 @@
    A game calls touchInit(cfg) once, with:
      id          its save id (the stick side is saved per game)
      buttons     how many ability buttons (0-3)
-     ability(i)  null, or { label, icon: [pixel rows], ready, count, charge 0-1 }
-                 (the label only shows when there is no icon)
+     ability(i)  null, or { label, icon: [pixel rows], ready, count, charge 0-1, locked }
+                 (the label only shows when there is no icon;
+                 locked: it can't be used for now, drawn struck through)
      use(i)      a tap on ability button i
      active()    true while the controller should show and take touches
      colors()    { a, c }: the trim colors (they may change with the level)
@@ -187,8 +189,9 @@ function touchLayout() {
   const fireBtn = { cx: fcx, cy: fcy, r: fr };
   const dist = fr + sr + Math.round(12 * k), slots = [], slotBtns = [];
   for (let i = 0; i < n; i++) {
-    const a = Math.PI * (n === 1 ? 1.25 : 1.17 + 0.33 * i / (n - 1));   // ~210 deg (up-left of FIRE) .. 270 deg (above it)
-    const cx = Math.round(fcx + Math.cos(a) * dist), cy = Math.round(fcy + Math.sin(a) * dist);
+    const a = Math.PI * (n === 1 ? 1.25 : [1.17, 1.5, 1.335][i]);   // ~210 deg (up-left of FIRE), 270 deg (above it), then halfway between
+    const d = i === 2 ? dist + Math.round(48 * k) : dist;           // the third sits farther out, clear of the other two
+    const cx = Math.round(fcx + Math.cos(a) * d), cy = Math.round(fcy + Math.sin(a) * d);
     slotBtns.push({ cx, cy, r: sr });
     const h = sr + PAD_SLOT_HIT;
     slots.push({ x: cx - h, y: cy - h, w: h * 2, h: h * 2 });
@@ -228,7 +231,7 @@ function touchDraw() {
   try { fuel = touch.cfg.fuel ? touch.cfg.fuel() : null; } catch (e) {}
   const blink = Math.floor(performance.now() / 180) % 2;
   const key = [on, hue, R.home.x, R.home.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
-    touch.fire.size, fuel ? Math.round(fuel.frac * 40) + (fuel.dry ? "d" + blink : fuel.low ? "l" : "") : "-", spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
+    touch.fire.size, fuel ? Math.round(fuel.frac * 40) + (fuel.dry ? "d" + blink : fuel.low ? "l" : "") : "-", spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.locked, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
   if (key === touch.key) return;
   touch.key = key;
   const O = c.getContext("2d");
@@ -331,6 +334,7 @@ function touchDraw() {
       const sc = a.icon.length <= 8 ? 2 : 1, iw = a.icon[0].length * sc, ih = a.icon.length * sc;
       drawIcon(g, a.icon, Math.round(r.x - iw / 2), Math.round(r.y - ih / 2), sc, ready ? hue : "#888888");
     } else if (a && a.label) drawText(g, a.label, r.x, Math.round(r.y - 3), ready ? "#ffffff" : "#888888", 1, "center");
+    if (a && a.locked) { g.globalAlpha = PAD_BTN_ALPHA * 0.6; const q = Math.round(r.r * 0.7); pixelLine(g, r.x - q, r.y + q, r.x + q, r.y - q, "#ffffff"); }
     if (a && a.count > 1) drawText(g, String(a.count), Math.round(r.x + r.r * 0.75), Math.round(r.y - r.r * 0.95), "#ffffff", 1, "center");
     g.globalAlpha = 1;
   });

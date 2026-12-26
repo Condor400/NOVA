@@ -202,7 +202,7 @@ let playStart = Date.now();                 // local run timing only
 //
 // NOVA's balancing record (v 2) adds, per run: the loadout as ids (m), score by
 // source (ss), elites by affix (el), each boss fight (bs), each ability button's
-// uses / fizzles / kills wasted while full (ab), main-gun shots fired and landed
+// uses / fizzles / kills wasted while full, then the wingman button's (ab), main-gun shots fired and landed
 // (sf, sh), gems dropped and expired (gd, gx), sector picks with the gates offered
 // (pt), depot buys with their gem cost (dp), Supply Depot stops (dvis), fuel as
 // [tank burned in secs of full throttle, secs flown dry, times run dry] (fu), XP, how the run ended (end: dead/quit),
@@ -262,7 +262,7 @@ function statVer() {
 // fill in anything an older (or resumed) record is missing
 function statNorm(r) {
   const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, gm: [0, 0, 0, 0], x: {}, xs: {}, lo: [],
-    m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
+    m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {},
     by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0, mi: [] };
   for (const k in d) if (r[k] == null) r[k] = d[k];

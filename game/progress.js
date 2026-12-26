@@ -115,6 +115,8 @@ const ch = id => prRun.charms.includes(id);                   // charm equipped 
 const shipAbilityIds = h => ((h || {}).abilities || []).filter(id => ABILITIES.some(a => a.id === id)).slice(0, 2);
 const abilityById = id => ABILITIES.find(a => a.id === id) || { id, name: String(id).toUpperCase(), label: String(id).toUpperCase() };
 const prSlot = n => shipAbilityIds(hullNow())[n] || null;
+// the ship's ally (ships[].wingman), called with its own button
+const shipWingman = h => ABILITIES.find(a => a.id === (h || {}).wingman && a.type === "wing") || null;
 const prSockets = () => PR_SOCKET_RANKS.filter(r => prRank() >= r).length;
 const prAllMaxed = () => PROG.tracks.every(t => tr(t.id) >= t.max);
 
@@ -153,7 +155,7 @@ const lostText = () => [prLastGain > 0 ? prLastGain + " GEMS" : "", lostParts ? 
 // the shop loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
-  return [...shipAbilityIds(hullNow()).map(id => "ABILITY " + nm(ABILITIES, id)), "SHIP " + nm(SHIPS, prRun.s2),
+  return [...shipAbilityIds(hullNow()).map(id => "ABILITY " + nm(ABILITIES, id)), ...[shipWingman(hullNow())].filter(Boolean).map(A => "ALLY " + A.name), "SHIP " + nm(SHIPS, prRun.s2),
     ...prRun.charms.map(id => "CHARM " + nm(PROG.charms, id)),
     ...PROG.tracks.filter(t => tr(t.id) > 0).map(t => t.name + " " + tr(t.id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
@@ -163,7 +165,7 @@ function prStatMeta(warp) {
   const st = S(), stats = {};
   for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
   let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
-  return { ship: prRun.s2, ab: shipAbilityIds(hullNow()), ch: prRun.charms.slice(), ar: Object.assign({}, prShop.r),
+  return { ship: prRun.s2, ab: [prSlot(0) || "", prSlot(1) || "", (shipWingman(hullNow()) || { id: "" }).id], ch: prRun.charms.slice(), ar: Object.assign({}, prShop.r),
     rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats, scr: statScreen() };
 }
 // between waves: true while boon cards are open (the game waits)
@@ -361,7 +363,7 @@ function prDrawShop() {
   const hn = hullNow();
   text("ABILITIES", 8, 150, "#c8c0d8");
   text(hn.name + ": " + shipAbilityIds(hn).map(id => abilityById(id).name).join(" + "), 8, 162, "#ffffff");
-  text("EACH FRAME CARRIES ITS OWN PAIR. SEE THE HANGAR.", 8, 172, "#8ea9c4");
+  text("WINGMAN: " + (shipWingman(hn) || { name: "NONE" }).name + " (NOT IN BOSS SECTORS)", 8, 172, "#8ea9c4");
   prBox(PR_BACK.x, PR_BACK.y, PR_BACK.w, PR_BACK.h, "#12121a", "#666688");
   text("BACK", PR_BACK.x + PR_BACK.w / 2, PR_BACK.y + 6, "#ffffff", 1, "center");
   const wo = prWarpOpenCount() > 0;
@@ -506,6 +508,7 @@ function drawHangar(p) {
   if (hi) {
     const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
     text("GUN " + w.name, 8, 207, "#aab8ca");
+    if (shipWingman(hi)) text(shipWingman(hi).name, HG_LORE.x - 6, 207, "#aab8ca", 1, "right");   // the ally that flies with it
     text("DRONES", 8, 217, "#aab8ca");
     if (!orbs.length) text("NONE", 38, 217, "#6b7280");
     orbs.forEach((id, i) => {                      // up to 4: icon and short name (ATK2, SHD1...)
@@ -557,10 +560,10 @@ function drawHangarLore(p, h) {
   ctx.fillStyle = "#29445a"; ctx.fillRect(b.x + 4, b.y + 57, b.w - 8, 1);
   let y = b.y + 63;
   for (const l of wrapText([(CFG.shipLore || {})[h.id] || "NO RECORDS ON FILE."], 54)) {
-    if (y > b.y + b.h - 16) break;              // the ABILITIES line sits under the story
+    if (y > b.y + b.h - 16) break;              // the abilities line sits under the story
     text(l, b.x + 6, y, "#cccccc"); y += 7;
   }
-  text("ABILITIES " + shipAbilityIds(h).map(id => abilityById(id).name).join(" + "), b.x + 6, b.y + b.h - 8, "#ffd27a");
+  text(shipAbilityIds(h).map(id => abilityById(id).name).join(" + ") + (shipWingman(h) ? " / " + shipWingman(h).name : ""), b.x + 6, b.y + b.h - 8, "#ffd27a");
   text((SHIPS.indexOf(h) + 1) + "/" + SHIPS.length, b.x + b.w - 5, b.y + b.h - 8, "#527087", 1, "right");
 }
 

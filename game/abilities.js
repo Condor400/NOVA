@@ -3,7 +3,7 @@
 // icon-color: deep-brown; icon-glyph: sf:wand.and.stars;
 "use strict";
 /* NOVA: abilities
-   Abilities (two buttons) and orbiters. */
+   Abilities (two buttons), the wingman (its own button) and orbiters. */
 
 // ---------- abilities (two buttons, each with its own charges) ----------
 // Every kill charges each equipped charge ability on its own: slotCharges[i] and
@@ -32,7 +32,8 @@ function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++)
 // (its config entry); the shared update and draw code reads the numbers off A.
 // Two ability buttons, each with its own charges (earned by breaking things);
 // an ability with a cooldown (WARP) recharges on its own timer instead.
-const slotAbility = i => ABILITIES.find(a => a.id === prSlot(i)) || null;
+const ALLY_SLOT = 2;                               // the third button: the ship's wingman or gunship (see THE WINGMAN BUTTON)
+const slotAbility = i => i === ALLY_SLOT ? shipWingman(hullNow()) : ABILITIES.find(a => a.id === prSlot(i)) || null;
 // an ability can't fire again while its own effect is still out (the other button can)
 const abilityBusy = A => A.type === "custom" ? customFx.some(f => f.A === A) : A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
   A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : A.type === "wing" ? wingLive(A) : A.type === "decoy" ? !!decoy :
@@ -44,6 +45,7 @@ const abilityCooldown = A => A.type === "warp" ? warpTimer : A.type === "custom"
 function abilityReady(i) {
   const A = slotAbility(i);
   if (!A || !canAct()) return false;
+  if (i === ALLY_SLOT) return allyTimer <= 0 && !allyLocked() && !wingLive(A);
   if (A.type === "beam" && !lanceTarget(A)) return false;   // Photon Lance waits for a target in range
   return A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0 && !abilityBusy(A);
 }
@@ -775,9 +777,28 @@ function wingTouch(w, A) {
     else if (v.id === "convoy" && (v.st === "run" || v.st === "safe")) evBoxPush(w, A.r, EV_TYPES.convoy.rect(v), 0.5, v.vx || 0);
   }
 }
+// ---------- THE WINGMAN BUTTON ----------
+// Every ship has one ally (ships[].wingman). It is ready when a run starts; once it has left or been
+// shot down, its recharge timer runs while sectors are being flown (not at the gates, a depot or in a
+// boss wave). In boss waves it can't be called (CFG.wingmanRules.bossWaves).
+let allyTimer = 0, allyOut = null, allyUsed = 1;   // s until it can be called; the ally out now; the share of its time it used
+function allyReset() { allyTimer = 0; allyOut = null; allyUsed = 1; }
+const allyLocked = () => !CFG.wingmanRules.bossWaves && state !== "title" && (!!boss || isBossWave(wave));
+function updateAlly(dt) {
+  if (allyOut) {
+    if (wingLive(allyOut)) return;
+    allyTimer = (allyOut.recharge || 0) * allyUsed; allyOut = null; allyUsed = 1;
+  }
+  if (allyTimer <= 0 || paths || slide || depot || allyLocked()) return;
+  allyTimer -= dt;
+  if (allyTimer > 0) return;
+  allyTimer = 0;
+  const A = slotAbility(ALLY_SLOT);
+  if (A && ship && ship.alive) { sfx.charged(); popup(ship.x, ship.y - 24, A.name + " READY"); }
+}
 function updateWingmen(dt) {
   if (!wingmen.length) return;
-  const live = ship && ship.alive && state === "play" && !paths && !slide && !depot;
+  const live = ship && ship.alive && state === "play" && !paths && !slide && !depot && !allyLocked();
   for (const w of wingmen) {
     if (w.gone) { w.outT -= dt; continue; }
     const A = w.A;
@@ -785,7 +806,10 @@ function updateWingmen(dt) {
     if (w.inv > 0) w.inv -= dt;
     if (w.flash > 0) w.flash -= dt;
     if (A.shieldRegen && w.sh < (A.shield | 0) && (w.shT -= dt) <= 0) { w.sh++; w.shT = A.shieldRegen; explode(w.x, w.y, "#bff4ff", 8, 25); }   // b93: its shield comes back
-    if (!live || w.t <= 0) wingLeave(w);
+    if (!live || w.t <= 0) {
+      if (w.base === allyOut && w.ph !== "out") allyUsed = 1 - clamp(w.t / A.secs, 0, 1);   // sent home early: a shorter recharge
+      wingLeave(w);
+    }
     // b87: it flies like your ship: a nose that turns at most A.turn rad/s toward where it wants to go (the
     // push away from anything in its way bent in), thrust along the nose, and A.grip: how fast its drift
     // lines up with the nose (lower = more slide). Sharp turns and close calls ease the throttle.
@@ -974,12 +998,15 @@ function drawOverdrive() {
 function drawB83(p) { drawStasis(p); drawDecoy(p); drawWingmen(p); drawOverdrive(); }
 function clearB83() { wingmen = []; decoy = null; decoySave = null; abOver = null; stasisRelease(); }
 
-// the controller's two ability buttons read these
+// the controller's two ability buttons and the wingman button read these
 function slotInfo(i) {
   const A = slotAbility(i);
   if (!A) return null;
   const info = { label: A.label || A.name, icon: ABILITY_ART[A.id], ready: abilityReady(i) };
-  if (A.cooldown) info.charge = 1 - abilityCooldown(A) / (A.type === "warp" ? warpGap() : A.cooldown);
+  if (i === ALLY_SLOT) {
+    info.locked = allyLocked();
+    info.charge = info.locked ? null : wingLive(A) ? 0 : 1 - allyTimer / (A.recharge || 1);
+  } else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / (A.type === "warp" ? warpGap() : A.cooldown);
   else { info.count = slotCharges[i]; info.charge = slotCharges[i] >= s1Max() ? 1 : slotKills[i] / s1Need(); }
   return info;
 }
@@ -989,7 +1016,8 @@ function useSlot(i) {
   const use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
   if (use(A) === false) { statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
-  if (!A.cooldown) slotCharges[i]--;
+  if (i === ALLY_SLOT) { allyOut = A; allyUsed = 1; }
+  else if (!A.cooldown) slotCharges[i]--;
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id); statAbility(i, 0);
 }

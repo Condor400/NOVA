@@ -119,7 +119,7 @@ const AREAS = {
       { id: "barrel", name: "LONG BARREL", desc: "+2.5% GUN RANGE, THIS RUN", cost: 3, max: 2, mods: { shotLife: { pct: 0.025 } } },
       { id: "dronetune", name: "DRONE TUNE", desc: "ORBITERS +2.5% RANGE AND FIRE RATE, THIS RUN", cost: 3, max: 2, needs: "orbiters",
         mods: { orbiterGap: { pct: -0.025 }, orbiterRange: { pct: 0.025 } } },
-      // b94 (Connor: upgrades for the wingmen themselves): only on ships with a wingmen ability (needs: "wingmen").
+      // b94 (Connor: upgrades for the wingmen themselves): only on ships with a wingman (needs: "wingmen").
       // wing: what each buy adds to every wingman you call later this run
       //   secs: s longer on screen   shield: + shield hits   sigEvery: signature bolt that many shots sooner
       //   (never more often than every sigMin-th shot); wingmen with no bolt (Sparrows) get sigNew on the first buy
