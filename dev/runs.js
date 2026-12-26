@@ -52,7 +52,7 @@ function devRunsDraw(col) {
     mText(dev ? "DEV" : r.end === "quit" ? "QUIT" : r.end === "home" ? "HOME" : "DIED", 226, y, c, 1, "right");
   });
   const pages = Math.max(1, Math.ceil(runs.length / DEV_RUNS_PER));
-  mText((devPage + 1) + "/" + pages + "   ORANGE: CHEATS USED", W / 2, 219, "#888888", 1, "center");
+  mText((devPage + 1) + "/" + pages + "   ORANGE: CHEATS OR TUNING", W / 2, 219, "#888888", 1, "center");
   mText("THE FULL SAVE (PROFILE, BACK UP) HAS THESE TOO.", W / 2, 207, "#666666", 1, "center");
 }
 
