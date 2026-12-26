@@ -219,7 +219,7 @@ const reliefs = new Map();
 function rockRelief(size, seed) {
   const k = size + "|" + seed;
   let M = reliefs.get(k);
-  if (M) return M;
+  if (M) { reliefs.delete(k); reliefs.set(k, M); return M; }              // used again: now the newest
   const sh = rockShape(size, seed), n = size * FINE, c = (n - 1) / 2, R = n / 2, r = seeded(seed * 104729 + size * 131 + 7), m = sh.radii.length, tip = ROUND_TIPS[k], radii = sh.radii.slice();
   if (tip) { radii[tip[0]] = tip[1]; radii[tip[0] - 1] = radii[tip[0] + 1] = tip[2]; }
   const G = 32, grid = Float32Array.from({ length: G * G }, r);          // smooth noise, 0..1
@@ -278,6 +278,14 @@ function rockRelief(size, seed) {
   if (reliefs.size > 60) reliefs.delete(reliefs.keys().next().value);
   reliefs.set(k, M);
   return M;
+}
+// Works out the next meteor surface that isn't ready yet, biggest first: called once a frame on the title screen and between
+// waves, so that a new meteor doesn't hold up a fight. sizes in px, seeds 0 to seeds - 1.
+let reliefsReady = 0;
+function warmReliefs(sizes, seeds) {
+  if (FINE < 2 || reliefsReady >= sizes.length * seeds) return;
+  const k = reliefsReady++, bySize = sizes.slice().sort((a, b) => b - a);
+  rockRelief(bySize[Math.floor(k / seeds)], k % seeds);
 }
 // the painted frames, oldest dropped first once they take more than ROCK_CACHE dots
 const fineRocks = new Map(), ROCK_CACHE = 8e6;

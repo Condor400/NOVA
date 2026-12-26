@@ -162,6 +162,7 @@ function frame(now) {
   screenWatch(now);                             // re-fit if the window changed without a resize event
   if (!paused) { update(dt); statTick(dt); }
   if (!paused) { updateAchToasts(dt); updateMedalToasts(dt); }
+  if (state !== "play" || clearing) warmReliefs(ROCK_SIZES, ROCK_SEEDS);   // engine/render.js
   touchDraw();                                  // the controller follows the stick, FIRE and the ability buttons
   draw();
   drawAchToast();
