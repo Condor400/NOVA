@@ -3,11 +3,12 @@
    Meteors, raiders, the Harrow boss, comets and Flitters. */
 
 // ---------- meteors ----------
+const ROCK_SEEDS = 6;                          // different shapes for each size
 function makeRock(size, x, y, dirHint, iron) {
   const [lo, hi2] = ROCK_SPEED[size];
   const a = dirHint != null ? dirHint + rnd(-MET.aimSpread, MET.aimSpread) : Math.random() * Math.PI * 2;
   const v = rnd(lo, hi2) * SEC().rockSpeed;          // SWIFT ROCKS heat (data/areas.js)
-  return { size, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, seed: (Math.random() * 6) | 0,
+  return { size, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, seed: (Math.random() * ROCK_SEEDS) | 0,
     spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: nova ? nova.id : 0,
     iron: !!iron, hp: iron ? IRON_HP[size] : (MET.hp[size] || 1), flash: 0 };
 }

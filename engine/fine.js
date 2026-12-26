@@ -12,7 +12,7 @@ const fineArtCache = new Map(), FINE_ART_MAX = 3000;
 function fineKeep(key, make) {
   let c = fineArtCache.get(key);
   if (!c) {
-    if (fineArtCache.size >= FINE_ART_MAX) fineArtCache.clear();
+    if (fineArtCache.size >= FINE_ART_MAX) fineArtCache.delete(fineArtCache.keys().next().value);    // full: only the oldest goes
     c = make(); c.fine = FINE; fineArtCache.set(key, c);
   }
   return c;
@@ -97,6 +97,7 @@ function fineSparkle(x, y, r, col) {
 // ---------- shots ----------
 // One painter per style in SHOT_STYLES (game/draw.js). It is asked for each dot: f = px ahead of the shot's middle, w = px to
 // its side, (x, y) = the same spot unturned, n = the animation frame. It puts the color in SD.c and the opacity in SD.a.
+// round: true = it looks the same whichever way it flies, so one picture does for every heading.
 const SD = { c: null, a: 1 };
 const dab = (c, a = 1) => { SD.c = c; SD.a = a; };
 const taper = (f, w, len, hw) => f > 0 ? Math.hypot(f, w) / hw : f < -len ? 9 : Math.abs(w) / (hw * Math.pow(1 + f / len, 0.6) + 0.01);
@@ -107,7 +108,7 @@ function paintStreak(f, w, len, hw, head, trail, glow) {
 }
 const FINE_SHOTS = {
   bolt: { r: 5, paint(f, w, x, y, C) { paintStreak(f, w, 3.6, 1.05, C.head, C.trail || C.head); } },
-  dot: { r: 3, paint(f, w, x, y, C) { const d = Math.hypot(f, w); if (d < 0.6) dab("#ffffff"); else if (d < 1.2) dab(C.head); } },
+  dot: { r: 3, round: true, paint(f, w, x, y, C) { const d = Math.hypot(f, w); if (d < 0.6) dab("#ffffff"); else if (d < 1.2) dab(C.head); } },
   plasma: { r: 7, paint(f, w, x, y, C) {
     const d = Math.hypot(f, w);
     if (d < 1.05) dab(C.head); else if (taper(f, w, 4.4, 1.7) < 1) dab(C.mid); else if (taper(f, w, 6.3, 1.1) < 1) dab(C.tail, 0.8);
@@ -118,7 +119,7 @@ const FINE_SHOTS = {
     if (d < 1.75) dab(l < 0.65 ? C.head : l < 1.5 ? mixHex(C.mid, C.head, 0.45) : d > 1.4 ? C.trail : C.mid);
     else if (taper(f, w, 5.8, 1.2) < 1) dab(f > -3 ? C.mid : C.trail, 0.85 + f * 0.08);
   } },
-  ring: { r: 5, frames: 12, fps: 24, paint(f, w, x, y, C, L, n) {
+  ring: { r: 5, round: true, frames: 12, fps: 24, paint(f, w, x, y, C, L, n) {
     const d = Math.hypot(x, y), r = 2.5 + 0.45 * Math.sin(n / 12 * Math.PI * 4), a = Math.atan2(y, x) * 3 + n / 12 * Math.PI * 2;
     if (d < 0.8) dab(C.core); else if (d < 1.2) dab(C.glow, 0.7); else if (Math.abs(d - r) < 0.45) dab(Math.sin(a) > 0.55 ? C.core : C.ring); else if (Math.abs(d - r) < 0.95) dab(C.glow, 0.35);
   } },
@@ -138,7 +139,7 @@ const FINE_SHOTS = {
     else if (b < 6.6 && f < lead + 0.7 && f > lead - th - 0.9) dab(C.glow, 0.3);
   } },
   // an enemy's shot: a round one, r px out, or a boss's barb
-  blob: { r: 6, frames: 2, fps: 16, paint(f, w, x, y, C, L, n) {
+  blob: { r: 6, round: true, frames: 2, fps: 16, paint(f, w, x, y, C, L, n) {
     const d = Math.hypot(x, y), r = L.big + 1.45;
     if (d < r * 0.5) dab("#ffffff"); else if (d < r - 0.35) dab(n ? mixHex(C.head, "#ffffff", 0.6) : C.head); else if (d < r) dab(C.trail);
   } },
@@ -149,7 +150,7 @@ const FINE_SHOTS = {
   } },
 };
 function drawFineShot(x, y, vx, vy, style, L, key, p) {
-  const S = FINE_SHOTS[style] || FINE_SHOTS.dot, N = 64, k = ((Math.round(Math.atan2(vy, vx) / (Math.PI * 2) * N) % N) + N) % N;
+  const S = FINE_SHOTS[style] || FINE_SHOTS.dot, N = 64, k = S.round ? 0 : ((Math.round(Math.atan2(vy, vx) / (Math.PI * 2) * N) % N) + N) % N;
   const n = S.frames ? Math.floor(time * S.fps) % S.frames : 0;
   drawCentered(fineKeep("shot" + key + "|" + p.id + "|" + k + "|" + n, () => {
     const R = Math.ceil((typeof S.r === "function" ? S.r(L) : S.r) * FINE), c = fineCanvas(2 * R + 1, 2 * R + 1), g = c.getContext("2d"), C = {};
