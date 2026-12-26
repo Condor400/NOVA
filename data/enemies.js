@@ -199,8 +199,8 @@ const ENEMY_DATA = {
   //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
   // MINI BOSSES (the Stalker, the Gyre) and BIG ELITES (the Beetle, the Matron): one joins each sector in `schedule`.
-  //   schedule: { sector: which one }, counted from 1 again after every CFG.expedition.sectors sectors, so 11 also means
-  //     sectors 26, 41 ... Boss sectors (5, 10, 15) are never theirs.
+  //   schedule: { sector: which one }, counted from 1 again after every CFG.expedition.sectors sectors, so 12 also means
+  //     sectors 27, 42 ... Boss sectors (5, 10, 15) are never theirs.
   //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
   //   retreat: a mini boss with two sectors is one fight in two halves. In the first it warps out (speed px/s) once its
   //     hull is down to `at`; in the second it returns with `back` of its hull and fights to the end. Each half pays its
@@ -211,14 +211,14 @@ const ENEMY_DATA = {
   //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
   //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh),
   //     rageText = its banner at half hp
-  alphas: { schedule: { 2: "stalker", 4: "stalker", 6: "beetle", 8: "matron", 11: "gyre", 14: "gyre" },
+  alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "beetle", 8: "matron", 12: "gyre", 14: "gyre" },
     delay: [6, 9], retreat: { at: 0.5, back: 0.75, speed: 700 }, order: ["stalker", "gyre"], visitMax: 3,
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
     // with its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp). It never retreats.
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 2, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 2, xp: 10 },
-      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHILE THE PULSAR BURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
+      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
     gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 5, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,

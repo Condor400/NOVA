@@ -1,20 +1,59 @@
 "use strict";
 /* =====================================================================
-   NOVA — SECTOR PATHS: AREAS AND HEAT
+   NOVA — THE ROUTE: ACTS, AREAS AND HEAT
    ---------------------------------------------------------------------
-   After every cleared wave three gates open: LEFT, TOP and RIGHT. Fly
-   into one to choose where the next sector takes you. Each gate leads
-   to an AREA (what the sector is like) and may carry HEAT modifiers
-   (extra danger). Both raise the sector's score multiplier, and shards
-   come from score, so hotter paths pay more.
-   A fourth gate on the BOTTOM edge leads to the Supply Depot every
-   round: a side trip, not a sector. Shop, leave, and the same three
-   gates are waiting.
+   An expedition is three ACTS of five waves, each with its own star, sky
+   colors and boss (`acts` and `route` below). Every wave has a set AREA
+   (what the sector is like), set HEAT modifiers (extra danger) and a
+   set BOUNTY in gems. Area and heat both raise the score multiplier.
+   A cleared wave unlocks one gate, LEFT, RIGHT or TOP, and flying into
+   it starts the next one.
    Game code: game/paths.js.
    ===================================================================== */
 const AREAS = {
-  start: "field",                    // wave 1 (and a warp start) begins here
-  firstChoiceWave: 1,                // gates open after this wave is cleared
+  start: "field",                    // the title screen's area
+
+  // ===================================================================
+  // THE ROUTE: one row per wave of the expedition, in order. A dive goes through the same rows again, 5 at a time.
+  //   name:  the wave's name, on its gate and its banner (none on a boss's row: the boss is announced instead)
+  //   area:  one of `types` below   heat: ids of the `heat` list below. One your ship lacks the part for
+  //          (NO SHIELD on a ship without one) is left out
+  //   gems:  BOUNTY, gems paid into the purse when the wave is won
+  //   gate:  the gate that unlocks for it: "left", "right" or "top". With no gate the wave starts by itself:
+  //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
+  //   depot: true = the SUPPLY DEPOT comes after this wave (on the first expedition; every boss from the
+  //          last one of the expedition on has one after it anyway)
+  //   alert: two lines shown while this wave's gate is open
+  //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
+  //          Each one also pays its own `gems`
+  // ===================================================================
+  heatMax: 3,
+  route: [
+    // ACT I
+    { name: "DYING STAR", area: "field", heat: [], gems: 0, dive: ["swarm", "swift"] },
+    { name: "TWO SUNS", area: "ore", heat: ["swift"], gems: 1, gate: "left", dive: ["hot", "elite"] },
+    { name: "SOLAR FLARES", area: "raid", heat: ["rush"], gems: 1, gate: "right", dive: ["elite", "hot"] },
+    { name: "SUPERFLARE", area: "field", heat: ["swarm"], gems: 1, gate: "top", dive: ["dense", "elite"] },
+    { area: "field", heat: [], gems: 0 },
+    // ACT II
+    { name: "THE CALM", area: "calm", heat: [], gems: 0, depot: true, dive: ["swift", "hot"] },
+    { name: "NEUTRON STAR", area: "comet", heat: ["hot"], gems: 2, gate: "left", dive: ["swarm", "elite"], alert: ["ANOMALY DETECTED", "SOMETHING SMALL AND VERY HEAVY"] },
+    { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gems: 2, gate: "right", dive: ["swarm"] },
+    { name: "MAGNETAR", area: "rift", heat: ["dense", "hot"], gems: 3, gate: "top", dive: ["elite"] },
+    { area: "field", heat: [], gems: 0 },
+    // ACT III
+    { name: "THE DARK", area: "calm", heat: [], gems: 0, depot: true, dive: ["hot", "flock"] },
+    { name: "BLACK HOLE", area: "comet", heat: ["swift", "elite"], gems: 2, gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
+    { name: "FEEDING HOLE", area: "raid", heat: ["drones", "swift"], gems: 3, gate: "right", dive: ["hot"] },
+    { name: "QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gems: 3, gate: "top" },
+    { area: "field", heat: [], gems: 0 },
+  ],
+  // the three acts, `route.length / 3` waves each. palette: the sky and meteor colors, by name (data/palette.js)
+  acts: [
+    { name: "ACT I", title: "THE DYING STARS", palette: "act1" },
+    { name: "ACT II", title: "THE DEAD STAR", palette: "act2" },
+    { name: "ACT III", title: "THE BLACK HOLE", palette: "act3" },
+  ],
 
   gate: {
     span: 64,                        // px along the edge
@@ -22,9 +61,8 @@ const AREAS = {
     reach: 7,                        // fly this close to the edge inside the span to pick it
     openSecs: 0.6,                   // gates grow in; nothing can be picked until they are open
     labelGap: 6,                     // px between the gate and its label
-    // the Supply Depot gate on the bottom edge, by the thumbs: it opens `delay` s after the
-    // others and only a ship diving down at minSpeed px/s or more goes in (a drift won't)
-    bottom: { span: 48, reach: 10, delay: 0.8, minSpeed: 45, minGems: 1, alwaysGate: false },   // b34: off, the depot comes after each boss instead (b47)
+    // the bottom gate, only while loot is on the field before a depot: dive through it at minSpeed px/s or more to go at once
+    bottom: { span: 48, reach: 10, minSpeed: 45 },
   },
   slideSecs: 0.55,                   // the sector change: old area slides out, new one slides in
   safeSecs: 1.2,                     // can't be hit for this long when the new sector starts
@@ -32,50 +70,45 @@ const AREAS = {
   crumbleAfter: 0.3, crumbleSecs: 1, // leftover meteors crumble to dust (no points) once the gates open
   stormGap: [4, 8],                  // seconds between comets in a Comet Storm
 
-  // how many heat modifiers each of the three gates gets: [from wave, [min, max] per gate]
-  // one gate is always the calm path (0 heat), the other two roll in the range
-  heatRoll: [[12, [1, 3]], [6, [1, 2]], [2, [0, 2]], [1, [0, 1]]],
-
   // ===================================================================
   // AREAS
-  //   palette: a palette in data/palette.js (by id), or an index into PALETTE.palettes
   //   score:   score multiplier for the sector (before heat)
   //   rocks:   x big meteors on the field     xl: + XL meteors
   //   raiders: x raiders to down              raiderDelay: x time between raiders
   //   gems:    x gem drop chance              comets: comets this sector (0 = the usual odds)
-  //   weight:  how often it shows on a gate   fromWave: earliest wave it can show
   //   elites:  x elite raider odds (data/enemies.js elites)
-  //   depot:   the Supply Depot, not a wave (bottom gate; see depot below)   lore: its Codex entry
+  //   depot:   the Supply Depot, not a wave (see depot below)   lore: its Codex entry
   // ===================================================================
   types: [
-    { id: "field", name: "OPEN FIELD", short: "OPEN FIELD", col: "#62eaff", palette: 0, weight: 4,
+    { id: "field", name: "OPEN FIELD", short: "OPEN FIELD", col: "#62eaff",
       desc: "A NORMAL SECTOR", score: 1,
       lore: "OPEN SPACE ON THE FLEET'S OLD PATROL ROUTES. DRIFTING ROCK, SCATTERED ALIENS. THE CLOSEST THING TO QUIET THE FRONTIER HAS." },
-    { id: "ore", name: "ORE BELT", short: "ORE BELT", col: "#ffcf5a", palette: "ore", weight: 3, fromWave: 2,
+    { id: "ore", name: "ORE BELT", short: "ORE BELT", col: "#ffcf5a",
       desc: "DENSE ROCK, MORE GEMS", score: 1.1, rocks: 1.4, xl: 1, gems: 2.5,
       lore: "A BELT OF IRON-RICH ROCK THE FLEET ONCE MINED FOR HULL PLATE. CROWDED AND SLOW, BUT THE SMALL PIECES ARE THICK WITH GEMS." },
-    { id: "raid", name: "HIVE LANE", short: "HIVE LANE", col: "#ff63c8", palette: 1, weight: 3, fromWave: 2,
+    { id: "raid", name: "HIVE LANE", short: "HIVE LANE", col: "#ff63c8",
       desc: "MORE ALIENS, SOONER", score: 1.3, rocks: 0.75, raiders: 1.4, raiderDelay: 0.75, elites: 2,
       lore: "THE ALIENS' OWN SUPPLY ROUTE. FEWER ROCKS TO HIDE BEHIND, MORE SHIPS TO FIGHT, AND THEIR ELITES PATROL HERE." },
-    { id: "comet", name: "COMET STORM", short: "COMET STORM", col: "#7fe0ff", palette: 2, weight: 2, fromWave: 3,
+    { id: "comet", name: "COMET STORM", short: "COMET STORM", col: "#7fe0ff",
       desc: "COMETS STREAK THROUGH", score: 1.2, comets: 3,
       lore: "A SECTOR CROSSED BY A SHATTERED COMET'S TRAIL. FRAGMENTS STREAK THROUGH WITHOUT WARNING. SHOOT THEM FOR GEMS, OR STAY OUT OF THEIR WAY." },
-    { id: "rift", name: "VOID RIFT", short: "VOID RIFT", col: "#c86cff", palette: "rift", weight: 1, fromWave: 5,
+    { id: "rift", name: "VOID RIFT", short: "VOID RIFT", col: "#c86cff",
       desc: "FEW ROCKS, LARVA SWARMS", score: 1.25, rocks: 0.6, flitters: 2,
       lore: "A TEAR WHERE THE STARS BEND WRONG. LARVAE POUR OUT OF IT IN SWARMS. FLEET SURVEYS SAY SOMETHING LARGE FEEDS AT ITS EDGE." },
-    // the depot is never one of the three sector gates: it has the bottom gate (gate.bottom)
-    { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", palette: 0, depot: true,
+    { id: "calm", name: "QUIET SPACE", short: "QUIET SPACE", col: "#a8c8e8",
+      desc: "HARDLY AN ALIEN IN SIGHT", score: 1, rocks: 0.8, raiders: 0.5, raiderDelay: 1.3, gems: 1.5,
+      lore: "THE BLAST SWEPT THIS SECTOR CLEAN. A FEW STRAGGLERS, SOME LOOSE GEMS, AND ON EVERY SCANNER THE SAME FAINT PULL FROM SOMEWHERE AHEAD." },
+    { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", depot: true,
       desc: "SPEND GEMS ON UPGRADES", score: 1,
       lore: "AN AUTOMATED FLEET CACHE, STILL DRIFTING WHERE IT WAS LEFT. IT TRADES PARTS FOR GEMS, NO QUESTIONS ASKED. NO ALIENS COME NEAR IT." },
   ],
 
   // ===================================================================
   // SUPPLY DEPOT: a calm stop (no wave) where you trade gems for help.
-  // b34 (Connor): it comes once every 5 waves (b47: right AFTER the boss fight, it was before):
-  // clearing a boss wave takes you straight down to it (no
-  // bottom gate any more), and LEAVE DEPOT brings you up to the next wave's
-  // three gates. Gems you collect are counted (GEMS on the HUD) and carried
-  // between stops, so a stop has about 5 waves of gems to spend.
+  // It comes after the waves marked depot: true in `route`, and after the
+  // last boss of the expedition and of every dive. LEAVE DEPOT brings you
+  // back up to the next wave's gate, or straight into the next dive.
+  // Gems you collect are counted (GEMS on the HUD) and carried between stops.
   //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale
   //   (DRONE REFIT only on ships with orbiters).
   //   STOCK: stockOffer rows picked each stop from the stat items (mods) not yet
@@ -96,7 +129,7 @@ const AREAS = {
     stockCharms: 2,    // at most this many of them are charms
     repeatWeight: 0.35,   // x the odds of something offered at the last stop (or before a RESTOCK)
     restockCost: 2, restockStep: 1,
-    aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the gates' openSecs) before the dive
+    aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the wave is won) before the dive
     // Dec 21 2026 (Connor: don't miss gems and crates after a boss): while loot is still on the field the dive
     // waits, up to maxSecs after the gates open; it goes settleSecs after the last piece is picked up (or fades),
     // and diving through the bottom gate (gate.bottom rect and minSpeed) goes at once. Anything left is still swept up.
@@ -152,7 +185,6 @@ const AREAS = {
     jobs: [
       { id: "elites", name: "ELITE HUNT", desc: "KILL 3 ELITES", ev: "elite", need: 3, gems: 7 },
       { id: "clean", name: "CLEAN SWEEP", desc: "CLEAR 2 WAVES WITHOUT LOSING A SHIP", ev: "clean", need: 2, gems: 7 },
-      { id: "heat", name: "HOT ROUTE", desc: "CLEAR 2 HEAT SECTORS", ev: "heatClear", need: 2, gems: 6 },
       { id: "boss", name: "FLAWLESS KILL", desc: "BEAT THE NEXT BOSS WITHOUT LOSING A SHIP", ev: "bossClean", need: 1, gems: 9 },
       { id: "gems", name: "PROSPECTOR", desc: "PICK UP 15 GEMS", ev: "gem", need: 15, gems: 5 },
       { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 2 COMETS", ev: "comet", need: 2, gems: 6 },
@@ -168,22 +200,22 @@ const AREAS = {
   //   rockSpeed / shotSpeed / raiders / raiderDelay / rocks: multipliers
   //   noShield: the ship's shield starts down (also after a respawn)   noOrbiters: lost orbiters don't come back this sector (not from gems or a respawn)
   //   noCharge: ability buttons don't charge this sector (kills, boon cards: nothing refills them)
-  //   flitters: + Flitter flocks                 fromWave: earliest wave it can roll
+  //   flitters: + Flitter flocks
   //   elites: x elite raider odds
-  // REWARDS (Dec 2026: route choice pays more than score):
-  //   gems: BOUNTY, gems paid into your purse when you clear the sector (shown on the gate)
+  // REWARDS:
+  //   gems: added to the wave's bounty when a dive adds this modifier (the route's own heat is paid by its row's gems)
   //   gemDrop: x gem chance from small meteors   eliteGems: + gems from each elite
   // ===================================================================
   heat: [
     { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3, gems: 1 },
-    { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3, fromWave: 3, gems: 1 },
+    { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3, gems: 1 },
     { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.35, gems: 2 },
     { id: "rush", name: "HIVE RUSH", bonus: 0.2, raiderDelay: 0.7, gems: 1 },
     { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3, gems: 1, gemDrop: 1.5 },
-    { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1, fromWave: 4, gems: 1 },
+    { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1, gems: 1 },
     { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield", gems: 2 },
     { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply", gems: 2 },   // needs orbiters or a charge ability
-    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, fromWave: 4, gems: 1, eliteGems: 1 },
+    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, gems: 1, eliteGems: 1 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
     // They pay nothing themselves (bonus, gems 0): the star pays once, at the end of each act.
@@ -209,16 +241,17 @@ const AREAS = {
   // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js), then low in the middle as a black hole (events.blackhole.spot).
   // acts: [first sector, last sector, event], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
-  //   so there are no gates there (game/star.js). Sector k of an act uses entry k of the event's `stages`.
+  //   so there is no gate there (game/star.js). An act's opening wave has no
+  //   event: its next star only glows far off. Sector k of an act uses entry k of the event's `stages`.
   // pay: what clearing the last sector of an act pays (gems into the purse, points before the sector multiplier)
-  // arrive: s each arrival scene takes, fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
+  // arrive: s each arrival scene takes (leap: the burst of light after a boss that opens the next act), fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
   // loot: while gems or crates are still on the field the scene waits, up to maxSecs; it goes settleSecs after the
   //   last piece is picked up. Nothing can hit you meanwhile, and anything left is swept up.
   star: {
     loot: { maxSecs: 10, settleSecs: 0.8 },
-    acts: [[1, 4, "supernova"], [6, 9, "pulsar"], [11, 14, "blackhole"]],
+    acts: [[1, 4, "supernova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
     pay: { gems: 4, points: 2500 },
-    arrive: { supernova: 2.2, pulsar: 2.4, blackhole: 2.2 }, fade: 1.1, bossSecs: 0.7,
+    arrive: { supernova: 2.2, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
   },
   // b72: RANDOM ENCOUNTERS (heat rows marked random: the derelict, the convoy). One roll a wave, beside the event,
@@ -231,9 +264,15 @@ const AREAS = {
     // spot: [share of the field's width, px up from the bottom edge]. Far enough up that you can fly all the way round it.
     // launch: how far down the field (0 top, 1 bottom) ships launch, and arrive from below, while it is there
     // stages, by sector of its act: size = the horizon it starts at (or bigger, if it had grown past that),
-    // max = the biggest it can grow there, reach = the share of growRMax it can reach, glow = how bright it is at least
+    // max = the biggest it can grow there, pull = x its pull (none: 1), jets = it is a quasar (see jet),
+    // reach = the share of growRMax it can reach, glow = how bright it is at least
     blackhole: { spot: [0.5, 96], launch: 0.22,
-      stages: [{ size: 8, max: 12, reach: 0.25, glow: 0.15 }, { size: 10, max: 15, reach: 0.45, glow: 0.35 }, { size: 13, max: 19, reach: 0.7, glow: 0.6 }, { size: 16, max: 24, reach: 1, glow: 0.8 }],
+      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2 }, { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25 }, { size: 16, max: 24, reach: 1, glow: 1, jets: true }],
+      // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
+      // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
+      // They cost a ship or a shield, kill aliens (your kills) and burn small meteors; bigger ones are shoved along at push px/s/s
+      jet: { first: 5, every: [6, 9], warn: 1.7, on: 1.8, w: 12, push: 90,
+        lore: "FEED A BLACK HOLE FASTER THAN IT CAN SWALLOW AND IT BECOMES A QUASAR, OUTSHINING A WHOLE GALAXY. WHAT IT CAN'T EAT IT SPITS OUT OF ITS POLES IN TWO JETS. WATCH THE DASHED LINE AND BE ELSEWHERE." },
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
       horizon: 8, horizonMax: 24,                  // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
@@ -266,8 +305,9 @@ const AREAS = {
       // never under its stage's glow
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
-    // a spinning neutron star in the middle of the field sweeps its beams round it. Big and medium meteors block
-    // them (and crack after crackSecs). Its spin, beams and timing are CFG.pulsar in data/config.js.
+    // a neutron star in the middle of the field: a plain one that pulls, then a pulsar whose beams sweep round it, then a magnetar
+    // with magnetic bursts. Big and medium meteors block
+    // the beams (and crack after crackSecs). Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
       coreR: 5, beamW: 3, crackSecs: 1.4,
@@ -276,7 +316,7 @@ const AREAS = {
       // GRAZE: fly within w px of a live beam's edge without touching it and your abilities charge:
       // `charge` kill-charges every `every` s of grazing
       graze: { w: 9, every: 0.35, charge: 1 },
-      lore: "A NEUTRON STAR SPINNING FASTER THAN ANY ENGINE. TWICE EACH TURN ITS BEAMS CUT THE SKY CLEAN. ROCK STOPS THEM FOR A MOMENT. ALIENS CAUGHT IN THE LIGHT ARE GONE." },
+      lore: "WHAT THE TWO SUNS LEFT BEHIND: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT ONLY PULLS. AS A PULSAR ITS BEAMS CUT THE SKY, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BURSTS THROW SHIPS AROUND." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,

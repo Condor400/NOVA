@@ -94,7 +94,7 @@ const SALVAGE = {
 
   // DIVE MISSIONS (game/expedition.js): one per part of the frames above. At the depot before a dive you may take the
   // next mission of each frame, in this order. Its rules hold for the whole dive (CFG.expedition.dive sectors), on top
-  // of the gates' heat and the dive's own rules. Beat the boss at the end and the part goes straight onto the blueprint.
+  // of the route's heat and the dive's own rules. Beat the boss at the end and the part goes straight onto the blueprint.
   //   after: the first sector whose depot offers this frame's missions
   //   part: the part it pays   name, desc: shown when you pick it (desc: at most 50 letters)
   //   any heat key of data/areas.js (bonus, raiders, raiderDelay, rocks, rockSpeed, shotSpeed, flitters, elites,

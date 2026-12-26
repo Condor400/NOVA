@@ -1,11 +1,10 @@
 "use strict";
 /* NOVA: Supply Depots and the gem purse
-   Gems you collect in a run are counted (GEMS on the HUD). Once every 5 waves,
-   when a boss wave is cleared (b47; it was the wave before), you go down to a SUPPLY DEPOT: a calm
-   stop with a station. Fly into it to spend gems on SERVICES (always on sale)
-   and this stop's random STOCK of upgrades and charms (AREAS.depot in
-   data/areas.js), and BANK gems into the vault (game/economy.js: b40, unbanked gems
-   are lost at game over). LEAVE takes you up to the next wave's three gates (game/paths.js). */
+   Gems you collect in a run are counted (GEMS on the HUD). After some waves (depotDue in game/paths.js)
+   you go down to a SUPPLY DEPOT: a calm stop with a station. Fly into it to spend gems on SERVICES
+   (always on sale) and this stop's random STOCK of upgrades and charms (AREAS.depot in data/areas.js),
+   and BANK gems into the vault (game/economy.js: unbanked gems are lost at game over). LEAVE takes you
+   on to the next wave (game/paths.js). */
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
 const DEPOT_SERVICES = DEPOT.items.filter(d => d.give), DEPOT_STOCK = DEPOT.items.filter(d => !d.give);
@@ -34,13 +33,13 @@ function depotMods(acc, buffs) {
 function gemGot() { earn(1, "pickup"); }   // game/economy.js (the GEM HOARD medal is checked there)
 
 // ---------- the depot stop ----------
-// back: where to return to (the sector and its three gates); none = open new gates here
+// back: you flew down to it, and fly back up; not set (the developer menu's button) = the next gate opens here
 function openDepotSector(back) {
   rocks = []; raiders = []; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; raidersLeft = 0;
   // b33: lower down the field, so you fly down to it, and it docks the moment the slide ends (it used to
   // wait 0.6 s more, and a fast ship could pass through it before it was live)
   const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
-  depot = { x: FW / 2, y, t: 0, cool: 0, back: back || null, offer: null, restocks: 0, px: null, py: null };
+  depot = { x: FW / 2, y, t: 0, cool: 0, back: !!back, offer: null, restocks: 0, px: null, py: null };
   // b42: about one stop in three the PARTS BROKER takes the last stock row (data/salvage.js broker)
   const br = Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;
   const held = holdOffer(); depotHold = null;          // the row you held last stop comes first (once)
@@ -72,13 +71,13 @@ function stationHit(d, px, py) {
   const k = clamp(((d.x - px) * mx + (d.y - py) * my) / L2, 0, 1);
   return Math.hypot(px + mx * k - d.x, py + my * k - d.y) < R;
 }
-// undock and leave: back up to the three gates you came from
+// undock and leave: on to the next wave
 function depotLeave() {
   depotOpen = false; beep(660);
   haulLeave(depot);                                  // no bank at this stop: the next bank pays more (game/economy.js)
   const back = depot.back;
   depot = null;
-  if (back) { returnFromDepot(back); return; }
+  if (back || !routeAt(wave + 1).side) { returnFromDepot(); return; }
   explode(ship.x, ship.y, "#6ffff0", 24, 50); explode(ship.x, ship.y, "#ffffff", 10, 30);
   ship.y = wrapY(ship.y + 30); ship.inv = Math.max(ship.inv, 0.6);   // drift clear of where the station was
   openPaths();

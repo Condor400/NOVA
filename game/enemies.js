@@ -84,7 +84,7 @@ function spawnWave(fresh) {
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = (isDiveStart(wave) ? "DIVE " + diveOf(wave) + "  " : "") + "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
   planAlpha();                                     // the mini boss or big elite scheduled for this sector (game/alphas.js)
-  startEvent();                                    // b38: the sector's event, if its gate carried one (game/events.js)
+  startEvent();                                    // b38: the sector's event, from the star or a random encounter (game/events.js)
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
 function updateRockField(dt) {

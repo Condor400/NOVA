@@ -349,7 +349,7 @@ function startGame() {
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
-  paths = null; slide = null; setArea(AREAS.start, []); endEvent(); starReset();
+  paths = null; slide = null; endEvent(); starReset();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run
@@ -362,7 +362,7 @@ function startGame() {
   }
   lastCometWave = wave - 1;                          // the first comet can come from the next wave on
   Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // a warp start can begin beside a pulsar or a black hole
-  makeStars(); spawnWave(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));
+  setRoute(wave); makeStars(); spawnWave(); routeBanner(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));
   if (prRun.pending > 0) prOpenCards();
 }
 // end: "dead" (the last ship is gone) or "home" (GO HOME, game/expedition.js)

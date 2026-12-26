@@ -25,7 +25,7 @@ function diveRules(w) {
 // what the next dive adds, for the exit page
 function diveWarning(w) {
   const D = diveRules(w);
-  return [D.atOnce ? "+" + D.atOnce + (D.atOnce > 1 ? " ALIENS" : " ALIEN") : "", D.minHeat ? "HEAT ON EVERY GATE" : "",
+  return [D.atOnce ? "+" + D.atOnce + (D.atOnce > 1 ? " ALIENS" : " ALIEN") : "", D.moreHeat ? "+" + D.moreHeat + " HEAT" : "",
     D.pair ? "PAIRED MINI BOSSES" : D.escort ? "MINI BOSS ESCORTS" : ""].filter(Boolean).join(", ");
 }
 
@@ -50,7 +50,6 @@ function dive(ship) {
   const boss = bossKind(wave + EXPED.dive);
   if (depotIntel === was) depotIntel = boss;         // the counter item you bought fits the boss you will meet
   if (M && runSt) runSt.mi.push([ship, M.part, wave, 0]);
-  if (depot.back) depot.back.gates = rollGates();    // the gates ahead, under the mission's rules
   exitOpen = false; depotLeave();
 }
 // the boss at the end of a mission's dive went down: the part goes straight onto the blueprint

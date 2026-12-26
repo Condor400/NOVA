@@ -2,7 +2,7 @@
 /* NOVA: the corner star
    One star follows the run: a dying star in a top corner (its event id is supernova), joined by a second in the other corner, then a PULSAR in the middle of the field
    (CFG.pulsar.spot), then a BLACK HOLE low in the middle (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
-   cleared no gates open: the star changes, and the boss comes out of it. The two dying stars
+   cleared no gate opens: the star changes, and the boss comes out of it. The two dying stars
    collide, and the one star they become stays for the boss's fight and flares through it (starInFight). The events themselves are in
    game/events.js; this file decides which one a sector gets and plays the arrival scenes. */
 
@@ -47,8 +47,13 @@ function starActPay() {
 }
 
 // ---------- the arrival scenes ----------
-// this sector is won and the next one is a boss's, with the star's act ending here
-const arrivalDue = () => { const a = clearing && !depot && !paths ? starAct(wave) : null; return !!(a && a.last && isBossWave(wave + 1)); };
+// the scene that starts wave w + 1 by itself, or null: a boss after its star's act, or (leap) an act's opening wave after a boss
+function arrivalAfter(w) {
+  const a = starAct(w);
+  if (a && a.last && isBossWave(w + 1)) return a.event;
+  return !depotDue(w) && !routeRow(w + 1).gate ? "leap" : null;
+}
+const arrivalDue = () => clearing && !depot && !paths && !!arrivalAfter(wave);
 // the scene waits while loot is on the field (STAR.loot): { t: s waited, idle: s since the last piece }, or null
 let starHold = null;
 const starHoldLeft = () => Math.max(0, STAR.loot.maxSecs - starHold.t);
@@ -60,9 +65,9 @@ function holdForLoot(dt) {
 }
 function startArrival() {
   starHold = null;
-  const id = starAct(wave).event;
+  const id = arrivalAfter(wave);
   // a run resumed after the sector was won has no event running: the scene still needs its star
-  if (!evt || evt.id !== id) { evt = evMake(id, ""); evt.won = true; evt.t = 5; }
+  if (id !== "leap" && (!evt || evt.id !== id)) { evt = evMake(id, ""); evt.won = true; evt.t = 5; }
   if (id === "supernova") for (const s of evt.T.suns(evt)) {   // where each star sets off from, and no superflare still running
     s.x0 = s.x; s.y0 = s.y; s.fl = null; s.ph = "fuse"; s.left = Infinity; s.locked = [];
   }
@@ -95,26 +100,31 @@ function updateArrival(dt) {
     const a = rnd(0, Math.PI * 2), r = rnd(40, 150);
     particles.push({ x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 2, vy: -Math.sin(a) * r * 2, life: 0.45, color: "#7fe8ff", nw: true });
   }
-  if (A.t >= secs) arriveBoss();
+  if (A.t >= secs) arriveNext();
   return false;
+}
+// where the next act's star shows, far off: the pulsar where the two stars met, the black hole at the bottom
+function nextStarSpot() {
+  const nx = STAR.acts.find(([lo]) => lo > starPos(wave));
+  return nx && nx[2] === "blackhole" ? { x: FW * AREAS.events.blackhole.spot[0], y: PH - 20 } : { x: crashSpot().x, y: 46 };
 }
 // where the two dying stars meet
 const crashSpot = () => ({ x: FW * STAR.crash[0], y: STAR.crash[1] });
 // the star's middle on the field (the dying stars': where they meet)
-const starCentre = () => arrival && arrival.id === "supernova" || evt && evt.id === "supernova" ? crashSpot() : evt && evt.x != null ? { x: evt.x, y: evt.y } : starAt([16, 16]);
-// the boss's sector starts behind the flash
-function arriveBoss() {
+const starCentre = () => arrival && arrival.id === "leap" ? (evt && evt.id === "supernova" ? crashSpot() : nextStarSpot()) : arrival && arrival.id === "supernova" || evt && evt.id === "supernova" ? crashSpot() : evt && evt.x != null ? { x: evt.x, y: evt.y } : starAt([16, 16]);
+// the next sector starts behind the flash
+function arriveNext() {
   const A = arrival;
   sweepLoot(true); endEvent(); star.carry = null;
   if (A.id === "blackhole") { ship.x = FW / 2; ship.y = PH * 0.7; ship.a = 0; }
   ship.vx = ship.vy = 0; ship.over = 0;
-  setArea(area.id, []);                             // the same part of the sky, without the last gate's heat
+  setRoute(wave + 1); codexSee("area." + area.id);
   raiders = []; comets = []; flitters = []; particles = []; popups = []; blastRings = [];
   makeStars(); nextSector(true);
-  bossT = STAR.bossSecs;
+  if (isBossWave(wave)) bossT = STAR.bossSecs; else { routeBanner(); bannerTimer += STAR.fade; }
   ship.inv = Math.max(ship.inv, AREAS.safeSecs);
   A.out = true; A.t = 0;
-  if (A.id === "supernova") sfx.supernova(); else sfx.cometBlast();
+  if (A.id === "supernova" || A.id === "leap") sfx.supernova(); else sfx.cometBlast();
 }
 // where the boss comes from: the Spindle bursts out of the collision and streaks off to one side, the Maw forms by its corner.
 // The Harrow keeps its own entrance: you are the one who arrived.
@@ -166,14 +176,16 @@ function drawArrival() {
   ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#a58cff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, k * far, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = 1;
 }
-// a boss fight's sky: what the star has just become, far off (the pulsar: where the stars met; the black hole: at the bottom, in the middle). Looks only.
+// the sky of a boss fight and of an act's opening wave: the next act's star, far off. It flickers brighter while the
+// gate to it is open. Looks only.
 function drawStarBackdrop() {
-  if (state === "title" || depot || !isBossWave(wave)) return;
+  if (state === "title" || depot || slide || starAct(wave)) return;
   const nx = STAR.acts.find(([lo]) => lo > starPos(wave));
   if (!nx) return;
   const a = evt ? 1 - evt.fade : 1;                 // the merged star stays through the fight; its remnant shows as it fades
   if (a <= 0) return;
-  const c = nx[2] === "blackhole" ? { x: FW * AREAS.events.blackhole.spot[0], y: PH - 20 } : { x: crashSpot().x, y: 20 }, x = Math.round(c.x), y = Math.round(c.y) + TOP;
+  const c = nextStarSpot(), x = Math.round(c.x), y = Math.round(c.y) + TOP;
+  if (paths && !paths.autoDepot && !(Math.floor(time * 14) % 5)) evGlow(x, y, 40, [[0, "rgba(255,255,255,0.5)"], [0.3, "rgba(150,160,255,0.25)"], [1, "rgba(60,60,255,0)"]], 0.8, true);
   if (nx[2] === "pulsar") {
     evGlow(x, y, 16 + hivePulse * 4, [[0, "rgba(220,250,255,0.6)"], [0.4, "rgba(110,210,255,0.25)"], [1, "rgba(30,90,255,0)"]], 0.8 * a, true);
     if (a < 1) return;

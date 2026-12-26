@@ -16,11 +16,10 @@ const MENU = {
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
-      area: depot && depot.back ? depot.back.area : area.id, heat: depot && depot.back ? depot.back.heat : areaHeat.map(h => h.id), purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
-      job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave() };   // Dec 21 2026: the depot's contract, counter item and HOLD     // the sector's area and heat (game/paths.js)
-    // the wave is already won (its gates or the depot are up): RESUME brings you back to the gates of
-    // this same wave (between), not straight into the next one, which skipped a wave number in the run
-    // stats and lost the gate pick (b3 fix)
+      purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
+      job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave() };   // Dec 21 2026: the depot's contract, counter item and HOLD
+    // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
+    // this same wave (between), not straight into the next one, which skipped a wave number in the run stats
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; s.iron = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
@@ -48,7 +47,7 @@ const MENU = {
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
     missionLoad(s.mis);
-    setArea(s.area && AREA[s.area] && !AREA[s.area].depot ? s.area : AREAS.start, Array.isArray(s.heat) ? s.heat : []);
+    setRoute(wave);
     starLoad(s.star);                                // the corner star: its corner, how big the black hole is
     gemPurse = Math.max(0, s.purse | 0); haulStops = clamp(s.haul | 0, 0, 20);
     pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : []; depotPlate = !!s.plate;
@@ -63,7 +62,7 @@ const MENU = {
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : (MET.hp[size] || 1), flash: 0 }));
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));
-    if (s.between) {                                 // saved after the wave was won: wait at its gates again
+    if (s.between) {                                 // saved after the wave was won: wait at its gate again
       raidersLeft = 0; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; endEvent();   // its event is over too
       depotPlate = !!s.plate;                        // a BARRIER PLATE is for the next sector, not this one
       clearing = true; clearTimer = 0.6; bannerTimer = 0;
@@ -73,7 +72,7 @@ const MENU = {
   howTo: [
     { title: "SHOP AND RANK", text: [
       "#GEMS",
-      "Gems are NOVA's only currency. Gems you pick up in a mission (plus heat bounties, events, bosses and feats like clean waves) go into your PURSE, shown as GEMS on the HUD.",
+      "Gems are NOVA's only currency. Gems you pick up in a mission (plus wave bounties, events, bosses and feats like clean waves) go into your PURSE, shown as GEMS on the HUD.",
       "The purse is at risk: GAME OVER or quitting loses every gem in it. BANK gems at a SUPPLY DEPOT to move them into your VAULT, where they are safe for good.",
       "HAUL BONUS: every depot you leave without banking adds 25% to your next bank, up to double. Banking any amount resets it, so bank early to play safe or hold out for a bigger haul.",
       "Purse gems pay for depot services, stock and charms. Vault gems pay for the ARMORY and new frames in the HANGAR. Pilot Ranks and challenges pay gems straight into the vault.",
@@ -108,17 +107,17 @@ const MENU = {
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
       "Hold FIRE to keep firing. The two buttons around it are your ship's abilities: tap one to use it. The button farther out calls your WINGMAN or GUNSHIP. It is ready when you launch and recharges on a timer once your ally has gone. It is locked in boss sectors.",
       "The menu button is at the top left; the speaker at the top right mutes.",
-      "#SECTOR PATHS",
-      "When a sector is cleared, three gates open: LEFT, TOP and RIGHT. Fly into one to pick where you go next. Nothing can hit you while the gates are open.",
-      "Once every 5 sectors, after you beat the boss, you stop at the SUPPLY DEPOT. Shop there, then LEAVE DEPOT brings you up to the three gates.",
+      "#THE ROUTE",
+      "An expedition is three ACTS of five waves. Clear a wave and a gate unlocks: LEFT for the second wave, RIGHT for the third, TOP for the fourth. Fly into it to go on. Nothing can hit you while a gate is open. After the fourth wave the boss comes to you, and beating it blows you into the next act.",
+      "The first wave of acts II and III is a calm one, and the SUPPLY DEPOT comes right after it. Shop there, then LEAVE DEPOT brings you back up to the gate. There is another depot after the last boss, and one after the boss of every dive.",
       "#THE EXPEDITION",
-      "An expedition is " + EXPED.sectors + " sectors long and ends on THE HARROW. Beat it and the run is a win. At the depot after it, LEAVE lets you GO HOME, which banks everything you carry and ends the run, or DIVE DEEPER for " + EXPED.dive + " more sectors and one more boss. The depot after every dive asks again. If you die on a dive you keep the win but lose what you haven't banked. Dives have harder rules: more aliens on screen, HEAT on every gate, more encounters beside the star, mini bosses that bring an elite escort (and hunt in pairs from sector " + (EXPED.sectors * 2 + 1) + "), and new moves from THE SPINDLE and THE MAW.",
+      "An expedition is " + EXPED.sectors + " sectors long and ends on THE HARROW. Beat it and the run is a win. At the depot after it, LEAVE lets you GO HOME, which banks everything you carry and ends the run, or DIVE DEEPER for " + EXPED.dive + " more sectors and one more boss. The depot after every dive asks again. If you die on a dive you keep the win but lose what you haven't banked. Dives have harder rules: more aliens on screen, more HEAT in every wave, more encounters beside the star, mini bosses that bring an elite escort (and hunt in pairs from sector " + (EXPED.sectors * 2 + 1) + "), and new moves from THE SPINDLE and THE MAW.",
       "#DIVE MISSIONS",
       "Every part of HARBINGER and NOVA PRIME is the prize of its own mission. When you dive, take the next mission of either ship: its extra rule holds for the whole dive, and beating the boss at the end puts the part straight on the blueprint, safe for good. HARBINGER missions start at the sector " + SALVAGE.missions.hull_harbinger.after + " depot, NOVA PRIME missions at sector " + SALVAGE.missions.hull_arrow.after + ". You can also dive without one.",
-      "Each gate names its area (OPEN FIELD, ORE BELT, HIVE LANE, COMET STORM, VOID RIFT) and its score multiplier. Orange HEAT modifiers make the sector harder and raise the multiplier, and more points means more Nova Shards. Until you dive, one gate is always free of heat.",
+      "Each gate names the wave behind it, its area (OPEN FIELD, ORE BELT, HIVE LANE, COMET STORM, VOID RIFT, QUIET SPACE) and its score multiplier. Orange HEAT modifiers make the wave harder and raise the multiplier. BOUNTY gems go in your purse when you clear it.",
       "#THE DYING STARS",
-      "One star follows your whole expedition. SECTORS 1 TO 4: a star close to its end. From sector 2 a second star closes in from the other corner, and both throw FLARES: get out of the burning wedge, or behind a big meteor. A flare takes your shield, or shoves you and burns off fuel if you have none up. In sector 4 the first star counts down to a SUPERFLARE: clear the sector first, or be in a big meteor's shadow when it blows (COVERED shows under your ship), because the blast destroys your ship whatever shields you have. Flying off the edge to get behind the blast burns you too. Then the second star blows from the other side, so get round your meteor. When the sector is won the stars collide, THE SPINDLE comes out of the blast, and the one big star left keeps throwing flares while you fight it. They can't hurt or stun the boss. SECTORS 6 TO 9: the star has become a PULSAR. It sits in the middle and sweeps its beams round the field. Dashed lines show where the beams will fire, and sector 9 is the fiercest. Duck behind a big meteor, let the beams kill for you (they pay points), and fly close along a beam to GRAZE it and charge your abilities. SECTORS 11 TO 14: a BLACK HOLE that grows from sector to sector. Stay off its horizon, sling round it for speed and lead aliens into it.",
-      "There are no gates before a boss: the star changes, and the boss comes out of it. The last sector before each boss pays bonus gems and points.",
+      "One star follows your whole expedition. SECTORS 1 TO 4: a star close to its end. From sector 2 a second star closes in from the other corner, and both throw FLARES: get out of the burning wedge, or behind a big meteor. A flare takes your shield, or shoves you and burns off fuel if you have none up. In sector 4 the first star counts down to a SUPERFLARE: clear the sector first, or be in a big meteor's shadow when it blows (COVERED shows under your ship), because the blast destroys your ship whatever shields you have. Flying off the edge to get behind the blast burns you too. Then the second star blows from the other side, so get round your meteor. When the sector is won the stars collide, THE SPINDLE comes out of the blast, and the one big star left keeps throwing flares while you fight it. They can't hurt or stun the boss. SECTORS 7 TO 9: what is left is a tiny, very heavy star in the middle. First a NEUTRON STAR: no beams, but it pulls at you and your shots bend round it. Then a PULSAR, which sweeps its beams round the field. Dashed lines show where the beams will fire. Then a MAGNETAR: more beams, and MAGNETIC BURSTS that shove you and the meteors away. A closing ring warns you first. Duck behind a big meteor, let the beams kill for you (they pay points), and fly close along a beam to GRAZE it and charge your abilities. SECTORS 12 TO 14: a BLACK HOLE that grows from sector to sector and pulls harder as it feeds. Stay off its horizon, sling round it for speed and lead aliens into it. In sector 14 it is a QUASAR: two JETS swing toward you, and a dashed line shows where they will burn. Get off that line.",
+      "No gate leads to a boss: the star changes, and the boss comes out of it. The last sector before each boss pays bonus gems and points.",
       "#ENCOUNTERS",
       "CONVOY AMBUSH: keep a friendly hauler alive until it crosses (or you clear the sector) for gems. Your own shots scrape it a little, so watch your aim. On any wave but a boss wave, a DERELICT FREIGHTER may drift through: shoot its containers open for gems, a ship part and UPGRADE CACHES (signature shots, rapid fire, heavy rounds, long scope, afterburner, a shield cell or a power cell). PURPLE containers hold hostile drones, every time. On a dive, WORMHOLES may link two portals: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
       "#EARN YOUR POWER",
@@ -162,7 +161,7 @@ const MENU = {
       "#ELITE ALIENS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", an alien sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Drones, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP and always drop gems. Hive Lanes and ELITE GUARD heat bring more of them.",
       "#SUPPLY DEPOTS",
-      "Every gem you collect is counted (GEMS at the top left) and kept for the next SUPPLY DEPOT. A depot comes once every 5 sectors, right after each boss: a calm stop with a station. Fly into the station to spend gems. SERVICES (spare ship, overcharge, drone refit, barrier plate) are always on sale; the STOCK below is 4 upgrades and charms picked for your ship that change every stop and last the rest of the run (charms only while you have a free charm slot). RESTOCK swaps the stock for a few gems. HOLD keeps one stock row for the next stop. Select a stat upgrade to see your stat before and after. LEAVE takes you to the next sector's three gates.",
+      "Every gem you collect is counted (GEMS at the top left) and kept for the next SUPPLY DEPOT. A depot comes after the calm first wave of acts II and III, after the last boss, and after the boss of every dive: a calm stop with a station. Fly into the station to spend gems. SERVICES (spare ship, overcharge, drone refit, barrier plate) are always on sale; the STOCK below is 4 upgrades and charms picked for your ship that change every stop and last the rest of the run (charms only while you have a free charm slot). RESTOCK swaps the stock for a few gems. HOLD keeps one stock row for the next stop. Select a stat upgrade to see your stat before and after. LEAVE DEPOT takes you on to the next gate.",
       "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot pays its gems into your purse.",
       "#CODEX",
       "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",

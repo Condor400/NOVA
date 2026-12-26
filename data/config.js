@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 124,
+	balance: 125,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1672,7 +1672,7 @@ const NOVA_CONFIG = {
 	// each dive can be a mission for a ship part (missions in data/salvage.js).
 	// depths: the extra rules of the first expedition, of the next `sectors` sectors, and so on (the last row covers everything deeper).
 	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
-	//   minHeat    every gate carries at least this many heat modifiers
+	//   moreHeat   heat modifiers added to every wave but the boss's, from its row's `dive` list (AREAS.route)
 	//   encounter  chance per sector of a random encounter beside the corner star (0: AREAS.encounterRoll decides)
 	//   escort     elite aliens that fly in with each mini boss
 	//   pair       true: both mini bosses lead the wave, the second one pairSecs after the first
@@ -1681,34 +1681,44 @@ const NOVA_CONFIG = {
 		dive: 5,
 		pairSecs: 4,
 		depths: [
-			{ atOnce: 0, minHeat: 0, encounter: 0, escort: 0, pair: false },
-			{ atOnce: 2, minHeat: 1, encounter: 0.7, escort: 1, pair: false },
-			{ atOnce: 2, minHeat: 2, encounter: 0.9, escort: 0, pair: true },
+			{ atOnce: 0, moreHeat: 0, encounter: 0, escort: 0, pair: false },
+			{ atOnce: 2, moreHeat: 1, encounter: 0.7, escort: 1, pair: false },
+			{ atOnce: 2, moreHeat: 2, encounter: 0.9, escort: 0, pair: true },
 		],
 	},
 
-	// THE PULSAR (sectors 6 to 9): it sits in the field and its beams spin round it. The beams rest, spin up on the
-	// hive's heartbeat (the warning), burn, then rest again.
+	// THE NEUTRON STAR (waves 7 to 9): it sits in the field, first as a plain neutron star that pulls, then as a pulsar whose
+	// beams spin round it, then as a magnetar with bursts. The beams rest, spin up on the hive's heartbeat (the warning),
+	// burn, then rest again.
 	//   spot       where it sits, as a share of the field's width and height
 	//   first      s before the first spin-up (touching the star is harmless until then)
 	//   warn       the shortest warning in s; it fires on the warnBeats-th heartbeat after the spin-up starts
 	//   waitMax    s it waits for a heartbeat before it goes on without one
-	//   stages     one row per sector, 6 first:
+	//   fling      px/s it throws your ship clear after a touch
+	//   stages     one row per wave of its act:
 	//     spin     how fast it turns, in radians per second (6.28 = one full turn a second); the direction is random
-	//     beams    how many beams, spread evenly
+	//     beams    how many beams, spread evenly (0: none)
 	//     on       s the beams burn
 	//     off      [min, max] s of rest between two burns
+	//     pull     GRAVITY: reach = [share of the field's short side, least px, most px], and how hard it pulls at the star in px/s/s on your ship, meteors and gems.
+	//              shots: px/s/s sideways on shots, yours and theirs, which bend round it without losing speed
+	//     burst    MAGNETIC BURSTS: every [min, max] s, marked warn s ahead, a ring runs out at speed px/s and shoves your
+	//              ship and the meteors outward (push px/s, less with distance: at the far corner the share `far`)
+	//     colors   [deep, main, light] of its beams and halo
 	pulsar: {
 		spot: [0.5, 0.5],
 		first: 2.5,
 		warn: 0.9,
 		warnBeats: 3,
 		waitMax: 1.2,
+		fling: 120,
 		stages: [
-			{ spin: 0.45, beams: 2, on: 2.4, off: [2.2, 3.0] },
-			{ spin: 0.52, beams: 2, on: 2.4, off: [2.0, 2.8] },
-			{ spin: 0.6, beams: 2, on: 2.6, off: [1.8, 2.6] },
-			{ spin: 0.7, beams: 3, on: 3.2, off: [1.3, 1.9] },
+			{ spin: 0.45, beams: 0, on: 0, off: [2, 3], pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, shots: 420 }, colors: ["#3a6ae0", "#9fc4ff", "#eaf2ff"] },
+			{ spin: 0.52, beams: 2, on: 2.4, off: [2.0, 2.8], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
+			{
+				spin: 0.7, beams: 3, on: 3.2, off: [1.3, 1.9], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
+				burst: { every: [7, 10], warn: 1.6, speed: 230, ship: 130, rock: 55, far: 0.4 },
+			},
 		],
 	},
 

@@ -40,19 +40,18 @@ const PALETTE = {
     flame: ["player", "#ffffff", "violet"],            // engine flame, hot to cool
   },
 
-  // sector palettes: each area in data/areas.js uses one (by index, or by name). Meteors shade between rockHi, rock,
-  // rockLo and crater (the in-between tones are mixed from these).
-  // b63 (Connor: aliens blended into the meteors): every meteor is dark grey now, each area only a faint tint.
-  // nebula: the two colors of the clouds behind the area; keep them dark so shots stay easy to see
-  // gem: one hot magenta in every area (PALETTE.colors.gem names it for code that has no palette)
+  // The palettes: the title screen and menus, then one per act (AREAS.acts picks them by name). Meteors shade between
+  // rockHi, rock, rockLo and crater (the in-between tones are mixed from these): dark grey with a faint tint, so aliens stand out.
+  // nebula: the two colors of the clouds behind the act; keep them dark so shots stay easy to see
+  // gem: one hot magenta everywhere (PALETTE.colors.gem names it for code that has no palette)
   palettes: [
     { rock:"#4a4d53", rockHi:"#8d9198", rockLo:"#26282d", crater:"#121316", pl:"#e8faff", plHi:"#55eaff", star:"#648cff", gem:"#ff4fd8", hud:"#62eaff", flit:"#b58aff", manta:"#9a8cff", nebula:["#14264e", "#241a52"] },
-    { rock:"#4b4a52", rockHi:"#8f8d97", rockLo:"#27262c", crater:"#121216", pl:"#f0eaff", plHi:"#a58cff", gem:"#ff4fd8", hud:"#b69aff", flit:"#ff79d8", manta:"#c28aff", nebula:["#221244", "#361036"] },
-    { rock:"#484e50", rockHi:"#8a9294", rockLo:"#25292b", crater:"#111415", pl:"#eaffff", plHi:"#6fffe0", gem:"#ff4fd8", hud:"#72f4e8", flit:"#72cfff", manta:"#68dfff", nebula:["#0c3440", "#10264e"] },
-    // area palettes (data/areas.js picks them by name)
-    { name: "ore", rock:"#524d47", rockHi:"#958d82", rockLo:"#2b2824", crater:"#151311", pl:"#fff6e8", plHi:"#ffcf5a", star:"#c89a5a", gem:"#ff4fd8", hud:"#ffcf5a", flit:"#ff9a6a", manta:"#ffb05a", nebula:["#3a260e", "#3c1a14"] },
-    { name: "rift", rock:"#4a4850", rockHi:"#8e8b96", rockLo:"#26252b", crater:"#121115", pl:"#f6eaff", plHi:"#c86cff", star:"#8a5ad8", gem:"#ff4fd8", hud:"#d28cff", flit:"#ff79d8", manta:"#e08aff", nebula:["#280c3e", "#3a0c34"] },
+    { name: "act1", rock:"#524b46", rockHi:"#968c82", rockLo:"#2b2724", crater:"#151211", pl:"#fff6e8", plHi:"#ffcf5a", star:"#c89a5a", gem:"#ff4fd8", hud:"#ffc06a", flit:"#ff9a6a", manta:"#ffb05a", nebula:["#3a1c0a", "#3a0f14"] },
+    { name: "act2", rock:"#454e54", rockHi:"#86949c", rockLo:"#23292d", crater:"#101417", pl:"#eaffff", plHi:"#6fffe0", star:"#5ab4e0", gem:"#ff4fd8", hud:"#72e4f4", flit:"#72cfff", manta:"#68dfff", nebula:["#0a2c44", "#0c3a3a"] },
+    { name: "act3", rock:"#4b4851", rockHi:"#8f8b98", rockLo:"#27252c", crater:"#121115", pl:"#f6eaff", plHi:"#c86cff", star:"#8a5ad8", gem:"#ff4fd8", hud:"#c49aff", flit:"#ff79d8", manta:"#e08aff", nebula:["#1c0e38", "#08060f"] },
   ],
+  // how rich the nebula is in each wave of an act, the boss's last (1 = the colors above)
+  actDepth: [0.7, 0.85, 1, 1.12, 1.25],
 
   // the letters in every ship sprite (SPRITES, ship_*), light to dark
   shipColors: {

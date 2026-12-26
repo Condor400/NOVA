@@ -124,7 +124,8 @@ function updateSky(dt) {
   const f = ship && ship.alive && state === "play";
   sky.x += (GFX.idleDrift + (f ? ship.vx : 0)) * dt; sky.y += (f ? ship.vy : 0) * dt;
 }
-// the sector's nebula: two colors (palettes[].nebula) through tiling noise, dithered into a few dark bands.
+const scaleHex = (c, k) => "#" + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("");
+// the sector's nebula: two colors (palettes[].nebula, richer toward the act's boss: PALETTE.actDepth) through tiling noise, dithered into a few dark bands.
 // Painted once per sector and size, and kept on the sector's star list.
 function nebulaFor(list, p) {
   if (list.neb && list.nebKey === p.id && list.neb.width === FW && list.neb.height === PH) return list.neb;
@@ -148,7 +149,7 @@ function nebulaFor(list, p) {
     for (let i = 0; i < out.length; i++) out[i] = (out[i] - lo) / (hi - lo);
     return out;
   };
-  const dens = field(3), hue = field(2), lut = [], [ca, cb] = p.nebula || PALETTES[0].nebula;
+  const dens = field(3), hue = field(2), lut = [], rich = state === "title" ? 1 : PALETTE.actDepth[actStep(wave)] || 1, [ca, cb] = (p.nebula || PALETTES[0].nebula).map(c => scaleHex(c, rich));
   for (let h = 0; h < HU; h++) for (let l = 0; l <= LV; l++) {
     const n = parseInt(mixHex("#000000", mixHex(ca, cb, h / (HU - 1)), Math.min(1, l / LV * GFX.nebula)).slice(1), 16);
     lut.push([n >> 16, (n >> 8) & 255, n & 255]);

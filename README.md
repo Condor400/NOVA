@@ -19,7 +19,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/enemies.js` | `ENEMY_DATA`: the Vetch alien castes (ids still `manta`, `needle` ...; each with a `move` steering profile), elite affixes, the bosses (Harrow, Maw, Spindle) and their lore, comets, larvae (`flitters`), orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
 | `data/pilot.js` | `PILOT`: medals and their tiers, rank names and rewards, challenges, ship mastery. |
-| `data/areas.js` | `AREAS`: sector paths, the areas behind each gate and the heat modifiers. |
+| `data/areas.js` | `AREAS`: the route (`route`: each wave's area, heat, bounty and gate), the three acts, the areas, heat modifiers and sector events. |
 | `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
 | `shared/pixels.js` | Pixel drawing: the 3x5 font, color mixing, dithering, pixel lines and frames. |
 | `shared/audio.js` | Web Audio blips: `tone`, `noise`, `playNotes`, mute. |
@@ -45,9 +45,9 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/bosses.js` | The Maw (meal, choke, aimed barb streams, spit-back) and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They join the sectors in `ENEMY_DATA.alphas.schedule`. A mini boss flees at half its hull and returns in its next sector (`retreat`); both fly at once from dive 2. Tuning in `ENEMY_DATA.alphas`. |
 | `game/expedition.js` | The 15-sector expedition, the 5-sector dives below it and their missions for Harbinger and Nova Prime parts: wins, the GO HOME or DIVE DEEPER page and the victory screen. Lengths and rules are `expedition` in `data/config.js`; the missions are `missions` in `data/salvage.js`. |
-| `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring the bosses in. |
-| `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
-| `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
+| `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring in the bosses and the next act. |
+| `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the gem purse, the station, the trade screen and run-long buffs. |
+| `game/paths.js` | The route: which wave is where (`routeAt`), the gates, the slide into the next wave, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |
 | `game/menu.js` | The game menu: achievements, settings, controls, How to Play. Other scripts add pages to `MENU_VIEWS`. |
 | `game/profile.js` | PROFILE in the game menu: pilot ID card, service record, and BACK UP / RESTORE / ERASE for the save. Progress = every `arcade.<id>.*` key except the pad layout and one-time refund flags, so new saves are covered automatically. |
@@ -199,9 +199,9 @@ A run record holds:
 | `pu` | Power-ups and saves: abilities, gems, orbiter blocks, Bulwark shield, Last Light, Kinetic Plating. |
 | `sf`, `sh` | Main-gun shots fired and shots that hit. |
 | `gd`, `gx` | Gems dropped and gems that faded uncollected (collected = `pu.gem`). |
-| `pt` | Sector picks: [wave, area, heat, gate side, the gates offered]. |
+| `pt` | Gates flown through: [wave, area, heat, gate side, the gates offered (one since the fixed route)]. |
 | `dp` | Depot buys: [item, gem cost, wave]. |
-| `dvis` | Supply Depot stops (trips through the bottom gate). |
+| `dvis` | Supply Depot stops . |
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Gems banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
