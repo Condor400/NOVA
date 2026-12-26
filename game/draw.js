@@ -453,14 +453,14 @@ function exhaustEmbers(s, thrust, dt) {
 
 function draw() {
   const p = pal();
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FINE > 1 && !shake.x && !shake.y ? TOP : FH);      // on a fine field drawSky() covers the rest
   if (!slide && !arrival) ctx.setTransform(FINE, 0, 0, FINE, shake.x * FINE, shake.y * FINE);   // the field shakes, the HUD does not (game/fx.js)
   lensBegin();                                     // a black hole's lens: the sky behind it goes to a hidden canvas first (game/events.js)
   if (lensBg.on) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, FH); }
   novaLenses.length = 0;                           // b47: the Nova Bolts bending light this frame
   if (NFX.lens && NFX.lens.on && state !== "title") for (const s of shots) if (s.nvFx) novaLenses.push(s);
 
-  if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0);
+  drawSky(p);                                      // the nebula and the event's widest glows (game/fx.js)
   drawStarBackdrop();                              // what is left of the corner star during a boss fight (game/star.js)
   drawEventBack();                                 // a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
@@ -742,10 +742,11 @@ for (const s of seekers) {
   if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
   // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
   // into the middle of the field (engine/screen.js)
-  ctx = uiCtx; ctx.clearRect(0, 0, W, H);
+  if (uiUsed) { uiCtx.clearRect(0, 0, W, H); uiUsed = false; }
+  ctx = uiCtx;
   drawBox(p);
   ctx = fieldCtx;
-  ctx.drawImage(uiC, UX, UY, W * US, H * US);
+  if (uiUsed) ctx.drawImage(uiC, UX, UY, W * US, H * US);
 }
 // title, game over, banners, pause, shop, Hangar and cards, on the 240 x 256 screen
 const GO_AGAIN = { x: 40, y: 140, w: 160, h: 22 }, GO_SHOP = { x: 40, y: 168, w: 78, h: 18 }, GO_TITLE = { x: 122, y: 168, w: 78, h: 18 };

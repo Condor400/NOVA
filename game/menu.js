@@ -344,11 +344,13 @@ const HT_H = 206;                                 // page height on the game scr
 let menuPageCache = null;
 const MH = H;                                      // menu pages are drawn for the 240 x 256 screen
 let menuSizeKey = "";
-function menuSetTall() {                          // keep the menu canvas the size of the game canvas
-  const key = FW + "x" + FH;
+let menuFieldKey = "", menuIconKey = "";
+function menuSetTall() {                          // keep the menu canvas the size of the game canvas; while the menu is closed, just its icon's
+  const field = FW + "x" + FH, w = mnu.open ? FW : HUD_IN + 10, h = mnu.open ? FH : 8, key = w + "x" + h;
+  if (field !== menuFieldKey) { menuFieldKey = field; menuPageCache = null; }
   if (key === menuSizeKey) return;
-  menuSizeKey = key; menuPageCache = null;
-  mnuC.width = FW * FINE; mnuC.height = FH * FINE; mnuC.fine = FINE; mg.scale(FINE, FINE); mg.imageSmoothingEnabled = false;
+  menuSizeKey = key; menuIconKey = "";
+  mnuC.width = w * FINE; mnuC.height = h * FINE; mnuC.fine = FINE; mg.scale(FINE, FINE); mg.imageSmoothingEnabled = false;
   menuLastPos = "";
 }
 // how tall a boss picture may be: big when alone, and bosses that share a page
@@ -712,11 +714,13 @@ function menuFrameLoop(now) {
   if (pos !== menuLastPos) {
     menuLastPos = pos;
     mnuC.style.left = cvs.style.left; mnuC.style.top = cvs.style.top;
-    mnuC.style.width = cvs.style.width; mnuC.style.height = cvs.style.height;
+    mnuC.style.width = parseFloat(cvs.style.width) * mnuC.width / cvs.width + "px"; mnuC.style.height = parseFloat(cvs.style.height) * mnuC.height / cvs.height + "px";
   }
   mnu.t += 1 / 60;
-  mg.clearRect(0, 0, mnuC.width, mnuC.height);
   const col = menuHud();
+  if (!mnu.open && menuIconKey === col) { requestAnimationFrame(menuFrameLoop); return; }      // closed: only the icon, repainted when its color changes
+  menuIconKey = mnu.open ? "" : col;
+  mg.clearRect(0, 0, mnuC.width, mnuC.height);
   if (!mnu.open) {
     mg.fillStyle = "#000000"; mg.fillRect(HUD_IN, 0, 10, 8);
     menuIcon(HUD_IN + 1, 1, col);

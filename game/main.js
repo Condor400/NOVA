@@ -145,6 +145,14 @@ makeStars();
 spawnWave();          // attract-mode meteors on the title screen
 bannerTimer = 0;
 let last = performance.now();
+// ?fps=1 in the page's address: frames a second and the slowest frame of the last second, at the bottom left
+const fpsMeter = /[?&]fps=1\b/.test(location.search) ? { at: 0, n: 0, max: 0, prev: 0, str: "" } : null;
+function drawFps(now) {
+  const M = fpsMeter;
+  M.n++; M.max = Math.max(M.max, now - M.prev); M.prev = now;
+  if (now - M.at >= 1000) { M.str = "FPS " + Math.round(M.n * 1000 / (now - M.at)) + "  SLOWEST " + Math.round(M.max) + " MS" + (lensLoad.level ? "  LENS " + lensLoad.level : ""); M.at = now; M.n = M.max = 0; }
+  text(M.str, 3, FH - 8, "#ffffff");
+}
 function frame(now) {
   let dt = (now - last) / 1000;
   last = now;
@@ -158,6 +166,7 @@ function frame(now) {
   touchDraw();                                  // the controller follows the stick, FIRE and the ability buttons
   draw();
   drawAchToast();
+  if (fpsMeter) drawFps(now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

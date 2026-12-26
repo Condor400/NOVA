@@ -9,6 +9,7 @@
    REGISTRY: EV_TYPES[id] = {
      start(v, E)              set up (v = the running event, E = its AREAS.events entry)
      update(v, E, dt, live)   every frame in play and while a ship is lost; live = hazards on
+     sky(v, E)                its widest, softest glows, drawn with the nebula at normal detail (drawSky in game/fx.js)
      back(v, E) / front(v, E) drawn under the meteors / over the meteors (under your ship)
      clear(v, E)              the wave was won while it ran
      shot(v, E, s)            one of your shots reached it: true = the shot is spent
@@ -93,6 +94,7 @@ function updateEvent(dt) {
 }
 const evRuns = () => evt && enc ? [enc, evt] : evt ? [evt] : enc ? [enc] : [];
 const evDrawOk = () => (state === "play" || state === "dying") && !slide;
+function drawEventSky() { if (evDrawOk()) for (const v of evRuns()) if (v.T.sky) v.T.sky(v, v.E); }
 function drawEventBack() { if (evDrawOk()) for (const v of evRuns()) if (v.T.back) v.T.back(v, v.E); }
 // b55: bend what is already drawn (the black hole's lens). stage = "stars" (before the meteors) or "rocks" (after them)
 function drawEventWarp(stage) {
@@ -522,10 +524,10 @@ const EV_TYPES = {
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
+    // the pull: a deep violet haze over its reach
+    sky(v, E) { evGlow(v.x, v.y + TOP, v.R * 0.7, [[0, "rgba(140,70,220,0.30)"], [0.35, "rgba(80,30,150,0.14)"], [1, "rgba(20,0,40,0)"]], v.fade * this.glow(v, E)); },
     back(v, E) {
       const x = v.x, y = v.y + TOP, gl = this.glow(v, E), a = v.fade * gl;
-      // the pull: a deep violet haze over its reach
-      evGlow(x, y, v.R * 0.7, [[0, "rgba(140,70,220,0.30)"], [0.35, "rgba(80,30,150,0.14)"], [1, "rgba(20,0,40,0)"]], a);
       // gravitational lensing: two shimmering Einstein rings (b55: fainter, the real lens in warp() does the bending)
       const lr = E.lens && E.lens.on ? 0.4 : 1;
       ctx.globalAlpha = a * lr * (0.3 + 0.12 * Math.sin(time * 3));
@@ -1024,12 +1026,22 @@ const EV_TYPES = {
       if (ship) popup(ship.x, ship.y - 12, "OUTRAN IT +" + E.escapeGems + " GEMS");
       sfx.gem();
     },
+    sky(v, E) {
+      const a = v.fade, x = v.x, y = v.y + TOP;
+      if (v.ph === "fuse") {                         // its light across the field, warming as it swells (it dims in its quiet last moment)
+        const k = this.grown(v);
+        evGlow(x, y, Math.max(FW, PH) * (0.5 + 0.6 * k), [[0, rgba("#ffb347", 0.16 + 0.14 * k)], [0.5, rgba("#ff5a2a", 0.04 + 0.06 * k)], [1, "rgba(255,80,20,0)"]], a * (this.quiet(v, E) ? 0.4 : 1));
+        return;
+      }
+      // after the blast: a glowing remnant nebula
+      const g = Math.min(1, (v.R / v.far) + v.rem * 0.2), fadeR = a * Math.max(0, 1 - v.rem / 25);
+      evGlow(x, y, 50 + g * 70 + v.rem * 3, [[0, rgba("#ff5a9a", 0.22)], [0.4, rgba("#7a4aff", 0.14)], [0.75, rgba("#2ad0ff", 0.08)], [1, "rgba(40,200,255,0)"]], fadeR, true);
+      evGlow(x + 18, y + 10, 30 + g * 40, [[0, rgba("#ffb347", 0.18)], [1, "rgba(255,180,70,0)"]], fadeR, true);
+    },
     back(v, E) {
       const a = v.fade, x = v.x, y = v.y + TOP;
       if (v.ph === "fuse") {
         const k = this.grown(v), R = this.starR(v, E), late = v.left <= E.warn, hush = this.quiet(v, E);
-        // its light across the field, warming as it swells (b64: it dims in its quiet last moment)
-        evGlow(x, y, Math.max(FW, PH) * (0.5 + 0.6 * k), [[0, rgba("#ffb347", 0.16 + 0.14 * k)], [0.5, rgba("#ff5a2a", 0.04 + 0.06 * k)], [1, "rgba(255,80,20,0)"]], a * (hush ? 0.4 : 1));
         // every big meteor throws a shadow. That's where you hide. b64: faint all through the countdown, full at the end
         this.drawFlare(v, E, false);
         if (v.stage.blast) this.shadows(v, a * (late ? Math.min(1, (E.warn - v.left) / 1.2 + 0.3) : (E.shadowEarly != null ? E.shadowEarly : 0) * Math.min(1, v.t / 2)));
@@ -1058,10 +1070,6 @@ const EV_TYPES = {
       }
       // b64: while the front crosses, the shadows locked at the blast stay drawn: that's where it's still safe
       if (v.ph === "blast" && v.locked.length) this.shadows(v, a * 0.9, v.locked);
-      // after the blast: a glowing remnant nebula and the collapsed star
-      const g = Math.min(1, (v.R / v.far) + v.rem * 0.2), fadeR = a * Math.max(0, 1 - v.rem / 25);
-      evGlow(x, y, 50 + g * 70 + v.rem * 3, [[0, rgba("#ff5a9a", 0.22)], [0.4, rgba("#7a4aff", 0.14)], [0.75, rgba("#2ad0ff", 0.08)], [1, "rgba(40,200,255,0)"]], fadeR, true);
-      evGlow(x + 18, y + 10, 30 + g * 40, [[0, rgba("#ffb347", 0.18)], [1, "rgba(255,180,70,0)"]], fadeR, true);
       // the collapsed star; b64: once the wave is won it shows what it became: a blue pulsar
       const cx = Math.round(clamp(x, 3, FW - 4)), cy = Math.round(clamp(v.y, 3, PH - 4)) + TOP;
       if (v.core === "pulsar") {
