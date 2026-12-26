@@ -204,8 +204,8 @@ const AREAS = {
   // more enemies. The running one is shown in the wave banner in EVENT_COL with a star pip and has a
   // Codex entry. Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
-  // THE CORNER STAR: one dying star follows the run: in the same top corner (left or right, picked per run), but in the
-  // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js).
+  // THE CORNER STAR: one dying star follows the run: in a top corner (left or right, picked per run), then in the
+  // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js), then low in the middle as a black hole (events.blackhole.spot).
   // acts: [first sector, last sector, event], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
   //   so there are no gates there (game/star.js). Sector k of an act uses entry k of the event's `stages`.
@@ -226,10 +226,11 @@ const AREAS = {
   events: {
     // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
-    // corner: px in from the side and the top. Far enough in that you can fly all the way round it.
+    // spot: [share of the field's width, px up from the bottom edge]. Far enough up that you can fly all the way round it.
+    // launch: how far down the field (0 top, 1 bottom) ships launch, and arrive from below, while it is there
     // stages, by sector of its act: size = the horizon it starts at (or bigger, if it had grown past that),
     // max = the biggest it can grow there, reach = the share of growRMax it can reach, glow = how bright it is at least
-    blackhole: { corner: [104, 96],
+    blackhole: { spot: [0.5, 96], launch: 0.22,
       stages: [{ size: 8, max: 12, reach: 0.25, glow: 0.15 }, { size: 10, max: 15, reach: 0.45, glow: 0.35 }, { size: 13, max: 19, reach: 0.7, glow: 0.6 }, { size: 16, max: 24, reach: 1, glow: 0.8 }],
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
       horizon: 8, horizonMax: 24,                  // px; it grows with every meal

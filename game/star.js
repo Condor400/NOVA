@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: the corner star
    One dying star follows the run: a dying star in a top corner (its event id is supernova), then a PULSAR in the middle of the field
-   (CFG.pulsar.spot), then a BLACK HOLE by the same corner (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
+   (CFG.pulsar.spot), then a BLACK HOLE low in the middle (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
    cleared no gates open: the star changes, and the boss comes out of it. The dying star only throws a massive flare: it
    stays for the boss's fight and keeps flaring (starInFight). The events themselves are in
    game/events.js; this file decides which one a sector gets and plays the arrival scenes. */
@@ -152,14 +152,14 @@ function drawArrival() {
   ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#a58cff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, k * far, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = 1;
 }
-// a boss fight's sky: what the star has just become, far off in its corner. Looks only.
+// a boss fight's sky: what the star has just become, far off in its corner (the black hole: at the bottom, in the middle). Looks only.
 function drawStarBackdrop() {
   if (state === "title" || depot || !isBossWave(wave)) return;
   const nx = STAR.acts.find(([lo]) => lo > starPos(wave));
   if (!nx) return;
   const a = evt ? 1 - evt.fade : 1;                 // the dying star stays through the fight; its remnant shows as it fades
   if (a <= 0) return;
-  const c = starAt([22, 20]), x = Math.round(c.x), y = Math.round(c.y) + TOP;
+  const c = nx[2] === "blackhole" ? { x: FW * AREAS.events.blackhole.spot[0], y: PH - 20 } : starAt([22, 20]), x = Math.round(c.x), y = Math.round(c.y) + TOP;
   if (nx[2] === "pulsar") {
     evGlow(x, y, 16 + hivePulse * 4, [[0, "rgba(220,250,255,0.6)"], [0.4, "rgba(110,210,255,0.25)"], [1, "rgba(30,90,255,0)"]], 0.8 * a, true);
     if (a < 1) return;

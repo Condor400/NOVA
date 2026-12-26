@@ -58,6 +58,7 @@ const MENU = {
     depotIntel = INTEL[s.intel] && s.intel !== "cost" ? s.intel : null;
     depotHold = typeof s.hold === "string" ? s.hold : null;
     statsDirty();
+    Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // clear of a pulsar or a black hole
     spawnWave();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : (MET.hp[size] || 1), flash: 0 }));

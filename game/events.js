@@ -389,8 +389,8 @@ const EV_TYPES = {
   // ------------------------------------------------------------------
   blackhole: {
     start(v, E) {
-      const p = starAt(E.corner), st = v.stage = starStage("blackhole", E);
-      v.x = p.x; v.y = p.y;
+      const st = v.stage = starStage("blackhole", E);
+      this.place(v, E);
       v.R0 = clamp(evShort() * E.pullR[0], E.pullR[1], E.pullR[2]);
       v.hMax = Math.min(st.max, E.horizonMax); v.RMax = v.R0 + E.growRMax * st.reach;
       // it keeps what it had grown to in the sector before
@@ -402,7 +402,9 @@ const EV_TYPES = {
       for (let i = 0; i < 220; i++) v.motes.push({ r: 1.3 + Math.pow(Math.random(), 1.5) * 4.6, a: rnd(0, Math.PI * 2), s: rnd(0.85, 1.15), b: Math.random() < 0.15 });
       sfx.swallow();
     },
+    place(v, E) { v.x = FW * E.spot[0]; v.y = PH - E.spot[1]; },   // every frame: the field can change size
     update(v, E, dt, live) {
+      this.place(v, E);
       if (v.gulp > 0) v.gulp -= dt;
       for (const m of v.motes) m.a += dt * v.dir * 5 * m.s / Math.pow(m.r, 1.5);
       // b39 (Connor): a longer reach (falloff E.falloff) and more pull as it grows
