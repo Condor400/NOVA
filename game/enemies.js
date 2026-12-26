@@ -22,6 +22,8 @@ const fieldK = () => clamp(FW * PH / FIELD_REF, 1, 4);
 // how much more of everything a bigger field gets: grows with the square root of the area, so an iPad
 // (about 2.7x a phone's field) gets about 1.6x the meteors and raiders and waves stay short (Connor 2026-12-08)
 const crowdK = () => Math.sqrt(fieldK());
+// more aliens on screen at once on a big field: an iPad (crowdK just under 2) gets 1, phones and the Duo 0
+const crowdExtra = () => Math.round(crowdK() - 1);
 const ironRocks = w => w < IRON_WAVE ? 0 : Math.min(bigRocks(w) - 1, 1 + Math.floor((w - IRON_WAVE) / 2));
 // iron meteors are drawn one shade darker (still orange); a struck one flashes the normal shades
 const ironPals = new Map();
@@ -519,7 +521,7 @@ function swarmKilled(e, byPlayer, chargeAbility) {
 }
 let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
 const stackExtra = () => Math.min(RAID.stackMax || 0, Math.floor(stackT / (RAID.stackEvery || 1e9)));
-const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + diveRules(wave).atOnce + Math.floor(crowdK() - 1) + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
+const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + diveRules(wave).atOnce + crowdExtra() + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
 function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay * SEC().raiderDelay; }
 const enemyShotsMax = () => Math.min(RAID.shotsAtOnce + Math.floor((wave - 1) / RAID.shotsGrowEvery), RAID.shotsAtOnceMax);
 const fireSlow = () => wave >= RAID.lateFireWave ? RAID.lateFireSlow : 1;

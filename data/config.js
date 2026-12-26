@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 108,
+	balance: 109,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1575,7 +1575,7 @@ const NOVA_CONFIG = {
 	// falls within duoScreen (screen points). Rechecked on resize.
 	// For crisp pixels on 3x displays, use multiples of 1/3.
 	pixelScaleDuo: 5 / 3,
-	duoScreen: { shortMin: 600, shortMax: 760 }, // window short side, points
+	duoScreen: { shortMin: 560, shortMax: 760 }, // window short side, points
 
 	// Phones and the Duo outer display: use this scale when the window's
 	// short side is at most smallScreen.shortMax. Menus shrink if needed.
@@ -1700,7 +1700,7 @@ const NOVA_CONFIG = {
 		pairSecs: 4,
 		dives: [
 			{ atOnce: 0, minHeat: 0, encounter: 0, escort: 0, pair: false },
-			{ atOnce: 1, minHeat: 1, encounter: 0.7, escort: 1, pair: false },
+			{ atOnce: 2, minHeat: 1, encounter: 0.7, escort: 1, pair: false },
 			{ atOnce: 2, minHeat: 2, encounter: 0.9, escort: 0, pair: true },
 		],
 	},
@@ -1746,7 +1746,7 @@ const NOVA_CONFIG = {
 		// feats pay gems into the purse: a clean wave, a clear without thrust, and every gemsCount gems picked up in a run
 		feats: { clean: 1, still: 1, gems: 2, gemsCount: 20 },
 		rankBase: 200,
-		rankStep: 60, // Pilot Rank r needs rankBase + rankStep x r XP
+		rankStep: 150, // Pilot Rank r needs rankBase + rankStep x r XP
 		charmRank: 4,
 		socketRanks: [4, 12, 20], // charm slots for a run: 1 at rank 4, 2 at 12, 3 at 20
 		levelUpBoonCards: false, // true: run XP levels offer boon cards again (stack on the ship's boons)
