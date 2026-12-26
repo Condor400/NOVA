@@ -227,14 +227,14 @@ const AREAS = {
     // stages, by sector of its act: size = the horizon it starts at (or bigger, if it had grown past that),
     // max = the biggest it can grow there, reach = the share of growRMax it can reach, glow = how bright it is at least
     blackhole: { corner: [104, 96],
-      stages: [{ size: 10, max: 16, reach: 0.25, glow: 0.15 }, { size: 14, max: 22, reach: 0.45, glow: 0.35 }, { size: 19, max: 28, reach: 0.7, glow: 0.6 }, { size: 24, max: 36, reach: 1, glow: 0.8 }],
+      stages: [{ size: 8, max: 12, reach: 0.25, glow: 0.15 }, { size: 10, max: 15, reach: 0.45, glow: 0.35 }, { size: 13, max: 19, reach: 0.7, glow: 0.6 }, { size: 16, max: 24, reach: 1, glow: 0.8 }],
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
-      horizon: 10, horizonMax: 36,                 // px; it grows with every meal
+      horizon: 8, horizonMax: 24,                  // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
       ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
       falloff: 1.2,                                // pull x (1 - d/pullR)^falloff
-      // it keeps swelling all wave: horizon, reach and pull all top out after ~60 meal points
-      growH: 0.4, growR: 3, growRMax: 170,         // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
+      // it keeps swelling all wave: horizon, reach and pull all top out after ~55 meal points
+      growH: 0.3, growR: 2, growRMax: 110,         // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
       growPull: 0.05, growPullMax: 2.2,            // pull x (1 + growPull per px it has grown), at most growPullMax
       fling: 130,                                  // px/s outward after it touches your ship
       // b55 (Connor): a real slingshot. Falling in can push the ship past its top speed; climbing out the pull
