@@ -554,8 +554,8 @@ function useWing(A) {
   for (let k = 0, n = A.count || 1; k < n; k++) {   // b95: count defaults to 1
     const side = k % 2 ? 1 : -1, off = side * A.spread * (1 + Math.floor(k / 2));
     let x, y, vx = 0, vy = 0;
-    if (edge === "left" || edge === "right") { x = edge === "left" ? -10 : FW + 10; y = clamp(ship.y + off, 20, PH - 20); vx = edge === "left" ? sp : -sp; }
-    else { y = edge === "top" ? -10 : PH + 10; x = clamp(ship.x + off, 20, FW - 20); vy = edge === "top" ? sp : -sp; }
+    if (edge === "left" || edge === "right") { x = edge === "left" ? -6 - A.r : FW + 6 + A.r; y = clamp(ship.y + off, 20, PH - 20); vx = edge === "left" ? sp : -sp; }
+    else { y = edge === "top" ? -6 - A.r : PH + 6 + A.r; x = clamp(ship.x + off, 20, FW - 20); vy = edge === "top" ? sp : -sp; }
     wingmen.push({ A, base, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", ease: 0, t: A.secs, hp: A.hp, sh: A.shield | 0, shT: 0, gun: rnd(0.1, A.gap),
       inv: 0, flash: 0, thrust: 1, gone: false, outT: 0, tgt: null, look: 0, orb: rnd(0, Math.PI * 2) });
   }
@@ -729,24 +729,26 @@ function wingShoot(w, A, dt) {
   const C = A.sig && (A.sigShip || A.ship) ? (WEAPONS[(SHIPS.find(h => h.id === (A.sigShip || A.ship)) || {}).weapon] || {}).charged : null;
   const sig = C && (w.n = (w.n || 0) + 1) % A.sig.every === 0;
   const shoot = Math.atan2(ay, ax), nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed * (sig ? A.sig.speedMul || 1 : 1);
-  const s0 = { x: wrapX(w.x + nx * 5), y: wrapY(w.y + ny * 5), vx: Math.cos(shoot) * spd + w.vx * 0.3, vy: Math.sin(shoot) * spd + w.vy * 0.3,
+  const side = A.guns && !sig ? A.guns[w.mz = ((w.mz | 0) + 1) % A.guns.length] : 0, out = A.r + 1;   // which muzzle, and how far ahead of its middle
+  const s0 = { x: wrapX(w.x + nx * out - ny * side), y: wrapY(w.y + ny * out + nx * side), vx: Math.cos(shoot) * spd + w.vx * 0.3, vy: Math.sin(shoot) * spd + w.vy * 0.3,
     life: A.range / spd * (sig ? A.sig.lifeMul || 1 : 1) + 0.1, look: A.look, dmg: weaponPower() * (A.dmg || 1), pr: A.pierce | 0, o: 1, ab: 1, wm: 1, use: w.use };
   if (sig) {
     Object.assign(s0, { look: C.look || A.look, fx: C.fx || null, burst: C.burst || null, dmg: s0.dmg + (A.sig.dmg | 0), pr: A.sig.pierce | 0, pad: C.pad || 0,
+      c: A.sig.splash ? { splash: A.sig.splash, fx: C.fx, burst: C.burst } : null,   // its blast (splashAt)
       nvFx: C.name === "NOVA BOLT" ? 1 : 0, nvPhase: rnd(0, Math.PI * 2), nvEmit: 0.025 });
     playSound(C.sound, 0.6);
-  } else sfx.orbShot();
+  } else if (A.gunSound) playSound(A.gunSound); else sfx.orbShot();
   shots.push(s0);
 }
 function wingHit(w) {
   if (w.inv > 0) return;
-  const A = w.A;
+  const A = w.A, big = A.r / 4;   // a bigger ship, a bigger flash
   w.inv = 0.6; w.flash = 0.2;
   // b93: A.shield hits are taken by its shield first; it recharges one every A.shieldRegen s it isn't hit
-  if (w.sh > 0) { w.sh--; w.shT = A.shieldRegen || 0; explode(w.x, w.y, "#7fe8ff", 12, 45); sfx.bump(); return; }
+  if (w.sh > 0) { w.sh--; w.shT = A.shieldRegen || 0; explode(w.x, w.y, "#7fe8ff", 12 * big, 45); sfx.bump(); return; }
   w.hp--; w.shT = A.shieldRegen || 0;
   if (w.hp > 0) { explode(w.x, w.y, "#5dff8a", 10, 40); sfx.bump(); return; }
-  explode(w.x, w.y, "#5dff8a", 16, 55); explode(w.x, w.y, "#ffb04a", 10, 40); sfx.orbLost();
+  explode(w.x, w.y, "#5dff8a", 16 * big, 55); explode(w.x, w.y, "#ffb04a", 10 * big, 40); sfx.orbLost();
   w.gone = true; w.outT = 0;                       // shot down: no warp-out ring
 }
 // one escort touching things: alien shots and rams hurt it; it breaks a meteor it can't dodge
@@ -806,12 +808,13 @@ function updateWingmen(dt) {
     w.vx += (hx - w.vx) * k; w.vy += (hy - w.vy) * k;
     w.x += w.vx * dt; w.y += w.vy * dt;
     if (wrapped) { w.x = wrapX(w.x); w.y = wrapY(w.y); }
-    else if (w.ph === "in" && wingOnScreen(w, -6)) w.ph = "hunt";            // fully on the screen: it wraps like you now
-    else if (w.ph === "out" && !wingOnScreen(w, 12)) { w.gone = true; w.outT = 0; continue; }   // off the screen: gone
+    else if (w.ph === "in" && wingOnScreen(w, -2 - A.r)) w.ph = "hunt";            // fully on the screen: it wraps like you now
+    else if (w.ph === "out" && !wingOnScreen(w, 8 + A.r)) { w.gone = true; w.outT = 0; continue; }   // off the screen: gone
     w.thrust = thr;
     if (w.thrust > 0.25 && Math.random() < dt * 40) {   // engine sparks
       const nx = Math.sin(w.a), ny = -Math.cos(w.a);
-      particles.push({ x: w.x - nx * 5 + rnd(-1, 1), y: w.y - ny * 5 + rnd(-1, 1), vx: -nx * rnd(20, 50), vy: -ny * rnd(20, 50), life: rnd(0.1, 0.25), color: Math.random() < 0.5 ? "#ffb04a" : "#ffffff", nw: !wrapped });
+      const E = A.engines, e = E ? E[Math.floor(Math.random() * E.length)] : 0, back = A.r + 1;
+      particles.push({ x: w.x - nx * back - ny * e + rnd(-1, 1), y: w.y - ny * back + nx * e + rnd(-1, 1), vx: -nx * rnd(20, 50), vy: -ny * rnd(20, 50), life: rnd(0.1, 0.25), color: Math.random() < 0.5 ? "#ffb04a" : "#ffffff", nw: !wrapped });
     }
     wingShoot(w, A, dt);
     if (wingOnScreen(w)) wingTouch(w, A);
