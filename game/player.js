@@ -54,9 +54,11 @@ function makeStars() {
 // ---------- ship ----------
 // does the ship's own shield start up here? (every wave and every respawn, unless the sector is NO SHIELD)
 const shipShieldReady = () => S().shield > 0 && !SEC().noShield;
-// where a new ship launches: the middle of the field, or below the pulsar when that sits there
-function launchSpot() {
-  const p = evt && evt.id === "pulsar" && wdist(evt.x, evt.y, FW / 2, PH / 2) < 60;
+// where a new ship launches: the middle of the field, below the pulsar when that sits there, or high up over the black hole.
+// id: the event to launch beside (the running one)
+function launchSpot(id = evt && evt.id) {
+  if (id === "blackhole") return { x: FW / 2, y: PH * AREAS.events.blackhole.launch };
+  const p = id === "pulsar" && wdist(FW * PULSAR.spot[0], PH * PULSAR.spot[1], FW / 2, PH / 2) < 60;
   return { x: FW / 2, y: PH * (p ? 0.78 : 0.5) };
 }
 function newShip() {
