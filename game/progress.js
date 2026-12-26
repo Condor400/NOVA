@@ -172,6 +172,8 @@ function prCardsBlock() {
   if (prRun.pending > 0) { prOpenCards(); return !!prChoice; }
   return false;
 }
+// levels a card of this boon gives now: its card step, up to the boon's max
+const prCardStep = b => Math.min(b.card || 1, b.max - bl(b.id));
 function prRoll() {
   const pool = PROG.boons.filter(b => bl(b.id) < b.max && (!b.rank || prRank() >= b.rank));
   const out = [];
@@ -191,7 +193,7 @@ function prOpenCards() {
 function prPick(i) {
   if (!prChoice || prChoice.t < 0.4 || !prChoice.cards[i]) return;
   const b = prChoice.cards[i];
-  prRun.boons[b.id] = (prRun.boons[b.id] | 0) + 1;
+  prRun.boons[b.id] = (prRun.boons[b.id] | 0) + prCardStep(b);
   statsDirty();
   const m = b.mods || {};                        // boons that give something right away
   if (m.extraLives) lives = Math.min(lives + 1, MAX_LIVES);
@@ -214,8 +216,7 @@ function prUpdate(dt) {
 const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls });
 function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
-  const ids = PROG.boons.map(b => b.id);
-  if (d.b && typeof d.b === "object") for (const k of Object.keys(d.b)) if (ids.includes(k)) prRun.boons[k] = clamp(d.b[k] | 0, 0, 9);
+  if (d.b && typeof d.b === "object") for (const b of PROG.boons) if (d.b[b.id]) prRun.boons[b.id] = Math.max(0, d.b[b.id] | 0);
   if (Array.isArray(d.c)) prRun.charms = d.c.filter(id => PROG.charms.some(c => c.id === id)).slice(0, PR_SOCKET_RANKS.length);
   if (shipOwned(d.s2)) prRun.s2 = d.s2;
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
@@ -317,7 +318,7 @@ function prDrawCards() {
     text(b.name, c.x + c.w / 2, c.y + 66, "#ffffff", 1, "center");
     b.lines.forEach((l, j) => text(l, c.x + c.w / 2, c.y + 78 + j * 8, "#c8c0d8", 1, "center"));
     const lv = bl(b.id);
-    text(lv ? "LV " + lv + " > " + (lv + 1) : "NEW", c.x + c.w / 2, c.y + 104, lv ? "#62eaff" : rar.col, 1, "center");
+    text(lv ? "LV " + lv + " > " + (lv + prCardStep(b)) : "NEW", c.x + c.w / 2, c.y + 104, lv ? "#62eaff" : rar.col, 1, "center");
     text(String(i + 1), c.x + c.w / 2, c.y + 116, "#666666", 1, "center");
   });
   text("TAP A CARD", W / 2, 200, "#62eaff", 1, "center");

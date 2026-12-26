@@ -41,6 +41,7 @@ const abilityText = A => Object.assign({ desc: "", help: "" }, (CFG.abilityText 
 // check the config once: unknown ids are reported in the console and ignored
 for (const h of SHIPS) {
   for (const id of Object.keys(h.boons || {})) if (!BOON[id]) warnOnce("ship " + h.name + " has unknown boon '" + id + "'");
+  if (h.mods) warnOnce("ship " + h.name + " has mods, which ships don't use: set its stats with boons");
   if (h.weapon && !WEAPONS[h.weapon]) warnOnce("ship " + h.name + " has unknown weapon '" + h.weapon + "'");
 }
 
@@ -54,7 +55,7 @@ function hullNow() {
 
 // ---------- SHIP STATS ----------
 // A ship's stats = CFG.stats base values, modified by (in this order):
-//   its boons (and boon cards picked this run, if enabled), its own mods,
+//   its boons (and boon cards picked this run, if enabled; a negative level is a penalty),
 //   Armory upgrades, equipped charms, and the weapon RANK earned in play.
 // Every modifier is { stat: { add, pct, mul } } per level:
 //   final = (base + sum add) x (1 + sum pct) x product mul, clamped and rounded.
@@ -92,7 +93,6 @@ function computeStats(o) {
   const ship = o.ship || SHIPS[0];
   for (const [id, lv] of Object.entries(ship.boons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, Math.min(lv, BOON[id].max || lv), "boon " + id);
   for (const [id, lv] of Object.entries(o.runBoons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, lv, "boon " + id);
-  addMods(acc, ship.mods, 1, "ship " + ship.name);
   if (o.mastery > 1) masteryMods(grow, o.mastery);                // ship mastery perks (game/pilot.js)
   if (o.buffs) depotMods(acc, o.buffs);                           // Supply Depot items bought this run (game/depot.js)
   for (const t of CFG.upgrades) {

@@ -121,13 +121,13 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 A ship's final stats are worked out like this:
 
 ```
-base (stats) → the ship's boons → the ship's own mods → Armory upgrades → charms fitted at the Supply Depot this run
+base (stats) → the ship's boons → Armory upgrades → charms fitted at the Supply Depot this run
 ```
 
 Every modifier has the same shape, `{ statName: { add, pct, mul } }`, and the values are **per level**:
 
 - `add` adds a flat amount. For example, `shots: { add: 1 }` gives +1 shot on screen per level.
-- `pct` adds a percent of the stat. For example, `fireGap: { pct: -0.06 }` makes you fire 6% faster per level. Percents add together (3 × +10% = +30%), so stacking stays predictable.
+- `pct` adds a percent of the stat. For example, `fireGap: { pct: -0.01 }` makes you fire 1% faster per level. Percents add together (+10% and +20% = +30%), so stacking stays predictable.
 - `mul` multiplies the stat. For example, `orbiterGap: { mul: 0.7 }`.
 
 The formula is `final = (base + Σadd) × (1 + Σpct) × Πmul`. The result is then clamped to the stat's `min`/`max` and rounded if the stat sets `round`.
@@ -136,15 +136,15 @@ Base stats are kept modest on purpose: a ship's boons are what make it strong. T
 
 ## Common edits
 
-**Tune a ship.** Change the levels in its `boons`, for example `{ engine: 2, rapid: 1 }`. You can also give it a quirk or a drawback with `mods`, for example `mods: { shotLife: { pct: -0.3 } }`.
+**Tune a ship.** Change the levels in its `boons`. They are the only thing that sets a ship's own stats. Percent boons are 1% a level, so `engine: 14` is +14% thrust. A positive level always helps and a negative one is a penalty: `range: -15` is 15% less shot range. The list above `ships` in `data/config.js` says what each boon does.
 
 **Add a ship.** Copy an entry in `ships` and give it a new `name`, `cost`, `weapon`, `boons`, `orbiters` and `sprite`, then add its `id` and `hull` class under the same name in `shipIds`, and its texts in `shipLines` and `shipLore`. Draw its sprite in `data/sprites.js` as a square `ship_<name>` entry (9×9 to 13×13), nose up; the letters are listed at the top of that file (colors in `PALETTE.shipColors`). The ship appears in the Hangar automatically. The Hangar has room for 6 cards.
 
-**Ship hitboxes.** A ship's hitbox follows its art: it is a circle with the same area as the sprite's drawn pixels, so redrawing a ship or swapping its `sprite` resizes it by itself. `fromSprite` on `stats.hitRadius` scales every ship at once (0.9 = 10% smaller, 0 = the same `base` for all). For one ship, use `mods: { hitRadius: { add: -0.3 } }`. The HITBOXES toggle in the dev menu shows them.
+**Ship hitboxes.** A ship's hitbox follows its art: it is a circle with the same area as the sprite's drawn pixels, so redrawing a ship or swapping its `sprite` resizes it by itself. `fromSprite` on `stats.hitRadius` scales every ship at once (0.9 = 10% smaller, 0 = the same `base` for all). For one ship, use the `compact` boon: each level takes 0.1 px off, and a negative level adds it. The HITBOXES toggle in the dev menu shows them.
 
 **Change a ship's sounds.** Change its `weapon` (the gun sound) or its `hull` class in `shipIds` (engine, warp, hit and death), or change the sounds of that weapon or hull class (see Sounds above). To hear a sound from the console: `playSound("railgun")`.
 
-**Add a boon.** Add an entry to `boons` with `mods` pointing at any stats, then use its id in a ship's `boons`. Set `economy.levelUpBoonCards: true` to offer boons as level-up cards again. Cards stack on top of the ship's own boons.
+**Add a boon.** Add an entry to `boons` with `mods` pointing at any stats, then use its id in a ship's `boons`. Set the per-level step so that a positive level helps the ship. Set `economy.levelUpBoonCards: true` to offer boons as level-up cards again. A card gives `card` levels, on top of the ship's own boons.
 
 **Add a stat.** Add it to `stats` with a `base`, then read it in the game code with `S().yourStat`.
 
