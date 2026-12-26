@@ -96,7 +96,7 @@ function devDrawInfo() {
     lines.push("CHARGES " + slotCharges.join("/") + "  KILLS " + slotKills.join("/") + "  WARP " + Math.max(0, warpTimer).toFixed(1));
   }
   if (!lines.length) return;
-  const x = 2, y0 = TOP + 12;
+  const x = 2, y0 = HUD_TAP ? HUD_TAP + 20 : TOP + 12;      // clear of the menu button
   g.fillStyle = "rgba(0,0,0,0.6)";
   g.fillRect(x - 1, y0 - 2, Math.max(...lines.map(l => textWidth(l, 1))) + 3, lines.length * 7 + 2);
   lines.forEach((l, i) => drawText(g, l, x, y0 + i * 7, i === 0 && on.length ? "#ff6060" : "#c8f6ff", 1));

@@ -358,15 +358,17 @@ function drawHUD(p) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, FW, CELL);
   const inGame = state === "play" || state === "dying";
   ctx.fillStyle = p.hud;
-  if (inGame) { ctx.fillRect(HUD_IN + 2, 1, 2, 5); ctx.fillRect(HUD_IN + 5, 1, 2, 5); }      // pause button
-  text(String(score).padStart(6, "0"), HUD_IN + 11, 1, p.hud);
+  if (inGame && !HUD_TAP) { ctx.fillRect(2, 1, 2, 5); ctx.fillRect(5, 1, 2, 5); }      // pause button
+  text(String(score).padStart(6, "0"), HUD_TAP ? HUD_IN + 3 : 11, 1, p.hud);
   text("HI " + String(hi).padStart(6, "0"), FW / 2, 1, "#ffffff", 1, "center");
   if (state !== "title") {
     const spare = Math.max(0, lives - 1);
-    for (let i = 0; i < Math.min(spare, 5); i++) ctx.drawImage(sprite("mini", p, false, true), FW - HUD_IN - 24 - i * 7, 2, 5, 4);
+    for (let i = 0; i < Math.min(spare, 5); i++) ctx.drawImage(sprite("mini", p, false, true), FW - (HUD_TAP ? HUD_IN + 8 : 24) - i * 7, 2, 5, 4);
   }
   // speaker / mute button (top right)
-  ctx.save(); ctx.translate(FW - W - HUD_IN, 0);
+  const cb = cornerBtn();
+  if (HUD_TAP) { ctx.fillStyle = CORNER_BACK; ctx.fillRect(FW - cb.x - 6, cb.y, 12, 9); }
+  ctx.save(); ctx.translate(FW - 235 - cb.x, cb.y);
   ctx.fillStyle = muted ? "#777777" : "#ffffff";
   ctx.fillRect(231, 3, 2, 3); ctx.fillRect(233, 2, 1, 5); ctx.fillRect(234, 1, 1, 7);
   if (muted) { ctx.fillRect(236, 2, 1, 1); ctx.fillRect(237, 3, 1, 1); ctx.fillRect(238, 4, 1, 1); ctx.fillRect(237, 5, 1, 1); ctx.fillRect(236, 6, 1, 1); ctx.fillRect(238, 2, 1, 1); ctx.fillRect(238, 6, 1, 1); }

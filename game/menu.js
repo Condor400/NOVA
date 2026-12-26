@@ -234,7 +234,7 @@ window.arcadeMenuOpen = false;
 // middle of the screen; all of them drawn US times bigger (engine/screen.js)
 let menuOX = 0, menuOY = 0;
 const menuPageOX = () => mnu.view === "main" ? 0 : Math.max(0, Math.floor((FW - W * US) / 2));
-const menuPageOY = () => mnu.view === "main" ? 0 : Math.max(0, Math.floor((FH - H * US) / 2));
+const menuPageOY = () => mnu.view === "main" ? HUD_TAP : Math.max(0, Math.floor((FH - H * US) / 2));
 
 const menuPlaying = () => state !== "title" && state !== "gameover";
 const menuItemsForView = () => menuPlaying() ? MENU_ITEMS : [["CLOSE", MENU_ITEMS[0][1]]].concat(MENU_ITEMS.slice(1, -1));
@@ -327,6 +327,12 @@ function menuIcon(x, y, col) {
   mg.fillStyle = col;
   MENU_ICON.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === "#") mg.fillRect(x + i, y + j, 1, 1); });
 }
+// the menu button in its corner of the field (on black in the score line, on a see-through patch when it sits below it)
+function menuCorner(col) {
+  const b = cornerBtn();
+  mg.fillStyle = HUD_TAP ? CORNER_BACK : "#000000"; mg.fillRect(b.x - 5, b.y, 10, HUD_TAP ? 9 : 8);
+  menuIcon(b.x - 4, b.y + 1, col);
+}
 // a sub-page's frame: title, and the X at the top left that leaves the page
 const SUB = { x: 6, y: 10, w: 228, h: 238 };
 function menuFrame(title, col) {
@@ -350,7 +356,7 @@ const MH = H;                                      // menu pages are drawn for t
 let menuSizeKey = "";
 let menuFieldKey = "", menuIconKey = "";
 function menuSetTall() {                          // keep the menu canvas the size of the game canvas; while the menu is closed, just its icon's
-  const field = FW + "x" + FH, w = mnu.open ? FW : HUD_IN + 10, h = mnu.open ? FH : 8, key = w + "x" + h;
+  const field = FW + "x" + FH, w = mnu.open ? FW : cornerBtn().x + 5, h = mnu.open ? FH : cornerBtn().y + 9, key = w + "x" + h;
   if (field !== menuFieldKey) { menuFieldKey = field; menuPageCache = null; }
   if (key === menuSizeKey) return;
   menuSizeKey = key; menuIconKey = "";
@@ -736,11 +742,10 @@ function menuFrameLoop(now) {
   menuIconKey = mnu.open ? "" : col;
   mg.clearRect(0, 0, mnuC.width, mnuC.height);
   if (!mnu.open) {
-    mg.fillStyle = "#000000"; mg.fillRect(HUD_IN, 0, 10, 8);
-    menuIcon(HUD_IN + 1, 1, col);
+    menuCorner(col);
   } else {
     mg.fillStyle = mnu.view === "howto" ? "#000000" : "rgba(0,0,0,0.6)"; mg.fillRect(0, 0, mnuC.width, mnuC.height);
-    if (mnu.view !== "howto") { mg.fillStyle = "#000000"; mg.fillRect(HUD_IN, 0, 10, 8); menuIcon(HUD_IN + 1, 1, "#ffffff"); }
+    if (mnu.view !== "howto") menuCorner("#ffffff");
     menuOX = menuPageOX(); menuOY = menuPageOY();
     mg.save(); mg.translate(menuOX, menuOY); mg.scale(US, US);
     if (mnu.view === "main") drawMain(col);
@@ -788,14 +793,14 @@ window.addEventListener("pointerdown", e => {
   if (e.target && e.target.closest && e.target.closest(".nova-io")) return;   // the PROFILE backup panel's own text box and buttons
   const q = menuXY(e);
   if (!mnu.open) {
-    if (q.y >= -14 && q.y < 22 + HUD_TAP && q.x >= -14 && q.x < 32 + HUD_IN) {            // the menu button, top left
+    if (onCorner(q.x, q.y)) {            // the menu button, top left
       e.stopImmediatePropagation();
       menuOpen("main");
     }
     return;
   }
   e.stopImmediatePropagation();
-  if (q.y < 22 + HUD_TAP && q.x < 32 + HUD_IN && mnu.view !== "howto") { if (mnu.view === "main") menuClose(); else menuGo("main"); return; }   // the menu button again
+  if (onCorner(q.x, q.y) && mnu.view !== "howto") { if (mnu.view === "main") menuClose(); else menuGo("main"); return; }   // the menu button again
   const pq = { x: (q.x - menuPageOX()) / US, y: (q.y - menuPageOY()) / US };     // on the W x H page
   mnu.swipe = mnu.view === "howto" ? { id: e.pointerId, x: e.clientX, y: e.clientY, q: pq } : null;
   if (mnu.view !== "howto") menuTap(pq);
