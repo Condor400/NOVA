@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 115,
+	balance: 116,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -894,12 +894,14 @@ const NOVA_CONFIG = {
 	// Charges come from the charges/chargeNeed stats and economy.charge.
 	// ===================================================================
 	abilities: [
-		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart, enterMul x
-		// speed) and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
+		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
+		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
 		// attack runs at it; with none on screen it loops round a spot escort px ahead of you.
 		//   sprite / ship  the frame it is drawn as: a sprite, or a hull id (drawn in fleet colors)
 		//   flight     speed px/s top, plus your own top speed x follow; accel px/s/s; turn rad/s; grip (drift;
 		//              lower slides more); attack runs break off breakAt px from the target for breakSecs
+		//   entrance   flies in at enterMul x speed and enterTurn x turn, then opens up to full over enterEase s
+		//              once on the screen; leaves at leaveMul x speed
 		//   avoid      keeps clear of meteors, aliens, comets, the boss and sector events (look s ahead, margin
 		//              px, push). Sector events can't hurt them.
 		//   guns       one shot every gap s along the nose (within cone rad) at the nearest alien within range px
@@ -921,7 +923,10 @@ const NOVA_CONFIG = {
 			secs: 20,
 			sprite: "ship_wingman",
 			spread: 30,
-			enterMul: 1.5,
+			enterMul: 0.45,
+			enterTurn: 0.4,
+			enterEase: 1.5,
+			leaveMul: 1.5,
 			sigShip: "hull_sparrow", // whose signature bolt (Skylark) they fire once WINGMAN ARMS gives them one
 			speed: 130,
 			follow: 0.8,
@@ -956,7 +961,10 @@ const NOVA_CONFIG = {
 			secs: 20,
 			ship: "hull_arrow",
 			spread: 34,
-			enterMul: 1.5,
+			enterMul: 0.45,
+			enterTurn: 0.4,
+			enterEase: 1.5,
+			leaveMul: 1.5,
 			speed: 120,
 			follow: 0.8,
 			accel: 220,
@@ -992,7 +1000,10 @@ const NOVA_CONFIG = {
 			secs: 8,
 			ship: "hull_wisp",
 			spread: 26,
-			enterMul: 1.6,
+			enterMul: 0.45,
+			enterTurn: 0.4,
+			enterEase: 1.5,
+			leaveMul: 1.6,
 			speed: 160,
 			follow: 0.8,
 			accel: 320,

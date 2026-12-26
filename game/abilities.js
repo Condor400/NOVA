@@ -513,7 +513,8 @@ function updateDrive(dt) {
 // for A.secs, then flies out across the nearest edge. Each picks its own alien (near it and near you,
 // relays and pylons first, never the one its partner is on while another is free) and makes attack runs at
 // it (wingGoal); with no alien on screen it loops round a spot ahead of you. They fly like a light ship (accel px/s/s, top speed
-// A.speed + your top speed x A.follow, x A.enterMul flying in and out). Steering keeps clear of
+// A.speed + your top speed x A.follow). They fly in at a cruise (A.enterMul x speed, A.enterTurn x turn rate),
+// open up to full over A.enterEase s once on the screen, and leave at A.leaveMul x speed. Steering keeps clear of
 // everything solid: meteors, aliens, comets, mines, the boss and alphas (by where each will be in up to
 // avoid.look s), and every sector event (the black hole's horizon, pulsar beams and core, wormhole
 // mouths, the supernova's star, the derelict's and the convoy's hulls). Events can't hurt them anyway.
@@ -549,13 +550,13 @@ function useWing(A) {
   const base = A; A = wingBoost(A);
   // the edge nearest you: they arrive where you are
   const edges = [["left", ship.x], ["right", FW - ship.x], ["top", ship.y], ["bottom", PH - ship.y]].sort((p, q) => p[1] - q[1]);
-  const edge = edges[0][0], use = medalAbUse(A), sp = A.speed * A.enterMul;
+  const edge = edges[0][0], use = medalAbUse(A), sp = (A.speed + S().topSpeed * A.follow) * A.enterMul;
   for (let k = 0, n = A.count || 1; k < n; k++) {   // b95: count defaults to 1
     const side = k % 2 ? 1 : -1, off = side * A.spread * (1 + Math.floor(k / 2));
     let x, y, vx = 0, vy = 0;
     if (edge === "left" || edge === "right") { x = edge === "left" ? -10 : FW + 10; y = clamp(ship.y + off, 20, PH - 20); vx = edge === "left" ? sp : -sp; }
     else { y = edge === "top" ? -10 : PH + 10; x = clamp(ship.x + off, 20, FW - 20); vy = edge === "top" ? sp : -sp; }
-    wingmen.push({ A, base, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", t: A.secs, hp: A.hp, sh: A.shield | 0, shT: 0, gun: rnd(0.1, A.gap),
+    wingmen.push({ A, base, use, side, x, y, vx, vy, a: Math.atan2(vx, -vy), ph: "in", ease: 0, t: A.secs, hp: A.hp, sh: A.shield | 0, shT: 0, gun: rnd(0.1, A.gap),
       inv: 0, flash: 0, thrust: 1, gone: false, outT: 0, tgt: null, look: 0, orb: rnd(0, Math.PI * 2) });
   }
 }
@@ -787,14 +788,18 @@ function updateWingmen(dt) {
     // push away from anything in its way bent in), thrust along the nose, and A.grip: how fast its drift
     // lines up with the nose (lower = more slide). Sharp turns and close calls ease the throttle.
     const G = wingGoal(w, A, dt), wrapped = w.ph === "hunt";
-    const top = (A.speed + S().topSpeed * A.follow) * (wrapped ? 1 : A.enterMul);
+    // how opened up it is: 0 flying in, up to 1 over A.enterEase s of hunting
+    if (wrapped && w.ease < 1) w.ease = Math.min(1, w.ease + dt / A.enterEase);
+    const open = w.ease * w.ease * (3 - 2 * w.ease);
+    const top = (A.speed + S().topSpeed * A.follow) * (w.ph === "out" ? A.leaveMul : A.enterMul + (1 - A.enterMul) * open);
     let gx = wrapped ? wdx(G.x - w.x) : G.x - w.x, gy = wrapped ? wdy(G.y - w.y) : G.y - w.y;
     const gl = Math.hypot(gx, gy) || 1;
     const [ax0, ay0] = wingAvoid(w, A), av = Math.hypot(ax0, ay0) / A.avoid.push;
     const ax = ax0 / A.avoid.push, ay = ay0 / A.avoid.push, keep = 1 - Math.min(0.85, av);
     const want = Math.atan2(gx / gl * keep + ax * 1.6, -(gy / gl * keep + ay * 1.6));
     const turn = angTo(w.a, want);
-    w.a += clamp(turn, -A.turn * dt, A.turn * dt);
+    const rate = A.turn * (w.ph === "out" ? 1 : A.enterTurn + (1 - A.enterTurn) * Math.max(open, Math.min(1, av * 2)));   // it can always turn hard to dodge
+    w.a += clamp(turn, -rate * dt, rate * dt);
     const thr = clamp(1 - Math.max(0, Math.abs(turn) - 0.8) * 0.5 - Math.min(0.5, av * 0.4), 0.35, 1);
     const sp0 = Math.hypot(w.vx, w.vy), sp = sp0 + clamp(top * thr - sp0, -A.accel * dt, A.accel * dt);
     const k = Math.min(1, A.grip * dt), hx = Math.sin(w.a) * sp, hy = -Math.cos(w.a) * sp;
