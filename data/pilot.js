@@ -94,7 +94,7 @@ const PILOT = {
     { id: "beamdancer", name: "BEAM DANCER", tier: 1, desc: "CLEAR A PULSAR SECTOR WITHOUT LOSING A SHIP" },
     { id: "portal", name: "WORMHOLE SHOT", tier: 1, desc: "DOWN AN ALIEN WITH A SHOT THROUGH A WORMHOLE" },
     { id: "eclipse", name: "ECLIPSE", tier: 1, desc: "RIDE OUT A SUPERFLARE IN A METEOR'S SHADOW" },
-    { id: "outrun", name: "OUTRUN THE STAR", tier: 1, desc: "CLEAR A SUPERFLARE SECTOR BEFORE IT BLOWS" },
+    { id: "outrun", name: "OUTRUN THE STAR", tier: 1, desc: "CLEAR A SUPERFLARE SECTOR BEFORE THE FIRST ONE BLOWS" },
     { id: "salvage", name: "SALVAGE KING", tier: 2, desc: "OPEN EVERY CONTAINER ON A DERELICT FREIGHTER" },
     { id: "convoy", name: "CONVOY GUARD", tier: 1, desc: "GET A CONVOY HAULER ACROSS" },
     { id: "escort", name: "PERFECT ESCORT", tier: 2, desc: "GET A CONVOY HAULER ACROSS WITHOUT A SCRATCH" },

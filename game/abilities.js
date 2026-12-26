@@ -519,7 +519,7 @@ function updateDrive(dt) {
 // open up to full over A.enterEase s once on the screen, and leave at A.leaveMul x speed. Steering keeps clear of
 // everything solid: meteors, aliens, comets, mines, the boss and alphas (by where each will be in up to
 // avoid.look s), and every sector event (the black hole's horizon, pulsar beams and core, wormhole
-// mouths, the supernova's star, the derelict's and the convoy's hulls). Events can't hurt them anyway.
+// mouths, the dying stars, the derelict's and the convoy's hulls). Events can't hurt them anyway.
 // They shoot: a meteor closing in on them first, else the nearest alien in range, else (no alien
 // near) a meteor in range. Hits: alien shots and rams; A.hp (the first is a shield).
 // w.ph: "in" (flying onto the screen, no wrap), "hunt", "out" (flying off it, no wrap)
@@ -688,8 +688,8 @@ function wingAvoid(w, A) {
       }
     } else if (v.id === "wormholes" && v.ph !== "gone") {
       for (const P of v.P) dodge(P.x, P.y, P.vx, P.vy, E.r + 4, 2.5);
-    } else if (v.id === "supernova" && v.ph === "fuse") {
-      dodge(v.x, v.y, 0, 0, EV_TYPES.supernova.starR(v, E) + 4, 2);
+    } else if (v.id === "supernova") {
+      for (const s of v.T.suns(v)) if (s.ph === "fuse") dodge(s.x, s.y, 0, 0, v.T.starR(s, E) + 4, 2);
     } else if (v.id === "derelict" && v.x != null) box(EV_TYPES.derelict.hull(v), v.vx || 0);
     else if (v.id === "convoy" && (v.st === "run" || v.st === "safe")) box(EV_TYPES.convoy.rect(v), v.vx || 0);
   }
