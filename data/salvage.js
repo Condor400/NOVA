@@ -86,7 +86,7 @@ const SALVAGE = {
     hull_arrow: { from: "DIVE MISSIONS, FROM SECTOR 20", parts: [
       { id: "hull",   name: "PRIME FRAME",     src: "mission", icon: "shield" },
       { id: "engine", name: "FLAGSHIP DRIVE",  src: "mission", icon: "speed" },
-      { id: "gun",    name: "NOVA CANNON",     src: "mission", icon: "nova" },
+      { id: "gun",    name: "NOVA LAUNCHER",   src: "mission", icon: "nova" },
       { id: "bridge", name: "COMMAND BRIDGE",  src: "mission", icon: "eye" },
       { id: "beacon", name: "FLEET BEACON",    src: "mission", icon: "ring" },
       { id: "core",   name: "PRIME NOVA CORE", src: "mission", icon: "nova" } ] },
