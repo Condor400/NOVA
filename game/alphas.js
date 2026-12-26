@@ -58,7 +58,8 @@ const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function spawnAlpha(kind) {
   kind = kind || alphaQ.shift() || ALPHA.order[0];
   // b82: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
-  const elite = isBigElite(kind), D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : ALPHA[kind], T = ALPHA_TYPES[kind];
+  const elite = isBigElite(kind), easy = !elite && alphaVisit(wave) === 1 && ALPHA[kind].easy,
+    D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : easy && fieldK() < easy.fieldMax ? Object.assign({}, ALPHA[kind], easy) : ALPHA[kind], T = ALPHA_TYPES[kind];
   const visit = elite ? 1 + Math.floor((wave - 1) / BIG.hpEvery) : alphaVisit(wave), max = D.hp + D.hpStep * (visit - 1), P = entrySpot();
   const part = alphaPart(kind, wave), hp = part === "back" ? max * ALPHA.retreat.back : max;
   const g = { kind, D, x: P.horiz ? P.x - P.dx * 6 : P.x, y: P.y, vx: P.dx * D.enter, vy: P.dy * D.enter, hp, max, part, t: 0, st: "in", stT: 0,
