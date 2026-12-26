@@ -3,6 +3,8 @@
    Every sprite, ship, enemy, boss, orbiter, meteor, shot, icon, palette and
    sound, drawn by the game's own code (engine/render.js, game/draw.js) from
    the game's own data, so new art shows up here without touching this file.
+   It shows the fine art (data/sprites-fine.js, engine/fine.js) like the game;
+   the ART button switches to the normal art and back.
    Pick a tab, tap an asset, then zoom, turn, tint with a sector palette,
    animate, or see every frame at once (SHEET). */
 (function () {
@@ -33,9 +35,13 @@
     return out;
   };
   const sizeOf = def => Math.max(...def.rows.map(r => r.length)) + " x " + def.rows.length;
-  // a game draw function (uses the global ctx) into a w x h canvas
+  const dotsOf = c => c.fine || 1;                     // a picture's dots per game pixel
+  const FULL_FINE = FINE;                              // the game's own setting, for the ART button
+  const fineOf = name => typeof FINE_SPRITES !== "undefined" && FINE_SPRITES[name] || null;
+  // a game draw function (uses the global ctx) into a canvas of w x h game pixels
   function drawInto(w, h, fn) {
-    const c = blank(w, h), g = c.getContext("2d");
+    const c = blank(w * FINE, h * FINE), g = c.getContext("2d");
+    c.fine = FINE; g.scale(FINE, FINE);
     g.imageSmoothingEnabled = false;
     const keep = [ctx, FW, FH, PH];
     ctx = g; FW = w; FH = h; PH = h;
@@ -43,6 +49,7 @@
     return c;
   }
   function iconCanvas(rows, map) {
+    if (FINE > 1) { const c = fineRows(rows, ch => map[ch] || null); c.fine = FINE; return c; }     // smoothed, as on the game's screens
     const c = blank(rows[0].length, rows.length), g = c.getContext("2d");
     rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = map[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } } });
     return c;
@@ -50,7 +57,7 @@
 
   // ---------- the assets ----------
   // each: { id, name, cat, sub, render(p, st) -> canvas, sheet: [st...], fps, turn: "ship"|"free",
-  //         def (sprite rows, for colors), info: [lines], sounds: [[label, name]] }
+  //         def (sprite rows, for colors), art (its name in FINE_SPRITES), info: [lines], sounds: [[label, name]] }
   // st: { t (s), heading (0..31), flip, frame }
   const CATS = ["SHIPS", "ENEMIES", "BOSSES", "ORBITERS", "PICKUPS", "METEORS", "SHOTS", "ABILITIES", "ICONS", "PALETTES", "SOUNDS", "SPRITE EDITOR"];
   const EDITOR = "SPRITE EDITOR";
@@ -73,11 +80,11 @@
     if (h && h.weapon && WEAPONS[h.weapon] && WEAPONS[h.weapon].charged && WEAPONS[h.weapon].charged.flySound) snd.push(["IN FLIGHT: " + WEAPONS[h.weapon].charged.flySound, WEAPONS[h.weapon].charged.flySound]);
     add({
       id: "ship:" + spr, cat: "SHIPS", name: h ? h.name : spr.toUpperCase(), sub: spr + (h ? "  ·  " + h.id : "  ·  no ship uses it yet"),
-      def, turn: "ship", fps: 8, edit: { key: spr },
+      def, art: spr, turn: "ship", fps: 8, edit: { key: spr },
       render: (p, st) => {
-        const a = (st.heading || 0) / HEADINGS * TAU, spr = shipSprite(p, a, hid);
+        const a = (st.heading || 0) / HEADINGS * TAU, spr = shipSprite(p, a, hid, null, true);
         if (!S.exhaust) return spr;
-        const n = Math.max(spr.width, 35) | 1, c = (n - 1) / 2;   // room for the longest flame on any heading
+        const n = Math.max(spr.width / dotsOf(spr), 35) | 1, c = (n - 1) / 2;   // room for the longest flame on any heading
         return drawInto(n, n, () => { time = st.t || 0; drawExhaust(c, c, a, EXHAUST[S.exhaust][1], p, hid); drawWrapped(spr, c, c); });
       },
       sheet: Array.from({ length: HEADINGS }, (_, i) => ({ heading: i })),
@@ -96,14 +103,16 @@
     const hum = en && en.hum;
     add({
       id: "pair:" + base, cat: boss ? "BOSSES" : "ENEMIES", name: (boss && boss.name) || (en && en.name) || EXTRA_NAMES[base] || base.toUpperCase(),
-      sub: base + "0 / " + base + "1  ·  " + sizeOf(def), def, fps: 4, edit: { key: base, pair: true },
+      sub: base + "0 / " + base + "1  ·  " + sizeOf(def), def, art: base + "0", fps: 4, edit: { key: base, pair: true },
       render: (p, st) => {
-        const img = sprite(base + ((st.frame || 0) % 2), p, !!st.flip);
+        const img = sprite(base + ((st.frame || 0) % 2), p, !!st.flip, true);
         if (!boss || !boss.plates || st.bare) return img;   // b76: a boss with plates (the Harrow) is shown with them on
-        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
-        const g = c.getContext("2d"); g.drawImage(img, 0, 0);
-        for (const P of boss.plates) g.drawImage(sprite(P.sprite, p, !!P.flip), P.x, P.y);
-        return c;
+        const K = dotsOf(img), w = img.width / K;
+        return drawInto(w, img.height / K, g => {
+          const put = (im, x, y) => { const k = dotsOf(im), iw = im.width / k; g.drawImage(im, x, y, iw, im.height / k); };
+          put(img, 0, 0);
+          for (const P of boss.plates) { const im = sprite(P.sprite, p, !!P.flip !== !!st.flip, true); put(im, st.flip ? w - P.x - im.width / dotsOf(im) : P.x, P.y); }
+        });
       },
       sheet: boss && boss.plates ? [{ frame: 0 }, { frame: 1 }, { frame: 0, bare: true }] : [{ frame: 0 }, { frame: 1 }],
       info: [en ? "hp " + en.hp + "  ·  speed " + en.speed + "  ·  r " + en.r + "  ·  ai " + en.ai + (en.fromWave ? "  ·  from wave " + en.fromWave : "") : "",
@@ -127,7 +136,7 @@
       gyreBody(g, GY, 22, 16);
     });
     add({
-      id: "alpha:gyre", cat: "BOSSES", name: GY.name + " (SAUCER)", sub: "alpha (mini boss)  ·  gyreBody() in game/alphas.js  ·  ENEMY_DATA.alphas.gyre", fps: 1,
+      id: "alpha:gyre", cat: "BOSSES", name: GY.name + " (SAUCER)", sub: "alpha (mini boss)  ·  gyreBody() in game/alphas.js  ·  ENEMY_DATA.alphas.gyre", art: "alpha_gyre", edit: { key: "alpha_gyre", fineOnly: true }, fps: 1,
       render: (p, st) => gyreAt(st, st.mode),
       sheet: Array.from({ length: 6 }, (_, i) => ({ spin: i / 6 * TAU / GY.cores, mode: "still" })).concat([{ mode: "tell", spin: 0 }, { mode: "hit", spin: 0 }, { mode: "rage", spin: 0, t: 1 / 16 }]),
       info: ["hp " + GY.hp + " (+" + GY.hpStep + " a return)  ·  r " + GY.r + "  ·  top " + GY.top + " px/s  ·  turn " + GY.turn + " rad/s  ·  " + GY.cores + " rim cores",
@@ -151,7 +160,7 @@
       if (tell && typeof drawTell === "function") drawTell(22, 18, D.r, g.tellK);
       bodyFn(g, D, 22, 18);
     });
-    add({ id: "alpha:" + k, cat: "BOSSES", name: D.name, sub: "alpha (mini boss)  ·  game/alphas.js  ·  ENEMY_DATA.alphas." + k, fps: 1,
+    add({ id: "alpha:" + k, cat: "BOSSES", name: D.name, sub: "alpha (mini boss)  ·  game/alphas.js  ·  ENEMY_DATA.alphas." + k, art: "alpha_" + k, edit: { key: "alpha_" + k, fineOnly: true }, fps: 1,
       render: (p, st) => at(st),
       sheet: Array.from({ length: 4 }, (_, i) => ({ h: i / 4 * TAU, mode: "still" })).concat([{ mode: "tell", h: 0 }, { mode: "hit", h: 0 }, { mode: "open", h: 0.8 }]),
       info: info(D).concat([D.lore || ""]).filter(Boolean),
@@ -177,14 +186,14 @@
     if (k.startsWith("ship_") || inPairs(k)) continue;
     const def = SPRITES[k], orb = orbiterBySprite[k];
     add({
-      id: "spr:" + k, cat: k.startsWith("orbiter_") ? "ORBITERS" : "PICKUPS", name: orb ? orb.name : k.toUpperCase(), sub: k + "  ·  " + sizeOf(def), def, edit: { key: k },
-      render: (p, st) => sprite(k, p, !!st.flip),
+      id: "spr:" + k, cat: k.startsWith("orbiter_") ? "ORBITERS" : "PICKUPS", name: orb ? orb.name : k.toUpperCase(), sub: k + "  ·  " + sizeOf(def), def, art: k, edit: { key: k },
+      render: (p, st) => sprite(k, p, !!st.flip, true),
       info: orb ? ["targets " + (orb.targets || "-") + (orb.power ? "  ·  power " + orb.power : "") + (orb.range ? "  ·  range " + orb.range : "")] : [],
       sounds: k === "gem" ? [["PICK UP", "gem"]] : orb ? [["JOIN", "orbiter"], ["SHOT", "orbShot"], ["LOST", "orbLost"]] : [],
     });
   }
   if (typeof drawCrate === "function") add({
-    id: "crate", cat: "PICKUPS", name: "SALVAGE CRATE", sub: "drawCrate() in game/draw.js  ·  7 x 7 (+ blink ring)", fps: 8,
+    id: "crate", cat: "PICKUPS", name: "SALVAGE CRATE", sub: "drawCrate() in game/draw.js  ·  7 x 7 (+ blink ring)", art: "crate0", edit: { key: "crate", pair: true, fineOnly: true }, fps: 8,
     render: (p, st) => drawInto(17, 17, () => { time = st.t || 0; drawCrate({ x: 8, y: 8 }); }),
     sheet: [{ t: 0 }, { t: 0.26 }], sounds: [["CRATE", "crate"]],
   });
@@ -194,7 +203,7 @@
   const sizeName = ["BIG", "MEDIUM", "SMALL", "XL", "HUGE", "COLOSSAL"];
   sizes.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]).forEach(([s, i]) => add({
     id: "rock:" + i, cat: "METEORS", name: (sizeName[i] || "SIZE " + i) + " METEOR", sub: s + " px  ·  rockSprite() in engine/render.js  ·  " + SPIN_FRAMES + " spin frames", fps: 8, seeded: true,
-    render: (p, st) => rockSprite(s, st.seed || 1, (st.frame || 0) % SPIN_FRAMES, p),
+    render: (p, st) => rockSprite(s, st.seed || 1, (st.frame || 0) % SPIN_FRAMES, p, true),
     sheet: Array.from({ length: SPIN_FRAMES }, (_, f) => ({ frame: f })),
     info: ["shades: rockHi, rock, rockLo, crater of the palette (tap PALETTE to change)"],
     sounds: [["BREAK", ["big", "mid", "small", "big", "big", "big"][i] || "big"], ["CHIP", "chip"]],
@@ -307,12 +316,16 @@
   });
 
   // ---------- state ----------
-  const S = Object.assign({ cat: "SHIPS", sel: {}, zoom: 0, pal: 0, anim: true, exhaust: 0, sheet: false, grid: false, bg: 0, flip: false, turn: 0, seed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ cat: "SHIPS", sel: {}, zoom: 0, pal: 0, anim: true, exhaust: 0, normal: false, sheet: false, grid: false, bg: 0, flip: false, turn: 0, seed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch (e) { return {}; } })());
   const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} };
   if (!CATS.includes(S.cat)) S.cat = "SHIPS";
   if (!PALETTES[S.pal]) S.pal = 0;
   if (!EXHAUST[S.exhaust]) S.exhaust = 0;
-  const pal = () => PALETTES[S.pal] || PALETTES[0];
+  // S.normal: show the normal art (what the game draws with ?fine=0) instead of the fine art
+  function setArt() { FINE = S.normal ? 1 : FULL_FINE; spriteCache.clear(); fineArtCache.clear(); exhaustMountCache.clear(); }
+  setArt();
+  const pal = () => (viewPal = PALETTES[S.pal] || PALETTES[0]);
+  pal();
   const shotSpeed = a => S.shotV || a.gameSpeed || 180;     // S.shotV 0 = the gun's own speed
   const inCat = c => assets.filter(a => a.cat === c);
   const current = () => { const l = inCat(S.cat); return l.find(a => a.id === S.sel[S.cat]) || l[0]; };
@@ -338,18 +351,24 @@
     if (S.bg === 0) for (const [x, y, b] of stars) { sg.fillStyle = b ? "#ffffff" : pal().star || STAR_COLOR; sg.fillRect(Math.floor(x * w), Math.floor(y * h), b ? 3 : 2, b ? 3 : 2); }
     if (S.bg === 2) { const q = 16 * (window.devicePixelRatio || 1); for (let y = 0; y < h; y += q) for (let x = 0; x < w; x += q) if (((x + y) / q) % 2 === 0) { sg.fillStyle = "#1c1f26"; sg.fillRect(x, y, q, q); } }
   }
-  function autoZoom(c, boxW, boxH) { return Math.max(1, Math.floor(Math.min(boxW / c.width, boxH / c.height) * 0.7)); }
+  // zooms are screen dots per game pixel. Fine art needs a multiple of its dots per pixel, or its dots come out uneven
+  const evenZoom = (z, K) => z >= K ? Math.round(z / K) * K : Math.max(1, Math.round(z));
+  function autoZoom(c, boxW, boxH, fill = 0.7) { const K = dotsOf(c); return Math.max(1, Math.floor(Math.min(boxW / c.width, boxH / c.height) * fill)) * K; }
   function blit(c, cx, cy, z, rot) {
     sg.save(); sg.imageSmoothingEnabled = false;
     sg.translate(Math.round(cx), Math.round(cy));
     if (rot) sg.rotate(rot);
-    const w = c.width * z, h = c.height * z, x = Math.round(-w / 2), y = Math.round(-h / 2);
+    const K = dotsOf(c), q = z / K, w = c.width * q, h = c.height * q, x = Math.round(-w / 2), y = Math.round(-h / 2);
     sg.drawImage(c, x, y, w, h);
-    if (S.grid && z >= 4) {
-      sg.strokeStyle = "rgba(255,255,255,0.12)"; sg.lineWidth = 1; sg.beginPath();
-      for (let i = 0; i <= c.width; i++) { sg.moveTo(x + i * z + 0.5, y); sg.lineTo(x + i * z + 0.5, y + h); }
-      for (let j = 0; j <= c.height; j++) { sg.moveTo(x, y + j * z + 0.5); sg.lineTo(x + w, y + j * z + 0.5); }
-      sg.stroke();
+    if (S.grid && z >= 4) {                    // the art's dots, and brighter lines round whole game pixels when it is fine
+      const lines = (step, style) => {
+        sg.strokeStyle = style; sg.lineWidth = 1; sg.beginPath();
+        for (let i = 0; i <= c.width; i += step) { sg.moveTo(x + i * q + 0.5, y); sg.lineTo(x + i * q + 0.5, y + h); }
+        for (let j = 0; j <= c.height; j += step) { sg.moveTo(x, y + j * q + 0.5); sg.lineTo(x + w, y + j * q + 0.5); }
+        sg.stroke();
+      };
+      if (q >= 4) lines(1, "rgba(255,255,255,0.12)");
+      if (K > 1) lines(K, "rgba(255,255,255,0.22)");
     }
     sg.restore();
   }
@@ -372,8 +391,8 @@
       if (S.sheet) {
         const st0 = stateNow(a, t), cells = a.sheet.map(s => a.render(p, Object.assign({}, st0, { t: s.t != null ? s.t : st0.t }, s)));
         const n = cells.length, cols = Math.ceil(Math.sqrt(n * w / h)), rows = Math.ceil(n / cols);
-        const cw = w / cols, ch = h / rows, mw = Math.max(...cells.map(c => c.width)), mh = Math.max(...cells.map(c => c.height));
-        const z = S.zoom ? Math.max(1, Math.round(S.zoom * d / 2)) : Math.max(1, Math.floor(Math.min(cw / mw, ch / mh) * 0.8));
+        const cw = w / cols, ch = h / rows, K = dotsOf(cells[0]), mw = Math.max(...cells.map(c => c.width)), mh = Math.max(...cells.map(c => c.height));
+        const z = S.zoom ? evenZoom(S.zoom * d / 2, K) : autoZoom({ width: mw, height: mh, fine: K }, cw, ch, 0.8);
         cells.forEach((c, i) => {
           const cx = (i % cols + 0.5) * cw, cy = (Math.floor(i / cols) + 0.5) * ch;
           blit(c, cx, cy, z, freeRot);
@@ -382,7 +401,7 @@
         });
       } else {
         if (a.fly) {                               // the shot flies across the stage at S.shotSpeed px/s (game px)
-          const z = Math.round((S.zoom || 4) * d), fw = Math.ceil(w / z), fh = Math.ceil(h / z);
+          const z = evenZoom((S.zoom || 4) * d, FINE), fw = Math.ceil(w / z), fh = Math.ceil(h / z);
           const c = flyShot(a.fly, p, t, fw, fh, ((S.turn % HEADINGS) + HEADINGS) % HEADINGS, shotSpeed(a), S.anim);
           blit(c, w / 2, h / 2, z, 0);
           sg.fillStyle = "#7f93b3"; sg.font = Math.round(11 * d) + "px ui-monospace, Menlo, monospace"; sg.textAlign = "right";
@@ -390,10 +409,10 @@
           return;
         }
         const c = a.render(p, stateNow(a, t));
-        const z = S.zoom ? Math.round(S.zoom * d) : autoZoom(c, w, h);
+        const K = dotsOf(c), z = S.zoom ? evenZoom(S.zoom * d, K) : autoZoom(c, w, h);
         blit(c, w / 2, h / 2, z, freeRot);
         sg.fillStyle = "#7f93b3"; sg.font = Math.round(11 * d) + "px ui-monospace, Menlo, monospace"; sg.textAlign = "right";
-        sg.fillText("x" + Math.round(z / d) + "  ·  " + c.width + " x " + c.height + " px", w - 8 * d, h - 8 * d);
+        sg.fillText("x" + Math.round(z / d) + "  ·  " + Math.round(c.width / K) + " x " + Math.round(c.height / K) + " px" + (K > 1 ? "  ·  " + c.width + " x " + c.height + " dots" : ""), w - 8 * d, h - 8 * d);
       }
     } catch (e) {
       sg.fillStyle = "#ff8080"; sg.font = Math.round(13 * d) + "px sans-serif"; sg.textAlign = "left";
@@ -648,8 +667,9 @@
   }
   function thumbFor(c, size) {
     c = cropped(c);
-    const t = blank(size, size), g = t.getContext("2d"), z = Math.max(1, Math.floor(Math.min(size / c.width, size / c.height)));
-    g.imageSmoothingEnabled = false;
+    size *= Math.max(1, Math.round(window.devicePixelRatio || 1));
+    const t = blank(size, size), g = t.getContext("2d"), fit = Math.min(size / c.width, size / c.height), z = fit < 1 ? fit : Math.floor(fit);
+    g.imageSmoothingEnabled = fit < 1;                  // too big for the button: shrunk smoothly
     g.drawImage(c, Math.floor((size - c.width * z) / 2), Math.floor((size - c.height * z) / 2), c.width * z, c.height * z);
     return t;
   }
@@ -710,9 +730,11 @@
       btn("GAME " + a.gameSpeed, !S.shotV || S.shotV === a.gameSpeed, () => { S.shotV = 0; }));
     if (a && a.turn === "ship") box.append(el("span", { className: "sep" }),
       btn("EXHAUST: " + EXHAUST[S.exhaust][0], S.exhaust > 0, () => { S.exhaust = (S.exhaust + 1) % EXHAUST.length; renderList(); }));
+    if (FULL_FINE > 1) box.append(el("span", { className: "sep" }),
+      btn(S.normal ? "ART: NORMAL" : "ART: FINE", !S.normal, () => { S.normal = !S.normal; setArt(); renderList(); }));
     if (a && a.seeded) box.append(btn("NEW SHAPE (" + S.seed + ")", false, () => { S.seed = 1 + Math.floor(Math.random() * 999); renderList(); }));
-    if (a && a.edit && spriteEd) box.append(el("span", { className: "sep" }), el("button", { className: "on", textContent: "✎ EDIT SPRITE",
-      onclick: () => { S.cat = EDITOR; save(); renderAll(); spriteEd.open(a.edit.key, !!a.edit.pair); } }));
+    if (a && a.edit && spriteEd && !(a.edit.fineOnly && S.normal)) box.append(el("span", { className: "sep" }), el("button", { className: "on", textContent: "✎ EDIT SPRITE",
+      onclick: () => { S.cat = EDITOR; save(); renderAll(); spriteEd.open(a.edit.key, !!a.edit.pair, !S.normal && !!fineOf(a.art)); } }));
   }
   function swatch(label, color) { const s = el("span", { className: "sw" }); s.append(el("i", { style: "background:" + color }), label); return s; }
   function renderInfo() {
@@ -732,10 +754,12 @@
     if (!a) return;
     box.append(el("h2", { textContent: a.name }), el("div", { className: "sub", textContent: a.sub }));
     for (const line of a.info) box.append(el("div", { className: "sub", textContent: line }));
-    if (a.def) {
+    const art = a.art && FINE > 1 ? fineOf(a.art) : null, def = art || a.def;
+    if (a.art && FINE > 1) box.append(el("div", { className: "sub", textContent: art ? "fine art " + sizeOf(art) + " dots  ·  " + a.art + " in data/sprites-fine.js" : "no fine art yet: the game draws the normal sprite" }));
+    if (def) {
       const row = el("div");
-      if (a.def.names) Object.entries(a.def.colors).forEach(([k, v], i) => { const col = colorOf(v, pal()); row.append(swatch(a.def.names[i] + " " + (v === col ? v : v + " " + col), col)); });
-      else for (const [k, tok, col] of colorsOf(a.def, pal())) row.append(swatch(k + " " + (tok === col ? col : tok + " " + col), col));
+      if (def.names) Object.entries(def.colors).forEach(([k, v], i) => { const col = colorOf(v, pal()); row.append(swatch(def.names[i] + " " + (v === col ? v : v + " " + col), col)); });
+      else for (const [k, tok, col] of colorsOf(def, pal())) row.append(swatch(k + " " + (tok === col ? col : tok + " " + col), col));
       box.append(row);
     }
     if (a.sounds.length) box.append(el("div", {}, a.sounds.map(([l, n]) => soundBtn(l, n))));
@@ -747,7 +771,7 @@
     $("sprites").style.display = se ? "block" : "none";
     $("sounds").style.display = snd ? "block" : "none";
     $("code").style.display = ab ? "flex" : "none";
-    renderTabs(); renderList();
+    pal(); renderTabs(); renderList();
     if (ab) { renderCode(); if (!$("pv").src) pvLoad(); } else { renderCtrl(); renderInfo(); }
     if (snd) renderSounds();
     if (se && spriteEd) spriteEd.mount($("sprites"), { el, saveFile, FILES, CAN_SAVE, pal, changed: () => renderTabs(),
