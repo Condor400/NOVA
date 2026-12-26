@@ -65,7 +65,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 | `dev/tools.js` | Cheats, spawning, wave jumps and the on-screen overlays. Wraps `update`, `draw`, `hurt` and `hitBoss`; settings are kept in `localStorage` under `nova.dev`. |
 | `dev/menu.js` | DEVELOPER in the title menu and the pause menu, with its tabs. |
 | `dev/runs.js` | The RUNS tab: run history, lifetime totals and the stats export. |
-| `dev/tune.js` | The TUNE tab: every ship's boons, mass, growth, glide and sail. Changes are kept in `localStorage` under `nova.tune`. |
+| `dev/tune.js` | The TUNE tab: every ship's boons, mass, growth, glide, sail, weapon and sounds, and every weapon's values and sounds. Changes are kept in `localStorage` under `nova.tune`. |
 
 DEVELOPER menu tabs:
 
@@ -77,7 +77,7 @@ DEVELOPER menu tabs:
 - **RUNS:** lifetime totals and every recorded run (orange = cheats or a tuned ship were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
 - **UNLOCK:** add vault gems, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
-- **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current Armory and mastery. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship or every ship back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked.
+- **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current Armory and mastery. On the GUN page, CHOOSE picks any weapon for the ship and TUNE opens that weapon: its rounds, traits, signature bolt and sounds (a weapon's changes count for every ship that carries it, and a wingman's signature bolt). SOUND picks the ship's engine, warp, shield and death sounds; PLAY hears one. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship, one gun or everything back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked.
 
 ## Menus
 
@@ -108,7 +108,7 @@ Ship stats that change `orbiterGap`, `orbiterRange` and `orbiterShotSpeed` scale
 Each ship's sounds come from its weapon and its hull class, set in `data/config.js`:
 
 - `fire` is the weapon's `sound` (`weapons` in `data/config.js`).
-- `thrust`, `boost` (WARP), `hit` (a shield blocks a hit) and `death` come from `HULL_SOUNDS[ship.hull]` in `data/sounds.js`. The hull classes are `light`, `standard` and `heavy`.
+- `thrust`, `boost` (WARP), `hit` (a shield blocks a hit) and `death` come from the ship's own `sounds: { thrust: "engineHiss" }` if it has them, else `HULL_SOUNDS[ship.hull]` in `data/sounds.js`. The hull classes are `light`, `standard` and `heavy`.
 - An ability plays its own sound.
 
 ## Controls (iPad)

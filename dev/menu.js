@@ -3,7 +3,7 @@
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
    CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
    export for analysis: dev/runs.js), LOG, UNLOCK (vault gems, XP, fleet,
-   charms, Armory, achievements) and TUNE (each ship's values: dev/tune.js). Backup, restore and erase are on the game's own
+   charms, Armory, achievements) and TUNE (each ship's and weapon's values and sounds: dev/tune.js). Backup, restore and erase are on the game's own
    PROFILE page (game/profile.js). Only buttons act. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
@@ -209,7 +209,7 @@ function devMenuTap(q) {
   }
   const b = devButtons().find(b => inR(q, b.x, b.y, b.w, b.h));
   if (!b || b.off) return;
-  b.act(); beep(1046);
+  b.act(); if (!b.quiet) beep(1046);
   tuneHoldStart(b);                                // the TUNE tab's - and + repeat while held
   if (devInRun() && DEV_CHEAT_TABS.includes(DEV_TABS[devTab])) statFlag(DEV_TABS[devTab].toLowerCase());
 }
