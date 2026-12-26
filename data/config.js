@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 112,
+	balance: 113,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -179,7 +179,7 @@ const NOVA_CONFIG = {
 			weapon: "repeater",
 			abilities: ["wing", "arc"],
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, chain: 2 },
-			mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.05 } }, // heavy
+			mods: { thrust: { pct: 0.03 }, topSpeed: { pct: 0.04 } }, // strong engine to move its weight
 			sprite: "ship_arrowLarge2",
 			orbiters: ["shield2", "shield2"]
 		},
@@ -191,7 +191,7 @@ const NOVA_CONFIG = {
 			weapon: "mining",
 			abilities: ["storm", "overdrive"],
 			boons: { barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
-			mods: { thrust: { pct: -0.12 }, topSpeed: { pct: -0.12 } }, // slow hauler
+			mods: { thrust: { pct: -0.05 }, topSpeed: { pct: -0.12 } }, // slow hauler
 			sprite: "ship_hauler",
 			orbiters: ["breaker2", "breaker2", "shield2"]
 		},
@@ -1650,7 +1650,7 @@ const NOVA_CONFIG = {
 		c: 500,
 		dragLin: 0.15,
 		dragQuad: 0.007,
-		mass: { light: 0.9, standard: 1.1, heavy: 1.2 }, // by hull class (shipIds); ships[].mass overrides
+		mass: { light: 0.9, standard: 1.1, heavy: 1.3 }, // by hull class (shipIds); ships[].mass overrides
 	},
 
 	player: {
