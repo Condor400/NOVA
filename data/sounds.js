@@ -26,9 +26,10 @@
    The asset viewer's SOUND MAKER has a slider for each.
 
    WHO USES WHICH SOUND
-   - Ships pick their own sounds by name (fire, hit, boost, thrust, death,
-     ability) in NOVA_CONFIG.ships[].sounds. Anything a ship leaves out
-     comes from SHIP_SOUND_DEFAULTS below.
+   - A ship can name its own sounds (thrust, boost, hit, death) in
+     NOVA_CONFIG.ships[].sounds. Anything it leaves out comes from its
+     hull class, then SHIP_SOUND_DEFAULTS (both below); its gun's sound
+     comes from its weapon.
    - A gun's signature bolt can carry a sound while it flies: flySound in
      NOVA_CONFIG.weapons[].charged (the fly... sounds below). It is
      never cut, so end it with a fade (rel) and make it about as long as
@@ -37,10 +38,9 @@
      on). SOUND_EVENTS says which library sound each event plays.
    To swap a sound, change the name. To add one, add an entry to SOUNDS.
 
-   ON THE FLY: in the console, setShipSound("hull_dart", "fire", "railgun")
-   changes a ship's sound right away and remembers it on this device.
-   resetShipSounds() forgets those changes. playSound("railgun") previews
-   any sound, and soundNames() lists them all.
+   ON THE FLY: the developer menu's TUNE tab changes a ship's or weapon's
+   sounds right away and remembers it on this device. In the console,
+   playSound("railgun") previews any sound.
    ===================================================================== */
 const SOUNDS = {
 
@@ -196,7 +196,8 @@ const SOUNDS = {
 //   fire              the ship's weapon's sound (NOVA_CONFIG.weapons.<id>.sound)
 //   thrust, boost, hit, death   HULL_SOUNDS[ship.hull]
 // boost is the WARP ability; hit is a shield blocking a hit. To give a ship
-// different sounds, change its hull or weapon, or a hull class's sounds here.
+// different sounds, give it sounds: { thrust: "engineHiss" } in config.js, or
+// change its hull or weapon, or a hull class's sounds here.
 const HULL_SOUNDS = {
   light:    { thrust: "engineHiss",   boost: "warpBlink", hit: "impactEnergy", death: "shipExplode" },   // fast frames
   standard: { thrust: "engineThrust", boost: "warpJump",  hit: "shieldBlock",  death: "shipExplode" },

@@ -118,6 +118,7 @@ const NOVA_CONFIG = {
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
 	// Its one-line summary is in shipLines and its story in shipLore (section 13), by ship id.
+	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
 	// shedding speed above top still use the drag stat, so a low glideDrag glides longer with the same launch.
 	// Optional sail { push, turn, blend } scales the THRUST stat by where the nose points: x push along the drift and

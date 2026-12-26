@@ -33,12 +33,13 @@ const sfx = {};                                  // sfx.boss() etc.: every game 
 for (const k of Object.keys(SOUNDS).concat(Object.keys(SOUND_EVENTS))) sfx[k] = () => playSound(k);
 for (const k in SOUND_EVENTS) if (!SOUNDS[SOUND_EVENTS[k]]) warnOnce("sound event " + k + " plays unknown sound '" + SOUND_EVENTS[k] + "'");
 
-// ----- ship sounds: from the ship's hull class and weapon (see data/sounds.js) -----
+// ----- ship sounds: its own (ships[].sounds), else from its weapon and hull class (see data/sounds.js) -----
 // slots: fire, thrust, boost, hit, death, ability. ability: null = the ability's own sound.
 function shipSoundName(slot, hull, fallback) {
   let own = null;
   if (hull) {
-    if (slot === "fire") { const w = CFG.weapons[hull.weapon]; own = w && w.sound; }
+    if (hull.sounds && hull.sounds[slot]) own = hull.sounds[slot];
+    else if (slot === "fire") { const w = CFG.weapons[hull.weapon]; own = w && w.sound; }
     else own = (HULL_SOUNDS[hull.hull] || {})[slot];
   }
   return own || fallback || SHIP_SOUND_DEFAULTS[slot] || null;
@@ -52,5 +53,6 @@ for (const [id, w] of Object.entries(CFG.weapons)) {
 }
 for (const [id, a] of Object.entries(ENEMY_DATA.alphas || {})) if (a && a.arrive && !SOUNDS[a.arrive]) warnOnce("mini boss " + id + " has unknown arrive sound '" + a.arrive + "'");
 for (const [id, set] of Object.entries(HULL_SOUNDS)) for (const slot in set) if (set[slot] && !SOUNDS[set[slot]]) warnOnce("hull " + id + " has unknown " + slot + " sound '" + set[slot] + "'");
+for (const h of CFG.ships) for (const slot in h.sounds || {}) if (h.sounds[slot] && !SOUNDS[h.sounds[slot]]) warnOnce("ship " + h.name + " has unknown " + slot + " sound '" + h.sounds[slot] + "'");
 for (const h of CFG.ships) if (h.hull && !HULL_SOUNDS[h.hull]) warnOnce("ship " + h.name + " has unknown hull '" + h.hull + "'");
 try { localStorage.removeItem("arcade." + GAME_ID + ".shipSounds"); } catch (e) {}   // picks from the old SOUNDS page no longer apply
