@@ -199,14 +199,14 @@ const ENEMY_DATA = {
   //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
   // MINI BOSSES (the Stalker, the Gyre) and BIG ELITES (the Beetle, the Matron): one joins each sector in `schedule`.
-  //   schedule: { sector: which one }, counted from 1 inside each expedition or dive (CFG.expedition), so 11 also means
+  //   schedule: { sector: which one }, counted from 1 again after every CFG.expedition.sectors sectors, so 11 also means
   //     sectors 26, 41 ... Boss sectors (5, 10, 15) are never theirs.
   //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
   //   retreat: a mini boss with two sectors is one fight in two halves. In the first it warps out (speed px/s) once its
   //     hull is down to `at`; in the second it returns with `back` of its hull and fights to the end. Each half pays its
   //     points, gems and xp. With only one sector it fights to the end there.
   //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
-  //   visitMax: they grow (hp, points) with every dive, up to this visit (1 = the first expedition)
+  //   visitMax: they grow (hp, points) every CFG.expedition.sectors sectors, up to this visit (1 = the first expedition)
   //   every entry: hp, its whole hull (+hpStep each dive), r px (its hit circle, for your shots and for
   //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
   //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh),
@@ -397,7 +397,7 @@ const ENEMY_DATA = {
     move: { speed: 30, turn: 1.4, accel: 30, wanderRate: 0.25, slowR: 30, rage: 1.3,
             burst: [1.6, [0.5, 0.9]], glide: [0.55, [0.9, 1.8]] },
     first: { stream: { n: 2, gap: 0.2, rageN: 3 }, spitBack: { speed: 105, fast: 1.6, keep: 0.25, big: 2 } },
-    // on a DIVE (CFG.expedition) it takes the row of that dive over the rest (the last row covers every deeper dive):
+    // past the first expedition (CFG.expedition) it takes the row of that depth over the rest (row 1: sectors 16 to 30; the last row covers everything deeper):
     //   lunge  every `every` attacks, on number `at`: the red tell for tell s (it stops turning lock s before the end),
     //     then it bites along that line at speed px/s for up to reach px. It hangs there with its mouth open for daze s
     //     (daze armor: how much of each hit gets through), then swims back up at back px/s
@@ -451,7 +451,7 @@ const ENEMY_DATA = {
     // b77: its FIRST fight is now the run's first boss (wave 5, often a fresh ship): a little more warning, a slower dash,
     // gentler slopes, no chained dash, slower pairs
     first: { warnSecs: 0.65, dashSpeed: 200, angle: 0.35, chain: null, shotGap: [1.35, 1.0], shotSpeed: 1.0, lead: 0.3 },
-    // on a DIVE (CFG.expedition) it takes the row of that dive over the rest (the last row covers every deeper dive):
+    // past the first expedition (CFG.expedition) it takes the row of that depth over the rest (row 1: sectors 16 to 30; the last row covers everything deeper):
     //   split  a dash marks two lines that cross where you are. It flies one while an echo of it flies the other from the
     //     opposite side: harmless to shoot at, deadly to touch. Not on a chained dash. warnSecs: longer, there is more to read
     //   wire   the pods of a set are strung together by a live wire, deadly within width px once it has armed for arm s.

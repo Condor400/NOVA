@@ -263,7 +263,7 @@ function prCycleWarp() {
   prSay(w ? "START AT " + startName(w.wave) : "START AT " + PROG.unit + " 1", w ? "+" + w.bonus + " POINTS AND A BOON CARD" : "");
 }
 // where a run starts, by name: a start on the first sector of a dive is that dive
-const startName = w => diveOf(w) && starPos(w) === 1 ? "DIVE " + diveOf(w) : PROG.unit + " " + w;
+const startName = w => isDiveStart(w) ? "DIVE " + diveOf(w) : PROG.unit + " " + w;
 const prWarpLabel = () => { const w = prShop.warp > 0 && prWarpOpen(PROG.warp[prShop.warp - 1]) ? PROG.warp[prShop.warp - 1] : null; return startName(w ? w.wave : 1); };
 function prOpenShop() { psSoon(0); prShopOpen = true; prSel = -1; prMsgT = 0; state = "title"; beep(880); if (PROG.onShop) PROG.onShop(); }
 // taps on the game screen. Returns true when the progress screens used it.
@@ -410,7 +410,7 @@ function hangarActLabel() {
   if (!h) return "";
   if (shipOwned(h.id)) return prShop.s2 === h.id ? "ACTIVE" : "EQUIP";
   if (!hangBp) return "BLUEPRINT";
-  return shipState(h.id) === "ready" ? "ASSEMBLE " + assembleCost(h.id) : salv.track === h.id ? "TRACKED" : "TRACK";
+  return shipState(h.id) === "ready" ? "ASSEMBLE " + assembleCost(h.id) : missionsOf(h.id) ? "DIVE MISSIONS" : salv.track === h.id ? "TRACKED" : "TRACK";
 }
 // the selected frame's own button: fly it, or (blueprint page) assemble or track it
 function hangarPick(i) {
@@ -425,6 +425,7 @@ function hangarPick(i) {
       prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " ASSEMBLED", "IT JOINS THE FLEET. NOW ACTIVE.", 3);
       return;
     }
+    if (missionsOf(h.id)) { prSay("TAKE A MISSION AT THE DEPOT", "FROM SECTOR " + missionsOf(h.id).after + ", BEFORE YOU DIVE", 3); beep(660); return; }
     const t = track(h.id);
     prSay(t ? "TRACKING " + h.name : "NOT TRACKING", t ? "HALF OF ALL HULL AND ENGINE PARTS GO TO IT" : "PARTS GO TO ANY FRAME", 3); beep(t ? 988 : 660);
     return;
@@ -579,23 +580,23 @@ function drawHangarBlueprint(p, h) {
   if (!bp) { text("NO BLUEPRINT: THE STARTER IS ALWAYS YOURS", b.x + 58, b.y + 32, "#aab8ca"); return; }
   const n = partsOf(h.id).length, all = bp.parts.length;
   text(own ? "BUILT" : st === "ready" ? "ALL PARTS IN: ASSEMBLE IT" : "SALVAGED " + n + "/" + all + (salv.track === h.id ? "  TRACKED" : ""), b.x + 58, b.y + 31, st === "ready" ? "#ffd23a" : "#aab8ca");
-  text("RARE PARTS: " + bp.from, b.x + 58, b.y + 42, "#8ea9c4");
+  text((missionsOf(h.id) ? "" : "RARE PARTS: ") + bp.from, b.x + 58, b.y + 42, "#8ea9c4");
   bp.parts.forEach((P, k) => {
     const r = HG_PART(k, bp.parts.length), got = own || hasPart(h.id, P.id), sel = hangPart === k && !got;
     const held = pursePart.some(x => x[0] === h.id && x[1] === P.id);
     prBox(r.x, r.y, r.w, r.h, sel ? "#2a2010" : got ? "#102a20" : "#10141a", sel ? "#ffd23a" : got ? "#4caf5c" : "#2a3440");
-    prIcon(P.icon, r.x + 8, r.y + Math.floor(r.h / 2), got ? "#b8ff6a" : P.src === "core" ? "#d58cff" : P.src === "affinity" ? "#c8902c" : "#556070");
+    prIcon(P.icon, r.x + 8, r.y + Math.floor(r.h / 2), got ? "#b8ff6a" : P.src === "mission" ? "#d58cff" : P.src === "affinity" ? "#c8902c" : "#556070");
     text(P.name, r.x + 17, r.y + (r.h > 15 ? 3 : 2), got ? "#ffffff" : "#9aa4b0");
-    text(P.src === "core" ? "BOSS DROP ONLY, CAN'T BE FABRICATED" : P.src === "affinity" ? "ONLY FROM " + bp.from : isProto(h.id) ? "ANY CRATE ONCE THE CORE IS IN" : "ANY SALVAGE CRATE", r.x + 17, r.y + (r.h > 15 ? 10 : 8), P.src === "core" ? "#a58cff" : "#6b7a90");
+    text(P.src === "mission" ? "MISSION: " + missionFor(h.id, P.id).name : P.src === "affinity" ? "ONLY FROM " + bp.from : "ANY SALVAGE CRATE", r.x + 17, r.y + (r.h > 15 ? 10 : 8), P.src === "mission" ? "#a58cff" : "#6b7a90");
     text(got ? "BANKED" : held ? "IN PURSE" : "MISSING", r.x + r.w - 4, r.y + (r.h > 15 ? 3 : 2), got ? "#4caf5c" : held ? "#ffd23a" : "#6b7280", 1, "right");
   });
   const P = !own && bp.parts[hangPart];
-  if (P && !hasPart(h.id, P.id) && !fabCost(h.id, P.id)) text(bp.noFab ? "FLAGSHIP PARTS CAN'T BE FABRICATED" : "THE " + P.name + " ONLY DROPS FROM ITS BOSS", W / 2, 187, "#a58cff", 1, "center");
+  if (P && !hasPart(h.id, P.id) && !fabCost(h.id, P.id)) text(missionFor(h.id, P.id).desc, W / 2, 187, "#a58cff", 1, "center");
   else if (P && !hasPart(h.id, P.id)) {
     const c = fabCost(h.id, P.id), okS = prScrap >= c.scrap, okG = prBankN >= c.gems;
     prBox(HG_FAB_S.x, HG_FAB_S.y, HG_FAB_S.w, HG_FAB_S.h, okS ? "#2a2010" : "#111116", okS ? "#c8902c" : "#444455");
     text("FAB " + c.scrap + " SCRAP", HG_FAB_S.x + HG_FAB_S.w / 2, HG_FAB_S.y + 5, okS ? "#ffd23a" : "#777777", 1, "center");
     prBox(HG_FAB_G.x, HG_FAB_G.y, HG_FAB_G.w, HG_FAB_G.h, okG ? "#0d2c2a" : "#111116", okG ? "#6ffff0" : "#444455");
     text("FAB " + c.gems + " GEMS", HG_FAB_G.x + HG_FAB_G.w / 2, HG_FAB_G.y + 5, okG ? "#6ffff0" : "#777777", 1, "center");
-  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " GEMS FROM THE VAULT" : bp.noFab ? "FLAGSHIP PARTS CAN'T BE FABRICATED" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
+  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " GEMS FROM THE VAULT" : missionsOf(h.id) ? "EACH PART IS THE PRIZE OF ONE DIVE MISSION" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
 }

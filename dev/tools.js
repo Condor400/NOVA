@@ -110,6 +110,7 @@ function devGoWave(n) {
   if (state === "dying" || !ship || !ship.alive) { ship = newShip(); state = "play"; }
   raiders = []; eshots = []; flitters = []; comets = []; mines = []; boss = null; bossT = 0;
   clearing = false; cometDue = false; nova = null; seekers = []; lance = null; paths = null; slide = null;
+  if (diveMission && (n < diveMission.at || n > diveMission.at + EXPED.dive)) { diveMission = null; setArea(area.id, areaHeat.map(h => h.id)); }   // jumped out of the mission
   wave = n; lastCometWave = n - 1; waveLost = false; statWave(n);   // run stats move on with a jump forward
   statsDirty(); makeStars();
   spawnWave(false); fillOrbiters();

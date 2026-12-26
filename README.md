@@ -33,7 +33,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
 | `game/progress.js` | The vault, Armory, Pilot Rank, saving, the shop screen and the Hangar. |
-| `data/salvage.js` | Ship blueprints (5 named parts each), crate sources and favoured frames, scrap, fabricate and assembly prices. |
+| `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the dive missions that pay Harbinger and Nova Prime parts. |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), the solar flare boss event, comets, larva swarms. |
@@ -44,7 +44,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
 | `game/bosses.js` | The Maw (meal, choke, aimed barb streams, spit-back) and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They join the sectors in `ENEMY_DATA.alphas.schedule`. A mini boss flees at half its hull and returns in its next sector (`retreat`); both fly at once from dive 2. Tuning in `ENEMY_DATA.alphas`. |
-| `game/expedition.js` | The 15-sector expedition: wins, the GO HOME or DIVE DEEPER choice and the victory screen. Its length and the rules of each dive are `expedition` in `data/config.js`. |
+| `game/expedition.js` | The 15-sector expedition, the 5-sector dives below it and their missions for Harbinger and Nova Prime parts: wins, the GO HOME or DIVE DEEPER page and the victory screen. Lengths and rules are `expedition` in `data/config.js`; the missions are `missions` in `data/salvage.js`. |
 | `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring the bosses in. |
 | `game/depot.js` | Supply Depot (bottom gate, a side trip between sectors): the gem purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | Sector paths: the three gates, the slide into a new area, `SEC()` multipliers. |
@@ -203,7 +203,8 @@ A run record holds:
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Gems banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
-| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42). |
+| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42), "mission" = won on a dive mission. |
+| `mi` | Dive missions taken: [ship id, part id, the sector it was taken after, 1 won / 0 not]. |
 | `gm` | Gems (b40): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
 
 

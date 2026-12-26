@@ -11,13 +11,15 @@
      FABRICATE a missing part in the Hangar.
    - With all 5 parts banked, ASSEMBLE the frame (vault gems) and it joins the fleet.
    - TRACK one blueprint in the Hangar: half of the "any" parts go to it.
+   - The PROTOTYPE and the FLAGSHIP have 6 parts, and each one is the prize of its own
+     dive mission (missions, at the bottom). They never turn up in crates or shops.
    Game code: game/economy.js (salvage) and game/progress.js (Hangar).
    ===================================================================== */
 const SALVAGE = {
   affinity: 0.6,          // chance a crate from a favoured source holds one of that frame's affinity parts
   trackShare: 0.5,        // share of "any" parts that go to the tracked frame
-  scrap: { any: 4, affinity: 8, core: 15 },                         // scrap for a part you already have
-  fabricate: { any: { scrap: 16, gems: 25 }, affinity: { scrap: 40, gems: 60 } },   // a "core" part can't be fabricated
+  scrap: { any: 4, affinity: 8, mission: 15 },                         // scrap for a part you already have
+  fabricate: { any: { scrap: 16, gems: 25 }, affinity: { scrap: 40, gems: 60 } },   // "mission" parts can't be fabricated
   assemble: { FLEET: 30, PROTOTYPE: 60, FLAGSHIP: 100 },                 // vault gems to finish a frame
   // b42: the depot PARTS BROKER. About one stop in three, a row in the stock sells a missing
   // hull or engine (never a gun or signature part) for the tracked frame, else another
@@ -29,17 +31,9 @@ const SALVAGE = {
   // loopCrates: extra from the boss's second time round on; chance: odds of any crate at all.
   // perfect: only when the convoy gets through undamaged.
   sources: {
-    // proto (b43): after wave `after`, a `chance` of one more crate holding a missing PROTOTYPE part:
-    // its core (core share) else its gun or a signature part. A prototype's hull and engine join the
-    // "any" pool only once its core is banked.
-    // b69: proto may be a list; NOVA PRIME's parts come from every boss after wave 20.
-    harrow:    { name: "THE HARROW",  ship: "hull_glider",  crates: 1, loopCrates: 1,
-                 proto: [{ ship: "hull_harbinger", after: 14, chance: 0.25, core: 0.5 },
-                         { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 }] },
-    maw:       { name: "THE MAW",     ship: "hull_bulwark", crates: 1, loopCrates: 1,
-                 proto: { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 } },
-    spindle:   { name: "THE SPINDLE", ship: "hull_dart",    crates: 1, loopCrates: 1,
-                 proto: { ship: "hull_arrow", after: 20, chance: 0.2, core: 0.4 } },
+    harrow:    { name: "THE HARROW",  ship: "hull_glider",  crates: 1, loopCrates: 1 },
+    maw:       { name: "THE MAW",     ship: "hull_bulwark", crates: 1, loopCrates: 1 },
+    spindle:   { name: "THE SPINDLE", ship: "hull_dart",    crates: 1, loopCrates: 1 },
     elite:     { name: "ELITE ALIENS", ship: "hull_glider", chance: 0.03 },
     convoy:    { name: "CONVOYS",     ship: "hull_hauler",  crates: 1, perfect: true },
     derelict:  { name: "DERELICTS",   ship: "hull_hauler",  crates: 1 },      // its first SCRAP container
@@ -81,23 +75,48 @@ const SALVAGE = {
       { id: "gun",    name: "MINING LASER",     src: "affinity", icon: "beam" },
       { id: "shield", name: "SHIELD GENERATOR", src: "affinity", icon: "moon" },
       { id: "bay",    name: "SALVAGE BAY",      src: "affinity", icon: "ore" } ] },
-    // b43: the first PROTOTYPE: 6 parts, the core only from the Harrow from wave 15 on (never fabricated)
-    hull_harbinger: { from: "THE HARROW FROM WAVE 15", parts: [
-      { id: "hull",   name: "SPECTRAL HULL",   src: "any", icon: "shield" },
-      { id: "engine", name: "SHADOW DRIVE",    src: "any", icon: "speed" },
-      { id: "gun",    name: "HUNTER CANNON",   src: "affinity", icon: "eye" },
-      { id: "relay",  name: "RELAY ARRAY",     src: "affinity", icon: "web" },
-      { id: "vanes",  name: "PHASE VANES",     src: "affinity", icon: "wing" },
-      { id: "core",   name: "HARROW CORE",     src: "core", icon: "nova" } ] },
-    // b69 (Connor): NOVA PRIME, the FLAGSHIP: 6 parts and none can be fabricated (noFab). Its core and
-    // its gun + signature parts drop from any boss after wave 20; hull and engine join the crate pool
-    // once the core is banked (like a prototype).
-    hull_arrow: { from: "ANY BOSS AFTER WAVE 20", noFab: true, parts: [
-      { id: "hull",   name: "PRIME FRAME",     src: "any", icon: "shield" },
-      { id: "engine", name: "FLAGSHIP DRIVE",  src: "any", icon: "speed" },
-      { id: "gun",    name: "NOVA CANNON",     src: "affinity", icon: "nova" },
-      { id: "bridge", name: "COMMAND BRIDGE",  src: "affinity", icon: "eye" },
-      { id: "beacon", name: "FLEET BEACON",    src: "affinity", icon: "ring" },
-      { id: "core",   name: "PRIME NOVA CORE", src: "core", icon: "nova" } ] },
+    // the PROTOTYPE and the FLAGSHIP: every part is its own dive mission (missions below), never a crate
+    hull_harbinger: { from: "DIVE MISSIONS, FROM SECTOR 15", parts: [
+      { id: "hull",   name: "SPECTRAL HULL",   src: "mission", icon: "shield" },
+      { id: "engine", name: "SHADOW DRIVE",    src: "mission", icon: "speed" },
+      { id: "gun",    name: "HUNTER CANNON",   src: "mission", icon: "eye" },
+      { id: "relay",  name: "RELAY ARRAY",     src: "mission", icon: "web" },
+      { id: "vanes",  name: "PHASE VANES",     src: "mission", icon: "wing" },
+      { id: "core",   name: "HARROW CORE",     src: "mission", icon: "nova" } ] },
+    hull_arrow: { from: "DIVE MISSIONS, FROM SECTOR 20", parts: [
+      { id: "hull",   name: "PRIME FRAME",     src: "mission", icon: "shield" },
+      { id: "engine", name: "FLAGSHIP DRIVE",  src: "mission", icon: "speed" },
+      { id: "gun",    name: "NOVA CANNON",     src: "mission", icon: "nova" },
+      { id: "bridge", name: "COMMAND BRIDGE",  src: "mission", icon: "eye" },
+      { id: "beacon", name: "FLEET BEACON",    src: "mission", icon: "ring" },
+      { id: "core",   name: "PRIME NOVA CORE", src: "mission", icon: "nova" } ] },
+  },
+
+  // DIVE MISSIONS (game/expedition.js): one per part of the frames above. At the depot before a dive you may take the
+  // next mission of each frame, in this order. Its rules hold for the whole dive (CFG.expedition.dive sectors), on top
+  // of the gates' heat and the dive's own rules. Beat the boss at the end and the part goes straight onto the blueprint.
+  //   after: the first sector whose depot offers this frame's missions
+  //   part: the part it pays   name, desc: shown when you pick it (desc: at most 50 letters)
+  //   any heat key of data/areas.js (bonus, raiders, raiderDelay, rocks, rockSpeed, shotSpeed, flitters, elites,
+  //   noOrbiters ...), plus:
+  //   comets, xl   more comets / XL meteors in each sector
+  //   atOnce       more aliens on screen at once
+  //   encounter    this encounter turns up in every sector but the boss's: "derelict", "convoy" or "wormholes"
+  //   boss         the boss that ends the dive (none: the one whose turn it is)
+  missions: {
+    hull_harbinger: { after: 15, list: [
+      { part: "hull",   name: "GHOST SHIPS",    desc: "A DERELICT IN EVERY SECTOR, AND MORE LARVAE", bonus: 0.2, encounter: "derelict", flitters: 1 },
+      { part: "engine", name: "DARK RUN",       desc: "FAST METEORS, AND MORE OF THEM", bonus: 0.2, rockSpeed: 1.35, rocks: 1.2 },
+      { part: "relay",  name: "JAM THE SIGNAL", desc: "BIGGER WAVES THAT COME FASTER", bonus: 0.25, raiders: 1.2, raiderDelay: 0.75 },
+      { part: "vanes",  name: "THIN SPACE",     desc: "WORMHOLES IN EVERY SECTOR, AND FASTER SHOTS", bonus: 0.25, encounter: "wormholes", shotSpeed: 1.2 },
+      { part: "gun",    name: "HUNT THE PACK",  desc: "THREE TIMES THE ELITES", bonus: 0.3, elites: 3 },
+      { part: "core",   name: "CUT OUT ITS HEART", desc: "ONE MORE ALIEN AT ONCE. ENDS ON THE HARROW", bonus: 0.35, atOnce: 1, boss: "harrow" } ] },
+    hull_arrow: { after: 20, list: [
+      { part: "hull",   name: "THE LOST CONVOY", desc: "A CONVOY IN EVERY SECTOR, UNDER BIGGER WAVES", bonus: 0.25, encounter: "convoy", raiders: 1.2 },
+      { part: "engine", name: "COMET ROAD",      desc: "COMETS AND A GIANT METEOR IN EVERY SECTOR", bonus: 0.25, comets: 3, xl: 1 },
+      { part: "beacon", name: "ANSWER THE CALL", desc: "ALIENS COME FASTER, ONE MORE AT ONCE", bonus: 0.3, raiderDelay: 0.7, atOnce: 1 },
+      { part: "bridge", name: "NO REINFORCEMENTS", desc: "LOST ORBITERS STAY LOST, TWICE THE ELITES", bonus: 0.3, noOrbiters: true, elites: 2 },
+      { part: "gun",    name: "LINE OF FIRE",    desc: "MUCH FASTER ALIEN SHOTS, ONE MORE ALIEN AT ONCE", bonus: 0.35, shotSpeed: 1.35, atOnce: 1 },
+      { part: "core",   name: "THE LAST FLAGSHIP", desc: "MORE ELITES, BIGGER WAVES. ENDS ON THE HARROW", bonus: 0.5, elites: 2, raiders: 1.2, atOnce: 1, boss: "harrow" } ] },
   },
 };

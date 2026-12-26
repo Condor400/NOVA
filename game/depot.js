@@ -297,7 +297,7 @@ const DP_LEAVE = { x: 6, y: 230, w: 50, h: 18 }, DP_HOLD = { x: 60, y: 230, w: 5
 const depotPick = () => { const sv = depotServices(); return depotSel >= 200 ? null : depotSel >= 100 ? (depot.offer || [])[depotSel - 100] : sv[depotSel] ? { item: sv[depotSel] } : null; };
 function depotTap(q) {
   if (exitOpen) { exitTap(q); return; }
-  if (prIn(q, DP_LEAVE)) { if (isFinale(wave)) { exitOpen = true; beep(660); } else depotLeave(); return; }   // after a finale: GO HOME or DIVE DEEPER (game/expedition.js)
+  if (prIn(q, DP_LEAVE)) { if (isExit(wave)) { exitOpen = true; beep(660); } else depotLeave(); return; }   // after the expedition or a dive: GO HOME or DIVE DEEPER (game/expedition.js)
   if (prIn(q, DP_BANK5)) { depotBank(5); return; }
   if (prIn(q, DP_BANKALL)) { depotBank(gemPurse); return; }
   for (let t = 0; t < 2; t++) if (prIn(q, DP_TAB[t])) { if (depotTab !== t) { depotTab = t; depotSel = -1; depotMsgT = 0; beep(660); } return; }

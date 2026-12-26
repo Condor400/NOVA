@@ -14,20 +14,21 @@ let area = AREA[AREAS.start] || AREAS.types[0], areaHeat = [];   // the sector y
 let paths = null;                    // the gates, while they are open: { t, gates, crumble }
 let slide = null;                    // the sector change in progress
 let sector = null;                   // the area and heat folded into one set of multipliers
+let diveMission = null;              // the dive mission you are on: { ship, at: the sector it was taken after, M: its row in SALVAGE.missions } (game/expedition.js)
 
 // ---------- the current sector ----------
 function areaPalette(a) {
   const k = a && a.palette;
   return (typeof k === "string" ? PALETTES.find(p => p.name === k) : PALETTES[k | 0]) || PALETTES[0];
 }
-// fold an area and its heat into one set of numbers
+// fold an area, its heat and the dive mission's rules into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
     gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, noCharge: false, bonus: 0, bounty: 0, eliteGems: 0 };
-  for (const h of heat) {
+  for (const h of diveMission ? [...heat, diveMission.M] : heat) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
-    if (h.flitters) m.flitters += h.flitters;
+    for (const k of ["flitters", "comets", "xl"]) if (h[k]) m[k] += h[k];
     if (h.gems) m.bounty += h.gems;                          // BOUNTY gems when the sector is cleared
     if (h.gemDrop) m.gems *= h.gemDrop;
     if (h.eliteGems) m.eliteGems += h.eliteGems;
@@ -231,7 +232,7 @@ function updateSlide(dt) {
     return;
   }
   bannerText = "WAVE " + wave + "  " + area.name;
-  bannerText2 = (areaHeat.length ? areaHeat.map(h => h.name).join(" + ") + "   " : "") + "SCORE " + mulText(sector.score);
+  bannerText2 = (diveMission && isDiveStart(wave) ? "MISSION: " + diveMission.M.name + "   " : "") + (areaHeat.length ? areaHeat.map(h => h.name).join(" + ") + "   " : "") + "SCORE " + mulText(sector.score);
   bannerTimer = 2.2;
 }
 

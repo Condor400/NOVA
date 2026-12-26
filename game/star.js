@@ -18,7 +18,7 @@ function starLoad(s) {
   const c = s.carry;
   star.carry = c && [c.h, c.dR, c.ate].every(Number.isFinite) ? { h: c.h, dR: c.dR, ate: c.ate } : null;
 }
-// a sector's place in its expedition or dive, from 1
+// a sector's place in the star's cycle, from 1 (the expedition, then every CFG.expedition.sectors sectors again)
 const starPos = w => (Math.max(1, w) - 1) % EXPED.sectors + 1;
 // the act a sector belongs to: { event, k: its place in the act from 0, last }, or null (a boss's sector)
 function starAct(w) {
