@@ -390,6 +390,7 @@ const EV_TYPES = {
   blackhole: {
     start(v, E) {
       const st = v.stage = starStage("blackhole", E);
+      v.sling = { ...E.sling, ...st.sling };
       this.place(v, E);
       v.R0 = clamp(evShort() * E.pullR[0], E.pullR[1], E.pullR[2]);
       v.hMax = Math.min(st.max, E.horizonMax); v.RMax = v.R0 + E.growRMax * st.reach;
@@ -540,14 +541,16 @@ const EV_TYPES = {
     // b55 (Connor): the ship's pull, as a gravity assist. Diving in, the pull can take you past top speed
     // (ship.over is how far, player.js lets you keep it); heading out it only brakes you by outPull, so you leave fast.
     sling(v, E, g, dt) {
-      const L = E.sling, top = S().topSpeed, out = ship.vx * g.ux + ship.vy * g.uy < 0;
-      const a = E.ship * g.f * dt * (out ? L.outPull : 1);
+      const L = v.sling, top = S().topSpeed, out = ship.vx * g.ux + ship.vy * g.uy < 0;
+      const a = E.ship * g.f * dt * (out ? L.outPull : 1) * (1 + L.near * Math.exp(-Math.max(0, g.d - v.h) / L.nearPx));
       tugShip(g.ux * a, g.uy * a);
       const s0 = Math.hypot(ship.vx, ship.vy);
       if (s0 > top * L.assistMin) {                // the assist: deep in the well it throws you along your heading
         const b = L.assist * Math.pow(1 - g.d / v.R, L.assistFalloff) * dt / s0; ship.vx += ship.vx * b; ship.vy += ship.vy * b;
       }
-      const sp = Math.hypot(ship.vx, ship.vy), over = Math.min(top * (L.max - 1), sp - top);
+      // how far past top speed it can throw you: a stage's own limit opens up as you pass closer to the horizon
+      const k = L.close ? clamp((L.close[1] - (g.d - v.h)) / (L.close[1] - L.close[0]), 0, 1) : 1, base = top * E.sling.max;
+      const sp = Math.hypot(ship.vx, ship.vy), over = Math.min(base + (Math.max(top * L.max, L.least) - base) * k - top, sp - top);
       if (over > (ship.over || 0)) ship.over = over;
       ship.overDrag = L.drag; ship.overDecay = L.decay; ship.overHold = 0.1;   // no wearing off while it still pulls
     },
