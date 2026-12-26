@@ -472,11 +472,6 @@ const ENEMY_DATA = {
     bossDamage: 4,                                     // hits it does to the Harrow on the way through
     smash: { rock: 3, raider: 3, flitter: 5, boss: 3 }, // px of reach it smashes through (added to each one's size)
   },
-  // b18 cosmic event in boss fights: a SOLAR FLARE. first s after the boss arrives (then every gap s) the
-  // sky glows from one edge for warn s, then a white flash stuns the boss for stun s: it holds still and
-  // holds fire, and the Harrow's relays stop orbiting (easy to pick off). Helps a weak ship most.
-  flare: { first: [16, 22], gap: [30, 40], warn: 1.5, stun: 3,
-    lore: "THE STARS OUT HERE ARE RESTLESS. WHEN ONE EDGE OF THE SKY GLOWS, A FLARE IS COMING: ITS FLASH BLINDS THE BOSS FOR A FEW SECONDS, AND THE HARROW'S RELAYS FREEZE IN PLACE. STRIKE THEN." },
   // b62 LARVAE (were Flitters; ids stay "flitter"): Vetch swarmlings in a tight clump (pack px between
   // neighbours) that drifts on smooth noise. One hit pops a larva and it bursts every larva within popR px,
   // so one shot clears most of a swarm. Harmless: your ship, orbiters and shield take nothing from them,

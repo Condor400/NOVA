@@ -187,7 +187,7 @@ const AREAS = {
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
     // They pay nothing themselves (bonus, gems 0): the star pays once, at the end of each act.
-    { id: "ev_supernova", event: "supernova", name: "SUPERNOVA", bonus: 0, gems: 0 },
+    { id: "ev_supernova", event: "supernova", name: "DYING STAR", bonus: 0, gems: 0 },
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0, gems: 0 },
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0, gems: 0 },
     // a random encounter on dives only, beside the corner star
@@ -286,14 +286,17 @@ const AREAS = {
       open: [5, 8], warn: 1.2, shut: 0.5, gone: [1.5, 2.5],
       burst: { id: "portal", radius: 44, secs: 0.3, push: 40, bossDamage: 0, blastSound: "evPortal" },
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
-    // a star on the edge counts down. Clear the wave before it blows (escapeGems), or hide in the
+    // a dying star in a top corner. In the last sector of its act it counts down to a SUPERFLARE. Clear the wave before it blows (escapeGems), or hide in the
     // shadow of a big or XL meteor when the shockwave rolls across. b39 (Connor): it kills outright (no shield saves you). The blast clears raiders it catches.
-    // stages, by sector of its act: grow = how swollen it is (0..1), flares = its flares below, blast = the countdown
+    // stages, by sector of its act: grow = how swollen it is (0..1), flares = its flares below, blast = the countdown.
+    // boss: its stage in the boss fight right after its act (the Spindle's)
     supernova: { stages: [{ grow: 0 }, { grow: 0.2, flares: [10, 14] }, { grow: 0.4, flares: [7, 10] }, { grow: 0.6, blast: true }],
+      boss: { grow: 0.4, flares: [4, 7] },
       // FLARES: every flares[0..1] s it marks a wedge through your ship for warn s, then throws a front of fire down it.
       // A big or XL meteor's shadow covers you. It costs you your shield; with none up it shoves you (push px/s) and
-      // burns off `fuel` of your tank. It never costs a ship.
-      flare: { arc: 0.4, warn: 1.7, speed: 230, push: 90, fuel: 0.5 },
+      // burns off `fuel` of your tank. It never costs a ship, and it does nothing to a boss.
+      flare: { arc: 0.4, warn: 1.7, speed: 230, push: 90, fuel: 0.5,
+        lore: "THE DYING STAR SPITS FIRE. AN ORANGE WEDGE SHOWS WHERE THE NEXT FLARE WILL GO: GET OUT OF IT, OR BEHIND A BIG ROCK. IT KEEPS FLARING WHILE THE SPINDLE HUNTS YOU, AND THE FIRE DOESN'T BOTHER THE SPINDLE AT ALL." },
       fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
       warn: 6, speed: 260, escapeGems: 3,
       // b64 (Connor): it sits in one of the TOP CORNERS, and it is bigger: radius size[0] + size[1] as it swells
@@ -308,7 +311,7 @@ const AREAS = {
       // b64 the countdown on the hive's heartbeat: in the last warn s the star throbs and ticks on every beat,
       // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
       quiet: 0.9,
-      lore: "A STAR AT THE END OF ITS LIFE, SWELLING AND SHUDDERING. WHEN IT GOES, THE SHOCKWAVE CROSSES A WHOLE SECTOR IN SECONDS. ONLY THE SHADOW OF A BIG ROCK IS SAFE." },
+      lore: "A STAR AT THE END OF ITS LIFE, SWELLING AND SHUDDERING. WHEN IT THROWS A SUPERFLARE, THE SHOCKWAVE CROSSES A WHOLE SECTOR IN SECONDS. ONLY THE SHADOW OF A BIG ROCK IS SAFE." },
     // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
     // b56 (Connor): a RANDOM ENCOUNTER on any normal wave (never a boss wave), not a gate event.
