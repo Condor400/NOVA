@@ -73,9 +73,18 @@ function setScreenSize(w, h) {
 // a point on the field -> the same point on the 240 x 256 screen
 const toBox = (x, y) => ({ x: (x - UX) / US, y: (y - UY) / US });
 // The top edge (CFG.topEdge). In Scriptable on an iPad the field starts right under the status bar, beside the
-// X and share buttons: HUD_IN is how far (game px) the top row's ends move in to clear them, and HUD_TAP how far
-// down past the row its taps still count, in case Scriptable's button row keeps the touches that land on it.
+// X and share buttons: HUD_IN is how far (game px) the top row's ends move in to clear them, and HUD_TAP how deep
+// Scriptable's button row is. That row keeps every touch that lands on it, all the way across, so the menu and
+// speaker buttons sit right under it, below the X and the share button. Both are 0 everywhere else.
 let HUD_IN = 0, HUD_TAP = 0;
+// where the corner buttons are drawn: how far the middle is from the side of the field, and the top
+const cornerBtn = () => HUD_TAP ? { x: Math.round(HUD_IN / 2), y: HUD_TAP + 5 } : { x: 5, y: 0 };
+const CORNER_BACK = "rgba(0,0,0,0.6)";     // behind them when they sit over the field, so they show against a bright sun
+// is a point on the field on the corner button (right: the speaker, otherwise the menu)?
+function onCorner(x, y, right) {
+  const d = right ? FW - x : x;
+  return y >= -14 && y < (HUD_TAP ? HUD_TAP + 30 : 22) && d >= -14 && d < (HUD_TAP ? HUD_IN : 32);
+}
 function fieldTop(sT) {
   const E = CFG.topEdge;
   let bar = 0, top = sT;

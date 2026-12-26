@@ -1544,7 +1544,8 @@ const NOVA_CONFIG = {
 	// The top edge on an iPad (window short side from shortMin), in points.
 	// Scriptable: the field runs up beside its X and share buttons (barHeight
 	// = that button row) and the score line moves in by buttonWidth to clear
-	// them. barHeight 0 keeps the field below the row.
+	// them. The row takes every touch on it, so the menu and speaker buttons
+	// sit right under it. barHeight 0 keeps the field below the row.
 	// Home Screen app drawn under the status bar: blur = extra space for the
 	// blur iPadOS puts below the bar.
 	topEdge: { shortMin: 700, barHeight: 54, buttonWidth: 62, blur: 24 },
