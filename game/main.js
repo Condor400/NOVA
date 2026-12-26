@@ -96,7 +96,7 @@ function update(dt) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
-      if (arrivalDue()) startArrival();              // no gates before a boss: the star brings it (game/star.js)
+      if (arrivalDue()) { if (!holdForLoot(dt)) startArrival(); }   // no gates before a boss: the star brings it, once the loot is in (game/star.js)
       else if (wave >= AREAS.firstChoiceWave) openPaths();  // three gates: fly into one (game/paths.js)
       else nextSector(false);
     }

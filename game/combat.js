@@ -219,7 +219,7 @@ function collide() {
   statBy = "ram";                                    // run stats: from here on it is your hull (subStepShots clears it)
   // b62 (Connor): ramming larvae does no harm to the ship, its orbiters or its shield: they just pop (the whole chain)
   for (const f of flitters) if (flitHit(f, ship.x, ship.y, shipR() + CFG.hits.flitterShip)) killFlitter(f, true);
-  if (ship.inv > 0 || paths || novaShield()) return;   // nothing hits you while the gates are open or a Nova Pulse is out
+  if (ship.inv > 0 || paths || starHold || novaShield()) return;   // nothing hits you while the gates are open, the star waits for your loot or a Nova Pulse is out
   // ship vs meteors, raider, Flitters, raider shots
   const i = hitRock(ship.x, ship.y, shipR() - 1);
   if (i >= 0) {
@@ -297,7 +297,8 @@ function updateParticles(dt) {
       const v = Math.hypot(g.vx, g.vy), cap = st.gemPullCap;
       if (v > cap) { g.vx *= cap / v; g.vy *= cap / v; }
     }
-    g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt); g.life -= dt;
+    g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt);
+    if (!(g.crate && clearing)) g.life -= dt;      // a ship part never fades once the sector is won
     if (g.life <= 0 && !g.got) gGone++;            // run stats: gems that faded uncollected
   }
   if (gNew || gGone) statGems(gNew, gGone);
