@@ -1,7 +1,8 @@
 "use strict";
 /* NOVA: menu
    The standalone game menu: How to Play, settings, controls. PROFILE is in
-   game/profile.js; the developer menu lives in dev/ and only loads with NOVA-dev.js. */
+   game/profile.js; the developer menu lives in dev/ and loads with NOVA-dev.js, or in
+   NOVA.html when DEVELOPER MENU is ON in SETTINGS. */
 
 // ---------- standalone game menu ----------
 // Game-specific instructions and display settings for the standalone menu
@@ -556,6 +557,15 @@ function drawAchPage(col) {
 const SET_ROWS = [
   { key: "trim", title: "TRIM COLOR", opts: ["auto"].concat(Object.keys(CAB_TRIMS)) },
 ];
+// DEVELOPER MENU: NOVA.html reads it as it loads, so a change reloads the page (a run in progress comes back
+// with RESUME). NOVA-dev.html always has the tools, so it has no switch.
+if (typeof DEV_LOG === "undefined" || novaDevMode) SET_ROWS.push({ key: "dev", title: "DEVELOPER MENU", opts: ["OFF", "ON"],
+  get: () => novaDevMode ? "ON" : "OFF",
+  set: o => {
+    if (o === (novaDevMode ? "ON" : "OFF")) return;
+    try { localStorage.setItem("nova.devMode", o === "ON" ? "1" : "0"); } catch (e) { return; }
+    location.reload();
+  } });
 function setLayout() {          // every option's button, in logical px
   const out = [];
   let y = SUB.y + 22;
@@ -574,7 +584,7 @@ function drawSetPage(col) {
   let lastRow = null;
   for (const b of setLayout()) {
     if (b.row !== lastRow) { lastRow = b.row; mText(b.row.title, SUB.x + 8, b.y - 9, col, 1); }
-    const on = (cur[b.row.key] || b.row.opts[0]) === b.o;
+    const on = (b.row.get ? b.row.get() : cur[b.row.key] || b.row.opts[0]) === b.o;
 
     mBox(b.x, b.y, b.w, b.h, on ? "#ffffff" : "#555555", "#000000");
     if (b.row.key === "trim") {
@@ -589,6 +599,7 @@ function drawSetPage(col) {
 function setTap(q) {
   const b = setLayout().find(b => inR(q, b.x, b.y, b.w, b.h));
   if (!b) return;
+  if (b.row.set) { beep(1046); b.row.set(b.o); return; }
   const cur = cabSettings();
   cur[b.row.key] = b.o; cur.t = Date.now();      // local settings timestamp
   try { localStorage.setItem(CAB_SET_KEY, JSON.stringify(cur)); } catch (e) {}

@@ -57,7 +57,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 
 ## Developer build
 
-`NOVA-dev.js` is a second Scriptable launcher (put it next to `NOVA.js`). It opens the same game with the developer menu; `NOVA.js` and `NOVA.html` never load anything from `dev/`. Each launch writes `NOVA/NOVA-dev.html`: a copy of `NOVA.html` with `dev/log.js` added at the top of `<head>` and every other `dev/*.js` (in name order) at the end of `<body>`. Don't edit `NOVA-dev.html`; it is rebuilt every launch. To add a dev tool, drop a new `.js` file in `dev/`.
+`NOVA-dev.js` is a second Scriptable launcher (put it next to `NOVA.js`). It opens the same game with the developer menu; `NOVA.html` loads the same tools when **DEVELOPER MENU** is ON in the game menu's SETTINGS (kept in `localStorage` as `nova.devMode`), which is how to get them in the web app. Each launch writes `NOVA/NOVA-dev.html`: a copy of `NOVA.html` with `dev/log.js` added at the top of `<head>` and every other `dev/*.js` (in name order) at the end of `<body>`. Don't edit `NOVA-dev.html`; it is rebuilt every launch. To add a dev tool, drop a new `.js` file in `dev/` and add its name to the `novaDevLoad` list at the end of `NOVA.html`.
 
 | File | What it holds |
 | --- | --- |
