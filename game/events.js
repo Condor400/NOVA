@@ -486,7 +486,7 @@ const EV_TYPES = {
     sling(v, E, g, dt) {
       const L = E.sling, top = S().topSpeed, out = ship.vx * g.ux + ship.vy * g.uy < 0;
       const a = E.ship * g.f * dt * (out ? L.outPull : 1);
-      ship.vx += g.ux * a; ship.vy += g.uy * a;
+      tugShip(g.ux * a, g.uy * a);
       const s0 = Math.hypot(ship.vx, ship.vy);
       if (s0 > top * L.assistMin) {                // the assist: deep in the well it throws you along your heading
         const b = L.assist * Math.pow(1 - g.d / v.R, L.assistFalloff) * dt / s0; ship.vx += ship.vx * b; ship.vy += ship.vy * b;

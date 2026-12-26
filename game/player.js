@@ -101,6 +101,20 @@ const shipMass = () => { const h = hullNow(); return h.mass || PHYS.mass[h.hull]
 // the engine power that just holds topSpeed against (thrusting) drag: P = D(top) x top. It always comes from the drag
 // stat, never from a ship's glideDrag, so a long glide doesn't cost it any engine.
 const shipPower = st => { const k = st.drag / CFG.stats.drag.base, v = st.topSpeed; return (PHYS.dragLin + PHYS.dragQuad * v) * k * v * v; };
+// ships[].sail: how much of the thrust stat this push gets, from sail.push (along the drift, or standing still) to
+// sail.turn (across or against it: vector thrusting, flip and brake); 1 for ships without a sail
+function sailForce(along, sp) {
+  const w = hullNow().sail;
+  if (!w) return 1;
+  const against = sp > 0 ? Math.min(1, 1 - along / sp) * Math.min(1, sp / w.blend) : 0;   // 0 = with the drift, 1 = across or against it
+  return w.push + (w.turn - w.push) * against;
+}
+// a steady pull on the ship this frame (black hole, Maw), in px/s: a sail ship's engine digs in against it (physicsMove)
+function tugShip(dvx, dvy) {
+  const s = ship;
+  s.vx += dvx; s.vy += dvy;
+  s.tugX = (s.tugX || 0) + dvx; s.tugY = (s.tugY || 0) + dvy;
+}
 // One step on relativistic momentum p = γmv: drag along the drift, engine force along the nose
 // (at most power / speed while it pushes along the drift), then back to velocity v = p / sqrt(m² + p²/c²),
 // which can never reach c. Other code (black hole, wormholes, knockback) still just sets vx/vy.
@@ -119,10 +133,13 @@ function physicsMove(s, st, thrust, dt) {
   }
   if (thrust > 0) {
     const hx = Math.sin(s.a), hy = -Math.cos(s.a), along = s.vx * hx + s.vy * hy;
-    let F = st.thrust * thrust;
+    let F = st.thrust * thrust * sailForce(along, sp);
+    const sail = hullNow().sail, tug = -((s.tugX || 0) * hx + (s.tugY || 0) * hy);          // a pull it is flying against
+    if (sail && tug > 0) F = Math.max(F, Math.min(F + tug * m / dt, st.thrust * thrust * sail.turn));
     if (along > 0) F = Math.min(F, shipPower(st) / along);    // P = F·v: only pushing along the drift costs power
     px += hx * F * dt; py += hy * F * dt;
   }
+  s.tugX = s.tugY = 0;
   const n = Math.sqrt(m * m + (px * px + py * py) / (c * c));
   s.vx = px / n; s.vy = py / n;
   if (glide != null && thrust > 0) {           // too little drag to hold the engine at top speed: it can turn the drift there, not add to it
