@@ -98,7 +98,8 @@ const fuelFrac = () => ship && ship.alive ? clamp(ship.fuel / S().fuel, 0, 1) : 
 // ---------- ship physics (b57, CFG.physics; see the notes there) ----------
 const PHYS = CFG.physics;
 const shipMass = () => { const h = hullNow(); return h.mass || PHYS.mass[h.hull] || 1; };
-// the engine power that just holds topSpeed against (thrusting) drag: P = D(top) x top
+// the engine power that just holds topSpeed against (thrusting) drag: P = D(top) x top. It always comes from the drag
+// stat, never from a ship's glideDrag, so a long glide doesn't cost it any engine.
 const shipPower = st => { const k = st.drag / CFG.stats.drag.base, v = st.topSpeed; return (PHYS.dragLin + PHYS.dragQuad * v) * k * v * v; };
 // One step on relativistic momentum p = γmv: drag along the drift, engine force along the nose
 // (at most power / speed while it pushes along the drift), then back to velocity v = p / sqrt(m² + p²/c²),
@@ -109,8 +110,9 @@ function physicsMove(s, st, thrust, dt) {
   if (sp > vmax) { s.vx *= vmax / sp; s.vy *= vmax / sp; sp = vmax; }
   const g = 1 / Math.sqrt(1 - sp * sp / (c * c));
   let px = g * m * s.vx, py = g * m * s.vy;
+  const glide = hullNow().glideDrag;                                                      // the drag it glides on up to top speed
   if (sp > 0) {
-    const k = st.drag / CFG.stats.drag.base * (thrust > 0 ? 1 : 1 + st.coastBrake)     // coastBrake: coast to a stop sooner
+    const k = (glide != null && sp <= st.topSpeed ? glide : st.drag) / CFG.stats.drag.base * (thrust > 0 ? 1 : 1 + st.coastBrake)     // coastBrake: coast to a stop sooner
       * (s.over > 0 && sp > st.topSpeed ? s.overDrag : 1);                              // b55: a slingshot's boost carries
     const dp = Math.min(g * m * sp, (PHYS.dragLin + PHYS.dragQuad * sp) * k * sp * dt);   // a force, same on any mass; never drags you backwards
     px -= s.vx / sp * dp; py -= s.vy / sp * dp;
@@ -123,6 +125,10 @@ function physicsMove(s, st, thrust, dt) {
   }
   const n = Math.sqrt(m * m + (px * px + py * py) / (c * c));
   s.vx = px / n; s.vy = py / n;
+  if (glide != null && thrust > 0) {           // too little drag to hold the engine at top speed: it can turn the drift there, not add to it
+    const v = Math.hypot(s.vx, s.vy), top = Math.max(st.topSpeed, sp);
+    if (v > top) { s.vx *= top / v; s.vy *= top / v; }
+  }
 }
 function steer(dt) {
   const s = ship;

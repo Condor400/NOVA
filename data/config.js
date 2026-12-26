@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 111,
+	balance: 112,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -118,6 +118,8 @@ const NOVA_CONFIG = {
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
 	// Its one-line summary is in shipLines and its story in shipLore (section 13), by ship id.
+	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
+	// shedding speed above top still use the drag stat, so a low glideDrag glides longer with the same launch.
 	// Optional mods are ship-only quirks/drawbacks, like a boon's mods.
 	// ===================================================================
 	ships: [
@@ -152,6 +154,7 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "accelerator",
 			abilities: ["decoy", "overdrive"],
+			glideDrag: 0.01, // near frictionless: it keeps its speed until you brake
 			boons: { engine: 5, velocity: 7, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
 			sprite: "ship_glider",
 			orbiters: ["shield1"]
@@ -1638,7 +1641,8 @@ const NOVA_CONFIG = {
 	//   * DRAG = dragLin·v + dragQuad·v² (px/s² at base drag stat; the drag stat scales both, the glide
 	//     boon still lowers it, coastBrake still adds to it when coasting). Mostly quadratic, so low-speed
 	//     moves stay snappy and only top-end speed bleeds off. Drag doesn't depend on mass, so heavy
-	//     ships glide further and light ships stop sooner.
+	//     ships glide further and light ships stop sooner. ships[].glideDrag replaces the drag stat up to top
+	//     speed (not for engine power); the engine then stops adding speed at topSpeed.
 	//   * c: a speed of light in px/s. Relativistic momentum (p = γmv), so it is barely felt at normal
 	//     speeds (γ 1.03 at 125 px/s) and only bites on black hole slingshots and wormhole boosts.
 	physics: {
