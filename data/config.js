@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 120,
+	balance: 121,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -158,9 +158,9 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "accelerator",
 			abilities: ["decoy", "overdrive"],
-			glideDrag: 0.01, // near frictionless: it keeps its speed until you brake
+			glideDrag: 0.05, // very little drag: a long glide that slowly lets off
 			sail: { push: 0.38, turn: 1, blend: 30 }, // gathers speed slowly, but turns its drift and brakes at full thrust
-			boons: { engine: 5, velocity: 7, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
+			boons: { engine: 5, velocity: 4, gyro: 4, glide: 8, barrel: 2, range: 8, gemluck: 2, bounty: 2, shield: 1 },
 			sprite: "ship_glider",
 			orbiters: ["shield1"]
 		},
