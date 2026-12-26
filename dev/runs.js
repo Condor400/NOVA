@@ -3,7 +3,7 @@
    The developer menu's RUNS tab: lifetime totals, the run history, and
    COPY buttons that put the stats on the clipboard for analysis (JSON with
    everything, or CSV with one row per run). The game records the stats itself
-   (game/core.js, run stats); this file only reads them. Loaded only by NOVA-dev.js. */
+   (game/core.js, run stats); this file only reads them. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 const DEV_RUNS_PER = 8;
 function devRunsLoad() {

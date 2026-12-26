@@ -3,7 +3,7 @@
 // icon-color: orange; icon-glyph: sf:hammer.fill;
 
 // NOVA developer launcher: the game plus the developer menu (dev/ folder).
-// NOVA.js and NOVA.html stay dev-free; only this script loads dev/.
+// NOVA.html can also load dev/ itself: DEVELOPER MENU in the game menu's SETTINGS.
 // Expected layout in iCloud Drive:
 //   Scriptable/NOVA-dev.js              this script
 //   Scriptable/NOVA/NOVA.html           the game page (the same one NOVA.js opens)

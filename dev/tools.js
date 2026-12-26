@@ -3,7 +3,7 @@
    Cheats, spawning, wave control and on-screen overlays for testing.
    The developer menu (dev/menu.js) calls these. It works by wrapping a few
    of the game's functions (update, draw, hurt, hitBoss), so the game files
-   themselves carry no dev code. Loaded only by NOVA-dev.js. */
+   themselves carry no dev code. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 // ----- settings, kept on this device (localStorage "nova.dev") -----
 // game speed always starts at 1X

@@ -4,7 +4,7 @@
    game's own files while they load. Every error and console warning goes
    into DEV_LOG (shown on the LOG tab of the developer menu), and an error
    pops up a red box at the bottom of the screen: tap its X to hide it.
-   Loaded only by NOVA-dev.js. */
+   Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 const DEV_LOG = [];                 // newest last: { t: seconds since load, kind, msg }
 const DEV_LOG_MAX = 80;

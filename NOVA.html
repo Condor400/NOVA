@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- SETTINGS, DEVELOPER MENU: when it is ON this page loads the dev/ tools too: the error log here, the rest after the game.
+     Off in NOVA-dev.html (it has them already) and in a frame (the asset viewer's ability preview) -->
+<script>
+let novaDevMode = false;
+try { novaDevMode = typeof DEV_LOG === "undefined" && window.top === window && localStorage.getItem("nova.devMode") === "1"; } catch (e) {}
+const novaDevLoad = names => { if (novaDevMode) for (const n of names) document.write('<script src="dev/' + n + '.js"><\/script>'); };
+novaDevLoad(["log"]);
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -60,5 +68,6 @@
 <script src="game/menu.js"></script>
 <script src="game/profile.js"></script>
 <script src="game/main.js"></script>
+<script>novaDevLoad(["menu", "runs", "tools"]);</script>
 </body>
 </html>

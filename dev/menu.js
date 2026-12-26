@@ -4,7 +4,7 @@
    CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
    export for analysis: dev/runs.js), LOG and UNLOCK (vault gems, XP, fleet,
    charms, Armory, achievements). Backup, restore and erase are on the game's own
-   PROFILE page (game/profile.js). Only buttons act. Loaded only by NOVA-dev.js. */
+   PROFILE page (game/profile.js). Only buttons act. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
 const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "RUNS", "LOG", "UNLOCK"];
@@ -197,7 +197,7 @@ function devMenuDraw(col) {
     if (b.off) { mBox(b.x, b.y, b.w, b.h, "#444444", "#000000"); mText(b.label, b.x + b.w / 2, b.y + Math.floor((b.h - 5) / 2), "#555555", 1, "center"); }
     else mButton(b.x, b.y, b.w, b.h, b.label, col, !!b.on);
   }
-  mText("DEV BUILD (NOVA-DEV.JS)", W / 2, SUB.y + SUB.h - 10, "#666666", 1, "center");
+  mText(novaDevMode ? "TURN THIS OFF IN SETTINGS" : "DEV BUILD (NOVA-DEV.JS)", W / 2, SUB.y + SUB.h - 10, "#666666", 1, "center");
 }
 function devMenuTap(q) {
   for (let i = 0; i < DEV_TABS.length; i++) if (inR(q, DEV_TAB_X(i), 28, DEV_TAB_W, 13)) {
