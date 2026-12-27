@@ -197,7 +197,7 @@ function touchLayout() {
     let a = Math.PI * (n === 1 ? 1.25 : [1.17, 1.5, 1.335][i]);     // ~210 deg (up-left of FIRE), 270 deg (above it), then halfway between
     let d = i === 2 ? dist + Math.round(48 * k) : dist;             // the third sits farther out, clear of the other two
     if (i === far) { a = Math.PI * 1.5; d = fr + sr + Math.round(PAD_FAR_GAP * k); }   // set apart, straight above FIRE
-    else if (far >= 0) { a = Math.PI * [1.17, 1.4][i > far ? i - 1 : i]; d = dist; }   // the rest, close beside FIRE
+    else if (far >= 0) { a = Math.PI * [1, 1.3][i > far ? i - 1 : i]; d = dist; }     // the rest, close to FIRE: the first level with it
     const cx = Math.round(fcx + Math.cos(a) * d), cy = Math.round(fcy + Math.sin(a) * d);
     slotBtns.push({ cx, cy, r: sr });
     const h = sr + PAD_SLOT_HIT;
