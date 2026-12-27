@@ -214,7 +214,7 @@ function yardButtons(L) {
     prShop.s2 = yardShip; prSave(); statsDirty(); beep(1180);
   }, { label: locked ? no || "UNLOCK: " + mine.unlock.price : flying ? "LAUNCH" : "FLY " + mine.name, off: locked && !!no, go: !no });
   const next = YARD_SHIPS[(YARD_SHIPS.indexOf(yardShip) + 1) % YARD_SHIPS.length];
-  if (next !== yardShip) add(yardSwap(L), () => { yardSelect(next); beep(880); }, { label: "SHOW " + yardName(next) });
+  if (next !== yardShip) add(yardTab === "PARTS" && partsDeck(L).swap || yardSwap(L), () => { yardSelect(next); beep(880); }, { label: "SHOW " + yardName(next) });
   if (yardTab === "PARTS") return out;               // no ally on that deck
   const other = YARD_ALLIES[(YARD_ALLIES.indexOf(yardAlly) + 1) % YARD_ALLIES.length], w = Math.min(L.deck.w * 0.45, 26 + 48 * US);
   add({ x: Math.round(L.deck.x + L.deck.w - w - 4), y: L.wide ? Math.max(L.deck.y, HUD_TAP) + 6 : L.top, w: Math.round(w), h: L.btn }, () => { yardSelect(other); beep(880); }, { label: "SHOW " + yardName(other) });
@@ -285,7 +285,7 @@ function yardDeck(L) {
     box("#41528a", D.x, y, D.w, 1); box("#26335b", D.x, y + 25, D.w, 1);
     for (let x = D.x + (j % 2) * 22 - 10; x < x1; x += 44) { box("#26335b", x, y, 1, 25); box("#4a5c96", x + 4, y + 4, 1, 1); box("#4a5c96", x + 40, y + 4, 1, 1); }
   }
-  const P = yardTab === "PARTS" ? partsDeck(D) : yardPads(D);
+  const P = yardTab === "PARTS" ? partsDeck(L) : yardPads(D);
   [P.ship, P.ally].forEach((q, i) => {
     if (!q) return;
     const sel = i === (yardSel === yardShip ? 0 : 1);
@@ -296,7 +296,7 @@ function yardDeck(L) {
   return c;
 }
 function drawYard(p) {
-  const L = yardLayout(), D = L.deck, parts = yardTab === "PARTS", P = parts ? partsDeck(D) : yardPads(D), n = yardStripes(yardSel), ts = US;
+  const L = yardLayout(), D = L.deck, parts = yardTab === "PARTS", P = parts ? partsDeck(L) : yardPads(D), n = yardStripes(yardSel), ts = US;
   const deck = yardDeck(L);
   ctx.drawImage(deck, 0, TOP, FW, FH - TOP);
   const place = (img, shade, q) => {                 // on its pad with a shadow; size: game pixels across x the pads' scale
