@@ -4,8 +4,7 @@
    ---------------------------------------------------------------------
    An expedition is three ACTS of five waves, each with its own star, sky
    colors and boss (`acts` and `route` below). Every wave has a set AREA
-   (what the sector is like), set HEAT modifiers (extra danger) and a
-   set BOUNTY in gems. Area and heat both raise the score multiplier.
+   (what the sector is like), and set HEAT modifiers (extra danger). Area and heat both raise the score multiplier.
    A cleared wave unlocks one gate, LEFT, RIGHT or TOP, and flying into
    it starts the next one.
    Game code: game/paths.js.
@@ -18,35 +17,33 @@ const AREAS = {
   //   name:  the wave's name, on its gate and its banner (none on a boss's row: the boss is announced instead)
   //   area:  one of `types` below   heat: ids of the `heat` list below. One your ship lacks the part for
   //          (NO SHIELD on a ship without one) is left out
-  //   gems:  BOUNTY, gems paid into the purse when the wave is won
   //   gate:  the gate that unlocks for it: "left", "right" or "top". With no gate the wave starts by itself:
   //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
   //   depot: true = the SUPPLY DEPOT comes after this wave (on the first expedition; every boss from the
   //          last one of the expedition on has one after it anyway)
   //   alert: two lines shown while this wave's gate is open
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
-  //          Each one also pays its own `gems`
   // ===================================================================
   heatMax: 3,
   route: [
     // ACT I
-    { name: "DYING STAR", area: "field", heat: [], gems: 0, dive: ["swarm", "swift"] },
-    { name: "TWO SUNS", area: "ore", heat: ["swift"], gems: 1, gate: "left", dive: ["hot", "elite"] },
-    { name: "SOLAR FLARES", area: "raid", heat: ["rush"], gems: 1, gate: "right", dive: ["elite", "hot"] },
-    { name: "SUPERFLARE", area: "field", heat: ["swarm"], gems: 1, gate: "top", dive: ["dense", "elite"] },
-    { area: "field", heat: [], gems: 0 },
+    { name: "DYING STAR", area: "field", heat: [], dive: ["swarm", "swift"] },
+    { name: "TWO SUNS", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
+    { name: "SOLAR FLARES", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"] },
+    { name: "SUPERFLARE", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
+    { area: "field", heat: [] },
     // ACT II
-    { name: "THE CALM", area: "calm", heat: [], gems: 0, depot: true, dive: ["swift", "hot"] },
-    { name: "NEUTRON STAR", area: "comet", heat: ["hot"], gems: 2, gate: "left", dive: ["swarm", "elite"], alert: ["ANOMALY DETECTED", "SOMETHING SMALL AND VERY HEAVY"] },
-    { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gems: 2, gate: "right", dive: ["swarm"] },
-    { name: "MAGNETAR", area: "rift", heat: ["dense", "hot"], gems: 3, gate: "top", dive: ["elite"] },
-    { area: "field", heat: [], gems: 0 },
+    { name: "THE CALM", area: "calm", heat: [], depot: true, dive: ["swift", "hot"] },
+    { name: "NEUTRON STAR", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: ["ANOMALY DETECTED", "SOMETHING SMALL AND VERY HEAVY"] },
+    { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
+    { name: "MAGNETAR", area: "rift", heat: ["dense", "hot"], gate: "top", dive: ["elite"] },
+    { area: "field", heat: [] },
     // ACT III
-    { name: "THE DARK", area: "calm", heat: [], gems: 0, depot: true, dive: ["hot", "flock"] },
-    { name: "BLACK HOLE", area: "comet", heat: ["swift", "elite"], gems: 2, gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
-    { name: "FEEDING HOLE", area: "raid", heat: ["drones", "swift"], gems: 3, gate: "right", dive: ["hot"] },
-    { name: "QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gems: 3, gate: "top" },
-    { area: "field", heat: [], gems: 0 },
+    { name: "THE DARK", area: "calm", heat: [], depot: true, dive: ["hot", "flock"] },
+    { name: "BLACK HOLE", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
+    { name: "FEEDING HOLE", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
+    { name: "QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
+    { area: "field", heat: [] },
   ],
   // the three acts, `route.length / 3` waves each. palette: the sky and meteor colors, by name (data/palette.js)
   acts: [
@@ -75,7 +72,7 @@ const AREAS = {
   //   score:   score multiplier for the sector (before heat)
   //   rocks:   x big meteors on the field     xl: + XL meteors
   //   raiders: x raiders to down              raiderDelay: x time between raiders
-  //   gems:    x gem drop chance              comets: comets this sector (0 = the usual odds)
+  //   gems:    x odds a comet is ore-rich     comets: comets this sector (0 = the usual odds)
   //   elites:  x elite raider odds (data/enemies.js elites)
   //   depot:   the Supply Depot, not a wave (see depot below)   lore: its Codex entry
   // ===================================================================
@@ -84,31 +81,31 @@ const AREAS = {
       desc: "A NORMAL SECTOR", score: 1,
       lore: "OPEN SPACE ON THE FLEET'S OLD PATROL ROUTES. DRIFTING ROCK, SCATTERED ALIENS. THE CLOSEST THING TO QUIET THE FRONTIER HAS." },
     { id: "ore", name: "ORE BELT", short: "ORE BELT", col: "#ffcf5a",
-      desc: "DENSE ROCK, MORE GEMS", score: 1.1, rocks: 1.4, xl: 1, gems: 2.5,
-      lore: "A BELT OF IRON-RICH ROCK THE FLEET ONCE MINED FOR HULL PLATE. CROWDED AND SLOW, BUT THE SMALL PIECES ARE THICK WITH GEMS." },
+      desc: "DENSE ROCK, RICHER COMETS", score: 1.1, rocks: 1.4, xl: 1, gems: 2.5,
+      lore: "A BELT OF IRON-RICH ROCK THE FLEET ONCE MINED FOR HULL PLATE. CROWDED AND SLOW, BUT THE COMETS THAT CROSS IT ARE HEAVY WITH IRIDIUM." },
     { id: "raid", name: "HIVE LANE", short: "HIVE LANE", col: "#ff63c8",
       desc: "MORE ALIENS, SOONER", score: 1.3, rocks: 0.75, raiders: 1.4, raiderDelay: 0.75, elites: 2,
       lore: "THE ALIENS' OWN SUPPLY ROUTE. FEWER ROCKS TO HIDE BEHIND, MORE SHIPS TO FIGHT, AND THEIR ELITES PATROL HERE." },
     { id: "comet", name: "COMET STORM", short: "COMET STORM", col: "#7fe0ff",
-      desc: "COMETS STREAK THROUGH", score: 1.2, comets: 3,
-      lore: "A SECTOR CROSSED BY A SHATTERED COMET'S TRAIL. FRAGMENTS STREAK THROUGH WITHOUT WARNING. SHOOT THEM FOR GEMS, OR STAY OUT OF THEIR WAY." },
+      desc: "COMETS STREAK THROUGH", score: 1.2, comets: 4,
+      lore: "A SECTOR CROSSED BY A SHATTERED COMET'S TRAIL. FRAGMENTS STREAK THROUGH WITHOUT WARNING. SHOOT THEM FOR THEIR IRIDIUM, OR STAY OUT OF THEIR WAY." },
     { id: "rift", name: "VOID RIFT", short: "VOID RIFT", col: "#c86cff",
       desc: "FEW ROCKS, LARVA SWARMS", score: 1.25, rocks: 0.6, flitters: 2,
       lore: "A TEAR WHERE THE STARS BEND WRONG. LARVAE POUR OUT OF IT IN SWARMS. FLEET SURVEYS SAY SOMETHING LARGE FEEDS AT ITS EDGE." },
     { id: "calm", name: "QUIET SPACE", short: "QUIET SPACE", col: "#a8c8e8",
-      desc: "HARDLY AN ALIEN IN SIGHT", score: 1, rocks: 0.8, raiders: 0.5, raiderDelay: 1.3, gems: 1.5,
-      lore: "THE BLAST SWEPT THIS SECTOR CLEAN. A FEW STRAGGLERS, SOME LOOSE GEMS, AND ON EVERY SCANNER THE SAME FAINT PULL FROM SOMEWHERE AHEAD." },
+      desc: "HARDLY AN ALIEN IN SIGHT", score: 1, rocks: 0.8, raiders: 0.5, raiderDelay: 1.3,
+      lore: "THE BLAST SWEPT THIS SECTOR CLEAN. A FEW STRAGGLERS, A PASSING COMET, AND ON EVERY SCANNER THE SAME FAINT PULL FROM SOMEWHERE AHEAD." },
     { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", depot: true,
-      desc: "SPEND GEMS ON UPGRADES", score: 1,
-      lore: "AN AUTOMATED FLEET CACHE, STILL DRIFTING WHERE IT WAS LEFT. IT TRADES PARTS FOR GEMS, NO QUESTIONS ASKED. NO ALIENS COME NEAR IT." },
+      desc: `SPEND ${CURRENCY} ON UPGRADES`, score: 1,
+      lore: "AN AUTOMATED FLEET CACHE, STILL DRIFTING WHERE IT WAS LEFT. IT TRADES PARTS FOR IRIDIUM, NO QUESTIONS ASKED. NO ALIENS COME NEAR IT." },
   ],
 
   // ===================================================================
-  // SUPPLY DEPOT: a calm stop (no wave) where you trade gems for help.
+  // SUPPLY DEPOT: a calm stop (no wave) where you trade iridium for help.
   // It comes after the waves marked depot: true in `route`, and after the
   // last boss of the expedition and of every dive. LEAVE DEPOT brings you
   // back up to the next wave's gate, or straight into the next dive.
-  // Gems you collect are counted (GEMS on the HUD) and carried between stops.
+  // Iridium you collect is counted on the HUD and carried between stops.
   //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale
   //   (DRONE REFIT only on ships with orbiters).
   //   STOCK: stockOffer rows picked each stop from the stat items (mods) not yet
@@ -118,8 +115,8 @@ const AREAS = {
   //   - charms only show while you have a free charm slot, at most stockCharms of them,
   //     and the rest are items (so a stop is never all charms you can't fit)
   //   - things you saw last stop are less likely again (repeatWeight)
-  //   - RESTOCK rerolls the stock for restockCost gems, +restockStep each time at one stop
-  //   cost: gems; each buy of the same item costs costStep more (0.5 = +50%)
+  //   - RESTOCK rerolls the stock for restockCost iridium, +restockStep each time at one stop
+  //   cost: iridium; each buy of the same item costs costStep more (0.5 = +50%)
   //   max: buys per run   mods: stat mods for the rest of the run, per buy.
   //   b34 (Connor): a percentage item adds only 5-10% in total at its max.
   // ===================================================================
@@ -128,9 +125,9 @@ const AREAS = {
     stockOffer: 4,     // random STOCK rows each stop (stat items + charms)
     stockCharms: 2,    // at most this many of them are charms
     repeatWeight: 0.35,   // x the odds of something offered at the last stop (or before a RESTOCK)
-    restockCost: 2, restockStep: 1,
+    restockCost: 1, restockStep: 1,
     aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the wave is won) before the dive
-    // Dec 21 2026 (Connor: don't miss gems and crates after a boss): while loot is still on the field the dive
+    // Dec 21 2026 (Connor: don't miss loot after a boss): while loot is still on the field the dive
     // waits, up to maxSecs after the gates open; it goes settleSecs after the last piece is picked up (or fades),
     // and diving through the bottom gate (gate.bottom rect and minSpeed) goes at once. Anything left is still swept up.
     loot: { maxSecs: 10, settleSecs: 1.2 },
@@ -138,39 +135,39 @@ const AREAS = {
     // clear of where the ship comes in, and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,
     items: [
-      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 16, max: 2, give: "life" },
-      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 4, max: 9, give: "charge" },
-      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 3, max: 9, give: "orbiters", needs: "orbiters" },
-      { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 4, max: 9, give: "shield" },
+      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 4, max: 2, give: "life" },
+      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 1, max: 9, give: "charge" },
+      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 1, max: 9, give: "orbiters", needs: "orbiters" },
+      { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 1, max: 9, give: "shield" },
       // 5% / 7.5% / 10% in total.
-      { id: "cycler", name: "RAPID CYCLER", desc: "-2.5% FIRE GAP FOR THIS RUN", cost: 5, max: 2, mods: { fireGap: { pct: -0.025 } } },
-      { id: "tune", name: "THRUSTER TUNE", desc: "+2.5% THRUST AND TOP SPEED, THIS RUN", cost: 3, max: 3, mods: { thrust: { pct: 0.025 }, topSpeed: { pct: 0.025 } } },
-      { id: "fuelcell", name: "FUEL CELL", desc: "+5% FUEL TANK AND REFILL, THIS RUN", cost: 3, max: 2, mods: { fuel: { pct: 0.05 }, fuelRegen: { pct: 0.05 } } },
-      // b37 (Connor): SALVAGE MAGNET removed, the GRAVITY WELL charm already pulls gems
+      { id: "cycler", name: "RAPID CYCLER", desc: "-2.5% FIRE GAP FOR THIS RUN", cost: 2, max: 2, mods: { fireGap: { pct: -0.025 } } },
+      { id: "tune", name: "THRUSTER TUNE", desc: "+2.5% THRUST AND TOP SPEED, THIS RUN", cost: 1, max: 3, mods: { thrust: { pct: 0.025 }, topSpeed: { pct: 0.025 } } },
+      { id: "fuelcell", name: "FUEL CELL", desc: "+5% FUEL TANK AND REFILL, THIS RUN", cost: 1, max: 2, mods: { fuel: { pct: 0.05 }, fuelRegen: { pct: 0.05 } } },
+      // b37 (Connor): SALVAGE MAGNET removed, the GRAVITY WELL charm already pulls iridium
       // b36: more kinds of stock, so stops differ (same 5% caps)
-      { id: "capacitor", name: "CHARGE CAPACITOR", desc: "ABILITIES CHARGE 2.5% FASTER, THIS RUN", cost: 4, max: 2, mods: { chargeNeed: { pct: -0.025 } } },
-      { id: "barrel", name: "LONG BARREL", desc: "+2.5% GUN RANGE, THIS RUN", cost: 3, max: 2, mods: { shotLife: { pct: 0.025 } } },
-      { id: "dronetune", name: "DRONE TUNE", desc: "ORBITERS +2.5% RANGE AND FIRE RATE, THIS RUN", cost: 3, max: 2, needs: "orbiters",
+      { id: "capacitor", name: "CHARGE CAPACITOR", desc: "ABILITIES CHARGE 2.5% FASTER, THIS RUN", cost: 1, max: 2, mods: { chargeNeed: { pct: -0.025 } } },
+      { id: "barrel", name: "LONG BARREL", desc: "+2.5% GUN RANGE, THIS RUN", cost: 1, max: 2, mods: { shotLife: { pct: 0.025 } } },
+      { id: "dronetune", name: "DRONE TUNE", desc: "ORBITERS +2.5% RANGE AND FIRE RATE, THIS RUN", cost: 1, max: 2, needs: "orbiters",
         mods: { orbiterGap: { pct: -0.025 }, orbiterRange: { pct: 0.025 } } },
       // b94 (Connor: upgrades for the wingmen themselves): only on ships with a wingman (needs: "wingmen").
       // wing: what each buy adds to every wingman you call later this run
       //   secs: s longer on screen   shield: + shield hits   sigEvery: signature bolt that many shots sooner
       //   (never more often than every sigMin-th shot); wingmen with no bolt (Sparrows) get sigNew on the first buy
-      { id: "wingtime", name: "WINGMAN FUEL", desc: "WINGMAN OR GUNSHIP STAYS 2 S LONGER, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { secs: 2 } },
-      { id: "wingarms", name: "WINGMAN ARMS", desc: "WINGMAN OR GUNSHIP FIRES ITS BIG BOLT MORE OFTEN", cost: 5, max: 2, needs: "wingmen",
+      { id: "wingtime", name: "WINGMAN FUEL", desc: "WINGMAN OR GUNSHIP STAYS 2 S LONGER, THIS RUN", cost: 1, max: 2, needs: "wingmen", wing: { secs: 2 } },
+      { id: "wingarms", name: "WINGMAN ARMS", desc: "WINGMAN OR GUNSHIP FIRES ITS BIG BOLT MORE OFTEN", cost: 2, max: 2, needs: "wingmen",
         wing: { sigEvery: -1, sigMin: 2, sigNew: { every: 5, dmg: 1, pierce: 0, speedMul: 1.15, lifeMul: 1 } } },
-      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON WINGMAN OR GUNSHIP, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { shield: 1 } },
+      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON WINGMAN OR GUNSHIP, THIS RUN", cost: 1, max: 2, needs: "wingmen", wing: { shield: 1 } },
     ],
     // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your
-    // charm slots (Pilot Rank), and each costs charmStep gems more than the last
-    charmStep: 4,
+    // charm slots (Pilot Rank), and each costs charmStep iridium more than the last
+    charmStep: 1,
     // Dec 21 2026 (Connor): the INTEL page names the next boss and sells one counter item for that fight
-    // (cost purse gems, one per fight; it is used up when that boss dies). hint = what to do in the fight.
+    // (cost: purse iridium, one per fight; it is used up when that boss dies). hint = what to do in the fight.
     //   spindle pods: each dash drops this many spore pods fewer (so fewer shots overload it)
     //   maw chokeMul: x how long each choke lasts (stunned, weak point open)
     //   harrow jam: the first jam times its nerve nodes come out, one stays home
     intel: {
-      cost: 6,
+      cost: 1,
       spindle: { name: "SPORE PRIMER", desc: "EACH DASH LEAVES ONE SPORE POD FEWER", pods: 1,
         hint: ["SHOOT THE SPORE PODS IT LEAVES ON ITS DASH LINE.", "EACH ONE SHOCKS IT. THE LAST OF A SET OVERLOADS IT."] },
       maw: { name: "BITTER BAIT", desc: "EVERY CHOKE LASTS 50% LONGER", chokeMul: 1.5,
@@ -179,14 +176,14 @@ const AREAS = {
         hint: ["SHOOT ITS NERVE NODES TO OPEN ITS SHIELD.", "ITS DRONES ALL FIRE AT ONCE AFTER A RED RING."] },
     },
     // CONTRACTS: each stop offers jobOffer of these; take one (free) and finish it before the next depot,
-    // which pays its gems into the purse. ev = the pilotEvent it counts (game/pilot.js), need = how many.
+    // which fits its reward for free. pays = ids of `items` above with give. ev = the pilotEvent it counts (game/pilot.js), need = how many.
     jobOffer: 2,
     jobs: [
-      { id: "elites", name: "ELITE HUNT", desc: "KILL 3 ELITES", ev: "elite", need: 3, gems: 7 },
-      { id: "clean", name: "CLEAN SWEEP", desc: "CLEAR 2 WAVES WITHOUT LOSING A SHIP", ev: "clean", need: 2, gems: 7 },
-      { id: "boss", name: "FLAWLESS KILL", desc: "BEAT THE NEXT BOSS WITHOUT LOSING A SHIP", ev: "bossClean", need: 1, gems: 9 },
-      { id: "gems", name: "PROSPECTOR", desc: "PICK UP 15 GEMS", ev: "gem", need: 15, gems: 5 },
-      { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 2 COMETS", ev: "comet", need: 2, gems: 6 },
+      { id: "elites", name: "ELITE HUNT", desc: "KILL 3 ELITES", ev: "elite", need: 3, pays: ["charge"] },
+      { id: "clean", name: "CLEAN SWEEP", desc: "CLEAR 2 WAVES WITHOUT LOSING A SHIP", ev: "clean", need: 2, pays: ["plate"] },
+      { id: "boss", name: "FLAWLESS KILL", desc: "BEAT THE NEXT BOSS WITHOUT LOSING A SHIP", ev: "bossClean", need: 1, pays: ["charge", "plate"] },
+      { id: "gems", name: "PROSPECTOR", desc: `PICK UP 8 ${CURRENCY}`, ev: "gem", need: 8, pays: ["charge"] },
+      { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 3 COMETS", ev: "comet", need: 3, pays: ["plate"] },
     ],
     // short names for the before/after line of a stat item (else the stat's own label)
     statNames: { fuelRegen: "REFILL", chargeNeed: "CHARGE NEED", orbiterGap: "DRONE GAP", orbiterRange: "DRONE RANGE", shotLife: "RANGE" },
@@ -197,33 +194,30 @@ const AREAS = {
   //   bonus: added to the score multiplier (0.25 = +25%)
   //   needs: only offered when your ship has it ("shield", "orbiters")
   //   rockSpeed / shotSpeed / raiders / raiderDelay / rocks: multipliers
-  //   noShield: the ship's shield starts down (also after a respawn)   noOrbiters: lost orbiters don't come back this sector (not from gems or a respawn)
+  //   noShield: the ship's shield starts down (also after a respawn)   noOrbiters: lost orbiters don't come back this sector (not from iridium or a respawn)
   //   noCharge: ability buttons don't charge this sector (kills, boon cards: nothing refills them)
   //   flitters: + Flitter flocks
   //   elites: x elite raider odds
-  // REWARDS:
-  //   gems: added to the wave's bounty when a dive adds this modifier (the route's own heat is paid by its row's gems)
-  //   gemDrop: x gem chance from small meteors   eliteGems: + gems from each elite
   // ===================================================================
   heat: [
-    { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3, gems: 1 },
-    { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3, gems: 1 },
-    { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.35, gems: 2 },
-    { id: "rush", name: "HIVE RUSH", bonus: 0.2, raiderDelay: 0.7, gems: 1 },
-    { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3, gems: 1, gemDrop: 1.5 },
-    { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1, gems: 1 },
-    { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield", gems: 2 },
-    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply", gems: 2 },   // needs orbiters or a charge ability
-    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3, gems: 1, eliteGems: 1 },
+    { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3 },
+    { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3 },
+    { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.35 },
+    { id: "rush", name: "HIVE RUSH", bonus: 0.2, raiderDelay: 0.7 },
+    { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3 },
+    { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1 },
+    { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield" },
+    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply" },   // needs orbiters or a charge ability
+    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
-    // They pay nothing themselves (bonus, gems 0): the star pays once, at the end of each act.
-    { id: "ev_supernova", event: "supernova", name: "DYING STARS", bonus: 0, gems: 0 },
-    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0, gems: 0 },
-    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0, gems: 0 },
+    // They pay nothing themselves (bonus 0): the star pays once, at the end of each act.
+    { id: "ev_supernova", event: "supernova", name: "DYING STARS", bonus: 0 },
+    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0 },
+    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
     // RANDOM ENCOUNTERS (random: true): only on dives, beside the corner star, never on a boss wave. How often:
     // encounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
-    { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, gems: 1, weight: 3, random: true },
+    { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 16, weight: 3, random: true },
     { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 16, weight: 3, random: true },
   ],
@@ -240,14 +234,14 @@ const AREAS = {
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
   //   so there is no gate there (game/star.js). An act's opening wave has no
   //   event: its next star only glows far off. Sector k of an act uses entry k of the event's `stages`.
-  // pay: what clearing the last sector of an act pays (gems into the purse, points before the sector multiplier)
+  // pay: what clearing the last sector of an act pays (points, before the sector multiplier)
   // arrive: s each arrival scene takes (leap: the burst of light after a boss that opens the next act), fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
-  // loot: while gems or crates are still on the field the scene waits, up to maxSecs; it goes settleSecs after the
+  // loot: while iridium or crates are still on the field the scene waits, up to maxSecs; it goes settleSecs after the
   //   last piece is picked up. Nothing can hit you meanwhile, and anything left is swept up.
   star: {
     loot: { maxSecs: 10, settleSecs: 0.8 },
     acts: [[1, 4, "supernova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
-    pay: { gems: 4, points: 2500 },
+    pay: { points: 2500 },
     arrive: { supernova: 3.2, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
@@ -264,7 +258,7 @@ const AREAS = {
   },
   eventCol: "#d58cff",
   events: {
-    // a singularity pulls everything in: your ship, meteors, raiders, shots and gems. Touching the
+    // a singularity pulls everything in: your ship, meteors, raiders and shots. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
     // spot: [share of the field's width, px up from the bottom edge]. Far enough up that you can fly all the way round it.
     // launch: how far down the field (0 top, 1 bottom) ships launch, and arrive from below, while it is there
@@ -283,8 +277,8 @@ const AREAS = {
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
       horizon: 8, horizonMax: 24,                  // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
-      ship: 140, rock: 85, raider: 50, shot: 320, gem: 80, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
-      crateKeep: 16, cratePush: 40,                // ship parts are not pulled: one this close to the horizon (px) is pushed out at cratePush px/s
+      ship: 140, rock: 85, raider: 50, shot: 320, comet: 220, particle: 160,   // pull strength at the horizon (falls off to 0 at pullR)
+      crateKeep: 16, cratePush: 40,                // iridium and ship parts are not pulled: a piece this close to the horizon (px) is pushed out at cratePush px/s
       falloff: 1.2,                                // pull x (1 - d/pullR)^falloff
       // it keeps swelling all wave: horizon, reach and pull all top out after ~55 meal points
       growH: 0.3, growR: 2, growRMax: 110,         // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
@@ -328,7 +322,7 @@ const AREAS = {
       graze: { w: 9, every: 0.35, charge: 1, most: 5 },
       lore: "WHAT THE TWO SUNS LEFT BEHIND: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BEAMS WIND INTO SPIRALS, AND ITS FIELD THROWS SHIPS CLEAR OF THEM." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
-    // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
+    // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
     // +boltDmg, pierce boltPierce), and your ship comes out with a speed kick and a PORTAL BURST (a small nova, once per burstCool s)
     wormholes: { r: 12, drift: 9, cool: 0.5, shotCatch: 0.95,
@@ -341,7 +335,7 @@ const AREAS = {
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
     // a dying star in a top corner, and from the act's second sector a second one circling it. Both throw flares. In the
     // last sector the first counts down to a SUPERFLARE, and twinFuse s after its front has left the field the second one blows.
-    // Clear the wave before the first blows (escapeGems), or hide in the shadow of a big or XL meteor when the shockwave rolls
+    // Clear the wave before the first blows (a medal), or hide in the shadow of a big or XL meteor when the shockwave rolls
     // across, then get round the rock for the second. It kills outright (no shield saves you), and so does flying off an edge to
     // come out behind the front. The blast clears raiders it catches.
     // stages, by sector of the act: grow = how swollen they are (0..1), flares = s between one star's flares, blast = the countdown,
@@ -363,7 +357,7 @@ const AREAS = {
       flare: { arc: 0.4, warn: 1.7, speed: 230, push: 90, fuel: 0.5,
         lore: "THE DYING STARS SPIT FIRE. A BURNING WEDGE SHOWS WHERE THE NEXT FLARE WILL GO: GET OUT OF IT, OR BEHIND A BIG ROCK. THE STAR THEY BECOME KEEPS FLARING WHILE THE SPINDLE HUNTS YOU, AND THE FIRE DOESN'T BOTHER THE SPINDLE AT ALL." },
       fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
-      warn: 6, speed: 260, escapeGems: 3,
+      warn: 6, speed: 260,
       // b64 (Connor): it sits in one of the TOP CORNERS, and it is bigger: radius size[0] + size[1] as it swells
       size: [58, 32],
       // b64: the shadow of every big or XL meteor is LOCKED in place when it blows: if you were covered by a
@@ -377,7 +371,7 @@ const AREAS = {
       // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
       quiet: 0.9,
       lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. FIRST ONE THROWS A SUPERFLARE, THEN THE OTHER. ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU." },
-    // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
+    // a huge wreck drifts across. Its cargo containers break open when shot: scrap, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
     // a RANDOM ENCOUNTER on dives (never a boss wave).
     //   arrive: [min, max] s into the wave before it comes in (how often: CFG.expedition.depths).

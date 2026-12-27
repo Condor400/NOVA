@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA: the route
-   Every wave has a set place, heat and bounty (AREAS.route in data/areas.js), five waves to an act.
+   Every wave has a set place and heat (AREAS.route in data/areas.js), five waves to an act.
    After a cleared wave one gate unlocks on the LEFT, RIGHT or TOP edge. Fly into it: the old sector
    slides out, the new one slides in, and the next wave starts there. SEC() is what the game reads.
    A wave without a gate comes on its own: a boss, or an act's opening wave (game/star.js). */
@@ -20,13 +20,11 @@ const ACT_PAL = new Map(AREAS.acts.map(a => [a, PALETTES.find(p => p.name === a.
 // fold an area, its heat and the dive mission's rules into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
-    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, noCharge: false, bonus: 0, eliteGems: 0 };
+    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, noCharge: false, bonus: 0 };
   for (const h of diveMission ? [...heat, diveMission.M] : heat) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
     for (const k of ["flitters", "comets", "xl"]) if (h[k]) m[k] += h[k];
-    if (h.gemDrop) m.gems *= h.gemDrop;
-    if (h.eliteGems) m.eliteGems += h.eliteGems;
     if (h.noShield) m.noShield = true;
     if (h.noOrbiters) m.noOrbiters = true;
     if (h.noCharge) m.noCharge = true;
@@ -62,17 +60,17 @@ function heatOk(h) {
   return true;
 }
 const routeRow = w => AREAS.route[(starPos(w) - 1) % AREAS.route.length];
-// wave w on the route: { side: its gate, area, heat, gems: its bounty, mods }. Dives add heat from the row's `dive` list
+// wave w on the route: { side: its gate, area, heat, mods }. Dives add heat from the row's `dive` list
 function routeAt(w) {
   const row = routeRow(w), heat = row.heat.map(id => HEAT[id]).filter(heatOk);
-  let gems = row.gems | 0, more = isBossWave(w) ? 0 : diveRules(w).moreHeat;
+  let more = isBossWave(w) ? 0 : diveRules(w).moreHeat;
   for (const h of (row.dive || []).map(id => HEAT[id])) {
     if (more <= 0 || heat.length >= AREAS.heatMax) break;
     if (!heatOk(h) || heat.includes(h)) continue;
-    heat.push(h); gems += h.gems | 0; more--;
+    heat.push(h); more--;
   }
   const a = AREA[row.area] || AREA[AREAS.start];
-  return { side: row.gate, area: a, heat, gems, mods: sectorOf(a, heat) };
+  return { side: row.gate, area: a, heat, mods: sectorOf(a, heat) };
 }
 function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => h.id)); }
 
@@ -116,7 +114,7 @@ function updatePaths(dt) {
     if (heading && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y && ship.y <= r.y + r.h) { takePath(g); return; }
   }
 }
-// is it time to dive to the depot? Not while gems or crates are still on the field (up to
+// is it time to dive to the depot? Not while iridium or crates are still on the field (up to
 // depot.loot.maxSecs), unless the ship dives through the bottom gate to go now
 const lootLeft = () => gems.length > 0;
 const lootSecsLeft = P => AREAS.depot.loot.maxSecs - (P.t - AREAS.gate.openSecs);
@@ -216,7 +214,7 @@ function updateSlide(dt) {
     bannerText = area.name; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
     if (w) {                                                 // leftovers were swept up on the dive: say so
       const bits = [];
-      if (w.gems) bits.push(w.gems + (w.gems > 1 ? " GEMS" : " GEM"));
+      if (w.gems) bits.push(w.gems + " " + CURRENCY);
       if (w.crates) bits.push(w.crates + (w.crates > 1 ? " SHIP PARTS" : " SHIP PART"));
       bannerText2 = "PICKED UP " + bits.join(" + ") + " ON THE WAY"; bannerTimer = 3;
     }
@@ -287,7 +285,7 @@ function drawGates() {
       if (FINE > 1) fineChevron(cx, cy + TOP, dx, dy, 2.4);
       else for (let k = -2; k <= 2; k++) pip((cx + (vert ? -dx * Math.abs(k) : k)), (cy + (vert ? k : -dy * Math.abs(k))) + TOP, 1);
     }
-    // the label: the wave's name, its area, multiplier and heat, and the bounty
+    // the label: the wave's name, its area, multiplier and heat
     const row = routeRow(wave + 1), al = vert ? g.side : "center", lx = g.side === "left" ? 26 : g.side === "right" ? FW - 26 : FW / 2;
     let ly = (vert ? Math.round(r.y + r.h / 2) - 22 : 26) + TOP;
     const line = (t, c) => { text(t, lx, ly, c, 1, al); ly += 8; };
@@ -298,7 +296,6 @@ function drawGates() {
     for (let k = 0; k < g.heat.length; k++) drawHeatPip(x0 + tw + 2 + k * 5, ly, g.heat[k]);
     ly += 8;
     if (g.heat.length) for (const h of g.heat) line(h.name, HEAT_COL); else line(g.area.desc, "#9a98b8");
-    if (g.gems > 0) line("BOUNTY +" + g.gems + " GEMS", pal().gem);
   }
 }
 // before a depot, while loot is on the field: the bottom gate to skip the wait, with the time left draining from it

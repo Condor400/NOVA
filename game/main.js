@@ -82,16 +82,13 @@ function update(dt) {
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
     starActPay();                                    // the last sector of the corner star's act pays (game/star.js)
     medalSectorClear();                              // sector medals and challenges (game/pilot.js)
-    if (!achStat.thrust) { unlock("still"); prFeat(FEAT.still); }
+    if (!achStat.thrust) unlock("still");
     if (!waveLost) {                                 // a clean wave
-      prFeat(FEAT.clean);
       cleanRun++;
       if (cleanRun >= 3) unlock("streak3");
       if (cleanRun >= 5) unlock("streak5");
       if (cleanRun > 1) bannerText2 = cleanRun + " CLEAN IN A ROW";
     }
-    const bounty = routeAt(wave).gems;               // the wave's bounty, for the depot (AREAS.route)
-    if (bounty > 0 && ship) { earn(bounty, "bounty"); statPower("bounty"); popup(ship.x, ship.y - 12, "BOUNTY +" + bounty + " GEMS"); sfx.gem(); }
   }
   if (clearing && !paths && !depot) {
     clearTimer -= dt;

@@ -199,7 +199,7 @@ const SIG_FX = {
   },
 
   // CORE DRILL (Starforge): cuts a gold screw thread behind it and spins grit off; breaks out in a spinning gold
-  // pinwheel with rock chips and gem glints
+  // pinwheel with rock chips and ore glints
   coreDrill: {
     trail(s, T) {
       const { dx, dy } = sigDir(s), px = -dy, py = dx;
@@ -219,7 +219,7 @@ const SIG_FX = {
         const ang = rnd(0, Math.PI * 2), v = rnd(B.speed * 0.4, B.speed);
         sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.6, B.life), ramp: B.chipRamp, drag: 2, size: 2 });
       }
-      for (let i = 0; i < B.glints; i++) {                     // gem glints (the drill's x2.5 gems)
+      for (let i = 0; i < B.glints; i++) {                     // ore glints
         const ang = rnd(0, Math.PI * 2), v = rnd(15, 45);
         particles.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(0.5, 0.8), color: Math.random() < 0.5 ? "#ffffff" : "#ffcf5a", tw: rnd(0, 9) });
       }

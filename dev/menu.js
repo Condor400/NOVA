@@ -2,7 +2,7 @@
 /* NOVA dev: the developer menu
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
    CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
-   export for analysis: dev/runs.js), LOG, UNLOCK (vault gems, XP, fleet,
+   export for analysis: dev/runs.js), LOG, UNLOCK (vault iridium, XP, fleet,
    trying ship upgrades, achievements) and TUNE (each ship's and weapon's values and sounds: dev/tune.js). Backup, restore and erase are on the game's own
    PROFILE page (game/profile.js). Only buttons act. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
@@ -41,7 +41,7 @@ function devButtons() {
     ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
     y += 19;
     // b70 (rows 19 apart so the alpha row fits); b82: the mini bosses, then the big elites, then COMET and FLITTERS
-    // fill the rest of the row (ELITE moved down beside GEM so the page still fits)
+    // fill the rest of the row (ELITE moved down beside it so the page still fits)
     const AK = ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.concat(ENEMY_DATA.alphas.bigElites ? ENEMY_DATA.alphas.bigElites.kinds : []) : [];
     const SP = AK.map(k => [ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", "").replace("SIEGE ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss }])
       .concat([["COMET", devSpawnComet, { off: !play }], ["FLITTERS", devSpawnFlock, { off: !play }]]);
@@ -56,7 +56,7 @@ function devButtons() {
     third(y, 2, "SMALL", () => devSpawnRock(SMALL), { off: !run });
     y += 19;
     third(y, 0, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
-    third(y, 1, "GEM", devSpawnGem, { off: !alive });
+    third(y, 1, CURRENCY, devSpawnGem, { off: !alive });
     third(y, 2, "ELITE", devSpawnElite, { off: !play });
     y += 22;
     half(y, 0, "CLEAR METEORS", devClearRocks, { off: !run });
@@ -73,7 +73,7 @@ function devButtons() {
     row(146, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
     row(167, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
     half(209, 0, "SUPPLY DEPOT", () => { devDepot(); menuClose(); }, { off: !play });
-    half(209, 1, "+10 GEMS", () => { gemPurse += 10; }, { off: !run });
+    half(209, 1, "+10 " + CURRENCY, () => { gemPurse += 10; }, { off: !run });
     half(188, 0, "AREA: " + (area.short || area.name), () => {             // try each area (no heat); restarts the wave in it
       const i = AREAS.types.indexOf(area); setArea(AREAS.types[(i + 1) % AREAS.types.length].id, []);
       if (run) devGoWave(wave);
@@ -95,15 +95,15 @@ function devButtons() {
     third(y, 1, "MASTERY +1", devMasteryUp);
     third(y, 2, "FINISH CHAL", () => chalDone(0));
   } else if (tab === "UNLOCK") {                   // progress shortcuts (the old profile editor's cheats)
-    half(50, 0, "+100 VAULT GEMS", () => { prBankN += 100; prSave(); });
-    half(50, 1, "+1000 VAULT GEMS", () => { prBankN += 1000; prSave(); });
+    half(50, 0, "+100 VAULT " + CURRENCY, () => { prBankN += 100; prSave(); });
+    half(50, 1, "+1000 VAULT " + CURRENCY, () => { prBankN += 1000; prSave(); });
     half(71, 0, "+1000 XP", () => { prRankXP += 1000; prSave(); });
     half(71, 1, "+10000 XP", () => { prRankXP += 10000; prSave(); });
     half(92, 0, "BEST WAVE +10", () => { prBest += 10; prSave(); });
     half(92, 1, "HIGH SCORE +10K", () => { hi += 10000; scores = [hi].concat(scores).sort((a, b) => b - a).slice(0, 5); try { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {} });
     half(121, 0, "UNLOCK ALL SHIPS", () => { prShop.own = [...new Set([...prShop.own, ...SHIP_IDS])]; prSave(); });
     half(121, 1, "TRACKED +1 PART", devGivePart);     // b41: the tracked (or first unbuilt) blueprint's next missing part
-    half(142, 0, "+20 GEMS IN RUN", () => { gemPurse += 20; }, { off: !run });   // charms are bought with gems at the depot now
+    half(142, 0, "+20 " + CURRENCY + " IN RUN", () => { gemPurse += 20; }, { off: !run });   // charms are bought with iridium at the depot now
     half(142, 1, "DROP CRATE", () => { if (ship) dropCrate(ship.x, ship.y - 24, "harrow"); }, { off: !run });
     // fly with every upgrade the ship can have (config.js shipUpgrades), until the game is reopened; nothing is saved
     half(163, 0, "SHIP UPGRADES: " + devOnOff(upgradeTry), () => { upgradeTry = !upgradeTry; statFlag("upgrades"); statsDirty(); }, { on: upgradeTry });
@@ -160,11 +160,11 @@ function devDrawTab(col) {
     mText((DEV.wave % BOSS.every === 0 ? "HARROW WAVE" : "") , W / 2, 84, "#ff9060", 1, "center");
     if (devInRun()) mText("NOW: WAVE " + wave + "   RAIDERS LEFT " + raidersLeft, W / 2, 136, "#888888", 1, "center");
     if (devInRun()) mText("A JUMP KEEPS YOUR SCORE AND SHIPS.", W / 2, 192, "#888888", 1, "center");
-    mText("DEV RUNS STILL SAVE GEMS, XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
+    mText("DEV RUNS STILL SAVE " + CURRENCY + ", XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
   } else if (tab === "VIEW") {
     mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 120, "#888888", 1);
     mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 130, "#888888", 1);
-    mText("BLUE COMETS AND ORBITERS, GREEN GEMS.", 18, 140, "#888888", 1);
+    mText("BLUE COMETS AND ORBITERS, GREEN LOOT.", 18, 140, "#888888", 1);
     mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 150, "#888888", 1);
     mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 166, "#888888", 1);
     mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 182, "#888888", 1);

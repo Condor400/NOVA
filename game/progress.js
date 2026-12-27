@@ -1,10 +1,10 @@
 "use strict";
 /* NOVA: progress
-   The vault (banked gems), Pilot Rank, saved progress, this run
-   and the Nova Fleet hangar. Gems moving in and out go through
+   The vault (banked iridium), Pilot Rank, saved progress, this run
+   and the Nova Fleet hangar. Iridium moving in and out goes through
    game/economy.js (earn, pay, bank). */
 
-// ---------- NOVA progression: vault gems, Pilot Rank ----------
+// ---------- NOVA progression: vault iridium, Pilot Rank ----------
 const PROG = {
   cur: ECO.currency, curIcon: "gem", curCol: "#6ffff0", rankName: ECO.rankName, unit: ECO.unit,
   lvAt: null, lvCol: VIOLET, goY: 126,
@@ -13,7 +13,6 @@ const PROG = {
   get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
   warp: ECO.warp,                              // warp start: needs this Pilot Rank and a best wave this high
 };
-const FEAT = ECO.feats;                        // gems for feats (into the purse)
 
 // ---------- RPG progress ----------
 // b40: gems are the currency. They are earned in play into the run's purse and only
@@ -145,12 +144,10 @@ function prXP(n) {
     beep(1320, 0.08);
   }
 }
-// a feat pays gems into the purse
-const prFeat = n => { if (state !== "title") earn(n, "feat"); };
 function prWaveReached(w) { if (w > prBest) { prBest = w; prSave(); } }
-// game over: the purse is lost (b40, Connor: bank it or lose it). prLastGain = gems lost, for the screen.
+// game over: the purse is lost (b40, Connor: bank it or lose it). prLastGain = iridium lost, for the screen.
 function prGameOver(w) { prWaveReached(w); prLastGain = losePurse("dead"); prSave(); }
-const lostText = () => [prLastGain > 0 ? prLastGain + " GEMS" : "", lostParts ? lostParts + (lostParts > 1 ? " PARTS" : " PART") : ""].filter(Boolean).join(" AND ");
+const lostText = () => [prLastGain > 0 ? prLastGain + " " + CURRENCY : "", lostParts ? lostParts + (lostParts > 1 ? " PARTS" : " PART") : ""].filter(Boolean).join(" AND ");
 // the loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
@@ -482,7 +479,7 @@ function drawHangarLore(p, h) {
 }
 
 // b41: a frame's BLUEPRINT page: its five named parts, what you have banked, where the rest drop,
-// and FABRICATE (scrap or vault gems) for a missing part. ASSEMBLE / TRACK is the bottom button.
+// and FABRICATE (scrap or vault iridium) for a missing part. ASSEMBLE / TRACK is the bottom button.
 function drawHangarBlueprint(p, h) {
   if (!h) return;
   const b = HG_PANEL, own = shipOwned(h.id), bp = SALVAGE.ships[h.id], st = shipState(h.id);
@@ -515,6 +512,6 @@ function drawHangarBlueprint(p, h) {
     prBox(HG_FAB_S.x, HG_FAB_S.y, HG_FAB_S.w, HG_FAB_S.h, okS ? "#2a2010" : "#111116", okS ? "#c8902c" : "#444455");
     text("FAB " + c.scrap + " SCRAP", HG_FAB_S.x + HG_FAB_S.w / 2, HG_FAB_S.y + 5, okS ? "#ffd23a" : "#777777", 1, "center");
     prBox(HG_FAB_G.x, HG_FAB_G.y, HG_FAB_G.w, HG_FAB_G.h, okG ? "#0d2c2a" : "#111116", okG ? "#6ffff0" : "#444455");
-    text("FAB " + c.gems + " GEMS", HG_FAB_G.x + HG_FAB_G.w / 2, HG_FAB_G.y + 5, okG ? "#6ffff0" : "#777777", 1, "center");
-  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " GEMS FROM THE VAULT" : missionsOf(h.id) ? "EACH PART IS THE PRIZE OF ONE DIVE MISSION" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
+    text("FAB " + c.gems + " " + CURRENCY, HG_FAB_G.x + HG_FAB_G.w / 2, HG_FAB_G.y + 5, okG ? "#6ffff0" : "#777777", 1, "center");
+  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " " + CURRENCY + " FROM THE VAULT" : missionsOf(h.id) ? "EACH PART IS THE PRIZE OF ONE DIVE MISSION" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
 }

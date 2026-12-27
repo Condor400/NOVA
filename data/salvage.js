@@ -3,13 +3,13 @@
    NOVA: SALVAGE (b41, Connor, Dec 17 2026)
    Ships are no longer bought. Every frame but the SPARROW starter is rebuilt from
    named parts found in SALVAGE CRATES during missions.
-   - A crate holds one part. It rides in your PURSE with your gems (at risk:
+   - A crate holds one part. It rides in your PURSE with your iridium (at risk:
      game over or quitting loses it) until you BANK at a Supply Depot.
    - Each fleet frame has 5 parts: hull and engine ("any": from any crate) and
      its gun + two signature parts ("affinity": only from its favoured source).
-   - A part you already have becomes SCRAP when banked. Scrap or vault gems
+   - A part you already have becomes SCRAP when banked. Scrap or vault iridium can
      FABRICATE a missing part in the Hangar.
-   - With all 5 parts banked, ASSEMBLE the frame (vault gems) and it joins the fleet.
+   - With all 5 parts banked, ASSEMBLE the frame (vault iridium) and it joins the fleet.
    - TRACK one blueprint in the Hangar: half of the "any" parts go to it.
    - The PROTOTYPE and the FLAGSHIP have 6 parts, and each one is the prize of its own
      dive mission (missions, at the bottom). They never turn up in crates or shops.
@@ -19,13 +19,13 @@ const SALVAGE = {
   affinity: 0.6,          // chance a crate from a favoured source holds one of that frame's affinity parts
   trackShare: 0.5,        // share of "any" parts that go to the tracked frame
   scrap: { any: 4, affinity: 8, mission: 15 },                         // scrap for a part you already have
-  fabricate: { any: { scrap: 16, gems: 25 }, affinity: { scrap: 40, gems: 60 } },   // "mission" parts can't be fabricated
-  assemble: { FLEET: 30, PROTOTYPE: 60, FLAGSHIP: 100 },                 // vault gems to finish a frame
+  fabricate: { any: { scrap: 16, gems: 6 }, affinity: { scrap: 40, gems: 14 } },   // "mission" parts can't be fabricated
+  assemble: { FLEET: 7, PROTOTYPE: 14, FLAGSHIP: 24 },                   // vault iridium to finish a frame
   // b42: the depot PARTS BROKER. About one stop in three, a row in the stock sells a missing
   // hull or engine (never a gun or signature part) for the tracked frame, else another
-  // unbuilt one, for purse gems. Banked on the spot: it can't be lost. Once per stop.
-  broker: { chance: 0.34, gems: 20 },
-  crateLife: 20,          // seconds a crate floats before it is gone (gems: about 8)
+  // unbuilt one, for purse iridium. Banked on the spot: it can't be lost. Once per stop.
+  broker: { chance: 0.34, gems: 5 },
+  crateLife: 45,          // seconds a crate floats before it is gone
 
   // where crates come from. ship: the favoured frame. crates: how many drop;
   // loopCrates: extra from the boss's second time round on; chance: odds of any crate at all.

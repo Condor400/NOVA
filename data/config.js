@@ -20,9 +20,12 @@
    Keep ids stable once released: saves refer to ship, upgrade, charm and
    ability ids.
    ===================================================================== */
+// the currency's name, everywhere the game shows it (code and saves still call it "gems" inside)
+const CURRENCY = "IRIDIUM";
+
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 130,
+	balance: 131,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -80,21 +83,20 @@ const NOVA_CONFIG = {
 		orbiterShotSpeed: { base: 230, min: 60 }, // px/s
 		orbiterCooldown: { base: 1, min: 0.2 }, // x a power orbiter's cooldown (shield recharge)
 		// salvage
-		gemChance: { base: 0.05, min: 0, max: 1 }, // chance a small meteor leaves a gem (bigger ones never do)
-		gemPoints: { base: 150, min: 0, round: "round" },
-		gemLife: { base: 12, min: 1 }, // seconds before a gem fades
+		gemChance: { base: 0.3, min: 0, max: 1 }, // chance a fast meteor is ore-rich, so it leaves more iridium (ENEMY_DATA.comets oreGems)
+		gemPoints: { base: 500, min: 0, round: "round" },
+		gemLife: { base: 45, min: 1 }, // seconds before iridium fades
 		gemPickup: { base: 11, min: 2 }, // pickup radius, px
-		gemPull: { base: 0, min: 0 }, // > 0: gems accelerate toward you (px/s²)
-		gemPullCap: { base: 90, min: 0 }, // top speed of pulled gems
-		gemOrbiter: { base: 6, min: 1, round: "round" }, // gems that bring back one orbiter lost this sector
+		gemPull: { base: 0, min: 0 }, // > 0: iridium accelerates toward you (px/s²)
+		gemPullCap: { base: 90, min: 0 }, // top speed of pulled iridium
+		gemOrbiter: { base: 1, min: 0, round: "round" }, // orbiters lost this sector that one piece of iridium brings back
 		// scoring and specials
 		chainChance: { base: 0, min: 0, max: 1 }, // chance a broken big meteor's piece also crumbles
 		raiderPoints: { base: 1, min: 0 }, // raider points multiplier
-		raiderGem: { base: 0, min: 0, max: 1 }, // extra chance a raider drops a gem
 		needleBonus: { base: 0, min: 0 }, // extra points for a Needle
 		shatterShards: { base: 0, min: 0, round: "round" }, // seeking sparks from each small meteor you break
 		raiderDelay: { base: 1, min: 0.2 }, // multiplier on the time between raider arrivals
-		bankBonus: { base: 0, min: 0 }, // extra gems when you bank at a depot (0.1 = +10%; Vault Interest)
+		bankBonus: { base: 0, min: 0 }, // extra iridium when you bank at a depot (0.1 = +10%; Vault Interest)
 	},
 
 	// FUEL: throttle above `cruise` burns the tank (stats fuel and fuelRegen);
@@ -282,7 +284,7 @@ const NOVA_CONFIG = {
 		//   closeSecs + closeDmg   extra damage to raiders and bosses while the bolt is this young (point blank)
 		//   heavyDmg    extra damage to bosses and elite raiders
 		//   crumble     chance a big or mid meteor it breaks also crumbles one piece
-		//   gemMul      x gem chance from small meteors it breaks
+		//   gemBonus    chance a fast meteor it shoots down leaves one more iridium
 		//   alternate   px: shots leave from left and right of the nose in turn (on a sprite without gun muzzles)
 		//   A ship sprite's N pixels are gun muzzles: with 2+ the gun fires from them in turn.
 		//   charged     the gun's SIGNATURE BOLT. It re-arms on its own clock, firing or not, and leaves from
@@ -290,7 +292,7 @@ const NOVA_CONFIG = {
 		//                 rearm      seconds to re-arm at the base fire gap (a faster-firing ship re-arms faster)
 		//                 only       true = the gun fires nothing but these bolts (no rearm needed)
 		//                 name       shown in the Hangar
-		//                 look, sound, seek, crumble, gemMul   used instead of the gun's
+		//                 look, sound, seek, crumble, gemBonus   used instead of the gun's
 		//                 speedMul / lifeMul   x the gun's
 		//                 dmg        extra damage to raiders and bosses
 		//                 pierceHits kills it flies through
@@ -550,7 +552,7 @@ const NOVA_CONFIG = {
 			gapMul: 1.35,
 			seek: { range: 120, turn: 1.4 },
 			crumble: 0.5,
-			gemMul: 1.5,
+			gemBonus: 0.35,
 			charged: {
 				name: "CORE DRILL",
 				look: "drill",
@@ -565,7 +567,7 @@ const NOVA_CONFIG = {
 				pad: 1,
 				splash: 12,
 				crumble: 1,
-				gemMul: 2.5
+				gemBonus: 0.7
 			}
 		},
 	},
@@ -1117,7 +1119,7 @@ const NOVA_CONFIG = {
 			pullSecs: 0.25,
 			pullSpeed: 180,
 			holdGap: 4,
-			gemReach: 120, // gems within gemReach px fly all the way in
+			gemReach: 120, // iridium within gemReach px flies all the way in
 			// blast: a ring to radius px in secs; broken meteors' pieces fly outward with push px/s extra
 			radius: 120,
 			secs: 1,
@@ -1301,10 +1303,11 @@ const NOVA_CONFIG = {
 	// Warp's cooldown scales with chargeNeed / its base (see warpGap in game/player.js).
 	abilityBoss: { powerCap: 2 },
 
-	// nova abilities (Nova Pulse, Warp's landing nova, a portal burst) pull gems all the way to your ship,
-	// past the hold ring. A gem a nova grabs homes in at up to speed px/s, gaining accel px/s each second.
-	// Nova Pulse's pull grabs gems within its ability's gemReach px; any blast grabs the gems its ring crosses.
-	gemHome: { speed: 260, accel: 900 },
+	// nova abilities (Nova Pulse, Warp's landing nova, a portal burst) pull iridium all the way to your ship,
+	// past the hold ring. A piece a nova grabs homes in at up to speed px/s, gaining accel px/s each second.
+	// Nova Pulse's pull grabs what is within its ability's gemReach px; any blast grabs what its ring crosses.
+	// clearWait: once a wave is won, iridium and ship parts anywhere fly to your ship the same way, this many s after they appear.
+	gemHome: { speed: 260, accel: 900, clearWait: 0.6 },
 
 	// ===================================================================
 	// 5. BOONS: the building blocks of every ship
@@ -1349,9 +1352,9 @@ const NOVA_CONFIG = {
 		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.01 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
 
 		// salvage
-		{ id: "gemluck", mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 25 } }, max: 10, name: "SALVAGE LUCK", icon: "gem", rar: 0, lines: ["+20% GEMS,", "+25 EACH"] },
-		{ id: "salvage", mods: { gemLife: { add: 1 }, gemPickup: { add: 0.5 } }, max: 6, name: "SALVAGE BAY", icon: "gem", rar: 0, lines: ["GEMS LAST 1S MORE", "WIDER PICKUP"] },
-		{ id: "bounty", mods: { raiderPoints: { pct: 0.25 }, raiderGem: { add: 0.05 } }, max: 6, name: "BOUNTY CONTRACT", icon: "coin", rar: 1, rank: 6, lines: ["ALIENS +25%", "+5% GEM DROP"] },
+		{ id: "gemluck", mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 80 } }, max: 10, name: "SALVAGE LUCK", icon: "gem", rar: 0, lines: ["+20% ORE-RICH", "COMETS"] },
+		{ id: "salvage", mods: { gemLife: { add: 5 }, gemPickup: { add: 0.5 } }, max: 6, name: "SALVAGE BAY", icon: "gem", rar: 0, lines: ["LOOT LASTS LONGER", "WIDER PICKUP"] },
+		{ id: "bounty", mods: { raiderPoints: { pct: 0.25 } }, max: 6, name: "BOUNTY CONTRACT", icon: "coin", rar: 1, rank: 6, lines: ["ALIENS PAY", "+25% POINTS"] },
 	],
 
 	// ===================================================================
@@ -1437,33 +1440,33 @@ const NOVA_CONFIG = {
 
 	// ===================================================================
 	// 7. CHARMS: equippable modifiers
-	// Bought with GEMS at the Supply Depot, for one run. Each depot stop
+	// Bought with iridium at the Supply Depot, for one run. Each depot stop
 	// offers a few at random (AREAS.depot.charmOffer); you can fit as many as your
 	// Pilot Rank gives slots (economy.socketRanks), and each one costs more than the last.
-	//   gems: price in gems (+ AREAS.depot.charmStep per charm already fitted this run)
+	//   gems: price in iridium (+ AREAS.depot.charmStep per charm already fitted this run)
 	// ===================================================================
 	charms: [{
 			id: "magnet",
 			name: "GRAVITY WELL",
-			gems: 5,
+			gems: 1,
 			icon: "gem",
-			desc: "STRONG GEM PULL; GEMS LAST 14 SECONDS",
-			mods: { gemLife: { add: 6 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } }
+			desc: `PULLS ${CURRENCY} TO YOU; IT LASTS 30 SECONDS LONGER`,
+			mods: { gemLife: { add: 30 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } }
 		},
 		{
 			id: "hop",
-			name: "GEM SYNCHRONIZER",
-			gems: 7,
+			name: `${CURRENCY} SYNCHRONIZER`,
+			gems: 1,
 			needs: "orbiters",
 			icon: "nova",
-			desc: "3 GEMS BRING BACK A LOST ORBITER",
-			mods: { gemOrbiter: { add: -3 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } }
+			desc: `ONE ${CURRENCY} BRINGS BACK EVERY LOST ORBITER`,
+			mods: { gemOrbiter: { add: 3 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } }
 		},
 		// attack and breaker orbiters get the range and fire rate, shield orbiters the shorter cooldown
 		{
 			id: "bait",
 			name: "SENTINEL LINK",
-			gems: 8,
+			gems: 2,
 			needs: "orbiters",
 			icon: "orbit",
 			desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -10%",
@@ -1472,7 +1475,7 @@ const NOVA_CONFIG = {
 		{
 			id: "shatter",
 			name: "FRACTURE ROUNDS",
-			gems: 6,
+			gems: 2,
 			icon: "spark",
 			desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
 			mods: { shatterShards: { add: 2 } }
@@ -1515,7 +1518,7 @@ const NOVA_CONFIG = {
 		finePixels: 3, // dots per game pixel each way: 3 = the fine art in data/sprites-fine.js, 1 = the plain sprites (?fine=0 or ?fine=1 in the page's address overrides it)
 		blasts: 1, // chunks and sparks thrown by explosions
 		shake: 1, // screen shake on big kills (off when the device's Reduce Motion is on)
-		glow: 1, // halos on shots, engines, gems and alien cores
+		glow: 1, // halos on shots, engines, iridium and alien cores
 		nebula: 1, // colored clouds behind each sector (colors: palettes[].nebula in palette.js)
 		particlesMax: 600, // sparks and debris on screen at once
 		// star layers, far to near. n: stars per 240 x 248 px. drift: share of the ship's speed they slide by.
@@ -1653,7 +1656,7 @@ const NOVA_CONFIG = {
 	//     twist    two strands wound round each beam: len px a turn, rate turns a second
 	//     on       s the beams burn
 	//     off      [min, max] s of rest between two burns
-	//     pull     GRAVITY: reach = [share of the field's short side, least px, most px], and how hard it pulls at the star in px/s/s on your ship, meteors and gems.
+	//     pull     GRAVITY: reach = [share of the field's short side, least px, most px], and how hard it pulls at the star in px/s/s on your ship, meteors and iridium.
 	//              swirl: its spin drags them sideways too, at this share of the pull
 	//              shots: px/s/s sideways on shots, yours and theirs, which bend round it without losing speed
 	//     push     MAGNETIC PUSH: within reach px of a beam (burning or about to) your ship is pushed straight off it, by up to
@@ -1689,16 +1692,14 @@ const NOVA_CONFIG = {
 	// 11. ECONOMY: currency, Pilot Rank and card rarity
 	// ===================================================================
 	economy: {
-		// GEMS are the one currency. Gems you pick up sit in your PURSE and are lost at game over or if you
-		// quit; BANK them at a Supply Depot to move them to the VAULT, which is safe and pays the Hangar.
+		// Iridium is the one currency (its name: CURRENCY at the top of this file). What you pick up sits in your PURSE and is lost at game over or if you
+		// quit; BANK it at a Supply Depot to move it to the VAULT, which is safe and pays the Hangar.
 		// HAUL: each depot you leave without banking adds haulStep to the next bank's multiplier, up to haulMax.
-		currency: "GEMS",
+		currency: CURRENCY,
 		rankName: "PILOT RANK",
 		unit: "SECTOR",
 		haulStep: 0.25,
 		haulMax: 2,
-		// feats pay gems into the purse: a clean wave, a clear without thrust, and every gemsCount gems picked up in a run
-		feats: { clean: 1, still: 1, gems: 2, gemsCount: 20 },
 		rankBase: 200,
 		rankStep: 150, // Pilot Rank r needs rankBase + rankStep x r XP
 		charmRank: 4,
@@ -1720,7 +1721,7 @@ const NOVA_CONFIG = {
 		{ id: "silver", name: "ROCK BREAKER", score: 40000, desc: "SCORE 40,000" },
 		{ id: "gold", name: "STAR SWEEPER", score: 100000, desc: "SCORE 100,000" },
 		{ id: "needle", name: "NEEDLE POINT", desc: "DOWN A STINGER" },
-		{ id: "gems", name: "GEM HOARDER", desc: "COLLECT 20 GEMS IN ONE GAME" },
+		{ id: "gems", name: `${CURRENCY} HOARDER`, desc: `COLLECT 10 ${CURRENCY} IN ONE GAME` },
 		{ id: "still", name: "SITTING DUCK", desc: "CLEAR A WAVE WITHOUT THRUSTING" },
 		{ id: "warps", name: "WARP JUNKIE", desc: "WARP 10 TIMES IN ONE GAME" },
 		{ id: "wave10", name: "DEEP SPACE", desc: "REACH WAVE 10" },
@@ -1731,7 +1732,7 @@ const NOVA_CONFIG = {
 		{ id: "wave20", name: "FAR OUT", desc: "REACH WAVE 20" },
 	],
 
-	achievementGoals: { gems: 20, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
+	achievementGoals: { gems: 10, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
 
 	// ===================================================================
 	// 13. TEXT AND SHIP IDS
@@ -1838,7 +1839,7 @@ const NOVA_CONFIG = {
 		hull_bulwark: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT.",
 
 		// STARFORGE
-		hull_hauler: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE GEMS OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN GEMS OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. ALIENS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS.",
+		hull_hauler: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE IRIDIUM OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN IRIDIUM OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. ALIENS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS.",
 
 		// HARBINGER
 		hull_harbinger: "NO ONE IN THE FLEET DESIGNED THE HARBINGER. IT WAS PIECED TOGETHER FROM THE WRECKS OF THE HARROW, AROUND A CORE THAT STILL HUMS WITH THE RELAY SIGNAL THAT CALLED ITS SHIELDS. THE HUNTER CANNON LEARNED FROM THE HARROW TOO: THE BOLTS UNDER ITS WINGS PICK THEIR OWN TARGETS. ONLY A FEW PILOTS HAVE FLOWN ONE, AND THEY ALL SAY THE SAME THING: IT FEELS LIKE THE SHIP IS LISTENING FOR SOMETHING.",

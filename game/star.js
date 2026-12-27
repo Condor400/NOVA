@@ -37,12 +37,11 @@ function starStage(id, E) {
 // px in from the star's corner -> a spot on the field
 const starAt = ([dx, dy]) => ({ x: star.side === "left" ? dx : FW - dx, y: dy });
 
-// the last sector of an act was cleared: gems, points and maybe a ship part
+// the last sector of an act was cleared: points and maybe a ship part
 function starActPay() {
   const a = starAct(wave);
   if (!a || !a.last || !ship) return;
-  earn(STAR.pay.gems, "event"); addScore(STAR.pay.points, "event");
-  popup(ship.x, ship.y - 20, "STAR SURVIVED +" + STAR.pay.gems + " GEMS");
+  popup(ship.x, ship.y - 20, "STAR SURVIVED +" + addScore(STAR.pay.points, "event"));
   if ((SALVAGE.sources[a.event] || {}).clear) dropCrates(a.event, ship.x, ship.y - 30);
 }
 

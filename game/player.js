@@ -17,11 +17,11 @@ let warpRequest = false;                       // the WARP ability (its config e
 let stars = [];
 // abilities, clean-wave streak, orbiters and Flitters
 let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
-let ironTimer = 0, lastLightTimer = 0, gemOrbCount = 0;                  // gems collected toward restoring a lost orbiter
+let ironTimer = 0, lastLightTimer = 0;
 let slotCharges = [CFG.charge.start, CFG.charge.start], slotKills = [0, 0], nova = null, novaId = 0, seekers = [];
 let lance = null;
 let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;
-let breakTimes = [], gemsGot = 0;
+let breakTimes = [];
 
 const pal = () => areaPal();                   // the sector's area picks the colors (game/paths.js)
 // derived values (the stats themselves come from S(), see "SHIP STATS")
@@ -31,7 +31,6 @@ const s1Max = () => S().charges;
 const slotCharged = () => true;                // every active weapon/ability charges through combat
 const weaponPower = () => S().abilityPower;
 const s1Need = () => S().chargeNeed;
-const gemChance = () => S().gemChance;
 const gemPoints = () => S().gemPoints;
 const gemLife = () => S().gemLife;
 const shipR = () => S().hitRadius;

@@ -58,7 +58,7 @@ const alphaBusy = () => !!alpha || alphaT > 0;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function spawnAlpha(kind) {
   kind = kind || alphaQ.shift() || ALPHA.order[0];
-  // b82: a big elite takes its elite numbers (hp, points, gems, xp) over its alpha entry; its visit goes by the wave
+  // b82: a big elite takes its elite numbers (hp, points, iridium, xp) over its alpha entry; its visit goes by the wave
   const elite = isBigElite(kind), easy = !elite && alphaVisit(wave) === 1 && ALPHA[kind].easy,
     D = elite ? Object.assign({}, ALPHA[kind], BIG[kind]) : easy && fieldK() < easy.fieldMax ? Object.assign({}, ALPHA[kind], easy) : ALPHA[kind], T = ALPHA_TYPES[kind];
   const visit = elite ? 1 + Math.floor((wave - 1) / BIG.hpEvery) : alphaVisit(wave), max = D.hp + D.hpStep * (visit - 1), P = entrySpot();
@@ -173,7 +173,7 @@ function alphaDamage(g, dmg, chg) {
   }
   if (g.hp <= 0) killAlpha(g, chg);
 }
-// what a won fight pays, whether it went down or fled: points, gems, XP and a charge
+// what a won fight pays, whether it went down or fled: points, iridium, XP and a charge
 function alphaPay(g, chg) {
   const G = g.D;
   for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife });

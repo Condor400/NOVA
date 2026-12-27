@@ -2058,31 +2058,31 @@ const FINE_SPRITES = {
 	},
 
 	// ---------------- gems, orbiters, crates ----------------
-	gem: {
+	gem: { // iridium: a cut lump of metal
 		rows: [
-			"..........W..........",
-			".........WHW.........",
-			"........WHHAW........",
-			".......WHHHAAW.......",
-			"......WHHHHAAAP......",
-			".....WHHHHHAAAAP.....",
-			"....WWHHHHWAAAMMP....",
-			"...WWWWHWWHWAMMMMD...",
-			"..WWWWWWWHHHAMMMMMD..",
-			".WWWWWWWHHHPPAMMMMMD.",
-			"WHHHHHWHHHPPPPAMMMMMD",
-			".WAAAAAWHPPPPABBBBBD.",
-			"..WAAAAAAPPPABBBBBD..",
-			"...WAAALLAPAMBBBBD...",
-			"....PALLLLAMMMBBD....",
-			".....PLLLLMMMMMD.....",
-			"......PLLLMMMMD......",
-			".......DLLMMMD.......",
-			"........DLMMD........",
-			".........DMD.........",
-			"..........D.........."
+			".....................",
+			"........HHHH.........",
+			".......H1W22HHH......",
+			".....HH11W22222D.....",
+			"...HH1111W222222D....",
+			"...H11111W222222MD...",
+			"..H111111W22222M55D..",
+			"..H111111WWWWMM5555D.",
+			"..HWWW11W33333M5555D.",
+			"..H2222W333333M5555D.",
+			".H222222333333M5555D.",
+			".H222222W33333M5555D.",
+			".H222222M3333MMMM555D",
+			"..H2222M4MM3M66666MMD",
+			"..H222M4444M6666666D.",
+			"...DWM44444M666666D..",
+			"...DM444444M66666D...",
+			"...DD444444466666D...",
+			".....DD44444M66DD....",
+			".......DD44DDDD......",
+			".........DD.........."
 		],
-		colors: { W: "#ffffff", H: "#ffd4f5", P: "#ff9ae6", A: "pal.gem", L: "#d63cb8", M: "#b02a98", B: "#7c1a6e", D: "#4a0e44" }
+		colors: { W: "#ffffff", H: "#ffd4f5", M: "#8a1f86", D: "#4a0e44", 1: "#ffe3fa", 2: "pal.gem", 3: "#ff9ae6", 4: "#a02ec0", 5: "#c060ff", 6: "#7c1a6e" }
 	},
 	mini: {
 		rows: [
@@ -2238,3 +2238,6 @@ const FINE_SPRITES = {
 		colors: { W: "#ffffff", H: "#ffeaa0", G: "#ffd23a", g: "#b8821c", h: "#f0bc5a", P: "#c8902c", p: "#b67e24", d: "#7a5216", D: "#3a2a10" }
 	},
 };
+// iridium's rainbow sheen: the same facets catching the light in other colors (game/draw.js cycles gem, gem1, gem2)
+FINE_SPRITES.gem1 = { rows: FINE_SPRITES.gem.rows, colors: { W: "#ffffff", H: "#ffd4f5", M: "#8a1f86", D: "#4a0e44", 1: "#ffd4f5", 2: "#ff9ae6", 3: "#7fe0ff", 4: "pal.gem", 5: "#e84fff", 6: "#a02ec0" } };
+FINE_SPRITES.gem2 = { rows: FINE_SPRITES.gem.rows, colors: { W: "#ffffff", H: "#ffd4f5", M: "#8a1f86", D: "#4a0e44", 1: "#ffd4f5", 2: "#d85cff", 3: "pal.gem", 4: "#7c1a6e", 5: "#ffd27a", 6: "pal.gem" } };

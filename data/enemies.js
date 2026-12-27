@@ -111,9 +111,9 @@ const ENEMY_DATA = {
                lore: "A SOFT-BODIED VETCH WITH A CYAN CORE AND LONG TRAILING TENDRILS. IT DOESN'T FIGHT. IT HANGS BACK BEHIND THE PACK AND THREADS ITS TENDRILS INTO THE WOUNDED, GROWING BACK CRACKED SHELLS AND BROKEN SHIELDS ONE AT A TIME. IF YOU SEE THE CYAN THREAD, KILL THE MENDER FIRST." },
     // b18: the Harrow's shield relays (never spawned on their own: weight 0, BOSS.relays sets their hp)
     // b23: the Spindle's dash pylons (never spawned on their own; harmless: touching one pops it)
-    pylon:   { name: "PYLON",   ai: "pylon",  r: 4, speed: 0, points: 100, xp: 1, hp: 1, weight: 0, noGem: true, bossOnly: true, harmless: true,
+    pylon:   { name: "PYLON",   ai: "pylon",  r: 4, speed: 0, points: 100, xp: 1, hp: 1, weight: 0, bossOnly: true, harmless: true,
                sprite: "pylon", lore: "EACH TIME THE SPINDLE DASHES, ITS DRIVE SHEDS CHARGED PYLONS ALONG THE LINE, STILL TETHERED TO IT. SHOOT ONE AND THE CHARGE RUNS BACK UP THE TETHER, JOLTING IT. POP THE WHOLE SET AND IT OVERLOADS, STUNNED FOR A FEW SECONDS." },
-    relay:   { name: "NERVE NODE",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, noGem: true, bossOnly: true,
+    relay:   { name: "NERVE NODE",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, bossOnly: true,
                sprite: "relay", lore: "THREE NERVE NODES HANG ON LIVING TENDRILS ROUND THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE PULSE, YOUR SHOTS SPARK OFF. EACH ONE YOU POP WEAKENS THE SHIELD AND SLOWS IT. THEY REGROW IF YOU WAIT, AND IT GROWS THEM ALL BACK AS ITS HULL BREAKS, UNTIL ITS LAST STAND." },
   },
   shellCol: ["#cbb8ff", "#6a54a8"],                    // b63: chitin plates (def.shell): light rim, dark plate
@@ -124,25 +124,23 @@ const ENEMY_DATA = {
   //   rally: a living `kind` (Overseer) within range px of a swarm lets it form with `need` fewer, and makes it
   //     speed x faster and coh x tighter; a pulsing thread links them (kill the Overseer and the boost is gone)
   //   bonus: break a swarm with kills (the kill that leaves it too small, or any kill in a Drone school) and it's
-  //     SCATTERED: gems gems at its middle and charge x a raider kill's charge (ability kills give the gems only)
+  //     SCATTERED: charge x a raider kill's charge (none for ability kills)
   //   draw: while a swarm is up, others of its caste further out fly to it at speed x and join it
   swarms: { rally: { kind: "layer", range: 160, need: 1, speed: 1.15, coh: 1.3 },
-            bonus: { gems: 2, charge: 2, text: "SCATTERED" }, draw: { speed: 1.2 } },
+            bonus: { charge: 2, text: "SCATTERED" }, draw: { speed: 1.2 } },
   regroup: { fromWave: 4, castes: ["manta", "skimmer", "layer", "mender"], secs: 2.2, speed: 1.25, cool: 6, away: 1.7 },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
-  // raiders (not Flitters) leave a gem this rarely; the Raider Contract boon adds to it (+5% a level)
-  raiderGemChance: 0.06,
   // ===================================================================
   // ELITE RAIDERS: now and then a raider comes with an affix. Odds:
   // chance + perWave x (wave - fromWave), up to max, times the area's and
-  // heat's "elites". Elites pay points x pointsMul and XP x xpMul and always
-  // drop gems. Group raiders (Mantas, Skimmers in formation) are never elite.
+  // heat's "elites". Elites pay points x pointsMul and XP x xpMul.
+  // Group raiders (Mantas, Skimmers in formation) are never elite.
   //   hp: extra hits   speed: x flying speed   fire: x time between shots
   //   split: Mantas it breaks into   cloak: see-through unless this close (px)
   // ===================================================================
   elites: {
-    fromWave: 6, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2, gems: 1,
+    fromWave: 6, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2,
     affixes: [
       { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
         lore: "A VETCH GROWN A SECOND SHELL OF HARDENED LIGHT. THE RING SOAKS TWO HITS BEFORE THE BODY FEELS ANYTHING. CONCENTRATE FIRE." },
@@ -204,7 +202,7 @@ const ENEMY_DATA = {
   //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
   //   retreat: a mini boss with two sectors is one fight in two halves. In the first it leaves (its own flee) once its
   //     hull is down to `at`; in the second it returns with `back` of its hull and fights to the end. Each half pays its
-  //     points, gems and xp. With only one sector it fights to the end there.
+  //     points, iridium and xp. With only one sector it fights to the end there.
   //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
   //   visitMax: they grow (hp, points) every CFG.expedition.sectors sectors, up to this visit (1 = the first expedition)
   //   every entry: hp, its whole hull (+hpStep each dive), r px (its hit circle, for your shots and for
@@ -217,12 +215,12 @@ const ENEMY_DATA = {
   alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "beetle", 8: "matron", 12: "gyre", 14: "gyre" },
     delay: [6, 9], retreat: { at: 0.5, back: 0.75 }, order: ["stalker", "gyre"], visitMax: 3,
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
-    // with its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp). It never retreats.
+    // with its elite numbers on top (hp, hpStep every hpEvery waves, points, iridium, xp). It never retreats.
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
-      matron: { hp: 4, hpStep: 1, points: 1500, gems: 2, xp: 10 },
-      beetle: { hp: 6, hpStep: 2, points: 1500, gems: 2, xp: 10 },
+      matron: { hp: 4, hpStep: 1, points: 1500, gems: 1, xp: 10 },
+      beetle: { hp: 6, hpStep: 2, points: 1500, gems: 1, xp: 10 },
       lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
-    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 5, xp: 15,
+    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
@@ -246,7 +244,7 @@ const ENEMY_DATA = {
     //   spit: in range px, tell s, one slow heavy glob (shotSpeed x a raider shot, leading you by lead), gap [s]
     //   below half hp: rageHatch x hatch speed, rageGap x spit gap
     matron: { name: "THE BROOD MATRON", down: "MATRON DOWN", rageText: "THE BROOD STIRS", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
-      hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 3, xp: 15, barY: 0.7,
+      hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 1, xp: 15, barY: 0.7,
       // stunSecs: stars wheel over it while it is stunned. sacPad: px of slack
       // on sac hits; staggerSecs: any hit on it (a sac, or a shot glancing off its hide) freezes its turning that long.
       top: 24, turn: 0.9, faceTurn: 0.6, accel: 50, band: [120, 150], orbit: 0.3, wander: 0.7, wanderRate: 0.15, backOff: 1.8, enterSecs: 2,
@@ -262,7 +260,7 @@ const ENEMY_DATA = {
     // (firstShot for the first): tell s (its face stops turning), then shots heavy rounds shotGap s apart straight down
     // its face (shotSpeed x a raider shot), each kicking it back kick px/s, then recoilSecs before its face turns again.
     beetle: { name: "THE SIEGE BEETLE", down: "BEETLE DOWN", rageText: "ITS SHELL CRACKS", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
-      hp: 8, hpStep: 3, r: 8, enter: 70, points: 2500, gems: 3, xp: 15, barY: 1,
+      hp: 8, hpStep: 3, r: 8, enter: 70, points: 2500, gems: 1, xp: 15, barY: 1,
       turn: 1.15, rageTurn: 1.25, shellArc: 1.15, ventArc: 0.8, ventMul: 2,
       top: 24, walkTurn: 1.5, accel: 40, band: [80, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.3, enterSecs: 2,
       range: 200, aimArc: 0.35, tell: 0.7, shots: 1, rageShots: 1, shotGap: 0.35, shotSpeed: 0.9, kick: 30, recoilSecs: 0.9,
@@ -284,7 +282,7 @@ const ENEMY_DATA = {
       // (the Duo is about 1.4 to 1.7, an iPad about 4)
       easy: { fieldMax: 2, tell: 1, rageTell: 0.85, lunge: 240 },
       flee: { text: "VANISHES", sound: "stalkerVanish", flicker: 0.8, secs: 1.5, drift: 55 },
-      hp: 12, hpStep: 4, r: 6, enter: 150, points: 2000, gems: 3, xp: 15, barY: 0.6,
+      hp: 12, hpStep: 4, r: 6, enter: 150, points: 2000, gems: 1, xp: 15, barY: 0.6,
       top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
       range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, rageTell: 0.6, rageLock: 0.2, rageLead: 0, tellSlow: 0.25, lead: 0.25,
       lunge: 300, overshoot: 50, lungeMin: 0.35, lungeMax: 0.9, dazeSecs: 1.6, dazeSlow: 0.25, cloakSecs: 0.4,
@@ -299,13 +297,13 @@ const ENEMY_DATA = {
   // b76 shared boss kit: ichor [main, dark] (Vetch blood: chips off plates, the break-up), and the break-up itself:
   // secs long, a burst every every s along the hull, then the core goes in a last flash
   ichor: ["#9dffb0", "#3aa858"],
-  bossWreck: { secs: 1.2, every: 0.09 },                                      // a boss's gems last this many seconds longer than usual
+  bossWreck: { secs: 1.2, every: 0.09 },                                      // a boss's iridium lasts this many seconds longer than usual
   boss: {
     id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET ORE TENDER ONCE. THE RAIDERS GUTTED IT, AND THEN THE VETCH ATE THE RAIDERS AND GREW INTO THE HULL. NOW A COMMANDER CORE BEATS WHERE THE BRIDGE WAS, THREE NERVE NODES FEED ITS SHIELD, AND ITS DECK STILL LAUNCHES DRONES. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT ONCE. THIN THEM OUT, OR PUT A ROCK BETWEEN YOU.",
     name: "THE HARROW", every: 5, hp: 24, hpStep: 2,   // hits: 14, +5 each time it returns
     shotGap: [1.15, 0.8],                              // seconds between attacks (calm, below half hp)
     // b76 (Connor's boss rework, the Vetch era): a 40x16 Vetch-grown ore tender. w/h is its hit box (a little inside the art)
-    w: 38, h: 14, points: 7000, gems: 8, xp: 45,       // b77: the strongest boss pays the most
+    w: 38, h: 14, points: 7000, gems: 5, xp: 45,       // b77: the strongest boss pays the most
     enterDelay: 2.5, home: 40,
     patrolInset: 50,                                   // px kept from the side edges (its relay ring stays on screen)
     firstAttack: 2.2,                                  // s after it arrives to its first move
@@ -368,7 +366,7 @@ const ENEMY_DATA = {
   // inhales, dragging your ship toward it, then spits a wider fan
   maw: {
     id: "maw", name: "THE MAW", short: "MAW", sprite: "maw", hp: 32, hpStep: 7, w: 32, h: 15,   // 36x18 art, w/h its hit box
-    points: 6000, gems: 7, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
+    points: 6000, gems: 4, xp: 40, warpSecs: 1.2, drift: 26, top: 0.12, low: 0.5,
     shotGap: [1.35, 1.0], shotSpeed: 1.0, lead: 0.35,
     inhaleEvery: 4, inhaleSecs: 3, pull: [70, 100],                                          // every 4th attack, 3 s
     // b76 (Connor's boss rework: no more fan shots): each attack is a STREAM of n barbs (rageN below half hp), gap s
@@ -420,7 +418,7 @@ const ENEMY_DATA = {
   // it marks a line through your ship and dashes along it, firing pairs between dashes
   spindle: {
     id: "spindle", name: "THE SPINDLE", short: "SPINDLE", sprite: "spindle", hp: 32, hpStep: 5, w: 36, h: 8,   // b76: 40x10 art, w/h its hit box
-    points: 10000, gems: 8, xp: 30, home: 34, streakSpeed: 420,
+    points: 10000, gems: 4, xp: 30, home: 34, streakSpeed: 420,
     // a dash sheds shots up and down from its line (one pair every dropPx px)
     shotGap: [1.1, 0.8], pair: 0.24, shotSpeed: 1.15, lead: 0.5,
     dashEvery: 7, dashEveryRage: 5, warnSecs: 0.2, dashSpeed: 270, lowest: 0.62,
@@ -467,13 +465,14 @@ const ENEMY_DATA = {
     ],
     lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR, UNTIL THE VETCH CAUGHT IT. ITS PILOT IS STILL ABOARD, FUSED TO THE HULL, AND NEVER DOCKS. WHEN A LINE FLICKERS RED ACROSS THE SKY, GET OFF IT. ITS DRIVE SHEDS SPORE PODS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT. RIDE ITS WAKE AND IT THROWS YOU FASTER THAN YOUR ENGINE CAN.",
   },
-  // the fast meteor: one streaks across now and then, roughly every 2-4 waves
+  // the fast meteor: one streaks across most waves. The only meteor that carries iridium
   comets: {
     fromWave: 2, speed: 155, speedPerWave: 3, speedMax: 200, warn: 1, points: 1000,
-    chance: [0.1, 0.4, 0.75, 1],                       // odds it comes this wave, by waves since the last one (1, 2, 3, 4+)
+    chance: [0.7, 1],                                  // odds one comes this wave, by waves since the last one (1, 2+)
+    again: { chance: 0.35, gap: [8, 16] },             // odds of another after each one, that many seconds later
     delay: [5, 20],                                    // seconds into the wave it comes
-    oreChance: 0.3,                                    // ore-rich: glowing trail, blue sparks, more gems
-    gems: 1, oreGems: 2,                               // gems it leaves when it is destroyed (always)
+    gems: 1, oreGems: 2,                               // iridium it leaves when it is destroyed (always); oreGems: an ore-rich
+                                                       // one, with a glowing trail and blue sparks (odds: the gemChance stat x the area's gems)
     bossDamage: 4,                                     // hits it does to the Harrow on the way through
     smash: { rock: 3, raider: 3, flitter: 5, boss: 3 }, // px of reach it smashes through (added to each one's size)
   },
@@ -498,7 +497,7 @@ const ENEMY_DATA = {
   // ORBITERS: allied drones circling the ship. Each blocks one hit for you.
   // Ships carry them (orbiters: [...] on each ship in config.js), up to max,
   // and launch with all of them. Lost ones return at the next sector (or
-  // with gems). Every orbiter shares one ring (radius, spin) and keeps its
+  // with iridium). Every orbiter shares one ring (radius, spin) and keeps its
   // own spot on it, so they all circle in step.
   // Each entry is one orbiter type at one level; there are no pair bonuses.
   //   fireRate  seconds between shots (0 = never fires). Ship stats scale

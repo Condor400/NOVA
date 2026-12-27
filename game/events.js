@@ -467,12 +467,8 @@ const EV_TYPES = {
       for (const gm of gems) {
         const g = pull(gm.x, gm.y);
         if (!g.f) continue;
-        if (gm.crate) {                              // it can't eat a ship part: one too close is pushed out to where you can reach it
-          if (g.d < v.h + E.crateKeep) { gm.x = wrapX(gm.x - g.ux * E.cratePush * dt); gm.y = wrapY(gm.y - g.uy * E.cratePush * dt); }
-          continue;
-        }
-        gm.vx += g.ux * E.gem * g.f * dt; gm.vy += g.uy * E.gem * g.f * dt;
-        if (g.d < v.h) { gm.life = 0; eat(gm.x, gm.y, pal().gem, 1); }
+        // it can't eat iridium or a ship part: a piece too close is pushed out to where you can reach it
+        if (!gm.home && g.d < v.h + E.crateKeep) { gm.x = wrapX(gm.x - g.ux * E.cratePush * dt); gm.y = wrapY(gm.y - g.uy * E.cratePush * dt); }
       }
       for (const c of comets) {
         if (c.warn > 0) continue;
@@ -778,7 +774,7 @@ const EV_TYPES = {
       v.len[k] = L; v.end[k] = hit;
       return { L, hit };
     },
-    // GRAVITY (stage.pull): your ship, meteors and gems fall toward it, and its spin drags them round with it (pull.swirl);
+    // GRAVITY (stage.pull): your ship, meteors and iridium fall toward it, and its spin drags them round with it (pull.swirl);
     // shots keep their speed and bend round it
     gravity(v, E, P, dt) {
       const at = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < v.reach ? 1 - d / v.reach : 0 }; };
@@ -1389,9 +1385,8 @@ const EV_TYPES = {
     clear(v, E) {
       const outran = v.stage.blast && v.ph === "fuse";   // cleared before the countdown ran out
       if (!outran) return;
-      earn(E.escapeGems, "event"); medal("outrun");
-      if (ship) popup(ship.x, ship.y - 12, "OUTRAN IT +" + E.escapeGems + " GEMS");
-      sfx.gem();
+      medal("outrun");
+      if (ship) popup(ship.x, ship.y - 12, "OUTRAN IT");
     },
     sky(v, E) { for (const s of this.suns(v)) this.skySun(s, E); },
     back(v, E) {

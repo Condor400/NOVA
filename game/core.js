@@ -216,8 +216,8 @@ let playStart = Date.now();                 // local run timing only
 // NOVA's balancing record (v 2) adds, per run: the loadout as ids (m), score by
 // source (ss), elites by affix (el), each boss fight (bs), each ability button's
 // uses / fizzles / kills wasted while full, then the wingman button's (ab), main-gun shots fired and landed
-// (sf, sh), gems dropped and expired (gd, gx), sector picks with the gates offered
-// (pt), depot buys with their gem cost (dp), Supply Depot stops (dvis), fuel as
+// (sf, sh), iridium dropped and expired (gd, gx), sector picks with the gates offered
+// (pt), depot buys with their iridium cost (dp), Supply Depot stops (dvis), fuel as
 // [tank burned in secs of full throttle, secs flown dry, times run dry] (fu), XP, how the run ended (end: dead/quit),
 // dev cheats used (dv) and a fingerprint of the balance data (m.ver).
 // hits: one row per ship destroyed (it exploded: a respawn, or game over if it was the last one;
@@ -229,8 +229,8 @@ let playStart = Date.now();                 // local run timing only
 // (orbiter kills: by their shots or by ramming something as they block it), with orbiter
 // kills by type (okt), orbiters lost by what hit them (olt: meteor/shot/flitter) and shields
 // broken by where the shield came from (sbs: ship/plate/orbiter). Boss rows carry the same four.
-// b40: gm = gems [earned into the purse, spent from the purse, banked into the vault (after haul
-// and Vault Interest), lost at game over/quit]; c = gems banked (it held Nova Shards before b40).
+// b40: gm = iridium [earned into the purse, spent from the purse, banked into the vault (after haul
+// and Vault Interest), lost at game over/quit]; c = iridium banked (it held Nova Shards before b40).
 // b41: cr = salvage crates picked up [source, shipId, partId, 0 lost / 1 kept / 2 scrap].
 // mi = dive missions taken [shipId, partId, the sector it was taken after, 1 won / 0 not].
 // v 4: who does the work and how you fly.

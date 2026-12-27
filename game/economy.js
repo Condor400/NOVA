@@ -1,22 +1,22 @@
 "use strict";
 /* NOVA: the economy (b40, Connor, Dec 17 2026)
-   GEMS are the one currency. Nova Shards are gone and score no longer pays.
-   - PURSE (gemPurse, game/depot.js): gems found in this run. At risk: game over or
-     quitting loses the whole purse. Only purse gems pay for run upgrades at the depot.
-   - VAULT (prBankN, saved in arcade.<id>.vault): banked gems. Safe forever. Pays the
-     Hangar (and later the hub's vendors). Vault gems never go into a run.
-   - BANK at a Supply Depot moves purse gems to the vault.
+   Iridium is the one currency ("gems" in the code; the name shown is CURRENCY in data/config.js). Nova Shards are gone and score no longer pays.
+   - PURSE (gemPurse, game/depot.js): iridium found in this run. At risk: game over or
+     quitting loses the whole purse. Only purse iridium pay for run upgrades at the depot.
+   - VAULT (prBankN, saved in arcade.<id>.vault): banked iridium. Safe forever. Pays the
+     Hangar (and later the hub's vendors). It never goes into a run.
+   - BANK at a Supply Depot moves purse iridium to the vault.
    - HAUL: each depot you leave without banking adds ECO.haulStep to the next bank's
      multiplier (up to ECO.haulMax). Any bank resets it. Vault Interest (bankBonus) adds on top.
-   Everything that earns or spends gems goes through earn() / pay() / bank() / losePurse(),
+   Everything that earns or spends iridium goes through earn() / pay() / bank() / losePurse(),
    and every shop is a VENDOR (VENDORS below): a list of offers with prices and the pocket
    they pay from. Today the menu pages and the depot screen show them; a later flyable hub
    can open the same vendors as kiosks with vendorOpen(id). econEvent() tells listeners
-   (run stats, medals, a future hub display) about every gem that moves. */
+   (run stats, medals, a future hub display) about all of it that moves. */
 
 let haulStops = 0;                  // depot stops left this run without banking
 let gemFlow = [0, 0, 0, 0];
-let lostParts = 0;                  // parts lost with the purse at the last game over / quit         // this run: gems earned, spent, banked (into the vault, after bonuses), lost
+let lostParts = 0;                  // parts lost with the purse at the last game over / quit         // this run: iridium earned, spent, banked (into the vault, after bonuses), lost
 const econListeners = [];
 function onEcon(fn) { econListeners.push(fn); }
 function econEvent(type, data) { for (const f of econListeners) { try { f(type, data || {}); } catch (e) {} } }
@@ -25,7 +25,7 @@ function econEvent(type, data) { for (const f of econListeners) { try { f(type, 
 const purseGems = () => gemPurse;
 const vaultGems = () => prBankN;
 function econRunStart() { haulStops = 0; gemFlow = [0, 0, 0, 0]; pursePart = []; crateLog = []; }
-// gems paid out: to the purse (at risk, the default) or straight into the vault (rank-ups, challenges)
+// iridium paid out: to the purse (at risk, the default) or straight into the vault (rank-ups, challenges)
 function earn(n, src, to = "purse") {
   n = Math.floor(n);
   if (!(n > 0)) return 0;
@@ -51,9 +51,9 @@ function pay(price, what) {
 // HAUL multiplier for the next bank
 const haulMult = () => Math.min(ECO.haulMax, 1 + ECO.haulStep * haulStops);
 const haulText = () => "X" + (Math.round(haulMult() * 100) / 100);
-// what banking n purse gems would put in the vault
+// what banking n purse iridium would put in the vault
 const bankValue = n => Math.floor(Math.max(0, n) * haulMult() * (1 + S().bankBonus) + 1e-6);
-// BANK: purse -> vault. Returns the gems added to the vault.
+// BANK: purse -> vault. Returns the iridium added to the vault.
 function bank(n) {
   n = Math.min(Math.floor(n), gemPurse);
   if (pursePart.length) bankParts();            // b41: every BANK also banks all the parts you carry
@@ -68,7 +68,7 @@ function bank(n) {
 }
 // leaving a depot: no bank at this stop raises the haul
 function haulLeave(d) { if (d && !d.banked) haulStops++; }
-// game over or quit: the purse is lost. Returns how many gems.
+// game over or quit: the purse is lost. Returns how much.
 function losePurse(why) {
   const n = gemPurse;
   lostParts = loseParts();
@@ -89,9 +89,9 @@ const VENDORS = {
     offers: () => SHIPS.flatMap((h, i) => shipOwned(h.id)
       ? [{ id: h.id, label: h.name, desc: shipLine(h), icon: h.sprite, price: { gems: 0, from: "vault" }, why: prShop.s2 === h.id ? "ACTIVE" : "", buy: () => hangarPick(i) }]
       : [{ id: "assemble." + h.id, label: "ASSEMBLE " + h.name, desc: partsOf(h.id).length + "/" + blueprint(h.id).length + " PARTS", price: { gems: assembleCost(h.id), from: "vault" },
-           why: shipState(h.id) !== "ready" ? "PARTS MISSING" : prBankN < assembleCost(h.id) ? "NEED " + assembleCost(h.id) + " GEMS" : "", buy: () => assemble(h.id) },
+           why: shipState(h.id) !== "ready" ? "PARTS MISSING" : prBankN < assembleCost(h.id) ? "NEED " + assembleCost(h.id) + " " + CURRENCY : "", buy: () => assemble(h.id) },
          ...blueprint(h.id).filter(p => !hasPart(h.id, p.id) && fabCost(h.id, p.id)).map(p => ({ id: "fab." + h.id + "." + p.id, label: "FABRICATE " + p.name, desc: h.name, icon: p.icon,
-           price: { gems: fabCost(h.id, p.id).gems, from: "vault" }, why: prBankN < fabCost(h.id, p.id).gems ? "NEED " + fabCost(h.id, p.id).gems + " GEMS" : "", buy: () => fabricate(h.id, p.id, "gems") }))]),
+           price: { gems: fabCost(h.id, p.id).gems, from: "vault" }, why: prBankN < fabCost(h.id, p.id).gems ? "NEED " + fabCost(h.id, p.id).gems + " " + CURRENCY : "", buy: () => fabricate(h.id, p.id, "gems") }))]),
   },
   depot: {
     name: "SUPPLY DEPOT", pocket: "purse", where: ["depot"],
@@ -177,7 +177,7 @@ function rollCrate(srcId) {
   return { ship, part: pickOne(blueprint(ship).filter(p => p.src === "any")).id, src: srcId };
 }
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
-// a crate pickup on the field (it floats and is collected like a gem; data/salvage.js crateLife)
+// a crate pickup on the field (it floats and is collected like iridium; data/salvage.js crateLife)
 function dropCrate(x, y, srcId, preset) {
   if (state !== "play" && state !== "dying") return null;
   const c = preset || rollCrate(srcId);
@@ -234,7 +234,7 @@ const brokerName = o => { const P = salvPart(o.part.ship, o.part.part), H = SHIP
 function brokerBlock(o) {
   if (o.bought) return "BOUGHT";
   if (shipOwned(o.part.ship) || hasPart(o.part.ship, o.part.part)) return "HAVE IT";
-  if (gemPurse < brokerCost()) return "NEED " + brokerCost() + " GEMS";
+  if (gemPurse < brokerCost()) return "NEED " + brokerCost() + " " + CURRENCY;
   return "";
 }
 // bought parts skip the purse: straight onto the blueprint
@@ -242,7 +242,7 @@ function brokerBuy(o) {
   const why = brokerBlock(o);
   if (why) return why;
   const { ship, part } = o.part;
-  if (!pay({ gems: brokerCost(), from: "purse" }, "broker." + ship + "." + part)) return "NEED " + brokerCost() + " GEMS";
+  if (!pay({ gems: brokerCost(), from: "purse" }, "broker." + ship + "." + part)) return "NEED " + brokerCost() + " " + CURRENCY;
   (salv.parts[ship] = salv.parts[ship] || []).push(part); o.bought = true;
   crateLog.push(["broker", ship, part, 1]);
   salvSave(); econEvent("broker", { ship, part });
@@ -250,13 +250,13 @@ function brokerBuy(o) {
 }
 // game over / quit: the parts in the purse are lost too. Returns how many.
 function loseParts() { const n = pursePart.length; pursePart = []; return n; }
-// Hangar: make a missing part from scrap or vault gems
+// Hangar: make a missing part from scrap or vault iridium
 function fabricate(id, part, payWith) {
   const P = salvPart(id, part), c = P && fabCost(id, part);
   if (!P || shipOwned(id) || hasPart(id, part)) return "";
   if (!c) return "DIVE MISSION ONLY";
   if (payWith === "scrap") { if (prScrap < c.scrap) return "NEED " + c.scrap + " SCRAP"; prScrap -= c.scrap; }
-  else if (!pay({ gems: c.gems, from: "vault" }, "fab." + id + "." + part)) return "NEED " + c.gems + " GEMS";
+  else if (!pay({ gems: c.gems, from: "vault" }, "fab." + id + "." + part)) return "NEED " + c.gems + " " + CURRENCY;
   (salv.parts[id] = salv.parts[id] || []).push(part);
   salvSave(); prSave(); econEvent("fabricate", { id, part, payWith });
   return "OK";
@@ -265,7 +265,7 @@ function fabricate(id, part, payWith) {
 function assemble(id) {
   if (shipState(id) !== "ready") return "PARTS MISSING";
   const c = assembleCost(id);
-  if (!pay({ gems: c, from: "vault" }, "assemble." + id)) return "NEED " + c + " GEMS";
+  if (!pay({ gems: c, from: "vault" }, "assemble." + id)) return "NEED " + c + " " + CURRENCY;
   prShop.own.push(id);
   if (salv.track === id) salv.track = "";
   salvSave(); prSave(); econEvent("assemble", { id });

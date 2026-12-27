@@ -1,8 +1,8 @@
 "use strict";
 /* NOVA: combat and scoring
-   Shots, gems, collisions, scoring, effects, life and death. */
+   Shots, iridium, collisions, scoring, effects, life and death. */
 
-// ---------- shots, gems & collisions ----------
+// ---------- shots, iridium & collisions ----------
 function moveShots(list, dt) {
   for (const s of list) {
     const sk = (s.c && s.c.seek) || (s.w && s.w.seek);   // b53: a gun's own seek (slow guns) covers its normal shots, and its signature shot unless that has one
@@ -67,7 +67,7 @@ function hurt(cause) {
   }
   killShip(cause);
 }
-// the ship picks up a gem (also: leftover gems swept up when you take a path)
+// the ship picks up iridium (also: what is left, swept up when you take a path). In code it is still called a gem
 function collectGem(g) {
   const st = S();
   if (g.crate) {                                     // b41: a salvage crate: a ship part for the purse (game/economy.js)
@@ -79,18 +79,12 @@ function collectGem(g) {
   }
   g.life = 0; g.got = 1; popup(g.x, g.y - 6, addScore(gemPoints(), "gem")); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
   medalGem(); gemGot();
-  if (++gemsGot === FEAT.gemsCount) prFeat(FEAT.gems);
-  // gems are salvage: points and the currency (into the purse), and while the ship is missing an orbiter it
-  // lost this sector, every gemOrbiter gems bring one back (gems don't count toward it otherwise,
-  // or under NO RESUPPLY)
-  if (missingOrbiters().length && !SEC().noOrbiters) {        // NO RESUPPLY: not this sector
-    if (++gemOrbCount >= st.gemOrbiter) { gemOrbCount = 0; restoreOrbiter(); }
-    else popup(ship.x, ship.y - 12, "ORBITER " + gemOrbCount + "/" + st.gemOrbiter);
-  }
+  // points and the currency (into the purse), and it brings back gemOrbiter of the orbiters the ship lost this
+  // sector (not under NO RESUPPLY)
+  if (!SEC().noOrbiters) for (let k = 0; k < st.gemOrbiter && restoreOrbiter(); k++);
   explode(g.x, g.y, pal().gem, 8, 30);
 }
 // extra damage from the main gun's traits: TWIN LASER point blank, REPEATER vs bosses and elites
-let breakGemMul = 1;
 function gunBonus(W, flew, heavy) {
   if (!W) return 0;
   return (W.closeDmg && flew < W.closeSecs ? W.closeDmg : 0) + (W.heavyDmg && heavy ? W.heavyDmg : 0);
@@ -126,11 +120,9 @@ function collide() {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
       s.hit = 1;
       const n0 = rocks.length - 1;                     // the pieces land at the end of the list
-      breakGemMul = (T && T.gemMul) || (W && W.gemMul) || 1;   // MINING LASER (and its CORE DRILL): more gems from small meteors
       const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
       const crum = T && T.crumble != null ? T.crumble : W && W.crumble;
       if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
-      breakGemMul = 1;
       if (s.burst) sigBoom(s);   // signature shot impact: its own explosion (game/sigfx.js)
       if (T && T.splash) { splashAt(s.x, s.y, T.splash, chg, null, T); if (!(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
@@ -161,7 +153,8 @@ function collide() {
       if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg, null, T); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
-    if (c) { killComet(c, true, chg); s.life = 0; continue; }
+    if (c) { killComet(c, true, chg, true, (T && T.gemBonus) || (W && W.gemBonus) || 0);   // MINING LASER and its CORE DRILL: more iridium
+      s.life = 0; continue; }
     if (evShot(s)) { s.life = 0; continue; }           // b38: a derelict's containers and hull (game/events.js)
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
     if (m) { killMine(m, true); s.life = 0; continue; }
@@ -197,7 +190,7 @@ function collide() {
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE && hitRock(f.x, f.y, 1) >= 0) killFlitter(f, false);
 
   if (!ship || !ship.alive || ship.warping > 0) return;
-  // gems
+  // iridium and ship parts
   for (const g of gems) {
     if (wdist(ship.x, ship.y, g.x, g.y) < st.gemPickup) collectGem(g);
   }
@@ -284,14 +277,17 @@ function updateParticles(dt) {
   popups = popups.filter(p => p.life > 0);
   const st = S(), pull = st.gemPull > 0 && ship && ship.alive && state === "play";
   let gNew = 0, gGone = 0;
+  const won = clearing && !depot && ship && ship.alive && state === "play";
   for (const g of gems) {
-    if (!g.seen) { g.seen = 1; gNew++; }           // run stats: gems dropped
-    if (g.home && ship && ship.alive && state === "play") {   // b63: a nova grabbed it: it flies all the way to your ship
+    if (!g.seen) { g.seen = 1; if (!g.crate) gNew++; }   // run stats: iridium dropped
+    if (won && !g.home && (g.won = (g.won || 0) + dt) >= CFG.gemHome.clearWait) g.home = 1;   // the wave is won: all the loot flies to you
+    if (g.home && ship && ship.alive && state === "play") {   // a nova grabbed it, or the wave is won: it flies all the way to your ship
       const H = CFG.gemHome, dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
       g.hv = Math.min(H.speed, (g.hv || Math.hypot(g.vx, g.vy)) + H.accel * dt);
       g.vx = dx / d * g.hv; g.vy = dy / d * g.hv; g.life = Math.max(g.life, 1.6);
+      if (Math.random() < dt * 40) particles.push({ x: g.x, y: g.y, vx: 0, vy: 0, life: 0.3, color: g.crate ? "#ffd23a" : pal().gem });
       if (d < g.hv * dt + 1) { g.x = ship.x; g.y = ship.y; g.vx = g.vy = 0; }
-    } else if (pull) {                             // Gravity Well: gems drift toward your ship
+    } else if (pull) {                             // Gravity Well: it drifts toward your ship
       const dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
       g.vx += dx / d * st.gemPull * dt; g.vy += dy / d * st.gemPull * dt;
       const v = Math.hypot(g.vx, g.vy), cap = st.gemPullCap;
@@ -299,7 +295,7 @@ function updateParticles(dt) {
     }
     g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt);
     if (!(g.crate && clearing)) g.life -= dt;      // a ship part never fades once the sector is won
-    if (g.life <= 0 && !g.got) gGone++;            // run stats: gems that faded uncollected
+    if (g.life <= 0 && !g.got && !g.crate) gGone++;   // run stats: iridium that faded uncollected
   }
   if (gNew || gGone) statGems(gNew, gGone);
   gems = gems.filter(g => g.life > 0);
@@ -347,10 +343,10 @@ function startGame() {
   particles = []; popups = []; novaAfterimages = []; sigClear(); clearing = false; paused = false;
   fireTimer = 0; warpTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
-  ironTimer = 0; lastLightTimer = 0; gemOrbCount = 0;
+  ironTimer = 0; lastLightTimer = 0;
   slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
   paths = null; slide = null; endEvent(); starReset();
-  orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; gemsGot = 0; curText = "";
+  orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; curText = "";
   state = "play";
   const warp = prStart();                            // shop, charms and loadout for this run
   statsDirty();

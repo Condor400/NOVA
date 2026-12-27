@@ -34,7 +34,7 @@ function devRunsDraw(col) {
   mText("LIFETIME  " + L.runs + " RUNS (" + L.quits + " QUIT, " + L.devRuns + " DEV)  " + devHM(L.secs), 14, 46, col, 1);
   mText("AVG WAVE " + (L.runs ? (L.reach / L.runs).toFixed(1) : "-") + "  AVG SCORE " + (L.runs ? Math.round(L.score / L.runs) : "-") +
     "  KILLS " + L.kills, 14, 55, dim, 1);
-  mText("ACCURACY " + devPct(L.sh, L.sf) + "  GEMS " + (L.pu.gem | 0) + "/" + L.gd + "  LIVES LOST " + deaths, 14, 64, dim, 1);
+  mText("ACCURACY " + devPct(L.sh, L.sf) + "  " + CURRENCY + " " + (L.pu.gem | 0) + "/" + L.gd + "  LIVES LOST " + deaths, 14, 64, dim, 1);
   mText(("DEATHS: " + (devTop(L.dc, 3).map(([k, v]) => k.toUpperCase() + " " + v).join("  ") || "NONE")).slice(0, 53), 14, 73, dim, 1);
   mText(("ORB KILLS " + (L.orbKills | 0) + "  ORB LOST " + (L.orbLost | 0) + "  SHIELDS " + (L.shields | 0) + "  LAST LIGHT " + (L.lastLight | 0)).slice(0, 53), 14, 82, dim, 1);
   // the run list, newest first

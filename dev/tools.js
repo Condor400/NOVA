@@ -89,7 +89,7 @@ function devDrawInfo() {
     lines.push("FPS " + devFps + "  " + Math.round(devDt) + "MS  " + FW + "X" + FH + " US" + US);
     lines.push("WAVE " + wave + "  LEFT " + raidersLeft + "  " + state.toUpperCase() + (clearing ? " CLEARING" : ""));
     lines.push("ROCKS " + rocks.length + "  RAIDERS " + raiders.length + "  FLIT " + flitters.length + "  FLOCKS " + flitQ);
-    lines.push("SHOTS " + shots.length + "  ESHOTS " + eshots.length + "  GEMS " + gems.length + "  ORB " + orbiters.length);
+    lines.push("SHOTS " + shots.length + "  ESHOTS " + eshots.length + "  " + CURRENCY + " " + gems.length + "  ORB " + orbiters.length);
     lines.push("NEXT RAIDER " + Math.max(0, enemyTimer).toFixed(1) + "  COMET " + (cometDue ? Math.max(0, cometTimer).toFixed(1) : "-") +
       (boss ? "  HARROW " + boss.hp + "/" + boss.max : bossT > 0 ? "  HARROW IN " + bossT.toFixed(1) : ""));
     if (ship) lines.push("SHIP " + Math.round(ship.x) + "," + Math.round(ship.y) + "  SPD " + Math.round(shipSpeed()) + "  INV " + Math.max(0, ship.inv).toFixed(1));
