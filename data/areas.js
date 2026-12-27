@@ -315,7 +315,7 @@ const AREAS = {
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
     // a neutron star in the middle of the field: a plain one that pulls, then a pulsar that drifts across, its two beams a wall, then a magnetar
-    // whose spiral beams sweep round it, with magnetic bursts. Big and medium meteors block
+    // that throws out magnetic bursts. Big and medium meteors block
     // the beams (and crack after crackSecs). Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
@@ -325,7 +325,7 @@ const AREAS = {
       // GRAZE: fly within w px of a live beam's edge without touching it and your tank refills:
       // `fuel` of a full tank every `every` s of grazing, at most `most` times a burn
       graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
-      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BEAMS WIND INTO SPIRALS, AND ITS FIELD THROWS SHIPS CLEAR OF THEM." },
+      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR IT HAS NO BEAMS LEFT, BUT ITS CRUST CRACKS AND ITS FIELD BURSTS OUT, THROWING ROCK AND SHIPS BACK." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
