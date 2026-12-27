@@ -85,10 +85,11 @@ const LB_CARD = (i, n) => {
 };
 const LB_ROW = i => ({ x: 8, y: 113 + i * 29, w: 224, h: 26 });
 const LB_LESS = i => ({ x: 130, y: LB_ROW(i).y + 1, w: 36, h: 24 }), LB_MORE = i => ({ x: 194, y: LB_ROW(i).y + 1, w: 36, h: 24 });
-const LB_BACK = { x: 8, y: 226, w: 74, h: 22 }, LB_GO = { x: 88, y: 226, w: 144, h: 22 };
+const LB_BACK = { x: 8, y: 226, w: 50, h: 22 }, LB_TEST = { x: 62, y: 226, w: 66, h: 22 }, LB_GO = { x: 132, y: 226, w: 100, h: 22 };
 const LB_ITEMS = ["lives", "uses"];
 function prepTap(q) {
   if (prIn(q, LB_BACK)) { prepOpen = false; beep(660); return; }
+  if (prIn(q, LB_TEST)) { beep(1180); startTestFlight(prepShip()); return; }
   if (prIn(q, LB_GO)) { const o = { ...prep }; prepOpen = hangarOpen = yardOpen = pilotOpen = false; startGame(o); return; }
   const ids = abilityChoices(prepShip());
   ids.forEach((id, i) => { if (prIn(q, LB_CARD(i, ids.length))) prepPick(id); });
@@ -134,5 +135,6 @@ function drawPrep(p) {
     text(left ? "WHAT YOU CARRY IS LOST IF YOU DIE" : "WITHDRAW MORE TO SPEND AT THE DEPOTS", W / 2, 213, left ? "#ff9a6a" : "#8ea9c4", 1, "center");
   }
   prBox(LB_BACK.x, LB_BACK.y, LB_BACK.w, LB_BACK.h, "#0b1422", "#527087"); text("BACK", LB_BACK.x + LB_BACK.w / 2, LB_BACK.y + 9, "#ffffff", 1, "center");
+  prBox(LB_TEST.x, LB_TEST.y, LB_TEST.w, LB_TEST.h, "#0b1422", "#527087"); text("TEST FLIGHT", LB_TEST.x + LB_TEST.w / 2, LB_TEST.y + 9, "#ffffff", 1, "center");
   prBox(LB_GO.x, LB_GO.y, LB_GO.w, LB_GO.h, "#102a36", "#52e6ff"); text("LAUNCH", LB_GO.x + LB_GO.w / 2, LB_GO.y + 6, "#62eaff", 2, "center");
 }

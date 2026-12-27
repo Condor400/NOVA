@@ -30,6 +30,11 @@ const NOVA_ACH = CFG.achievementGoals.novaPieces;
 
 
 // ---------- content tables ----------
+// the TEST FLIGHT under way (game/testflight.js), or null. Every save of progress goes through saveItem, which
+// writes nothing during one. It throws when the device is out of room, like localStorage itself.
+let testFly = null;
+function saveItem(key, val) { if (!testFly) localStorage.setItem(key, val); }
+
 const SHIPS = CFG.ships;
 const BOONS = CFG.boons, BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
 const WEAPONS = CFG.weapons, LOOKS = CFG.looks;
@@ -189,7 +194,7 @@ function saveScore(s) {
   scores.push(s);
   scores.sort((a, b) => b - a);
   scores = scores.slice(0, 5);
-  try { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {}
+  try { saveItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {}
 }
 
 let playStart = Date.now();                 // local run timing only
@@ -445,7 +450,7 @@ function statFlag(name) { if (runSt) runSt.dv[name] = 1; }
 function statSaveRuns(a) {
   let n = Math.min(a.length, RUNS_KEEP);
   while (n > 0) {
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(a.slice(0, n))); return n; } catch (e) { n = Math.floor(n * 0.8); }
+    try { saveItem(RUNS_KEY, JSON.stringify(a.slice(0, n))); return n; } catch (e) { n = Math.floor(n * 0.8); }
   }
   return 0;
 }
@@ -526,7 +531,7 @@ function statLife(rec) {
   }
   for (const w of rec.waves) { add(L.area, w[7] || "?", 1); if (w[8]) for (const h of String(w[8]).split("+")) add(L.heat, h, 1); }
   for (const [id, cost] of rec.dp) { const D = L.depot[id] || (L.depot[id] = { n: 0, gems: 0 }); D.n++; D.gems += cost; }
-  try { localStorage.setItem(LIFE_KEY, JSON.stringify(L)); } catch (e) {}
+  try { saveItem(LIFE_KEY, JSON.stringify(L)); } catch (e) {}
 }
 // ==== end of local run statistics ====
 
@@ -545,13 +550,13 @@ try {
 } catch (e) {}
 function resetAchievements() { earnedThisGame = []; achStat = {}; }
 function unlock(id) {
-  if (state === "title") return;                  // attract mode earns nothing
+  if (state === "title" || testFly) return;       // attract mode and a test flight earn nothing
   const a = ACHIEVEMENTS.find(x => x.id === id);
   if (!a) return;
   if (!earnedThisGame.includes(id)) earnedThisGame.push(id);
   if (unlocked[id]) return;
   unlocked[id] = Date.now();
-  try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {}
+  try { saveItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {}
   achToasts.push({ name: a.name, t: 0 });
   achJingle();
 }

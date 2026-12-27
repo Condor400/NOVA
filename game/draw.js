@@ -387,6 +387,7 @@ function drawHUD(p) {
         ctx.fillRect(x0 + i * 4, by - 1, 3, 5);
       }
     }
+    if (testFly) { text("TEST FLIGHT 0:" + String(Math.ceil(Math.max(0, testFly.t))).padStart(2, "0"), FW / 2, by - 1, testFly.t < 10 ? "#ff9a3a" : "#62eaff", 1, "center"); return; }
     if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");
     const gt = (gemPurse > 0 ? CURRENCY + " " + gemPurse : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
     const gx = HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3);
@@ -787,7 +788,7 @@ for (const s of seekers) {
   drawMedalToasts();                               // medals, new ranks, challenges (game/pilot.js)
 
   // the Hangar and the boon cards dim the whole field under them
-  const shade = prepOpen ? "rgba(4,4,10,0.94)" : prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && !yardOpen && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
+  const shade = prepOpen ? "rgba(4,4,10,0.94)" : prChoice || depotOpen || testFly && testFly.over ? "rgba(0,0,0,0.72)" : state === "title" && !yardOpen && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
   if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
   // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
   // into the middle of the field (engine/screen.js)
@@ -836,6 +837,7 @@ function drawBlast(n, thick) {
 }
 function drawBox(p) {
   if (prepOpen) { drawPrep(p); return; }
+  if (testFly && testFly.over) { drawTestFlight(); return; }
   if (state === "title" && pilotOpen) drawPilot();
   else if (state === "title" && hangarOpen) { if (!yardOpen) drawHangar(p); }
   else if (state === "title") {

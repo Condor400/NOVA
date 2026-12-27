@@ -22,7 +22,7 @@ function novaTouchInit() {
     far: 0,                                        // the ability's few uses are precious: keep it away from FIRE
     ability: i => slotInfo(i),
     use: i => useSlot(i),
-    active: () => (state === "play" || state === "dying") && !paused && !prChoice && !depotOpen,
+    active: () => (state === "play" || state === "dying") && !paused && !prChoice && !depotOpen && !(testFly && testFly.over),
     colors: () => { const p = pal(); return { a: p.hud, c: p.plHi }; },
     stick: { dead: STICK_DEAD, thrust: STICK_THRUST, full: STICK_FULL, max: STICK_MAX, scale: SENS },
     throttle: () => ship && ship.alive ? ship.thrust : 0,
@@ -40,6 +40,7 @@ window.addEventListener("pointerdown", e => {
   if (yardOpen && !paused) { yardTap(lp); return; }           // the Shipyard uses the whole field (game/shipyard.js)
   const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
   if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
+  if (testFly && testFly.over) { testFlightTap(bq); return; }
   if (depotOpen) { depotTap(bq); return; }                   // the Supply Depot's trade screen
   if (state === "title" && !hangarOpen && !pilotOpen && prIn(bq, NOVA_T_LAUNCH)) { openPrep(); return; }
   if (state === "title" && pilotTap(bq)) return;

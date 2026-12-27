@@ -78,9 +78,9 @@ function prLoad() {
   try { const r = JSON.parse(localStorage.getItem(PR_RANK_KEY) || "{}"); prRankXP = r && Number.isFinite(r.xp) ? Math.max(0, Math.floor(r.xp)) : 0; prBest = r && Number.isFinite(r.best) ? Math.max(0, r.best | 0) : 0; } catch (e) {}
 }
 function prSave() {
-  try { localStorage.setItem(PR_BANK_KEY, JSON.stringify({ v: 1, gems: Math.floor(prBankN), scrap: Math.floor(prScrap) })); } catch (e) {}
-  try { localStorage.setItem(PR_SHOP_KEY, JSON.stringify(prShop)); } catch (e) {}
-  try { localStorage.setItem(PR_RANK_KEY, JSON.stringify({ xp: Math.floor(prRankXP), best: prBest })); } catch (e) {}
+  try { saveItem(PR_BANK_KEY, JSON.stringify({ v: 1, gems: Math.floor(prBankN), scrap: Math.floor(prScrap) })); } catch (e) {}
+  try { saveItem(PR_SHOP_KEY, JSON.stringify(prShop)); } catch (e) {}
+  try { saveItem(PR_RANK_KEY, JSON.stringify({ xp: Math.floor(prRankXP), best: prBest })); } catch (e) {}
   if (typeof psSoon === "function") psSoon();
 }
 prLoad();
@@ -124,7 +124,7 @@ const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 function prStart() {
   prRun = { boons: {}, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
-  prRun.fit = fitOf(yard[FIT_SHIP]);
+  prRun.fit = testFly && testFly.fit || fitOf(yard[FIT_SHIP]);
   prRun.ab = abilityPick(SHIPS.find(h => h.id === prRun.s2));
   prChoice = null; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
@@ -136,7 +136,7 @@ function prStart() {
 const prWarpOpen = w => prRank() >= w.rank && prBest >= w.best;
 // a kill (or anything that gives XP): fills the run level and the permanent rank
 function prXP(n) {
-  if (state === "title" || n <= 0) return;
+  if (state === "title" || testFly || n <= 0) return;
   prRun.xp += n; prRankXP += n; prRun.lvXP += n;
   pilotXP(n);                                         // ship mastery and named ranks (game/pilot.js)
   while (prRun.lvXP >= prLvNeed(prRun.level)) {

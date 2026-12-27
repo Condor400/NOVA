@@ -21,6 +21,7 @@ function update(dt) {
   if (slide) { updateSlide(dt); return; }
   if (arrival && !updateArrival(dt)) return;         // the corner star brings a boss in (game/star.js): everything waits
   if (depotOpen) return;                             // the Supply Depot's trade screen is open (game/depot.js)            // the sector change (game/paths.js): everything waits
+  if (testFly && updateTestFlight(dt)) return;       // the TEST FLIGHT's clock (game/testflight.js)
   updateSky(dt);
   updateParticles(dt);
   if (bannerTimer > 0) bannerTimer -= dt;

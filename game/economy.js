@@ -143,7 +143,7 @@ function salvLoad() {
     if (s && SALVAGE.ships[s.track]) salv.track = s.track;
   } catch (e) {}
 }
-function salvSave() { try { localStorage.setItem(SALV_KEY, JSON.stringify({ v: 1, parts: salv.parts, track: salv.track })); } catch (e) {} }
+function salvSave() { try { saveItem(SALV_KEY, JSON.stringify({ v: 1, parts: salv.parts, track: salv.track })); } catch (e) {} }
 const blueprint = id => (SALVAGE.ships[id] || { parts: [] }).parts;
 const salvPart = (id, part) => blueprint(id).find(p => p.id === part);
 const partsOf = id => salv.parts[id] || [];

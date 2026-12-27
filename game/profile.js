@@ -29,9 +29,9 @@ function profileKeys() {
 // load every save back into the running game (after an erase or a restore)
 function profileReload() {
   prLoad();
-  pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {} };
+  pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {}, news: 0, wins: {} };
   pilotLoad(); pilotSave();
-  yardLoad();
+  yardLoad(); salvLoad();
   scores = loadScores(); hi = scores[0] || 0; isBest = false;
   unlocked = {};
   try { const u = JSON.parse(localStorage.getItem(UNLOCK_KEY) || "{}"); if (u && typeof u === "object" && !Array.isArray(u)) unlocked = u; } catch (e) {}
