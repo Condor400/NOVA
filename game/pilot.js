@@ -15,6 +15,7 @@ const MAST = PILOT.mastery;
 // ---------- saved pilot record ----------
 // medals: lifetime count per medal; chal: the three challenges; mast: XP per ship; seen: the last rank rewarded
 // news: unlocks (rank or mastery) earned since the UNLOCKS tab was last opened
+// codex: entries opened so far, by key (1 = read, 2 = new)
 let pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {}, news: 0, wins: {} };   // wins: by ship (game/expedition.js)
 function pilotLoad() {
   let d = null;
@@ -25,37 +26,12 @@ function pilotLoad() {
     if (d.wins && typeof d.wins === "object") for (const k in d.wins) if (SHIP_IDS.includes(k) && d.wins[k]) pilot.wins[k] = { n: Math.max(0, d.wins[k].n | 0), best: Math.max(0, d.wins[k].best | 0), deep: Math.max(0, d.wins[k].deep | 0) };
     if (Array.isArray(d.chal)) pilot.chal = d.chal.filter(c => c && CHAL[c.id]).map(c => ({ id: c.id, tier: clamp(c.tier | 0, 0, 2), prog: Math.max(0, +c.prog || 0) })).slice(0, 3);
     pilot.seen = Math.max(0, d.seen | 0); pilot.news = clamp(d.news | 0, 0, 99);
-    if (d.codex && typeof d.codex === "object") for (const k in d.codex) if (CODEX.some(c => c.key === k)) pilot.codex[k] = 1;
+    if (d.codex && typeof d.codex === "object") for (const k in d.codex) if (d.codex[k]) pilot.codex[k] = d.codex[k] === 2 ? 2 : 1;
   }
   if (!pilot.seen) pilot.seen = prRank();          // ranks reached before this update pay nothing
   while (pilot.chal.length < 3) pilot.chal.push(chalNew());
 }
 function pilotSave() { try { saveItem(PILOT_KEY, JSON.stringify(pilot)); } catch (e) {} }
-
-// ---------- the Codex: lore for every boss, elite and area you have met ----------
-const CODEX = [
-  ...ENEMY_DATA.bossOrder.map(k => ({ key: "boss." + k, kind: "BOSS", name: BOSS_TYPES[k].name, col: (ENEMY_COL[k] || ENEMY_COL.boss)[0], lore: BOSS_TYPES[k].lore })),
-  { key: "vetch", kind: "ALIEN SPECIES", name: ENEMY_DATA.vetch.name, col: ENEMY_DATA.vetch.col, lore: ENEMY_DATA.vetch.lore },   // b62
-  ...ELITE.affixes.map(a => ({ key: "elite." + a.id, kind: "ELITE ALIEN", name: a.name + " ELITE", col: a.col, lore: a.lore })),
-  ...AREAS.types.map(a => ({ key: "area." + a.id, kind: "AREA", name: a.name, col: a.col, lore: a.lore })),
-  ...(ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.map(k => ({ key: "alpha." + k, kind: "ALPHA", name: ENEMY_DATA.alphas[k].name, col: ENEMY_COL[k][0], lore: ENEMY_DATA.alphas[k].lore })) : []),   // b65/b70
-  // b82: the Brood Matron and the Siege Beetle are big elites now (keys kept, so the Codex you already have stays)
-  ...(ENEMY_DATA.alphas && ENEMY_DATA.alphas.bigElites ? [{ key: "bigelite", kind: "ELITE ALIEN", name: "BIG ELITES", col: "#ffd23a", lore: ENEMY_DATA.alphas.bigElites.lore },
-    ...ENEMY_DATA.alphas.bigElites.kinds.map(k => ({ key: "alpha." + k, kind: "BIG ELITE", name: ENEMY_DATA.alphas[k].name, col: ENEMY_COL[k][0], lore: ENEMY_DATA.alphas[k].lore }))] : []),
-  ...Object.keys(ENEMIES).filter(k => ENEMIES[k].lore && !ENEMIES[k].bossOnly).map(k => ({ key: "caste." + k, kind: "ALIEN CASTE", name: ENEMIES[k].name, col: (ENEMY_COL[k] || ENEMY_COL.manta)[0], lore: ENEMIES[k].lore })),   // b71: the Mender
-  { key: "formation", kind: "ALIEN FORMATION", name: "COMMANDER", col: "#ffd23a", lore: ENEMY_DATA.formation.lore },
-  { key: "relay", kind: "HARROW SHIELD", name: "RELAY", col: ENEMY_COL.relay[0], lore: ENEMIES.relay.lore },
-  { key: "pylon", kind: "SPINDLE TETHER", name: "PYLON", col: ENEMY_COL.pylon[0], lore: ENEMIES.pylon.lore },
-  { key: "flare", kind: "COSMIC EVENT", name: "SOLAR FLARE", col: "#ffb347", lore: AREAS.events.supernova.flare.lore },
-  { key: "jet", kind: "COSMIC EVENT", name: "QUASAR", col: "#d8b0ff", lore: AREAS.events.blackhole.jet.lore },
-  { key: "tidal", kind: "COSMIC EVENT", name: "TIDAL DISRUPTION", col: "#ffb347", lore: AREAS.events.blackhole.tidal.lore },
-  // b38 sector events (data/areas.js AREAS.events)
-  ...AREAS.heat.filter(h => h.event && AREAS.events[h.event]).map(h => ({ key: "event." + h.event, kind: "SECTOR EVENT", name: h.short || h.name, col: AREAS.eventCol, lore: AREAS.events[h.event].lore })),
-];
-function codexSee(key) {
-  if (testFly || pilot.codex[key] || !CODEX.some(c => c.key === key)) return;
-  pilot.codex[key] = 1;
-}
 
 // ---------- pilot rank ----------
 const rankTitle = (r = prRank()) => { let t = PILOT.rankNames[0][1]; for (const [from, name] of PILOT.rankNames) if (r >= from) t = name; return t; };
@@ -133,7 +109,6 @@ function chalDone(i) {
 let medalRun = null, medalToasts = [];
 let abCtx = null;   // the ability use whose kills are being scored right now (medalAbUse); null for everything else
 function medalRunStart() {
-  codexSee("area." + AREAS.start);
   medalRun = { got: {}, n: 0, streak: 0, multi: 0, multiT: -99, rockT: [], flitT: [], gems: 0, lost: false, warpT: -99 };
   abCtx = null;
   medalToasts = [];
@@ -306,13 +281,13 @@ const PT_TABS = ["PILOT", "MEDALS", "CODEX", "UNLOCKS"];
 const PT_TAB = i => ({ x: 6 + i * 57.5, y: 29, w: 55, h: 14 });
 const PT_BACK = { x: 6, y: 230, w: 64, h: 18 }, PT_GO = { x: 170, y: 230, w: 64, h: 18 };
 const PT_CELL = i => ({ x: 6 + (i % 3) * 77, y: 47 + Math.floor(i / 3) * 18, w: 74, h: 16 });
-const PT_LORE = i => ({ x: 6 + (i % 3) * 77, y: 47 + Math.floor(i / 3) * 10, w: 75, h: 9 });
 function pilotTap(q) {
   if (!pilotOpen) {
     if (!hangarOpen && prIn(q, PT_TITLE)) { pilotOpen = true; pilotTab = 0; pilotSel = -1; beep(880); return true; }
     return false;
   }
   for (let i = 0; i < PT_TABS.length; i++) if (prIn(q, PT_TAB(i))) {
+    if (i === 2) { codexOpen("close"); return true; }   // the same pages as in the pause menu
     pilotTab = i; pilotSel = -1; beep(660);
     if (i === 3 && pilot.news) { pilot.news = 0; pilotSave(); }
     return true;
@@ -326,7 +301,6 @@ function pilotTap(q) {
       if (i < PILOT.medals.length && prIn(q, PT_CELL(k))) { pilotSel = i; beep(660); return true; }
     }
   }
-  if (pilotTab === 2) for (let i = 0; i < CODEX.length; i++) if (prIn(q, PT_LORE(i))) { pilotSel = i; beep(660); return true; }
   if (prIn(q, PT_BACK)) { pilotOpen = false; beep(660); }
   else if (prIn(q, PT_GO)) { openPrep(); }
   return true;
@@ -341,11 +315,11 @@ function drawPilot() {
   text("NOVA FLEET // PILOT RECORD", 12, 14, "#62eaff");
   prCurIcon(176, 12); text(String(prBankN), 230, 13, PROG.curCol, 1, "right");
   PT_TABS.forEach((l, i) => {
-    const b = PT_TAB(i), on = pilotTab === i, news = i === 3 && pilot.news > 0;
+    const b = PT_TAB(i), on = pilotTab === i, news = i === 3 ? pilot.news > 0 : i === 2 && codexUnread() > 0;
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1725", on ? "#62eaff" : news ? "#ffd23a" : "#334455");
     text(l, b.x + b.w / 2, b.y + 4, on ? "#62eaff" : news ? "#ffd23a" : "#8ea9c4", 1, "center");
   });
-  if (pilotTab === 0) drawPilotRecord(); else if (pilotTab === 1) drawPilotMedals(); else if (pilotTab === 2) drawPilotCodex(); else drawPilotUnlocks();
+  if (pilotTab === 0) drawPilotRecord(); else if (pilotTab === 1) drawPilotMedals(); else drawPilotUnlocks();
   prBox(PT_BACK.x, PT_BACK.y, PT_BACK.w, PT_BACK.h, "#12121a", "#666688");
   text("BACK", PT_BACK.x + PT_BACK.w / 2, PT_BACK.y + 7, "#ffffff", 1, "center");
   prBox(PT_GO.x, PT_GO.y, PT_GO.w, PT_GO.h, "#0b1725", "#62eaff");
@@ -411,20 +385,6 @@ function drawPilotMedals() {
       text(l, b.x + b.w / 2, b.y + 4, "#62eaff", 1, "center");
     }
   }
-}
-
-function drawPilotCodex() {
-  CODEX.forEach((c, i) => {
-    const b = PT_LORE(i), seen = !!pilot.codex[c.key], sel = pilotSel === i;
-    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : "#12121a", sel ? "#62eaff" : seen ? mixHex(c.col, "#000000", 0.5) : "#26263a");
-    text(seen ? c.name : "???", b.x + 3, b.y + 2, seen ? c.col : "#444455");
-  });
-  const c = CODEX[pilotSel], y0 = 47 + Math.ceil(CODEX.length / 3) * 10 + 1;
-  if (!c) { text("TAP AN ENTRY. NEW ONES UNLOCK AS YOU MEET THEM.", 8, y0 + 2, "#9a98b8"); return; }
-  if (!pilot.codex[c.key]) { text("NOT YET ENCOUNTERED", 8, y0 + 2, "#666677"); return; }
-  text(c.name, 8, y0 + 2, c.col); text(c.kind, 232, y0 + 2, "#6b7a90", 1, "right");
-  let y = y0 + 11;
-  for (const l of wrapText([c.lore || ""], 56)) { if (y > 222) break; text(l, 8, y, "#cccccc"); y += 7; }
 }
 
 // UNLOCKS: what each Pilot Rank opens (left) and what each mastery level of the ship you fly adds (right)

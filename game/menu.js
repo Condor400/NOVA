@@ -175,7 +175,7 @@ const MENU = {
       "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. You can buy " + CFG.loadout.perShop + " items at a stop, but only " + CFG.loadout.perExit + " after SECTOR 15. The other two also sell STREAK LOCK, which keeps your SIGNATURE streak when a fast meteor gets away, and ALLY OVERHAUL, which recharges your ally twice as fast. Both last 5 waves. Only the depot after SECTOR 15 has a bank, where you can also WITHDRAW until you carry " + CFG.loadout.withdraw + ". LEAVE takes you on to the next wave.",
       "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot fits its reward for free. The last depot has none.",
       "#CODEX",
-      "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",
+      "The CODEX is in this menu, in a game or out of one, and on the PILOT page. It has the story and the WEAKNESS of every boss and alien. A boss's entry opens one sector before the fight. A gold dot on the menu button means a new entry is waiting.",
     ] },
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id, null, true)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
@@ -221,7 +221,7 @@ const MENU_ITEM_H = 20;          // height of one menu row (logical px)
 const MENU_SAVE_DAYS = 30;       // a saved game older than this is dropped
 const MENU_SAVE_KEY = "arcade." + GAME_ID + ".save";
 // the menu's buttons: [label, what it does]; RESUME reads CLOSE on the title screen, RETURN TO TITLE only shows in a game
-const MENU_ITEMS = [["RESUME", () => menuClose()], ["ACHIEVEMENTS", () => menuGo("ach")],
+const MENU_ITEMS = [["RESUME", () => menuClose()], ["CODEX", () => codexOpen("main")], ["ACHIEVEMENTS", () => menuGo("ach")],
   ["SETTINGS", () => menuGo("set")], ["CONTROLS", () => menuGo("pad")], ["HOW TO PLAY", () => menuGo("howto")],
   ["RETURN TO TITLE", () => menuReturnToTitle()]];
 const MENU_ITEMS_TEST = [...MENU_ITEMS.slice(0, -1), ["END TEST FLIGHT", () => menuReturnToTitle()]];
@@ -238,7 +238,7 @@ mg.imageSmoothingEnabled = false;
   st.textContent = ".arcade-menu-open .arrowpad{visibility:hidden}";   // game-made DOM controls hide while the menu is up
   document.head.appendChild(st);
 })();
-// more menu pages, added by other scripts (the dev/ tools): MENU_VIEWS[name] = { draw(col), tap(q), back }
+// more menu pages, added by other scripts (the dev/ tools): MENU_VIEWS[name] = { draw(col), tap(q), back: a page or a function }
 // draw and tap use the 240 x 256 page; back is the page < BACK goes to (the main menu if not set)
 const MENU_VIEWS = {};
 const mnu = { open: false, view: "main", sel: 0, page: 0, pausedIt: false, t: 0, save: null, swipe: null };
@@ -347,6 +347,7 @@ function menuCorner(col) {
   const b = cornerBtn();
   mg.fillStyle = HUD_TAP ? CORNER_BACK : "#000000"; mg.fillRect(b.x - 5, b.y, 10, HUD_TAP ? 9 : 8);
   menuIcon(b.x - 4, b.y + 1, col);
+  if (codexFresh && !mnu.open && menuPlaying()) { mg.fillStyle = "#ffd23a"; mg.fillRect(b.x + 2, b.y, 3, 3); }   // a new Codex entry waits in the menu
 }
 // a sub-page's frame: title, and the X at the top left that leaves the page
 const SUB = { x: 6, y: 10, w: 228, h: 238 };
@@ -716,6 +717,7 @@ function drawMain(col) {
     const y = b.y + 17 + i * MENU_ITEM_H;
     mBox(b.x + 4, y, b.w - 8, MENU_ITEM_H - 3, i === 0 ? col : "#555555", "#000000");
     mText(label, b.x + 9, y + 4, i === 0 ? col : "#ffffff", 2);
+    if (label === "CODEX" && codexUnread()) mText(codexUnread() + " NEW", b.x + b.w - 9, y + 6, "#ffd23a", 1, "right");
   });
   if (menuPlaying()) mText("GAME PAUSED", b.x + b.w / 2, b.y + b.h - 9, "#888888", 1, "center");
 }
@@ -768,9 +770,9 @@ function menuFrameLoop(now) {
     mnuC.style.width = parseFloat(cvs.style.width) * mnuC.width / cvs.width + "px"; mnuC.style.height = parseFloat(cvs.style.height) * mnuC.height / cvs.height + "px";
   }
   mnu.t += 1 / 60;
-  const col = menuHud();
-  if (!mnu.open && menuIconKey === col) { requestAnimationFrame(menuFrameLoop); return; }      // closed: only the icon, repainted when its color changes
-  menuIconKey = mnu.open ? "" : col;
+  const col = menuHud(), iconKey = col + (codexFresh && menuPlaying());
+  if (!mnu.open && menuIconKey === iconKey) { requestAnimationFrame(menuFrameLoop); return; }      // closed: only the icon, repainted when its color changes
+  menuIconKey = mnu.open ? "" : iconKey;
   mg.clearRect(0, 0, mnuC.width, mnuC.height);
   if (!mnu.open) {
     menuCorner(col);
@@ -805,7 +807,7 @@ function menuTap(q) {
     if (q.x >= b.x + 4 && q.x < b.x + b.w - 4 && i >= 0 && i < menuItemsForView().length && dy < MENU_ITEM_H - 3) mainPick(i);
     return;
   }
-  if (inR(q, SUB.x, SUB.y, 44, 15)) { menuGo((MENU_VIEWS[v] && MENU_VIEWS[v].back) || "main"); return; }   // < BACK
+  if (inR(q, SUB.x, SUB.y, 44, 15)) { const B = (MENU_VIEWS[v] && MENU_VIEWS[v].back) || "main"; if (typeof B === "function") B(); else menuGo(B); return; }   // < BACK
   if (MENU_VIEWS[v]) MENU_VIEWS[v].tap(q);
   else if (v === "set") setTap(q);
   else if (v === "pad") padTap(q);
