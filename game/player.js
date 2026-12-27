@@ -58,7 +58,10 @@ function launchSpot(id = evt && evt.id) {
     for (const [fx, fy] of [[0.25, 0.5], [0.75, 0.5], [0.5, 0.2], [0.5, 0.8]]) { const x = FW * fx, y = PH * fy, d = Math.abs(evt.T.nearest(evt, x, y).d); if (d > bd) { bd = d; best = { x, y }; } }
     return best;
   }
-  if (id === "kilonova") return { x: FW / 2, y: PH * (evt && evt.id === id && evt.stage.remnant ? 0.5 : AREAS.events.kilonova.launch) };
+  if (id === "kilonova") {                          // inside the two stars' orbit; out by the edge once they fall together; mid-field under the star they became
+    const E = AREAS.events.kilonova, on = evt && evt.id === id;
+    return { x: FW / 2, y: PH * (on && evt.stage.remnant ? 0.5 : E.launch[on && (evt.merged || evt.T.late(evt, E)) ? 1 : 0]) };
+  }
   const p = id === "pulsar" && wdist(FW * PULSAR.spot[0], PH * PULSAR.spot[1], FW / 2, PH / 2) < 60;
   return { x: FW / 2, y: PH * (p ? 0.78 : 0.5) };
 }

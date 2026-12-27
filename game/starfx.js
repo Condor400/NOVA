@@ -129,18 +129,20 @@ const STARFX = {
     }
     this.done();
   },
-  // a star's wake round its orbit: specks shed behind it that spread and cool
-  wake(cx, cy, r, ang, dir, a, hue, len, seed) {
+  // a star's wake round its orbit: specks shed behind it that spread and cool. flat: the orbit's height over its width (1 = a circle)
+  wake(cx, cy, r, ang, dir, a, hue, len, seed, flat = 1) {
     this.add();
+    ctx.save(); ctx.translate(cx, cy + TOP); ctx.scale(1, flat);
     ctx.lineCap = "butt";
     for (let j = 0; j < 12; j++) {                   // the soft light under them
       const k = 1 - j / 12, a0 = ang - dir * len * 0.7 * j / 12, a1 = a0 - dir * len * 0.7 / 12, w = 4 + 8 * k;
-      ctx.globalAlpha = a * 0.55 * k * k; this.soft(cx, cy + TOP, r - w, r + w, [[0, rgba(hue[3], 0)], [0.5, rgba(hue[2], 1)], [1, rgba(hue[3], 0)]], Math.min(a0, a1), Math.max(a0, a1));
+      ctx.globalAlpha = a * 0.55 * k * k; this.soft(0, 0, r - w, r + w, [[0, rgba(hue[3], 0)], [0.5, rgba(hue[2], 1)], [1, rgba(hue[3], 0)]], Math.min(a0, a1), Math.max(a0, a1));
     }
+    ctx.restore();
     for (let i = 0; i < 170; i++) {
       const k = (this.hash(i + seed) + time * (0.18 + 0.1 * this.hash(i + seed + 200))) % 1, an = ang - dir * k * len, w = (this.hash(i + seed + 400) - 0.5) * (8 + 20 * k), R = r + w;
       ctx.globalAlpha = a * (1 - k) * 0.95; ctx.fillStyle = i % 6 ? this.ramp(hue, k * 1.15) : "#ffffff";
-      pip(cx + Math.cos(an) * R, cy + Math.sin(an) * R + TOP, k < 0.25 ? 1.33 : k < 0.6 ? 1 : 0.67);
+      pip(cx + Math.cos(an) * R, cy + Math.sin(an) * R * flat + TOP, k < 0.25 ? 1.33 : k < 0.6 ? 1 : 0.67);
     }
     this.done();
   },

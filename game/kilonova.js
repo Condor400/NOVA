@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: the KILONOVA (EV_TYPES entry, see game/events.js)
-   The dying stars' act on dives: two neutron stars circle each other in the middle of the field, closer every sector, and send
-   out ripples that shove you outward and can be ridden. In the act's last sector they merge: be outside the marked ring.
+   The dying stars' act on dives: two neutron stars circle the whole field near its edges, a little closer in and faster every
+   sector, and send out ripples from its middle that shove you outward and can be ridden. In the act's last sector they merge: be outside the marked ring.
    The one star they become stays, high up, through the boss's fight. Tuning: AREAS.events.kilonova in data/areas.js. */
 EV_TYPES.kilonova = {
   start(v, E) {
@@ -17,13 +17,18 @@ EV_TYPES.kilonova = {
     v.y0 = arrival && arrival.id === "kilonova" ? arrival.from.y : null;    // fresh from the merger: the star climbs from there
     this.place(v, E, 0);
   },
+  // the oval they circle on, as [px out sideways, px out up and down]: it fits the field, and shrinks to nothing as they fall together
+  oval(v, E) {
+    const k = v.stage.orbit[0] * (1 - v.close), [x, y] = E.spot;
+    return [FW * Math.min(x, 1 - x) * k, PH * Math.min(y, 1 - y) * k];
+  },
   // every frame: the field can change size
   place(v, E, dt) {
-    const st = v.stage, r = evShort() * st.orbit[0] * (1 - v.close);
+    const st = v.stage, [rx, ry] = this.oval(v, E);
     v.x = FW * E.spot[0]; v.y = st.remnant ? st.y : PH * E.spot[1];
     if (st.remnant && v.y0 != null) v.y += (v.y0 - v.y) * Math.pow(clamp(1 - v.t / st.riseSecs, 0, 1), 2);
     v.s.forEach((s, i) => {
-      const a = v.ang + i * Math.PI, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r;
+      const a = v.ang + i * Math.PI, x = v.x + Math.cos(a) * rx, y = v.y + Math.sin(a) * ry;
       if (dt > 0) { s.vx = (x - s.x) / dt; s.vy = (y - s.y) / dt; }
       s.x = x; s.y = y;
     });
@@ -34,7 +39,7 @@ EV_TYPES.kilonova = {
   fall(v, k) { v.close = Math.pow(k, 1.6); },
   update(v, E, dt, live) {
     const st = v.stage, late = this.late(v, E), k = late ? clamp(1 - v.left / E.merge.warn, 0, 1) : 0;
-    v.ang += v.dir * Math.PI * 2 / st.orbit[1] * dt * (1 + 7 * v.close);
+    v.ang += v.dir * Math.PI * 2 / st.orbit[1] * dt * (1 + E.merge.whirl * Math.pow(v.close, 3));
     if (late) this.fall(v, k);
     this.place(v, E, dt);
     if (v.flash > 0) v.flash -= dt;
@@ -174,9 +179,9 @@ EV_TYPES.kilonova = {
     ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
     for (const q of v.rings) { const f = a * clamp(1 - q.r / far, 0, 1); if (f > 0) STARFX.ripple(q, f); }
     if (!v.merged) {
-      const r = Math.hypot(v.s[0].x - v.x, v.s[0].y - v.y), H = STARFX.HUES, hot = v.close > 0.12;
-      STARFX.arms(v.x, v.y, r + 6, r + evShort() * 0.3, v.ang, v.dir, a * (0.55 + 0.45 * v.close), hot ? H.gold : ["#d8e8ff", "#7fa8ff", "#6a5cff", "#4a2ab0"]);
-      if (r > 3) { STARFX.wake(v.x, v.y, r, v.ang, v.dir, a, H.blue, 1.5, 0); STARFX.wake(v.x, v.y, r, v.ang + Math.PI, v.dir, a, H.violet, 1.5, 900); }
+      const [r, ry] = this.oval(v, E), len = clamp(240 / Math.max(r, 1), 0.6, 1.5), H = STARFX.HUES, hot = v.close > 0.12;
+      if (hot) STARFX.arms(v.x, v.y, r + 6, r + evShort() * 0.3, v.ang, v.dir, a * clamp((v.close - 0.12) * 2.5, 0, 1), H.gold);   // light winding off them as they fall together
+      if (r > 3) { STARFX.wake(v.x, v.y, r, v.ang, v.dir, a, H.blue, len, 0, ry / r); STARFX.wake(v.x, v.y, r, v.ang + Math.PI, v.dir, a, H.violet, len, 900, ry / r); }
       if (v.close > 0.2) evGlow(v.x, y0, 26 + 44 * v.close, [[0, "rgba(255,226,160,0.85)"], [0.3, "rgba(255,140,50,0.4)"], [1, "rgba(160,30,60,0)"]], a * (v.close - 0.2), true);     // the matter they share, glowing hotter as they touch
     } else STARFX.disk(v.x, v.y, a, STARFX.HUES.gold, 13, v.stage.remnant ? 52 : 64, 200, v.dir, 0.25 * v.dir, false);
     this.drawCloud(v);
@@ -215,7 +220,7 @@ EV_TYPES.kilonova = {
     if (v.merged) {
       STARFX.star(v.x, v.y, a, H.gold, 8, { turn: time * 1.6 * v.dir, heat: v.R > 0 ? 1 : 0.2 });
       STARFX.disk(v.x, v.y, a, H.gold, 13, v.stage.remnant ? 52 : 64, 200, v.dir, 0.25 * v.dir, true);
-    } else v.s.forEach((s, i) => STARFX.star(s.x, s.y, a, i ? H.violet : H.blue, 7.5, { turn: v.dir * time * 1.8 + i * 1.3, heat: v.close, pull: [v.ang + (i ? 0 : Math.PI), clamp(v.close * 1.4, 0, 1)] }));
+    } else v.s.forEach((s, i) => STARFX.star(s.x, s.y, a, i ? H.violet : H.blue, 7.5, { turn: v.dir * time * 1.8 + i * 1.3, heat: v.close, pull: [Math.atan2(v.y - s.y, v.x - s.x), clamp(v.close * 1.4, 0, 1)] }));
     if (v.R > 0) {                                   // the shell: the superflare's front of fire, in gold, torn into fingers; past the ring it thins out
       const D = this.deadly(E), k = v.R <= D ? 1 : clamp(1 - (v.R - D) / (D * 1.6), 0, 1) * 0.5;
       ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
@@ -227,7 +232,7 @@ EV_TYPES.kilonova = {
   hud(v, E) {
     if (v.won || !v.stage.merge || v.merged) return;
     const late = this.late(v, E), col = late ? (Math.floor(time * 8) % 2 ? "#ffffff" : "#ff8a3a") : "#9fc4ff";
-    const ty = Math.round(v.y + evShort() * v.stage.orbit[0]) + 16 + TOP;
+    const ty = Math.round(v.y + evShort() * 0.16) + 16 + TOP;
     text("MERGER", v.x, ty, col, 1, "center"); text(String(Math.max(0, Math.ceil(v.left))), v.x, ty + 8, col, late ? 2 : 1, "center");
   },
 };
