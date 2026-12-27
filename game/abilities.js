@@ -3,51 +3,71 @@
 // icon-color: deep-brown; icon-glyph: sf:wand.and.stars;
 "use strict";
 /* NOVA: abilities
-   Abilities (two buttons), the wingman (its own button) and orbiters. */
+   The ability button, the ally button and orbiters. */
 
-// ---------- abilities (two buttons, each with its own charges) ----------
-// Every kill charges each equipped charge ability on its own: slotCharges[i] and
-// slotKills[i] belong to button i, so using one never spends the other's charges.
-// NO RESUPPLY (heat noCharge): nothing charges the buttons this sector
-const chargeBlocked = () => state !== "title" && SEC().noCharge;
-function chargeSlot1(n) {
-  if (!slotCharged() || chargeBlocked()) return;
-  for (let i = 0; i < 2; i++) {
-    const A = slotAbility(i);
-    if (!A || A.cooldown) continue;                // a cooldown ability (WARP) recharges on its own timer
-    if (state === "title" || slotCharges[i] >= s1Max()) { slotKills[i] = 0; if (state !== "title") statAbility(i, 2, n); continue; }
-    slotKills[i] += n;
-    while (slotKills[i] >= s1Need() && slotCharges[i] < s1Max()) {
-      slotKills[i] -= s1Need(); slotCharges[i]++; sfx.charged();
-      if (ship) popup(ship.x, ship.y - 10 - 7 * i, A.name + " READY");
-    }
-    if (slotCharges[i] >= s1Max()) slotKills[i] = 0;
-  }
+// ---------- the ability: one per run, with uses you buy ----------
+// You pick one of the ship's two abilities in the LAUNCH BAY (game/prep.js). A run starts with CFG.loadout.freeUses
+// uses; more are bought there or at a Supply Depot, and a few finds give one. Nothing recharges it,
+// and CFG.loadout.useGap s have to pass between two uses.
+// add n uses, as many as the ship can hold; returns how many fitted
+function abGive(n = 1) {
+  const got = clamp(useCap() - abUses, 0, n), A = slotAbility(0);
+  if (!A || got <= 0) return 0;
+  abUses += got; statAbility(0, 2, got); sfx.charged();
+  if (ship) popup(ship.x, ship.y - 10, A.name + " +" + got);
+  return got;
 }
-// add one charge to every charge ability (a boon that gives a charge right away)
-function giveCharge() { if (chargeBlocked()) return; for (let i = 0; i < 2; i++) slotCharges[i] = Math.min(s1Max(), slotCharges[i] + 1); }
-
+// ability A at the size the ship's stats give it: the numbers named in A.surge grow with the surge stat
+function abSized(A) {
+  const k = S().surge;
+  if (!A.surge || k === 1) return A;
+  const B = { ...A };
+  for (const f of A.surge) B[f] = A[f] * k;
+  return B;
+}
 
 // REGISTRY: ability behaviors by CFG.abilities[].type. use(A) fires ability A
 // (its config entry); the shared update and draw code reads the numbers off A.
-// Two ability buttons, each with its own charges (earned by breaking things);
-// an ability with a cooldown (WARP) recharges on its own timer instead.
-const ALLY_SLOT = 2;                               // the third button: the ship's wingman or gunship (see THE WINGMAN BUTTON)
-const slotAbility = i => i === ALLY_SLOT ? shipWingman(hullNow()) : ABILITIES.find(a => a.id === prSlot(i)) || null;
-// an ability can't fire again while its own effect is still out (the other button can)
+// Button 0 is the run's ability, button 1 the ship's ally.
+const ALLY_SLOT = 1;                               // the ship's wingman or gunship (see THE WINGMAN BUTTON)
+const slotAbility = i => i === ALLY_SLOT ? shipWingman(hullNow()) : ABILITIES.find(a => a.id === runAbility()) || null;
+// an ability can't fire again while its own effect is still out
 const abilityBusy = A => A.type === "custom" ? customFx.some(f => f.A === A) : A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
   A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : A.type === "wing" ? wingLive(A) : A.type === "decoy" ? !!decoy :
-  A.type === "stasis" ? !!stasis : A.type === "overdrive" ? !!abOver : false;
+  A.type === "stasis" ? !!stasis : A.type === "overdrive" ? !!abOver : A.type === "warp" ? !!warpRequest : false;
 // b19: weapon power above 1 (Resonance Array) also adds to the boss damage of the abilities
 // that don't deal weapon power (Nova Pulse, Shard Storm, Arc, Warp's mini nova), at most CFG.abilityBoss.powerCap
-const abBossDmg = A => (A.bossDamage || 0) + clamp(Math.floor(weaponPower()) - 1, 0, (CFG.abilityBoss || {}).powerCap || 0);
-const abilityCooldown = A => A.type === "warp" ? warpTimer : A.type === "custom" ? customCd[A.id] || 0 : 0;   // seconds left on a cooldown ability
+const abBossDmg = A => !A.bossDamage ? 0 : A.bossDamage + clamp(Math.floor(weaponPower()) - 1, 0, (CFG.abilityBoss || {}).powerCap || 0);
+// All abilities together take at most CFG.abilityBoss.share of a boss's or mini boss's full hull in one fight.
+// o: the boss or alpha; returns what is left of dmg
+const abShare = (o, dmg) => Math.max(0, Math.min(dmg, o.max * CFG.abilityBoss.share - (o.abDmg || 0)));
+function abSpent(o, dealt, x, y) {
+  if (dealt > 0) o.abDmg = (o.abDmg || 0) + dealt;
+  if (!o.abProof && abShare(o, 1) < 1e-6) { o.abProof = true; popup(x, y - 12, "ABILITY PROOF"); }
+}
+function abHitBoss(dmg, x, y) {
+  const b = boss;
+  if (!b || !b.entered || b.ghost || dmg <= 0) return false;
+  const n = abShare(b, dmg), hp = b.hp;
+  if (n <= 0) { explode(x, y, "#8a8aa0", 3, 25); return true; }
+  if (!hitBoss(n, x, y)) return false;
+  abSpent(b, hp - b.hp, x, y);
+  return true;
+}
+function abHitAlpha(dmg) {
+  const g = alphaAb();
+  if (!g || dmg <= 0) return;
+  const n = abShare(g, dmg), hp = g.hp;
+  if (n <= 0) { explode(g.x, g.y, "#8a8aa0", 3, 25); return; }
+  alphaDamage(g, n); abSpent(g, hp - g.hp, g.x, g.y);
+}
+const abilityCooldown = A => customCd[A.id] || 0;   // seconds left on a custom ability with a cooldown
 function abilityReady(i) {
   const A = slotAbility(i);
   if (!A || !canAct()) return false;
   if (i === ALLY_SLOT) return allyTimer <= 0 && !allyLocked() && !wingLive(A);
   if (A.type === "beam" && !lanceTarget(A)) return false;   // Photon Lance waits for a target in range
-  return A.cooldown ? abilityCooldown(A) <= 0 : slotCharges[i] > 0 && !abilityBusy(A);
+  return A.cooldown ? abilityCooldown(A) <= 0 : abUses > 0 && useWait <= 0 && !abilityBusy(A);
 }
 const ABILITY_TYPES = {
   pulse: useNova, seekers: useStorm, beam: useLance, arc: useArc, ram: useDrive,
@@ -61,8 +81,8 @@ const ABILITY_TYPES = {
 // NOVA-assets.js) call addAbility({ id, name, label, desc, help, art, sound, cooldown, ships,
 // slot, use(A), ...numbers }). use(A) fires it: return false if it can't fire (nothing is spent),
 // or an effect { update(dt), draw(p) } that runs every frame until update returns false.
-// No cooldown = it uses charges like the built-in abilities. ships: ship ids that get it on
-// button slot (0 or 1, default 1). art: 7x7 rows for the button (W white, C accent).
+// No cooldown = each firing takes a bought use, like the built-in abilities (price: iridium a use). ships: ship ids
+// that can pick it, in place of their first or second ability (slot 0 or 1, default 1). art: 7x7 rows for the button (W white, C accent).
 let customFx = [], customCd = {};
 function addAbility(def) {
   if (!def || !def.id || typeof def.use !== "function") { warnOnce("a custom ability needs an id and a use() function"); return null; }
@@ -133,7 +153,8 @@ function updateNovaPull(dt) {
   // the Harrow, comets, mines and shots are not pulled
   if (nova.t >= A.pullSecs) {                       // release: the blast starts from where the ship is now
     nova.phase = "blast"; nova.t = 0; nova.r = 0;
-    playSound(A.blastSound || "novaPulse");
+    playSound(A.blastSound || "novaPulse"); addShake(3);
+    if (A.echo) startMiniNova({ ...A, ...A.echo, echo: null }, nova.x, nova.y, A.echo.after);   // a second ring follows the first
   }
 }
 function updateNova(dt) {
@@ -167,20 +188,20 @@ function novaBlast(n) {
     const dx = wdx(k.x - n.x), dy = wdy(k.y - n.y), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
     k.vx = ux * A.push; k.vy = uy * A.push;         // the pieces head outward...
     const n0 = rocks.length - 1;
-    scoreBreak(i, ux * 400, uy * 400, "ability");
+    scoreBreak(i, ux * 400, uy * 400);
     for (const c of rocks.slice(Math.max(0, n0))) {  // ...and get an extra shove; this blast leaves them alone
       if (n.hit.has(c)) continue;
       n.hit.add(c); c.vx += ux * A.push; c.vy += uy * A.push;
     }
     n.n++;
   }
-  for (const f of flitters) { if (f.dead || !touches(f, f.x, f.y, 2)) continue; n.hit.add(f); killFlitter(f, true, false); }
-  for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; n.hit.add(e); killEnemy(e, true, false); }
-  for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; n.hit.add(c); killComet(c, true, false); }
+  for (const f of flitters) { if (f.dead || !touches(f, f.x, f.y, 2)) continue; n.hit.add(f); killFlitter(f, true); }
+  for (const e of raiders.slice()) { if (!raiderSafe(e) || !touches(e, e.x, e.y, enemyRadius(e))) continue; n.hit.add(e); killEnemy(e, true); }
+  for (const c of comets) { if (!cometOn(c) || !touches(c, c.x, c.y, 4)) continue; n.hit.add(c); killComet(c, true); }
   for (const m of mines) { if (m.t >= MINE_LIFE || !touches(m, m.x, m.y, 2)) continue; n.hit.add(m); killMine(m, true); }
   if (boss && boss.nv !== n.id && touches(boss, boss.x, boss.y, bossDef().h)) {
     n.hit.add(boss); boss.nv = n.id;
-    hitBoss(abBossDmg(A), boss.x, boss.y, false);
+    abHitBoss(abBossDmg(A), boss.x, boss.y);
   }
   const al = alphaAb();                            // b87: the Gyre takes the boss damage (it is never pulled)
   if (al && touches(al, al.x, al.y, al.D.r)) { n.hit.add(al); abHitAlpha(abBossDmg(A)); }
@@ -191,15 +212,22 @@ function novaBlast(n) {
 }
 // PHASE WARP's landing blast: a small nova (blast only, no pull) where the ship lands
 let miniNovas = [];
-function startMiniNova(A, x, y) {
+// wait: s before it goes off
+function startMiniNova(A, x, y, wait = 0) {
   if (!A || !(A.radius > 0)) return;
   novaId++;
-  miniNovas.push({ A, id: novaId, phase: "blast", x, y, t: 0, n: 0, r: 0, hit: new Set(), use: medalAbUse(A) });
-  playSound(A.blastSound || "novaPulse");
+  miniNovas.push({ A, id: novaId, phase: "blast", x, y, t: -wait, n: 0, r: 0, hit: new Set(), use: medalAbUse(A) });
+  if (!wait) playSound(A.blastSound || "novaPulse");
 }
 function updateMiniNovas(dt) {
   if (!miniNovas.length) return;
-  for (const m of miniNovas) { m.t += dt; if (m.t <= m.A.secs + 0.05) novaBlast(m); }
+  for (const m of miniNovas) {
+    const t0 = m.t;
+    m.t += dt;
+    if (m.t <= 0) continue;
+    if (t0 < 0) playSound(m.A.blastSound || "novaPulse", 0.8);
+    if (m.t <= m.A.secs + 0.05) novaBlast(m);
+  }
   miniNovas = miniNovas.filter(m => m.t < m.A.secs + 0.2);
 }
 
@@ -210,7 +238,7 @@ const bossPart = e => !!(e.relay || e.pylon);
 // one hit of weapon power on a raider (Lance, Storm shards, Arc, Comet Drive)
 function abHitRaider(e, dmg) {
   e.hp -= dmg;
-  if (e.hp <= 0) killEnemy(e, true, false); else { e.flash = 0.14; sfx.beamHit(); }
+  if (e.hp <= 0) killEnemy(e, true); else { e.flash = 0.14; sfx.beamHit(); }
 }
 
 // seekers (b29): the shards first circle the ship as a screen (guardSecs): each one that
@@ -246,8 +274,9 @@ function stormPickTarget(s) {
 function useStorm(A) {
   const cap = A.bossHits > 0 ? { n: 0, max: A.bossHits } : null;   // shared by the storm's shards: boss hits left
   const use = medalAbUse(A);                       // shared too: the storm's medals
-  for (let k = 0; k < A.count; k++)
-    seekers.push({ x: ship.x, y: ship.y, vx: 0, vy: 0, ang: k / A.count * Math.PI * 2,
+  const n = Math.round(A.count);
+  for (let k = 0; k < n; k++)
+    seekers.push({ x: ship.x, y: ship.y, vx: 0, vy: 0, ang: k / n * Math.PI * 2,
       guard: (A.guardSecs || 0) + k * A.stagger, tgt: null, life: A.life, A, cap, use });
 }
 // a shard at (s.x, s.y) strikes whatever it touches; true if it is spent
@@ -255,10 +284,10 @@ function shardStrike(s) {
   const i = hitRock(s.x, s.y, 1);
   if (i >= 0) {
     const r = rocks[i];
-    if (r.meal) mawFeed(r, s); else if (!chipRock(i)) scoreBreak(i, s.vx, s.vy, "ability");
+    if (r.meal) mawFeed(r, s); else if (!chipRock(i)) scoreBreak(i, s.vx, s.vy);
     return true;
   }
-  for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true, false); return true; }
+  for (const f of flitters) if (flitHit(f, s.x, s.y, 4)) { killFlitter(f, true); return true; }
   for (const e of raiders) if (raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 2) { abHitRaider(e, weaponPower()); return true; }
   const al = alphaAb();
   if (al && wdist(s.x, s.y, al.x, al.y) < al.D.r + 2) {
@@ -268,7 +297,7 @@ function shardStrike(s) {
   }
   if (boss && boss.entered && bossRect(s.x, s.y, 1)) {
     if (s.cap && s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; }   // spent shards fizzle on the hull
-    if (hitBoss(abBossDmg(s.A), s.x, s.y, false)) { if (s.cap) s.cap.n++; return true; }
+    if (abHitBoss(abBossDmg(s.A), s.x, s.y)) { if (s.cap) s.cap.n++; return true; }
   }
   return false;
 }
@@ -356,15 +385,15 @@ function lanceStrike() {
     if (!lanceOn(r.x, r.y, ROCK_SIZES[r.size] * 0.35)) continue;
     const i = rocks.indexOf(r); if (i < 0) continue;
     if (r.meal) { mawFeed(r, r); continue; }       // drives it toward the Maw's mouth
-    if (!chipRock(i)) scoreBreak(i, dx * 500, dy * 500, "ability");
+    if (!chipRock(i)) scoreBreak(i, dx * 500, dy * 500);
   }
   for (const e of raiders.slice()) if (raiderSafe(e) && lanceOn(e.x, e.y, enemyRadius(e))) abHitRaider(e, power);
-  if (boss && lance.bossN < (A.bossHits || 99) && lanceOn(boss.x, boss.y, bossDef().h) && hitBoss(power + A.bossBonus, boss.x, boss.y, false)) lance.bossN++;
+  if (boss && lance.bossN < (A.bossHits || 99) && lanceOn(boss.x, boss.y, bossDef().h) && abHitBoss(power + A.bossBonus, boss.x, boss.y)) lance.bossN++;
   const al = alphaAb();
   if (al && lance.bossN < (A.bossHits || 99) && lanceOn(al.x, al.y, al.D.r)) { lance.bossN++; abHitAlpha(power + A.bossBonus); }
-  for (const c of comets.slice()) if (cometOn(c) && lanceOn(c.x, c.y, 5)) killComet(c, true, false);
+  for (const c of comets.slice()) if (cometOn(c) && lanceOn(c.x, c.y, 5)) killComet(c, true);
   for (const m of mines.slice()) if (m.t < MINE_LIFE && lanceOn(m.x, m.y, 3)) killMine(m, true);
-  for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && lanceOn(f.x, f.y, 3)) killFlitter(f, true, false);
+  for (const f of flitters.slice()) if (flitHit(f, f.x, f.y, 3) && lanceOn(f.x, f.y, 3)) killFlitter(f, true);
   abCtx = null;
 }
 function updateLance(dt) {
@@ -419,14 +448,14 @@ function arcChain(F) {
     hit.add(t.o); pts.push([t.x, t.y]);
     const { o, k } = t;
     if (k === "raider") abHitRaider(o, power);
-    else if (k === "flitter") killFlitter(o, true, false);
-    else if (k === "comet") killComet(o, true, false);
-    else if (k === "boss") { if (hitBoss(abBossDmg(A), o.x, o.y, false)) F.bossN++; }
+    else if (k === "flitter") killFlitter(o, true);
+    else if (k === "comet") killComet(o, true);
+    else if (k === "boss") { if (abHitBoss(abBossDmg(A), o.x, o.y)) F.bossN++; }
     else if (k === "alpha") { F.bossN++; abHitAlpha(abBossDmg(A)); }
     else if (k === "rock") {
       const i = rocks.indexOf(o), n0 = rocks.length - 1;
       if (o.meal) mawFeed(o, o);
-      else if (i >= 0 && !chipRock(i)) { scoreBreak(i, 0, 0, "ability"); for (const c of rocks.slice(Math.max(0, n0))) hit.add(c); }   // its pieces aren't new links
+      else if (i >= 0 && !chipRock(i)) { scoreBreak(i, 0, 0); for (const c of rocks.slice(Math.max(0, n0))) hit.add(c); }   // its pieces aren't new links
     }
     explode(t.x, t.y, "#bfe8ff", 5, 35);
     t = arcNext(t.x, t.y, A.jumpRadius, hit, noBoss || F.bossN >= (A.bossHits || 99));
@@ -482,19 +511,19 @@ function updateDrive(dt) {
     if (i < 0 || chipRock(i)) continue;
     const side = Math.sign(wdx(k.x - s.x) * -uy + wdy(k.y - s.y) * ux) || 1, px = -uy * side, py = ux * side;
     const n0 = rocks.length - 1;
-    scoreBreak(i, px * 300, py * 300, "ability");
+    scoreBreak(i, px * 300, py * 300);
     for (const c of rocks.slice(Math.max(0, n0))) { if (hit.has(c)) continue; hit.add(c); c.vx += px * A.push; c.vy += py * A.push; }   // thrown clear of its line
   }
   for (const e of raiders.slice()) {
     if (hit.has(e) || !raiderSafe(e) || wdist(s.x, s.y, e.x, e.y) > R + enemyRadius(e)) continue;
     hit.add(e); abHitRaider(e, power * A.dmg);
   }
-  for (const f of flitters) if (!f.dead && flitHit(f, s.x, s.y, R)) killFlitter(f, true, false);
-  for (const c of comets) if (cometOn(c) && wdist(s.x, s.y, c.x, c.y) < R + 4) killComet(c, true, false);
+  for (const f of flitters) if (!f.dead && flitHit(f, s.x, s.y, R)) killFlitter(f, true);
+  for (const c of comets) if (cometOn(c) && wdist(s.x, s.y, c.x, c.y) < R + 4) killComet(c, true);
   for (const m of mines) if (m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < R + 2) killMine(m, true);
   for (const q of eshots) if (q.life > 0 && wdist(s.x, s.y, q.x, q.y) < R + 3) q.life = 0;
   if (!drive.boss && boss && boss.entered && bossRect(s.x, s.y, R)) {
-    drive.boss = true; hitBoss(abBossDmg(A), s.x, s.y, false); explode(s.x, s.y, "#ffb43a", 16, 60); sfx.big();
+    drive.boss = true; abHitBoss(abBossDmg(A), s.x, s.y); explode(s.x, s.y, "#ffb43a", 16, 60); sfx.big();
   }
   const al = alphaAb();
   if (al && !hit.has(al) && wdist(s.x, s.y, al.x, al.y) < R + al.D.r) { hit.add(al); abHitAlpha(abBossDmg(A)); explode(s.x, s.y, "#ffb43a", 16, 60); sfx.big(); }
@@ -502,7 +531,10 @@ function updateDrive(dt) {
   for (let k = 0; k < 3; k++)                      // its tail of fire
     particles.push({ x: s.x - ux * 4 + rnd(-2, 2), y: s.y - uy * 4 + rnd(-2, 2), vx: -ux * rnd(40, 90) + rnd(-20, 20), vy: -uy * rnd(40, 90) + rnd(-20, 20),
       life: 0.15 + Math.random() * 0.2, color: ["#ffffff", "#ffb43a", "#ff6a10"][k] });
-  if (drive.t >= A.secs) { s.inv = Math.max(s.inv, A.safeAfter || 0); drive = null; }
+  if (drive.t >= A.secs) {                          // it ends in a burst
+    s.inv = Math.max(s.inv, A.safeAfter || 0); drive = null;
+    if (A.burst) { startMiniNova({ id: A.id, ...A.burst }, s.x, s.y); addShake(2); }
+  }
 }
 
 // =====================================================================
@@ -761,7 +793,7 @@ function wingTouch(w, A) {
   for (const q of eshots) if (q.life > 0 && wdist(q.x, q.y, w.x, w.y) < A.r + 1 + (q.big || 0) * 0.5) { q.life = 0; wingHit(w); break; }
   if (!w.gone) {
     const i = hitRock(w.x, w.y, A.r - 1);
-    if (i >= 0) { if (!chipRock(i)) scoreBreak(i, w.vx, w.vy, "ability"); wingHit(w); }
+    if (i >= 0) { if (!chipRock(i)) scoreBreak(i, w.vx, w.vy); wingHit(w); }
   }
   if (!w.gone) for (const e of raiders) {
     if (!raiderSafe(e) || wdist(w.x, w.y, e.x, wrapY(e.y)) > enemyRadius(e) + A.r - 1) continue;
@@ -769,7 +801,7 @@ function wingTouch(w, A) {
     if (!raiderDef(e.kind).harmless) wingHit(w);
     break;
   }
-  if (!w.gone) for (const f of flitters) if (flitHit(f, w.x, w.y, A.r + 1)) killFlitter(f, true, false);   // larvae just pop
+  if (!w.gone) for (const f of flitters) if (flitHit(f, w.x, w.y, A.r + 1)) killFlitter(f, true);   // larvae just pop
   if (!w.gone && boss && boss.entered && !boss.ghost && bossRect(w.x, w.y, A.r)) wingHit(w);
   if (!w.gone) for (const c of comets) if (cometOn(c) && wdist(w.x, w.y, c.x, c.y) < A.r + 4) { wingHit(w); break; }
   abCtx = null;
@@ -919,6 +951,12 @@ function drawDecoy(p) {
   drawWrapped(shipSprite(p, D.a, null, null, true), D.x + jx, D.y);
   ctx.globalAlpha = 1;
   if (blink) pixRing(D.x, D.y, 8, "#7fe0ff", 14, 1, time * 3);
+  glowBall(D.x, D.y, 13, "#3aa8ff", 0.9);
+  for (let j = 0; j < 2; j++) {                    // the signal it sends out
+    const f = (time * 0.7 + j / 2) % 1;
+    glowRing(D.x, D.y, 8 + 40 * f, "#7fe0ff", 0.8 * (1 - f), 5);
+  }
+  ctx.globalAlpha = 1;
 }
 
 // ---------- STASIS FIELD (type stasis) ----------
@@ -926,7 +964,7 @@ function drawDecoy(p) {
 // boss's relays or pylons), larvae and alien shots inside it are pinned where they were caught: put
 // back there every frame after everything else has moved (main.js calls updateStasis late), with no
 // speed, guns held. Things that drift in later freeze too. When it ends, meteors, larvae and shots
-// get their old speed back; aliens just fly on.
+// get their old speed back and aliens fly on, unless A.shatter breaks them.
 let stasis = null;
 function useStasis(A) {
   if (!ship) return false;
@@ -947,7 +985,14 @@ function updateStasis(dt) {
   const F = stasis;
   if (!F) return;
   F.t -= dt; F.age += dt;
-  if (F.t <= 0 || state !== "play" || paths || slide) { stasisRelease(); return; }
+  if (F.t <= 0 || state !== "play" || paths || slide) {
+    stasisRelease();
+    if (F.t <= 0 && F.A.shatter) {                   // time runs out: the ice shatters outward from the middle
+      startMiniNova({ id: F.A.id, radius: F.R, col: "#bfe8ff", ...F.A.shatter }, F.x, F.y); addShake(2);
+      spark(F.x, F.y, "#bfe8ff", 40, 130, 0.9, true);
+    }
+    return;
+  }
   F.R = F.A.radius * Math.min(1, F.age / (F.A.grow || 0.01));
   for (const r of rocks) stasisCatch(F, r, r.x, r.y, ROCK_SIZES[r.size] * 0.3, "rock");
   for (const e of raiders) if (raiderSafe(e) && !bossPart(e)) stasisCatch(F, e, e.x, wrapY(e.y), enemyRadius(e), "raider");
@@ -967,15 +1012,24 @@ function drawStasis(p) {
   ctx.globalAlpha = 0.09 * fade; ctx.fillStyle = "#7fc8ff";
   ctx.beginPath(); ctx.arc(Math.round(F.x), Math.round(F.y) + TOP, F.R, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 1;
+  glowRing(F.x, F.y, F.R, "#8fd0ff", fade * (0.75 + 0.25 * Math.sin(time * 3)), 8);
   pixRing(F.x, F.y, F.R, "#bfe8ff", 64, 1, -time * 0.4);
   pixRing(F.x, F.y, Math.max(0, F.R - 3), "#ffffff", 12, 1, -time * 0.4);     // the clock's ticks
+  for (let j = 0; j < 3; j++) {                    // three clock hands, and frost hanging in the bubble
+    const a = -time * (0.25 + j * 0.3), n = Math.round(F.R / 5);
+    for (let q = 2; q < n; q++) { ctx.fillStyle = q > n - 3 ? "#ffffff" : "#7fc8ff"; if (q % (j + 1) === 0) pip(wrapX(F.x + Math.cos(a) * q * 5), wrapY(F.y + Math.sin(a) * q * 5) + TOP, 1); }
+  }
+  for (let j = 0; j < 26; j++) {
+    const r = F.R * Math.sqrt((j * 0.618) % 1), a = j * 2.4 + Math.sin(time * 0.6 + j) * 0.05;
+    if ((j + Math.floor(time * 5)) % 5 === 0) continue;
+    ctx.fillStyle = j % 3 ? "#bfe8ff" : "#ffffff"; pip(wrapX(F.x + Math.cos(a) * r), wrapY(F.y + Math.sin(a) * r) + TOP, j % 3 ? 1 : 1.5);
+  }
   for (const [o, P] of F.pin) if (P.k === "raider" && raiders.includes(o)) pixRing(o.x, wrapY(o.y), enemyRadius(o) + 2, "#bfe8ff", 10, 1, time);
 }
 
 // ---------- OVERDRIVE (type overdrive) ----------
 // For A.secs every main-gun shot brings the gun's signature bolt (like a weapon cache), the gun fires A.gapMul
 // x as far apart, and A.extraShots more of your shots may be in flight (fire() in game/player.js).
-// Its shots don't charge your buttons.
 let abOver = null;
 function useOverdrive(A) {
   if (!ship) return false;
@@ -987,20 +1041,26 @@ function updateOverdrive(dt) {
   if (!abOver) return;
   if (!ship || !ship.alive) { abOver = null; return; }
   abOver.t -= dt;
+  if (Math.random() < dt * 45) particles.push({ x: ship.x + rnd(-4, 4), y: ship.y + rnd(-4, 4), vx: rnd(-25, 25) - ship.vx * 0.2, vy: rnd(-25, 25) - ship.vy * 0.2, life: rnd(0.2, 0.5), color: pickN(["#ffffff", "#ffd23a", "#ff6a10"]) });   // embers
   if (abOver.t <= 0) abOver = null;
 }
 function drawOverdrive() {
   if (!abOver || !ship || !ship.alive || ship.warping > 0) return;
   const fl = Math.floor(time * 20) % 2, end = abOver.t < 1 && Math.floor(time * 10) % 2;
   if (end) return;
+  glowBall(ship.x, ship.y, 20 + 2 * Math.sin(time * 18), "#ff9a1a", 0.9);
   pixRing(ship.x, ship.y, 8 + fl, "#ffd23a", 14, 1, time * 7);
   pixRing(ship.x, ship.y, 10 - fl, "#ff6a10", 10, 1, -time * 6);
+  for (let j = 0; j < 8; j++) {                    // heat rays flaring round the hull
+    const a = j * Math.PI / 4 + time * 1.5, n = 3 + ((j + Math.floor(time * 12)) % 3);
+    for (let q = 0; q < n; q++) { ctx.fillStyle = q ? "#ff8a1a" : "#ffe066"; pip(wrapX(ship.x + Math.cos(a) * (12 + q * 1.6)), wrapY(ship.y + Math.sin(a) * (12 + q * 1.6)) + TOP, 1); }
+  }
 }
 // everything above, drawn over the field (game/draw.js)
 function drawB83(p) { drawStasis(p); drawDecoy(p); drawWingmen(p); drawOverdrive(); }
 function clearB83() { wingmen = []; decoy = null; decoySave = null; abOver = null; stasisRelease(); }
 
-// the controller's two ability buttons and the wingman button read these
+// the controller's ability button and ally button read these
 function slotInfo(i) {
   const A = slotAbility(i);
   if (!A) return null;
@@ -1008,8 +1068,8 @@ function slotInfo(i) {
   if (i === ALLY_SLOT) {
     info.locked = allyLocked();
     info.charge = info.locked ? null : wingLive(A) ? 0 : 1 - allyTimer / (A.recharge || 1);
-  } else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / (A.type === "warp" ? warpGap() : A.cooldown);
-  else { info.count = slotCharges[i]; info.charge = slotCharges[i] >= s1Max() ? 1 : slotKills[i] / s1Need(); }
+  } else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
+  else { info.count = abUses; info.charge = abUses > 0 ? 1 - useWait / CFG.loadout.useGap : null; }
   return info;
 }
 function useSlot(i) {
@@ -1017,9 +1077,9 @@ function useSlot(i) {
   if (!A || !abilityReady(i)) return;
   const use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
-  if (use(A) === false) { statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
+  if (use(A.type === "wing" || A.custom ? A : abSized(A)) === false) { statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
   if (i === ALLY_SLOT) { allyOut = A; allyUsed = 1; }
-  else if (!A.cooldown) slotCharges[i]--;
+  else if (!A.cooldown) { abUses--; useWait = CFG.loadout.useGap; }
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id); statAbility(i, 0);
 }

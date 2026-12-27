@@ -337,6 +337,8 @@ function rayEdge(x, y, dx, dy) {
 }
 // an object's place across a line from (x, y) along unit (dx, dy): t along it, d off it
 function onRay(x, y, dx, dy, ox, oy) { const rx = ox - x, ry = oy - y; return { t: rx * dx + ry * dy, d: Math.abs(rx * dy - ry * dx) }; }
+// riding the edge of a beam: k of a full tank back
+function grazeFuel(k) { if (ship) { const F = S().fuel; ship.fuel = Math.min(F, ship.fuel + F * k); if (ship.fuel > F / 3) ship.dry = false; } }
 const pickN = a => a[(Math.random() * a.length) | 0];
 
 // ---------- upgrade caches from a derelict (b56): timed boosts, each with a bar under the top HUD ----------
@@ -344,7 +346,7 @@ function grantCache(id, x, y) {
   const D = AREAS.events.derelict, C = D.cacheTypes[id];
   if (!C) return;
   if (C.mods && C.secs) { evBoosts[id] = { t: C.secs, max: C.secs }; statsDirty(); }
-  if (C.charge) { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }
+  if (C.uses) abGive(C.uses);
   if (C.shield && ship && !guardUp) { guardUp = true; guardSrc = "ship"; }
   if (C.orbiters) fillOrbiters();
   spark(x, y, C.col, 30, 90, 0.8, true); spark(x, y, "#ffffff", 12, 60);
@@ -446,14 +448,14 @@ const EV_TYPES = {
         if (!g.f) continue;
         e.x += g.ux * E.raider * g.f * dt; e.y += g.uy * E.raider * g.f * dt;
         if (g.d < v.h + enemyRadius(e) * 0.7 && raiderSafe(e)) {       // swallowed: it counts as your kill
-          eat(e.x, wrapY(e.y), raiderCol(e.kind), 3); killEnemy(e, true, false); medal("horizon", v.x, v.y - v.h - 6);
+          eat(e.x, wrapY(e.y), raiderCol(e.kind), 3); killEnemy(e, true); medal("horizon", v.x, v.y - v.h - 6);
         }
       }
       for (const f of flitters) {
         const g = pull(f.x, f.y);
         if (!g.f) continue;
         f.x = wrapX(f.x + g.ux * E.raider * g.f * dt); f.y = wrapY(f.y + g.uy * E.raider * g.f * dt);
-        if (g.d < v.h + 2 && !f.dead) { eat(f.x, f.y, ENEMY_COL.flitter[0], 1); killFlitter(f, true, false); }
+        if (g.d < v.h + 2 && !f.dead) { eat(f.x, f.y, ENEMY_COL.flitter[0], 1); killFlitter(f, true); }
       }
       // b55: shots bend round it: they keep their speed and only turn, harder the closer they pass
       const SR = R * E.shotReach;
@@ -476,7 +478,7 @@ const EV_TYPES = {
         const g = pull(c.x, c.y);
         if (!g.f) continue;
         c.vx += g.ux * E.comet * g.f * dt; c.vy += g.uy * E.comet * g.f * dt;
-        if (g.d < v.h + 2) { eat(c.x, c.y, "#7fe0ff", 3); killComet(c, false, false, false); }
+        if (g.d < v.h + 2) { eat(c.x, c.y, "#7fe0ff", 3); killComet(c, false, false); }
       }
     },
     // THE QUASAR'S JETS (E.jet): they swing toward your ship and hold their line for the warning, then burn along it
@@ -505,7 +507,7 @@ const EV_TYPES = {
         for (let i = rocks.length - 1; i >= 0; i--) {
           const r = rocks[i];
           if (!in_(r.x, r.y, ROCK_SIZES[r.size] / 2 - 2)) continue;
-          if (r.size === SMALL) scoreBreak(i, dx * 40, dy * 40, "beam"); else { r.vx += dx * J.push * dt; r.vy += dy * J.push * dt; r.flash = 0.05; }
+          if (r.size === SMALL) scoreBreak(i, dx * 40, dy * 40); else { r.vx += dx * J.push * dt; r.vy += dy * J.push * dt; r.flash = 0.05; }
         }
         for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && in_(e.x, wrapY(e.y), enemyRadius(e))) { spark(e.x, wrapY(e.y), "#ffcf7a", 10, 50); killEnemy(e, true); }
         for (const f of flitters.slice()) if (in_(f.x, f.y, 2)) killFlitter(f, true);
@@ -859,7 +861,7 @@ const EV_TYPES = {
         if (v.ph !== "on") continue;
         const W = this.half(v, k), on = (x, y, rad) => { const q = this.near(v, k, x, y); return q.r > 1 && q.r < L && Math.abs(q.d) < W + rad ? q : null; };
         // small meteors in the light burn up; the meteor blocking it cracks after a while
-        const burn = (i, q, push) => { if (pay) scoreBreak(i, q.nx * push, q.ny * push, "beam"); else breakRock(i, q.nx * push, q.ny * push); };
+        const burn = (i, q, push) => { if (pay) scoreBreak(i, q.nx * push, q.ny * push); else breakRock(i, q.nx * push, q.ny * push); };
         for (let i = rocks.length - 1; i >= 0; i--) {
           const r = rocks[i], q = r.size === SMALL && on(r.x, r.y, 3);
           if (q) { spark(r.x, r.y, "#bff4ff", 5, 40); burn(i, q, 30); }
@@ -880,13 +882,13 @@ const EV_TYPES = {
           else if (live && E.graze) { const q = on(ship.x, ship.y, edge + E.graze.w); if (q && q.r > v.coreR + 4) grazed = true; }   // b64 GRAZE: close, not touching
         }
       }
-      // b64 GRAZE: riding the edge of a live beam charges your abilities
+      // b64 GRAZE: riding the edge of a live beam refills your tank
       if (grazed && E.graze && v.grazes < E.graze.most) {
         const G = E.graze;
         v.graze += dt; v.grazing = 0.15;
         if (Math.random() < dt * 40) particles.push({ x: ship.x + rnd(-3, 3), y: ship.y + rnd(-3, 3), vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.25, color: Math.random() < 0.5 ? "#ffffff" : "#7fe8ff" });
-        while (v.graze >= G.every) { v.graze -= G.every; v.grazes++; chargeSlot1(G.charge); }
-        if (!v.grazed) { v.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: CHARGING"); }
+        while (v.graze >= G.every) { v.graze -= G.every; v.grazes++; grazeFuel(G.fuel); }
+        if (!v.grazed) { v.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: REFUELING"); }
       } else v.grazing = Math.max(0, v.grazing - dt);
       if (live && v.t > PULSAR.first && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < v.coreR + shipR()) {
         evHurt("pulsar");
@@ -1761,7 +1763,7 @@ const EV_TYPES = {
       }
       for (const e of raiders.slice()) if (v.st === "run" && raiderSafe(e) && !e.boss && this.inRect(v, e.x, wrapY(e.y), enemyRadius(e))) { killEnemy(e, false); this.damage(v, E, E.ramDmg, e.x, wrapY(e.y)); }
       for (const f of flitters) if (v.st === "run" && !f.dead && f.age > FLIT_SAFE && this.inRect(v, f.x, f.y, 1)) { killFlitter(f, false); this.damage(v, E, 1, f.x, f.y); }
-      for (const c of comets) if (v.st === "run" && cometOn(c) && this.inRect(v, c.x, c.y, 2)) { killComet(c, false, false, false); this.damage(v, E, E.cometDmg, c.x, c.y); }
+      for (const c of comets) if (v.st === "run" && cometOn(c) && this.inRect(v, c.x, c.y, 2)) { killComet(c, false, false); this.damage(v, E, E.cometDmg, c.x, c.y); }
     },
     clear(v, E) {                                    // the wave is won: the hauler is through, under escort
       if (v.st !== "run") return;                    // b75: one that never turned up pays nothing

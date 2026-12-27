@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      s1: slotCharges.slice(), s1Kills: slotKills.slice(), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, pr: prSaveRun(),
+      uses: abUses, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
       job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave(), leg: [legends, legendDive], bn: [bonusAt, bonusPick] };   // Dec 21 2026: the depot's contract, counter item and HOLD
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -33,13 +33,7 @@ const MENU = {
     score = s.score; lives = s.lives; wave = s.wave; nextLife = s.nextLife;
     cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
     statsDirty();
-    // each button's charges (an older save kept one shared count: both buttons get it)
-    const per = (v, i) => Array.isArray(v) ? v[i] : v;
-    for (let i = 0; i < 2; i++) {
-      const c = per(s.s1, i), k = per(s.s1Kills, i);
-      slotCharges[i] = clamp(c == null ? CFG.charge.start : c | 0, 0, s1Max());
-      slotKills[i] = clamp(k | 0, 0, s1Need() - 1);
-    }
+    abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, CFG.loadout.useGap);
     const ally = slotAbility(ALLY_SLOT);
     allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
     lastUsed = !!s.last; ironUsed = !!s.iron;
@@ -83,10 +77,10 @@ const MENU = {
       "The purse pays for depot services, stock and charms. The vault pays for new frames in the HANGAR. Pilot Ranks and challenges pay straight into the vault.",
       "#SHIPS AND CHARMS",
       "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK at a depot. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault iridium can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse iridium, banked on the spot. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: each one is won on its own DIVE MISSION, past sector 15.",
-      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and its own two abilities.",
+      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and a choice of two abilities.",
       "CHARMS are sold at the SUPPLY DEPOT during a mission. They turn up at random in each stop's stock, and a charm lasts the rest of that mission. Each one costs more than the last. Your Pilot Rank sets how many you can fit: one slot at rank 4, two at rank 12, three at rank 20.",
       "#PILOT RANK",
-      "Every piece you break fills your Pilot Rank, which never goes down. It unlocks depot charm slots (up to three), warp starts, and advanced abilities.",
+      "Every piece you break fills your Pilot Rank, which never goes down. It unlocks depot charm slots (up to three) and warp starts.",
       "WARP START begins a game at wave 6, 11 or 16 with bonus points. Each needs its rank and a best wave that high.",
       "Ranks have names, from CADET to FLEET ADMIRAL, and each new rank pays " + CURRENCY + " into your vault. Open PILOT on the title screen to see your rank, challenges, ship mastery and medals.",
       "#MEDALS",
@@ -109,7 +103,10 @@ const MENU = {
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
       "Beside the stick, FUEL shows your tank, THR your throttle and SPD your speed, with the speed bonus under it.",
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
-      "Hold FIRE to keep firing. The two buttons around it are your ship's abilities: tap one to use it. The button farther out calls your WINGMAN or GUNSHIP. It is ready when you launch and recharges on a timer once your ally has gone. It is locked in boss sectors.",
+      "Hold FIRE to keep firing. Of the two buttons around it, one fires your ABILITY and the other calls your WINGMAN or GUNSHIP. Your ally is ready when you launch and recharges on a timer once it has gone. It is locked in boss sectors.",
+      "#YOUR ABILITY",
+      "Pick one ability in the LAUNCH BAY before each mission. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and nothing recharges it. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more, and all of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
+      "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perShop + " extra ships or ability uses there, and " + CFG.loadout.perShop + " at each depot. Whatever you carry is lost if you die.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#THE ROUTE",
       "An expedition is three ACTS of five waves. Clear a wave and a WORMHOLE opens: on the LEFT to the second wave, on the RIGHT to the third, at the TOP to the fourth. Fly into it to come out in the next sector. It draws you in when you are close, and nothing can hit you while it is open. After the fourth wave the boss comes to you, and beating it blows you into the next act.",

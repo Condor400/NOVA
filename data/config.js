@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 144,
+	balance: 145,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -36,7 +36,7 @@ const NOVA_CONFIG = {
 	     6. Upgrades         shipUpgrades, growth
 	     7. Charms           charms
 	     8. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
-	     9. Flight, player   controls, physics, player, hits, speedBonus, charge
+	     9. Flight, player   controls, physics, player, hits, speedBonus
 	    10. Expedition       expedition, pulsar
 	    11. Economy          economy, rarity
 	    12. Achievements     achievements, achievementGoals
@@ -69,8 +69,8 @@ const NOVA_CONFIG = {
 		boltRearm: { base: 1, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm)
 		boltDamage: { base: 0, min: 0, round: "floor" }, // extra damage per signature bolt hit
 		// ability slot
-		charges: { base: 1, min: 1, round: "round", label: "CHARGES" }, // ability charges held at once
-		chargeNeed: { base: 36, min: 22, round: "floor" }, // breaks (kill points) to fill one charge
+		useMax: { base: 3, min: 1, round: "round", label: "USES HELD" }, // ability uses held at once
+		surge: { base: 1, min: 0.5, label: "ABILITY SIZE" }, // x the numbers an ability names in its surge list (how long, how far)
 		abilityPower: { base: 1, min: 1, round: "floor" }, // damage of Photon Lance, Storm shards, Arc and Comet Drive on raiders
 		// defense
 		shield: { base: 0, min: 0 }, // > 0: a shield takes the first hit each wave, and is back up after a respawn
@@ -121,7 +121,7 @@ const NOVA_CONFIG = {
 	//   growth    x how much this ship gains from mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
-	//   wingman   its ally, on a third button with its own timer: the id of a type wing entry in section 4.
+	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 4.
 	// Its one-line summary is in shipLines and its story in shipLore (section 13), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
@@ -134,9 +134,9 @@ const NOVA_CONFIG = {
 	// BOONS set every ship stat. A positive level is always better, a negative one is a penalty (engine: -5 = 5% less thrust).
 	//   1% a level:   engine (thrust), velocity (top speed), gyro (turning), glide (less drag), brake (stops sooner when
 	//                 coasting), fuel (tank), refill (fuel refill), rapid (fire rate), range (shot range), chain (big meteor
-	//                 pieces crumble), charging (ability charge), orbrate (orbiter fire rate), orbrange (orbiter range),
+	//                 pieces crumble), surge (ability size and time), orbrate (orbiter fire rate), orbrange (orbiter range),
 	//                 recharge (orbiter shields come back)
-	//   whole steps:  barrel (+1 shot on screen), novac (+1 ability charge held), compact (hitbox 0.1 px smaller),
+	//   whole steps:  barrel (+1 shot on screen), novac (+1 ability use held), compact (hitbox 0.1 px smaller),
 	//                 gemluck, salvage, bounty, reserve (+1 spare ship)
 	//   on or off:    pierce, shield (1 = has it)
 	// Exact numbers for each are in section 5.
@@ -266,7 +266,6 @@ const NOVA_CONFIG = {
 	// shapes them: count/spread make a fan (spread = its full width in radians; a fan takes the room of one shot), speedMul/lifeMul/gapMul scale
 	// the stats, look picks how it is drawn (see looks). sound: what it
 	// sounds like when it fires (a name from sounds.js).
-	// chargesAbility: false = its kills do not charge the ability slot.
 	// To add a weapon type: add an entry here, then set weapon: "<id>" on a ship.
 	// ===================================================================
 	weapons: {
@@ -899,7 +898,7 @@ const NOVA_CONFIG = {
 	shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
 
 	// ===================================================================
-	// 4. ABILITIES: the two ability buttons, and the wingmen (first in the list)
+	// 4. ABILITIES: the ability button, and the wingmen (first in the list)
 	// type picks the behavior; every other number is that behavior's
 	// tuning, so a new ability can reuse a type with different numbers:
 	//   pulse   pulls things in, then a ring grows from the ship (pullRadius, pullSecs, pullSpeed,
@@ -909,23 +908,30 @@ const NOVA_CONFIG = {
 	//   beam    a channelled piercing beam that follows its target (aimRadius, range, secs, tick, turn...)
 	//   arc     a field that zaps shots and chains lightning (secs, radius, gap, links, bossDamage...)
 	//   ram     COMET DRIVE: fly unhittable at speed, smashing what you touch (speed, secs, radius, dmg...)
-	//   warp    jump next to an enemy and release a mini nova on landing (cooldown: its own timer, no charges)
+	//   warp    jump next to an enemy and release a mini nova on landing
 	//   wing    WINGMAN: allied fighters fly in and hunt for secs (count, recharge, speed, avoid, gap, range...)
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
 	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
-	// Every ship carries a fixed pair, ships[].abilities in section 2, one on each
-	// controller button. Each button keeps its own charges (every kill charges both);
-	// using one never spends the other's. Every ship also has ships[].wingman, a type wing entry
-	// on a third button: it takes no charges and is ready again recharge seconds after it has gone.
+	// A run flies with ONE of the ship's pair (ships[].abilities in section 2), picked in the LAUNCH BAY. Each
+	// firing takes a use; uses are bought (loadout below) and never recharge. The other button calls the ship's
+	// ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
+	// price: iridium for one use. surge: which of its numbers the surge stat multiplies.
 	// icon: menu icon (ICONS); its touchpad art is ABILITY_ART[id] in sprites.js.
 	// sound: a name from sounds.js. Its desc and help are in abilityText (section 13).
-	// Charges come from the charges/chargeNeed stats and economy.charge.
 	// ===================================================================
 	// wingmanRules: bossWaves: can wingmen and gunships fly in boss waves? false = the button is locked until the
 	// boss's wave is over, the recharge timer waits, and an ally still out when the wave starts flies off.
 	// An ally sent home early (a boss wave, the gates or a depot) recharges only for the share of its time it used.
 	wingmanRules: { bossWaves: false },
+	// LOADOUT: the LAUNCH BAY before a run (game/prep.js), and what the depots share with it
+	//   freeUses    ability uses every run starts with
+	//   useGap      s after firing before it can fire again
+	//   withdraw    the most vault iridium one launch can take along
+	//   perShop     extra ships + ability uses you can buy before a launch, and again at each depot
+	//   lifePrices  the run's first, second and third extra ship
+	//   usePrice    a use of an ability without a price of its own (custom ones)
+	loadout: { freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, lifePrices: [3, 4, 5], usePrice: 5 },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
 		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
@@ -948,7 +954,7 @@ const NOVA_CONFIG = {
 		//   engines    exhausts px left (-) and right of the middle (left out: one)
 		//   hp         hull hits; shield = hits its shield takes first (a ring round it); shieldRegen = s without
 		//              a hit before one shield hit comes back (0 / left out: it never does)
-		// Their kills don't charge your buttons. Supply Depot upgrades (AREAS.depot.items, wing:) change these per run.
+		// Supply Depot upgrades (AREAS.depot.items, wing:) change these per run.
 		{
 			id: "wing",
 			type: "wing",
@@ -1113,6 +1119,9 @@ const NOVA_CONFIG = {
 
 		{
 			id: "nova",
+			price: 8,
+			surge: ["pullRadius", "radius"],
+			echo: { after: 0.55, radius: 150, bossDamage: 3 }, // the second ring: s after the first; the rest as the first
 			type: "pulse",
 			name: "NOVA PULSE",
 			label: "NOVA",
@@ -1121,16 +1130,16 @@ const NOVA_CONFIG = {
 			stat: "nova ring",
 			// pull: everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
 			// pullSpeed px/s and held just outside the orbiter ring (+ holdGap px), so nothing touches you.
-			pullRadius: 60,
-			pullSecs: 0.25,
-			pullSpeed: 180,
+			pullRadius: 110,
+			pullSecs: 0.6,
+			pullSpeed: 260,
 			holdGap: 4,
-			gemReach: 120, // iridium within gemReach px flies all the way in
+			gemReach: 200, // iridium within gemReach px flies all the way in
 			// blast: a ring to radius px in secs; broken meteors' pieces fly outward with push px/s extra
-			radius: 120,
-			secs: 1,
-			push: 45,
-			bossDamage: 5,
+			radius: 190,
+			secs: 1.3,
+			push: 60,
+			bossDamage: 6,
 			blastSound: "novaPulse",
 			safeAfter: 0.5
 		}, // no hits during the pull and blast, then this long
@@ -1139,17 +1148,18 @@ const NOVA_CONFIG = {
 		// safest spot. The mini nova is a blast only (no pull): radius/secs/push/bossDamage.
 		{
 			id: "warp",
+			price: 3,
+			surge: ["radius"],
 			type: "warp",
 			name: "PHASE WARP",
 			label: "WARP",
 			icon: "warp",
 			stat: "warp",
-			cooldown: 21, // seconds; no charges (the ship's "boost" sound plays)
 			landGap: 16,
-			radius: 52,
-			secs: 0.35,
-			push: 40,
-			bossDamage: 2,
+			radius: 85,
+			secs: 0.45,
+			push: 60,
+			bossDamage: 4,
 			blastSound: "novaPulse"
 		},
 		// Storm, Lance and Arc also guard against raider shots and go for the boss mechanics first
@@ -1160,23 +1170,25 @@ const NOVA_CONFIG = {
 		// the boss (bossHits per storm), then meteors. Raiders take weapon power per shard.
 		{
 			id: "storm",
+			price: 8,
+			surge: ["count", "guardSecs"],
 			type: "seekers",
 			name: "SHARD STORM",
 			label: "STORM",
 			icon: "split",
 			sound: "shardStorm",
 			stat: "shard storm",
-			count: 12,
-			guardSecs: 2.5,
+			count: 24,
+			guardSecs: 5,
 			guardGap: 5,
 			guardSpin: 4,
 			blockR: 5,
 			speed: 230,
-			life: 2.4,
-			stagger: 0.18,
+			life: 3.2,
+			stagger: 0.12,
 			homing: 7,
 			bossDamage: 2,
-			bossHits: 3
+			bossHits: 8
 		}, // at most this many shards of one storm hurt a boss
 
 		// lance: a channelled beam for secs; it swings after its target at turn rad/s and strikes its
@@ -1185,20 +1197,22 @@ const NOVA_CONFIG = {
 		// A boss takes weapon power + bossBonus on at most bossHits ticks. Raider shots on the beam burn up.
 		{
 			id: "lance",
+			price: 5,
+			surge: ["secs", "range"],
 			type: "beam",
 			name: "PHOTON LANCE",
 			label: "LANCE",
 			icon: "beam",
 			sound: "photonLance",
 			stat: "photon lance",
-			aimRadius: 180,
-			range: 230,
-			secs: 1.4,
+			aimRadius: 260,
+			range: 320,
+			secs: 3.5,
 			tick: 0.14,
-			turn: 5,
-			width: 2,
+			turn: 4,
+			width: 4,
 			bossBonus: 1,
-			bossHits: 3
+			bossHits: 8
 		},
 
 		// arc: an ARC FIELD for secs: raider shots that come within radius px are zapped, and every gap s
@@ -1207,21 +1221,23 @@ const NOVA_CONFIG = {
 		// break one size, a boss takes bossDamage (at most bossHits per field). shield: raises the ship's shield.
 		{
 			id: "arc",
+			price: 5,
+			surge: ["secs", "radius", "aimRadius"],
 			type: "arc",
 			name: "ARC DISCHARGE",
 			label: "ARC",
 			icon: "arc",
 			sound: "arcDischarge",
 			stat: "arc discharge",
-			secs: 4.5,
-			radius: 60,
-			gap: 0.5,
-			aimRadius: 110,
-			jumpRadius: 72,
-			links: 4,
+			secs: 9,
+			radius: 90,
+			gap: 0.4,
+			aimRadius: 150,
+			jumpRadius: 95,
+			links: 7,
 			life: 0.25,
 			bossDamage: 1,
-			bossHits: 4,
+			bossHits: 8,
 			shield: true
 		},
 
@@ -1232,6 +1248,9 @@ const NOVA_CONFIG = {
 		// rammed into its mouth. safeAfter: cover when it ends.
 		{
 			id: "drive",
+			price: 5,
+			surge: ["secs"],
+			burst: { radius: 80, secs: 0.45, push: 70, col: "#ffb43a" }, // the blast it ends in
 			type: "ram",
 			name: "COMET DRIVE",
 			label: "DRIVE",
@@ -1239,11 +1258,11 @@ const NOVA_CONFIG = {
 			sound: "cometDrive",
 			stat: "comet drive",
 			speed: 220,
-			secs: 2,
-			radius: 6,
-			dmg: 4,
-			push: 70,
-			bossDamage: 4,
+			secs: 4,
+			radius: 11,
+			dmg: 6,
+			push: 90,
+			bossDamage: 8,
 			safeAfter: 1,
 			// the stick turns it at
 			// turnMul x the normal rate, it burns no fuel, and its last exitSecs ease down to top speed
@@ -1256,20 +1275,22 @@ const NOVA_CONFIG = {
 		// shots, then pops (or when secs run out) as a mini nova: radius/blastSecs/push/bossDamage.
 		{
 			id: "decoy",
+			price: 3,
+			surge: ["secs", "radius"],
 			type: "decoy",
 			name: "HOLO DECOY",
 			label: "DECOY",
 			icon: "eye",
 			sound: "holoDecoy",
 			stat: "holo decoy",
-			secs: 7,
+			secs: 11,
 			carry: 0.5,
 			drag: 1.5,
-			hp: 6,
-			radius: 56,
-			blastSecs: 0.35,
+			hp: 12,
+			radius: 90,
+			blastSecs: 0.45,
 			push: 80,
-			bossDamage: 2,
+			bossDamage: 4,
 			blastSound: "novaPulse"
 		},
 		// STASIS FIELD: a bubble where you cast it, growing to radius px over grow s. For secs everything
@@ -1277,6 +1298,9 @@ const NOVA_CONFIG = {
 		// The boss, its relays and pylons, alphas and comets are not caught. When it ends things move on as before.
 		{
 			id: "stasis",
+			price: 5,
+			surge: ["secs", "radius"],
+			shatter: { secs: 0.6, push: 60, bossDamage: 2 }, // when time runs out: a blast the size of the bubble
 			type: "stasis",
 			name: "STASIS FIELD",
 			label: "STASIS",
@@ -1284,30 +1308,32 @@ const NOVA_CONFIG = {
 			sound: "stasisField",
 			stat: "stasis field",
 			secs: 12,
-			radius: 120,
-			grow: 4
+			radius: 150,
+			grow: 1.5
 		},
 		// OVERDRIVE: for secs every main-gun shot brings the gun's signature bolt (like a weapon cache) and the gun
-		// fires gapMul x as often apart; up to extraShots more of your shots may be in flight. Its shots don't charge.
+		// fires gapMul x as often apart; up to extraShots more of your shots may be in flight.
 		{
 			id: "overdrive",
+			price: 5,
+			surge: ["secs"],
 			type: "overdrive",
 			name: "OVERDRIVE",
 			label: "OVER",
 			icon: "fire",
 			sound: "overdrive",
 			stat: "overdrive",
-			secs: 5,
-			gapMul: 0.8,
-			extraShots: 4
+			secs: 10,
+			gapMul: 0.65,
+			extraShots: 6
 		},
 	],
 
 	// weapon power (abilityPower, Resonance Array) above 1 adds this much at most to the
 	// bossDamage of Nova Pulse, Shard Storm (per shard), Arc and Warp's mini nova
 	// (Lance, shards, Arc and Comet Drive already deal weapon power to raiders).
-	// Warp's cooldown scales with chargeNeed / its base (see warpGap in game/player.js).
-	abilityBoss: { powerCap: 2 },
+	// share: abilities together take at most this much of a boss's or mini boss's full hull in one fight.
+	abilityBoss: { powerCap: 2, share: 0.4 },
 
 	// nova abilities (Nova Pulse, Warp's landing nova, a portal burst) pull iridium all the way to your ship,
 	// past the hold ring. A piece a nova grabs homes in at up to speed px/s, gaining accel px/s each second.
@@ -1350,8 +1376,8 @@ const NOVA_CONFIG = {
 		{ id: "reserve", mods: { extraLives: { add: 1 } }, max: 3, name: "EMERGENCY FRAME", icon: "heart", rar: 2, lines: ["+1 SPARE SHIP"] },
 
 		// abilities
-		{ id: "novac", mods: { charges: { add: 1 } }, max: 4, name: "REACTOR CHARGE", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE CHARGE"] },
-		{ id: "charging", mods: { chargeNeed: { pct: -0.01 } }, max: 50, name: "CHARGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITIES CHARGE", "3% FASTER"] }, // 1% fewer kills per charge a level
+		{ id: "novac", mods: { useMax: { add: 1 } }, max: 4, name: "REACTOR BANK", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE USE"] },
+		{ id: "surge", mods: { surge: { pct: 0.01 } }, max: 50, name: "SURGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITY 3% BIGGER", "AND LONGER"] },
 
 		// orbiters
 		{ id: "orbrate", mods: { orbiterGap: { pct: -0.01 } }, max: 50, name: "ORBITER COIL", icon: "orbit", rar: 0, card: 4, lines: ["ORBITERS FIRE", "4% FASTER"] },
@@ -1409,7 +1435,7 @@ const NOVA_CONFIG = {
 
 	// GROWTH: a ship's growth (ships[].growth) multiplies what its mastery
 	// perks give, but only on these stats (flight and main gun). Shields, spare
-	// ships, orbiters, charge and salvage are never scaled.
+	// ships, orbiters, abilities and salvage are never scaled.
 	// cap: the most those scaled bonuses can add up to per stat (pct).
 	// rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
 	// with a Blaster = 100; dir -1 = lower is better).
@@ -1594,9 +1620,6 @@ const NOVA_CONFIG = {
 		[0.6, 1.5]
 	],
 
-	// ability charge earned per kill (abilities never charge themselves); start: charges at the start of a run
-	charge: { start: 0, meteor: 1, raider: 3, flitter: 1, comet: 2, boss: 10 },
-
 	// ===================================================================
 	// 10. EXPEDITION: sectors, deeper dives and the pulsar
 	// ===================================================================
@@ -1772,15 +1795,15 @@ const NOVA_CONFIG = {
 		},
 		nova: {
 			desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",
-			help: "YOUR FRAME DRAGS NEARBY METEORS AND ALIENS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS ALIENS. THE HARROW CANNOT BE PULLED."
+			help: "YOUR FRAME DRAGS NEARBY METEORS AND ALIENS IN, THEN RELEASES A SHOCKWAVE THAT BREAKS METEORS, HURLS THE PIECES AWAY AND DESTROYS ALIENS. A SECOND RING FOLLOWS AND BREAKS WHAT IS LEFT. THE HARROW CANNOT BE PULLED."
 		},
 		warp: {
 			desc: "JUMP BESIDE AN ENEMY AND BURST A MINI NOVA",
-			help: "YOUR FRAME PHASE-SKIPS RIGHT NEXT TO AN ENEMY, PICKING THE CLEAREST SPOT, AND LANDS WITH A SMALL NOVA BLAST THAT BREAKS METEORS AND DESTROYS ALIENS CLOSE BY. NEEDS NO CHARGE: IT RECHARGES ON ITS OWN."
+			help: "YOUR FRAME PHASE-SKIPS RIGHT NEXT TO AN ENEMY, PICKING THE CLEAREST SPOT, AND LANDS WITH A SMALL NOVA BLAST THAT BREAKS METEORS AND DESTROYS ALIENS CLOSE BY."
 		},
 		storm: {
 			desc: "A SHARD SCREEN BLOCKS SHOTS, THEN HUNTS ENEMIES",
-			help: "TEN ENERGY SHARDS CIRCLE YOUR FRAME AND BURN UP ALIEN SHOTS THAT REACH THEM, THEN LAUNCH AND HUNT ALIENS FIRST (SHIELD RELAYS AND PYLONS BEFORE ANYTHING), THEN THE BOSS, THEN METEORS."
+			help: "TWO DOZEN ENERGY SHARDS CIRCLE YOUR FRAME AND BURN UP ALIEN SHOTS THAT REACH THEM, THEN LAUNCH AND HUNT ALIENS FIRST (SHIELD RELAYS AND PYLONS BEFORE ANYTHING), THEN THE BOSS, THEN METEORS."
 		},
 		lance: {
 			desc: "A LONG SWEEPING BEAM THAT BURNS SHOTS AWAY",
@@ -1788,23 +1811,23 @@ const NOVA_CONFIG = {
 		},
 		arc: {
 			desc: "A SHIELDING FIELD ZAPS SHOTS AND CHAINS LIGHTNING",
-			help: "AN ARC FIELD WRAPS YOUR FRAME FOR A FEW SECONDS AND RAISES YOUR SHIELD. ALIEN SHOTS THAT ENTER IT ARE ZAPPED, AND LIGHTNING KEEPS LEAPING FROM YOU THROUGH UP TO FOUR TARGETS, SHIELD RELAYS AND PYLONS FIRST."
+			help: "AN ARC FIELD WRAPS YOUR FRAME FOR A FEW SECONDS AND RAISES YOUR SHIELD. ALIEN SHOTS THAT ENTER IT ARE ZAPPED, AND LIGHTNING KEEPS LEAPING FROM YOU THROUGH UP TO SEVEN TARGETS, SHIELD RELAYS AND PYLONS FIRST."
 		},
 		drive: {
 			desc: "BURN THROUGH THE FIELD LIKE A COMET, UNHARMED",
-			help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, ALIENS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE. FLYING THIS FAST PAYS SPEED BONUS POINTS."
+			help: "YOUR FRAME IGNITES AND TEARS FORWARD AT COMET SPEED. NOTHING CAN HURT YOU WHILE IT BURNS: STEER INTO METEORS, ALIENS, PYLONS AND SHOTS TO SMASH THEM. RAMMING A BOSS DEALS A HEAVY BLOW ONCE, AND THE BURN ENDS IN A BLAST. FLYING THIS FAST PAYS SPEED BONUS POINTS."
 		},
 		decoy: {
 			desc: "A HOLOGRAM DRAWS FIRE, THEN BURSTS",
 			help: "YOUR FRAME LEAVES A HOLOGRAM OF ITSELF BEHIND. FOR A FEW SECONDS THE ALIENS, THEIR ALPHAS AND THE BOSS'S GUNS CHASE IT AND SHOOT AT IT INSTEAD OF YOU. WHEN ITS TIME RUNS OUT, OR IT HAS SOAKED UP ENOUGH SHOTS, IT BURSTS LIKE A SMALL NOVA."
 		},
 		stasis: {
-			desc: "FREEZE EVERYTHING AROUND YOU IN PLACE",
-			help: "A BUBBLE OF FROZEN TIME OPENS WHERE YOU ARE. METEORS, ALIENS, LARVAE AND ALIEN SHOTS INSIDE IT STOP DEAD AND STAY STOPPED UNTIL IT FADES, AND ANYTHING THAT DRIFTS IN FREEZES TOO. YOU CAN STILL MOVE AND SHOOT. THE BOSS AND ALPHAS ARE TOO STRONG TO HOLD."
+			desc: "FREEZE EVERYTHING NEAR YOU, THEN SHATTER IT",
+			help: "A BUBBLE OF FROZEN TIME OPENS WHERE YOU ARE. METEORS, ALIENS, LARVAE AND ALIEN SHOTS INSIDE IT STOP DEAD AND STAY STOPPED UNTIL IT FADES, AND ANYTHING THAT DRIFTS IN FREEZES TOO. YOU CAN STILL MOVE AND SHOOT. WHEN TIME RUNS OUT THE ICE SHATTERS AND BREAKS WHAT IS IN IT. THE BOSS AND ALPHAS ARE TOO STRONG TO HOLD."
 		},
 		overdrive: {
 			desc: "A SIGNATURE BOLT WITH EVERY SHOT, FASTER",
-			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES MUCH FASTER. ITS SHOTS DON'T CHARGE YOUR ABILITIES."
+			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES MUCH FASTER."
 		},
 	},
 

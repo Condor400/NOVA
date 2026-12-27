@@ -135,20 +135,18 @@ function shatterRock(i) {
     c.vx *= MET.shatterSpeed; c.vy *= MET.shatterSpeed; rocks.push(c);
   }
 }
-// the player broke meteor i (with a shot, an orbiter, an ability or by ramming it): points, XP and charge
-function scoreBreak(i, vx, vy, how) {
+// the player broke meteor i (with a shot, an orbiter, an ability or by ramming it): points and XP
+function scoreBreak(i, vx, vy) {
   const r = rocks[i], sz = r.size, mul = speedMul();
   const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
   const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock(r.x, r.y);
-  const abilitySource = how === "ability";
-  if (!abilitySource && how !== "nocharge") chargeSlot1(CFG.charge.meteor);   // an ability never charges itself
   breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
   if (breakTimes.length >= SLIDE_COUNT) unlock("slide");
   const kids = breakRock(i, vx, vy);
   const st = S();
   if (sz === 0 && kids.length && Math.random() < st.chainChance) {   // Fracture Chain: a piece crumbles at once
     const k = rocks.indexOf(kids[0]);
-    if (k >= 0) scoreBreak(k, 0, 0, abilitySource ? how : "chain");
+    if (k >= 0) scoreBreak(k, 0, 0);
   }
   const nShard = st.shatterShards, sh = CFG.shatterShot;
   if (sz === SMALL && nShard > 0 && how !== "spark") {             // Fracture Rounds: sparks that break small pieces
@@ -491,7 +489,7 @@ function updateSwarm(kind, dt, live) {
     }
   }
 }
-// a swarm is over: its members go back to their own timing; broken by a kill just now, it pays the SCATTERED bonus
+// a swarm is over: its members go back to their own timing; broken by a kill just now, it is SCATTERED
 function swarmEnd(S, SW) {
   for (const e of raiders) if (e.kind === S.kind) { e.swarm = false; if (e.shoot > 50) e.shoot = rnd(0.4, 0.9); }
   swarmCool[S.kind] = time + (SW.reform || 0);
@@ -499,14 +497,13 @@ function swarmEnd(S, SW) {
   const B = SWARM.bonus;
   if (!B) return;
   popup(S.x, S.y - 6, B.text || "SCATTERED");
-  if (S.kc && B.charge) chargeSlot1(CFG.charge.raider * B.charge);
   spark(S.x, S.y, "#ffffff", 10, 45, 0.4); tone(660, 0.1, "square", 0.03, 1320);
 }
 // one of a swarm died (called before it leaves raiders): mark the kill; a school (move.swarm.scatter) breaks up at once
-function swarmKilled(e, byPlayer, chargeAbility) {
+function swarmKilled(e, byPlayer) {
   const S = swarmOf(e);
   if (!S) return;
-  if (byPlayer) { S.kill = time; S.kc = chargeAbility; }
+  if (byPlayer) S.kill = time;
   const SC = ENEMIES[e.kind].move.swarm.scatter;
   if (!SC || !byPlayer) return;
   for (const o of raiders) if (o !== e && o.kind === e.kind && o.swarm) {
@@ -786,7 +783,7 @@ function updateEnemy(dt) {
 // are gone and the wave's two-note pulse (game/main.js, MUSIC.beat) is the hive's heartbeat. Every core glows on it.
 let hivePulse = 0;
 function hiveBeat(dt) { hivePulse = Math.max(0, hivePulse - dt * MUSIC.hive.glowFade); }
-function killEnemy(e, byPlayer, chargeAbility = true) {
+function killEnemy(e, byPlayer) {
   const p = pal(), R = raiderDef(e.kind), st = S();
   explode(e.x, e.y, raiderCol(e.kind, p), 22, 60);
   explode(e.x, e.y, "#ffffff", 8, 30);
@@ -810,9 +807,8 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
     if (R.achievement) unlock(R.achievement);
     prXP(R.xp || 1);
     medalKill("raider", e); pilotEvent("raider");
-    if (chargeAbility) chargeSlot1(CFG.charge.raider);
   }
-  swarmKilled(e, byPlayer, chargeAbility);        // b83: a kill in a swarm (a school scatters; SCATTERED bonus)
+  swarmKilled(e, byPlayer);                       // a kill in a swarm (a school scatters)
   raiders = raiders.filter(x => x !== e);
   if (e.relay) relayDown(e);
   if (e.pylon) pylonDown(e);
@@ -1157,7 +1153,7 @@ function updateBoss(dt) {
   if (b.stun > 0) { b.stun -= dt; b.tell = false; b.vt = 0; return; }   // a choke or a shock: it holds still and holds fire
   (BOSS_AI[b.kind] || BOSS_AI.harrow).update(b, dt, b.hp < b.max / 2);
 }
-function hitBoss(dmg, x, y, chargeAbility = true) {
+function hitBoss(dmg, x, y) {
   if (!boss || !boss.entered || boss.ghost) return false;
   const RL = boss.slots && boss.def.relays;
   if (RL) {                                          // its relays feed a shield: the more still fly, the less gets through
@@ -1177,11 +1173,11 @@ function hitBoss(dmg, x, y, chargeAbility = true) {
   statDamage("", Math.min(dmg, boss.hp));
   boss.hp -= dmg; if (dmg > 0) boss.flash = 0.08;
   explode(x, y, dmg < d0 ? "#8a8aa0" : dmg > d0 ? "#ffe066" : "#ffffff", dmg > d0 ? 6 : 3, 30);
-  if (boss.hp <= 0) killBoss(chargeAbility);
+  if (boss.hp <= 0) killBoss();
   else playSound("bossHit", 1 + boss.hp * 4 / 160);
   return true;
 }
-function killBoss(chargeAbility = true) {
+function killBoss() {
   const b = boss, D = bossDef(), n = Math.max(1, Math.floor(wave / BOSS.every)), pts = D.points * n;
   for (let k = 0; k < 2; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
   blast(b.x, b.y, 24, [(ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], "#8a78c8", "#ffffff"], 3);
@@ -1189,7 +1185,7 @@ function killBoss(chargeAbility = true) {
   for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + ENEMY_DATA.bossGemLife });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
   dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length, wave });   // b41: every boss drops salvage (data/salvage.js)
-  prXP(D.xp); if (chargeAbility) chargeSlot1(CFG.charge.boss);
+  prXP(D.xp);
   medalKill("boss", b); medal("harrow", b.x, b.y); if (!waveLost) { medal("flawless", b.x, b.y); pilotEvent("bossClean"); } pilotEvent("harrow");
   intelUsed(b.kind);                               // the depot's counter item was for this fight
   bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
@@ -1270,7 +1266,7 @@ function cometBlast(x, y, big = 1) {
   sfx.cometBlast();
 }
 // the comet is gone: byPlayer scores it; drop: it leaves its iridium (when shot, or when it hits a big meteor); bonus: chance of one more
-function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer, bonus = 0) {
+function killComet(c, byPlayer, drop = byPlayer, bonus = 0) {
   const x = c.x, y = c.y;
   c.x = c.y = -999; c.warn = 0;
   cometBlast(x, y, c.ore ? 1.4 : 1);
@@ -1281,7 +1277,6 @@ function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer, bonus = 0
   if (byPlayer) {
     popup(x, y - 6, addScore(COMET.points, "comet")); statKill("comet");
     medalKill("comet", { x, y }); medal(c.ore ? "ore" : "comet", x, y); pilotEvent("comet");
-    if (chargeAbility) chargeSlot1(CFG.charge.comet);
   }
 }
 // a comet on its way through: meteors, raiders, Flitters and the Harrow (the ship is in collide())
@@ -1289,7 +1284,7 @@ function cometSmash(c) {
   const SM = COMET.smash, i = hitRock(wrapX(c.x), wrapY(c.y), SM.rock);
   if (i >= 0) {
     const r = rocks[i];
-    if (isBigRock(r.size)) { shatterRock(i); killComet(c, false, false, true); return; }
+    if (isBigRock(r.size)) { shatterRock(i); killComet(c, false, true); return; }
     breakRock(i, c.vx * 0.3, c.vy * 0.3);            // medium and small: it smashes through
   }
   for (const e of raiders.slice())
@@ -1297,7 +1292,7 @@ function cometSmash(c) {
   for (const f of flitters) if (flitHit(f, c.x, c.y, SM.flitter)) killFlitter(f, false);
   if (!c.bossHit && boss && boss.entered && bossRect(c.x, c.y, SM.boss)) {   // it can't finish the Harrow off
     c.bossHit = true; cometBlast(c.x, c.y, 0.8);
-    statBy = "comet"; hitBoss(Math.min(COMET.bossDamage, boss.hp - 1), c.x, c.y, false); statBy = "";
+    statBy = "comet"; hitBoss(Math.min(COMET.bossDamage, boss.hp - 1), c.x, c.y); statBy = "";
   }
 }
 
@@ -1368,12 +1363,12 @@ function matureSwarm(fl) {
 // how close a swarm is to maturing: 0..1 over its last warnSecs (draw.js flashes it)
 const swarmWarn = fl => fl && !fl.boss ? clamp((fl.age - (FLIT.matureSecs - FLIT.warnSecs)) / FLIT.warnSecs, 0, 1) : 0;
 // a larva pops, and bursts every larva of its swarm within popR px of it (and so on down the chain)
-function killFlitter(f, byPlayer, chargeAbility = true) {
+function killFlitter(f, byPlayer) {
   if (f.dead) return;
   f.dead = true;
   explode(f.x, f.y, ENEMY_COL.flitter[0], 6, 30);
-  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts, "flitter"); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(f.x, f.y); if (chargeAbility) chargeSlot1(CFG.charge.flitter); sfx.flit(); }
-  for (const o of flitters) if (!o.dead && o.fl && o.fl === f.fl && wdist(o.x, o.y, f.x, f.y) < FLIT.popR) killFlitter(o, byPlayer, chargeAbility);
+  if (byPlayer) { const pts = Math.round(FLIT.points * speedMul()); const got = addScore(pts, "flitter"); if (pts > FLIT.points) popup(f.x, f.y - 5, got); statKill("flitter"); prXP(1); medalFlitter(f.x, f.y); sfx.flit(); }
+  for (const o of flitters) if (!o.dead && o.fl && o.fl === f.fl && wdist(o.x, o.y, f.x, f.y) < FLIT.popR) killFlitter(o, byPlayer);
 }
 // The boss is down or the wave is over (weapons are off): what is still flying fades out with a
 // soft pop. No points, charge or kill in the run stats. bossOnly: just what a boss sent out.

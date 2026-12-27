@@ -37,8 +37,8 @@ const SHIP_PARTS = {
 		shotSpeed: { name: "SHOT SPEED", show: "speed" },
 		shotLife: { name: "RANGE", show: "range" },
 		chainChance: { name: "CHAIN", show: "percent" },
-		charges: { name: "CHARGES", show: "whole" },
-		chargeNeed: { name: "CHARGE NEED", low: true, show: "whole" },
+		useMax: { name: "USES HELD", show: "whole" },
+		surge: { name: "ABILITY SIZE", show: "percent" },
 		shield: { name: "SHIELD", show: "yesno" },
 		orbiterCooldown: { name: "ORBITER WAIT", low: true, show: "percent" }
 	},
@@ -110,11 +110,11 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "core_standard", slot: "core", name: "STANDARD", standard: true,
-			grow: { charging: 3 }, at: { 2: { shield: 1 } }
+			grow: { surge: 3 }, at: { 2: { shield: 1 } }
 		},
 		{
 			id: "core_reactor", slot: "core", name: "REACTOR",
-			boons: { charging: 15, fuel: -15 }, grow: { charging: 3 }, at: { 2: { shield: 1 } },
+			boons: { surge: 15, fuel: -15 }, grow: { surge: 3 }, at: { 2: { shield: 1 } },
 			plain: { at: 4, rows: [
 				"....ACM....",
 				"....CWc....",
@@ -134,7 +134,7 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "core_charged", slot: "core", name: "CHARGED",
-			boons: { novac: 1 }, grow: { charging: 3 },
+			boons: { novac: 1, surge: 5 }, grow: { surge: 4 },
 			plain: { at: 4, rows: [
 				"....ABD....",
 				"....WBb....",

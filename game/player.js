@@ -8,7 +8,7 @@ let score = 0, lives = START_LIVES, wave = 1, nextLife = EXTRA_LIFE_EVERY;
 let scores = loadScores(), hi = scores[0] || 0, isBest = false;
 let ship = null, rocks = [], shots = [], eshots = [], raiders = [], mines = [], comets = [], boss = null, gems = [];
 let particles = [], popups = [];
-let fireTimer = 0, warpTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false, guardSrc = "ship";   // guardSrc: where the shield came from (ship/plate/orbiter), for run stats
+let fireTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false, guardSrc = "ship";   // guardSrc: where the shield came from (ship/plate/orbiter), for run stats
 let raidersLeft = 0, rockTimer = 0;
 let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
 let dieTimer = 0, goTimer = 0, respawnWait = 0;
@@ -18,7 +18,8 @@ let stars = [];
 // abilities, clean-wave streak, orbiters and Flitters
 let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
 let ironTimer = 0, lastLightTimer = 0;
-let slotCharges = [CFG.charge.start, CFG.charge.start], slotKills = [0, 0], nova = null, novaId = 0, seekers = [];
+let abUses = CFG.loadout.freeUses, useWait = 0;   // uses of the run's ability left, s until the next one can fire (game/abilities.js)
+let nova = null, novaId = 0, seekers = [];
 let lance = null;
 let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;
 let breakTimes = [];
@@ -27,19 +28,14 @@ const pal = () => areaPal();                   // the sector's area picks the co
 // derived values (the stats themselves come from S(), see "SHIP STATS")
 const fireGap = () => S().fireGap;
 const shotMax = () => S().shots;
-const s1Max = () => S().charges;
-const slotCharged = () => true;                // every active weapon/ability charges through combat
+const useCap = () => S().useMax;               // the most ability uses held at once
 const weaponPower = () => S().abilityPower;
-const s1Need = () => S().chargeNeed;
 const gemPoints = () => S().gemPoints;
 const gemLife = () => S().gemLife;
 const shipR = () => S().hitRadius;
 const shipSpeed = () => ship && ship.alive ? Math.hypot(ship.vx, ship.vy) : 0;
 // speed bonus: [fraction of top speed, points multiplier] (CFG.speedBonus)
 const speedMul = () => { const v = shipSpeed() / S().topSpeed, b = CFG.speedBonus.find(([min]) => v >= min); return b ? b[1] : 1; };
-// the WARP ability's cooldown. b19: the charge stats shorten it in step (chargeNeed vs its base),
-// so Nova Reactor, Resonance Array and mastery help a Warp button as much as a charge button
-const warpGap = () => (ABILITIES.find(a => a.type === "warp") || { cooldown: 15 }).cooldown * S().chargeNeed / CFG.stats.chargeNeed.base;
 const runScore = () => Math.max(0, score - prRun.bonus);   // raiders sharpen with this run's points, not the warp bonus
 const gunWeapon = () => shipGun(hullNow());
 const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0 && !paused && !clearing && !prChoice && !paths && !slide;
@@ -214,8 +210,11 @@ function updateShip(dt) {
   const s = ship;
   if (ironTimer > 0) ironTimer = Math.max(0, ironTimer - dt);
   if (lastLightTimer > 0) lastLightTimer = Math.max(0, lastLightTimer - dt);
+  if (useWait > 0) {
+    useWait = Math.max(0, useWait - dt);
+    if (!useWait && abUses > 0) sfx.charged();
+  }
   if (s.inv > 0) s.inv -= dt;
-  if (warpTimer > 0) warpTimer -= dt;
   if (wingTimer > 0) wingTimer -= dt;                  // the wing racks re-arm, firing or not (b89)
   if (s.warping > 0) {
     s.warping -= dt;
@@ -228,7 +227,7 @@ function updateShip(dt) {
     return;
   }
   steer(dt);
-  if (warpRequest && warpTimer <= 0) doWarp(warpRequest);
+  if (warpRequest) doWarp(warpRequest);
   warpRequest = false;
   fireTimer -= dt;
   if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
@@ -290,7 +289,7 @@ function gunShot(w, C, x, y, a) {
   const vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd, nv = C && C.name === "NOVA BOLT";
   const life = shotLifeFor(C, st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), x, y, vx, vy);
   shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
-    dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), nc: w.chargesAbility === false || !!abOver, g: 1,
+    dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), g: 1,
     pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null, vol: gunVolley,
     nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
 }
@@ -371,7 +370,7 @@ function doWarp(A) {
   s.warpTo = best.o ? best : null;
   explode(s.x, s.y, pal().plHi, 14, 40);
   s.x = best.x; s.y = best.y; s.vx = s.vy = 0;
-  s.warping = PLR.warpSecs; warpTimer = warpGap(); medalWarp();
+  s.warping = PLR.warpSecs; medalWarp();
   achCount("warps", CFG.achievementGoals.warps, "warps");
   shipSfx("boost");
 }

@@ -335,7 +335,7 @@ function touchDraw() {
       drawIcon(g, a.icon, Math.round(r.x - iw / 2), Math.round(r.y - ih / 2), sc, ready ? hue : "#888888");
     } else if (a && a.label) drawText(g, a.label, r.x, Math.round(r.y - 3), ready ? "#ffffff" : "#888888", 1, "center");
     if (a && a.locked) { g.globalAlpha = PAD_BTN_ALPHA * 0.6; const q = Math.round(r.r * 0.7); pixelLine(g, r.x - q, r.y + q, r.x + q, r.y - q, "#ffffff"); }
-    if (a && a.count > 1) drawText(g, String(a.count), Math.round(r.x + r.r * 0.75), Math.round(r.y - r.r * 0.95), "#ffffff", 1, "center");
+    if (a && a.count != null) drawText(g, String(a.count), Math.round(r.x + r.r * 0.75), Math.round(r.y - r.r * 0.95), "#ffffff", 1, "center");
     g.globalAlpha = 1;
   });
 

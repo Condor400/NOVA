@@ -60,19 +60,19 @@ const TIDAL = {
     if (!M.ribbon || s.grown <= 0) return;
     const W = T.w / 2, far = M.orbit[0] + 20;
     const on = (x, y, r) => Math.hypot(x - v.x, y - v.y) < far + r && Math.hypot(x - v.x, y - v.y) > v.h && this.near(s, x, y) < W + r;
-    for (let i = rocks.length - 1; i >= 0; i--) { const r = rocks[i]; if (r.size === SMALL && on(r.x, r.y, 3)) { spark(r.x, r.y, "#ffb347", 5, 40); scoreBreak(i, 0, 0, "beam"); } }
+    for (let i = rocks.length - 1; i >= 0; i--) { const r = rocks[i]; if (r.size === SMALL && on(r.x, r.y, 3)) { spark(r.x, r.y, "#ffb347", 5, 40); scoreBreak(i, 0, 0); } }
     for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && on(e.x, wrapY(e.y), enemyRadius(e))) { spark(e.x, wrapY(e.y), "#ffb347", 10, 50); killEnemy(e, true); }
     for (const f of flitters.slice()) if (on(f.x, f.y, 2)) killFlitter(f, true);
     for (const q of eshots) if (on(q.x, q.y, 0)) q.life = 0;
     if (Math.random() < dt * 40) { const p = pickN(s.P); particles.push({ x: p.x, y: p.y, vx: rnd(-25, 25), vy: rnd(-25, 25), life: 0.35, color: Math.random() < 0.5 ? "#fff3c4" : "#ff9a4a", nw: true }); }
     if (!shipFree()) return;
     if (on(ship.x, ship.y, shipR() - 1)) evHurt("plasma ribbon");
-    else if (on(ship.x, ship.y, shipR() - 1 + T.graze.w)) {   // GRAZE: riding its edge charges your abilities
+    else if (on(ship.x, ship.y, shipR() - 1 + T.graze.w)) {   // GRAZE: riding its edge refills your tank
       if (s.grazeLap !== laps) { s.grazeLap = laps; s.grazes = 0; }
       if (s.grazes >= T.graze.most) return;
       s.graze += dt; s.grazing = 0.15;
-      while (s.graze >= T.graze.every) { s.graze -= T.graze.every; s.grazes++; chargeSlot1(T.graze.charge); }
-      if (!s.grazed) { s.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: CHARGING"); }
+      while (s.graze >= T.graze.every) { s.graze -= T.graze.every; s.grazes++; grazeFuel(T.graze.fuel); }
+      if (!s.grazed) { s.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: REFUELING"); }
     }
   },
   swallowed(v, E, live) {

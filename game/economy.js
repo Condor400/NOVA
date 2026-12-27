@@ -4,7 +4,7 @@
    - PURSE (gemPurse, game/depot.js): iridium found in this run. At risk: game over or
      quitting loses the whole purse. Only purse iridium pay for run upgrades at the depot.
    - VAULT (prBankN, saved in arcade.<id>.vault): banked iridium. Safe forever. Pays the
-     Hangar (and later the hub's vendors). It never goes into a run.
+     Hangar (and later the hub's vendors). A run can take some of it along: withdraw() before a launch (game/prep.js).
    - BANK at a Supply Depot moves purse iridium to the vault.
    - HAUL: each depot you leave without banking adds ECO.haulStep to the next bank's
      multiplier (up to ECO.haulMax). Any bank resets it. Vault Interest (bankBonus) adds on top.
@@ -47,6 +47,14 @@ function pay(price, what) {
   else { gemPurse -= n; gemFlow[1] += n; }
   econEvent("spend", { n, from: price.from, what });
   return true;
+}
+// a launch takes n vault iridium along: into the purse, at risk
+function withdraw(n) {
+  n = Math.min(Math.floor(n), prBankN);
+  if (!(n > 0)) return 0;
+  prBankN -= n; gemPurse += n; prSave();
+  econEvent("withdraw", { n });
+  return n;
 }
 // HAUL multiplier for the next bank
 const haulMult = () => Math.min(ECO.haulMax, 1 + ECO.haulStep * haulStops);
@@ -114,14 +122,15 @@ function vendorOpen(id) {
   v.open(); return true;
 }
 
-// ---------- run stats: gm = [earned, spent, banked, lost] ----------
+// ---------- run stats: gm = [earned, spent, banked, lost, withdrawn from the vault] ----------
 onEcon((type, d) => {
   if (!runSt) return;
-  const g = runSt.gm || (runSt.gm = [0, 0, 0, 0]);
+  const g = runSt.gm || (runSt.gm = [0, 0, 0, 0, 0]);
   if (type === "earn" && d.to === "purse") g[0] += d.n;
   else if (type === "spend" && d.from === "purse") g[1] += d.n;
   else if (type === "bank") g[2] += d.got;
   else if (type === "lose") g[3] += d.n;
+  else if (type === "withdraw") g[4] = (g[4] | 0) + d.n;
 });
 onEcon(type => { if (runSt && (type === "bankParts" || type === "crate")) runSt.cr = crateLog.map(r => r.slice(0, 4)); });
 

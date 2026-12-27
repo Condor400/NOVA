@@ -191,7 +191,7 @@ function yardButtons(L) {
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
   add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); partPick = ""; statsDirty(); beep(440); }, { label: "UNDO", off: !yardUndo.length });
   add(F(2), () => {
-    if (flying) { yardOpen = hangarOpen = false; startGame(); return; }
+    if (flying) { openPrep(); return; }
     prShop.s2 = YARD_SHIP; prSave(); statsDirty(); beep(1180);
   }, { label: flying ? "LAUNCH" : "FLY " + SHIPS.find(h => h.id === YARD_SHIP).name, go: true });
   if (yardTab === "PARTS") return out;               // no ally on that deck

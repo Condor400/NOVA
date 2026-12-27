@@ -106,7 +106,8 @@ const AREAS = {
   // last boss of the expedition and of every dive. LEAVE DEPOT brings you
   // back up to the next wave's wormhole, or straight into the next dive.
   // Iridium you collect is counted on the HUD and carried between stops.
-  //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale
+  //   SERVICES (items with give: life, use, orbiters, shield) are always on sale. Extra ships and ability
+  //   uses have no cost here: their prices and the limit at each stop are CFG.loadout and abilities[].price
   //   (DRONE REFIT only on ships with orbiters).
   //   STOCK: stockOffer rows picked each stop from the stat items (mods) not yet
   //   maxed and the charms you haven't fitted, so every stop is a choice.
@@ -131,8 +132,8 @@ const AREAS = {
     // clear of where the ship comes in, and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,
     items: [
-      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", cost: 4, max: 2, give: "life" },
-      { id: "charge", name: "OVERCHARGE", desc: "FILL BOTH ABILITY BUTTONS, READY WARP", cost: 1, max: 9, give: "charge" },
+      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", max: 3, give: "life" },
+      { id: "charge", name: "ABILITY USE", desc: "ONE MORE USE OF YOUR ABILITY", max: 99, give: "use" },
       { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 1, max: 9, give: "orbiters", needs: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 1, max: 9, give: "shield" },
       // 5% / 7.5% / 10% in total.
@@ -141,7 +142,7 @@ const AREAS = {
       { id: "fuelcell", name: "FUEL CELL", desc: "+5% FUEL TANK AND REFILL, THIS RUN", cost: 1, max: 2, mods: { fuel: { pct: 0.05 }, fuelRegen: { pct: 0.05 } } },
       // b37 (Connor): SALVAGE MAGNET removed, the GRAVITY WELL charm already pulls iridium
       // b36: more kinds of stock, so stops differ (same 5% caps)
-      { id: "capacitor", name: "CHARGE CAPACITOR", desc: "ABILITIES CHARGE 2.5% FASTER, THIS RUN", cost: 1, max: 2, mods: { chargeNeed: { pct: -0.025 } } },
+      { id: "capacitor", name: "SURGE CAPACITOR", desc: "ABILITY 5% BIGGER AND LONGER, THIS RUN", cost: 1, max: 2, mods: { surge: { pct: 0.05 } } },
       { id: "barrel", name: "LONG BARREL", desc: "+2.5% GUN RANGE, THIS RUN", cost: 1, max: 2, mods: { shotLife: { pct: 0.025 } } },
       { id: "dronetune", name: "DRONE TUNE", desc: "ORBITERS +2.5% RANGE AND FIRE RATE, THIS RUN", cost: 1, max: 2, needs: "orbiters",
         mods: { orbiterGap: { pct: -0.025 }, orbiterRange: { pct: 0.025 } } },
@@ -178,11 +179,11 @@ const AREAS = {
       { id: "elites", name: "ELITE HUNT", desc: "KILL 3 ELITES", ev: "elite", need: 3, pays: ["charge"] },
       { id: "clean", name: "CLEAN SWEEP", desc: "CLEAR 2 WAVES WITHOUT LOSING A SHIP", ev: "clean", need: 2, pays: ["plate"] },
       { id: "boss", name: "FLAWLESS KILL", desc: "BEAT THE NEXT BOSS WITHOUT LOSING A SHIP", ev: "bossClean", need: 1, pays: ["charge", "plate"] },
-      { id: "gems", name: "PROSPECTOR", desc: `PICK UP 8 ${CURRENCY}`, ev: "gem", need: 8, pays: ["charge"] },
+      { id: "gems", name: "PROSPECTOR", desc: `PICK UP 8 ${CURRENCY}`, ev: "gem", need: 8, pays: ["plate"] },
       { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 3 COMETS", ev: "comet", need: 3, pays: ["plate"] },
     ],
     // short names for the before/after line of a stat item (else the stat's own label)
-    statNames: { fuelRegen: "REFILL", chargeNeed: "CHARGE NEED", orbiterGap: "DRONE GAP", orbiterRange: "DRONE RANGE", shotLife: "RANGE" },
+    statNames: { fuelRegen: "REFILL", surge: "ABILITY SIZE", orbiterGap: "DRONE GAP", orbiterRange: "DRONE RANGE", shotLife: "RANGE" },
   },
 
   // ===================================================================
@@ -191,7 +192,6 @@ const AREAS = {
   //   needs: only offered when your ship has it ("shield", "orbiters")
   //   rockSpeed / shotSpeed / raiders / raiderDelay / rocks: multipliers
   //   noShield: the ship's shield starts down (also after a respawn)   noOrbiters: lost orbiters don't come back this sector (not from iridium or a respawn)
-  //   noCharge: ability buttons don't charge this sector (kills, boon cards: nothing refills them)
   //   flitters: + Flitter flocks
   //   elites: x elite raider odds
   // ===================================================================
@@ -203,7 +203,7 @@ const AREAS = {
     { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3 },
     { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1 },
     { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield" },
-    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, noCharge: true, needs: "resupply" },   // needs orbiters or a charge ability
+    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, needs: "orbiters" },
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
@@ -289,7 +289,7 @@ const AREAS = {
       // w: px across. Star and ribbon cost a shield or a ship; the ribbon kills aliens and burns small meteors (your kills)
       // graze: like the pulsar's beams, at most `most` charges a lap   fed: x the jets' width and burn time after a lap; last: x again for the final one
       // fallSecs: s it takes to fall in   meal: meal points the hole gets for it
-      tidal: { first: 2.5, coreR: 5, fling: 130, growSecs: 3.5, wind: 3.6, w: 7, graze: { w: 9, every: 0.35, charge: 1, most: 5 },
+      tidal: { first: 2.5, coreR: 5, fling: 130, growSecs: 3.5, wind: 3.6, w: 7, graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
         fed: { w: 1.6, on: 1.4, last: 1.5 }, fallSecs: 2.2, meal: 12,
         lore: "A NEUTRON STAR THAT CAME TOO CLOSE. THE SIDE NEAR THE HOLE FALLS HARDER THAN THE FAR SIDE, SO IT IS PULLED OUT INTO A RIBBON OF BURNING PLASMA. EVERY LAP FEEDS THE JETS. THE RIBBON SWEEPS THE SLINGSHOT LANE, SO TIME YOUR PASS." },
       // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
@@ -338,11 +338,11 @@ const AREAS = {
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
       coreR: 5, beamW: 3, crackSecs: 1.4,
-      // its kills are YOURS now: aliens, larvae and meteors the beams destroy pay points and charge
+      // its kills are YOURS now: aliens, larvae and meteors the beams destroy pay points
       payKills: true,
-      // GRAZE: fly within w px of a live beam's edge without touching it and your abilities charge:
-      // `charge` kill-charges every `every` s of grazing, at most `most` times a burn
-      graze: { w: 9, every: 0.35, charge: 1, most: 5 },
+      // GRAZE: fly within w px of a live beam's edge without touching it and your tank refills:
+      // `fuel` of a full tank every `every` s of grazing, at most `most` times a burn
+      graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
       lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BEAMS WIND INTO SPIRALS, AND ITS FIELD THROWS SHIPS CLEAR OF THEM." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
@@ -429,14 +429,14 @@ const AREAS = {
       cargo: 250, drones: 4, bump: 0.45,
       // UPGRADE CACHES. Timed ones last secs and stack with everything else (mods = stat mods while it lasts, like
       // depot items). Fire rate and signature bolts are not in here: those are the legendary drops (AREAS.legendary).
-      //   charge: abilities full + warp ready
+      //   uses: ability uses it gives
       //   shield: shield up now   orbiters: lost orbiters come back
       cacheTypes: {
         heavy:   { name: "HEAVY ROUNDS", desc: "+1 DAMAGE, PIERCING", secs: 12, weight: 3, col: "#ff4a6a", mods: { damage: { add: 1 }, pierce: { add: 1 } } },
         scope:   { name: "LONG SCOPE", desc: "SHOT RANGE AND SPEED UP", secs: 15, weight: 2, col: "#7fe0ff", mods: { shotLife: { mul: 1.5 }, shotSpeed: { mul: 1.25 } } },
         burner:  { name: "AFTERBURNER", desc: "THRUST AND TOP SPEED UP", secs: 12, weight: 2, col: "#ffe08a", mods: { thrust: { mul: 1.4 }, topSpeed: { mul: 1.3 }, fuelRegen: { mul: 2 } } },
         barrier: { name: "BARRIER CELL", desc: "SHIELD UP, ORBITERS BACK", weight: 2, col: "#6aa8ff", shield: true, orbiters: true },
-        charge:  { name: "POWER CELL", desc: "ABILITIES FULL, WARP READY", weight: 2, col: "#b8ff6a", charge: true },
+        charge:  { name: "POWER CELL", desc: "ONE MORE ABILITY USE", weight: 2, col: "#b8ff6a", uses: 1 },
       },
       lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY ONE GOLD CONTAINER IS WORTH THE TRIP, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },
     // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),

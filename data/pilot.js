@@ -53,18 +53,18 @@ const PILOT = {
     { id: "streak150", name: "LIVING LEGEND", tier: 5, streak: 150, desc: "150 KILLS WITHOUT LOSING A SHIP, AGAIN EVERY 50" },
     // ABILITIES: counted per use. ab: the ability's id (config.js abilities). Each pays once per use.
     // kills: enemies (raiders, Flitters, comets, bosses) downed by it; rocks: meteor pieces it broke; hits: both added up
-    { id: "supernova", name: "SUPERNOVA", tier: 1, ab: "nova", rocks: 10, desc: "BREAK 10 PIECES WITH ONE NOVA PULSE" },
-    { id: "hypernova", name: "HYPERNOVA", tier: 2, ab: "nova", rocks: 25, desc: "BREAK 25 PIECES WITH ONE NOVA PULSE" },
-    { id: "singularity", name: "SINGULARITY", tier: 2, ab: "nova", kills: 5, desc: "DOWN 5 ENEMIES WITH ONE NOVA PULSE" },
-    { id: "genesis", name: "GENESIS", tier: 3, ab: "nova", kills: 8, desc: "DOWN 8 ENEMIES WITH ONE NOVA PULSE" },
-    { id: "hailstorm", name: "HAILSTORM", tier: 1, ab: "storm", kills: 3, desc: "DOWN 3 ENEMIES WITH ONE SHARD STORM" },
-    { id: "perfectstorm", name: "PERFECT STORM", tier: 2, ab: "storm", kills: 6, desc: "DOWN 6 ENEMIES WITH ONE SHARD STORM" },
+    { id: "supernova", name: "SUPERNOVA", tier: 1, ab: "nova", rocks: 20, desc: "BREAK 20 PIECES WITH ONE NOVA PULSE" },
+    { id: "hypernova", name: "HYPERNOVA", tier: 2, ab: "nova", rocks: 45, desc: "BREAK 45 PIECES WITH ONE NOVA PULSE" },
+    { id: "singularity", name: "SINGULARITY", tier: 2, ab: "nova", kills: 8, desc: "DOWN 8 ENEMIES WITH ONE NOVA PULSE" },
+    { id: "genesis", name: "GENESIS", tier: 3, ab: "nova", kills: 12, desc: "DOWN 12 ENEMIES WITH ONE NOVA PULSE" },
+    { id: "hailstorm", name: "HAILSTORM", tier: 1, ab: "storm", kills: 5, desc: "DOWN 5 ENEMIES WITH ONE SHARD STORM" },
+    { id: "perfectstorm", name: "PERFECT STORM", tier: 2, ab: "storm", kills: 10, desc: "DOWN 10 ENEMIES WITH ONE SHARD STORM" },
     { id: "skewer", name: "SKEWER", tier: 1, ab: "lance", kills: 3, desc: "DOWN 3 ENEMIES WITH ONE PHOTON LANCE" },
     { id: "spear", name: "SPEAR OF LIGHT", tier: 3, ab: "lance", kills: 6, desc: "DOWN 6 ENEMIES WITH ONE PHOTON LANCE" },
-    { id: "scatter", name: "TRAILBLAZER", tier: 1, ab: "drive", kills: 2, desc: "DOWN 2 ENEMIES WITH ONE COMET DRIVE" },
-    { id: "broadside", name: "WRECKING BALL", tier: 2, ab: "drive", kills: 4, desc: "DOWN 4 ENEMIES WITH ONE COMET DRIVE" },
-    { id: "conductor", name: "CONDUCTOR", tier: 1, ab: "arc", kills: 5, desc: "DOWN 5 ENEMIES WITH ONE ARC DISCHARGE" },
-    { id: "stormcaller", name: "STORMCALLER", tier: 3, ab: "arc", kills: 10, desc: "DOWN 10 ENEMIES WITH ONE ARC DISCHARGE" },
+    { id: "scatter", name: "TRAILBLAZER", tier: 1, ab: "drive", kills: 4, desc: "DOWN 4 ENEMIES WITH ONE COMET DRIVE" },
+    { id: "broadside", name: "WRECKING BALL", tier: 2, ab: "drive", kills: 7, desc: "DOWN 7 ENEMIES WITH ONE COMET DRIVE" },
+    { id: "conductor", name: "CONDUCTOR", tier: 1, ab: "arc", kills: 8, desc: "DOWN 8 ENEMIES WITH ONE ARC DISCHARGE" },
+    { id: "stormcaller", name: "STORMCALLER", tier: 3, ab: "arc", kills: 15, desc: "DOWN 15 ENEMIES WITH ONE ARC DISCHARGE" },
     { id: "gyre", name: "SAUCER ACE", tier: 2, desc: "DOWN THE GYRE WITHOUT TAKING A HIT" },   // b65: the alpha (game/alphas.js)
     { id: "matron", name: "BROOD BREAKER", tier: 2, desc: "DOWN THE BROOD MATRON BEFORE ANY OF ITS BROOD GROWS INTO A DRONE" },   // b70
     { id: "beetle", name: "FLANKER", tier: 2, desc: "DOWN THE SIEGE BEETLE WITHOUT TAKING A HIT" },   // b70
@@ -160,7 +160,7 @@ const PILOT = {
       { lv: 4, text: "+3% TOP SPEED", mods: { topSpeed: { pct: 0.03 } } },
       { lv: 5, text: "-3% FIRE GAP", mods: { fireGap: { pct: -0.03 } } },
       { lv: 6, text: "+5% RANGE", mods: { shotLife: { pct: 0.05 } } },
-      { lv: 7, text: "-5% CHARGE NEED", mods: { chargeNeed: { pct: -0.05 } } },
+      { lv: 7, text: "+5% ABILITY SIZE", mods: { surge: { pct: 0.05 } } },
       { lv: 8, text: "+1 PICKUP REACH", mods: { gemPickup: { add: 1 } } },
       { lv: 9, text: "-4% ORBITER GAP", mods: { orbiterGap: { pct: -0.04 } } },
       { lv: 10, text: "+5% ALIEN POINTS", mods: { raiderPoints: { pct: 0.05 } } },

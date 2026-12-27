@@ -124,10 +124,10 @@ const ENEMY_DATA = {
   //   rally: a living `kind` (Overseer) within range px of a swarm lets it form with `need` fewer, and makes it
   //     speed x faster and coh x tighter; a pulsing thread links them (kill the Overseer and the boost is gone)
   //   bonus: break a swarm with kills (the kill that leaves it too small, or any kill in a Drone school) and it's
-  //     SCATTERED: charge x a raider kill's charge (none for ability kills)
+  //     SCATTERED: text pops up
   //   draw: while a swarm is up, others of its caste further out fly to it at speed x and join it
   swarms: { rally: { kind: "layer", range: 160, need: 1, speed: 1.15, coh: 1.3 },
-            bonus: { charge: 2, text: "SCATTERED" }, draw: { speed: 1.2 } },
+            bonus: { text: "SCATTERED" }, draw: { speed: 1.2 } },
   regroup: { fromWave: 4, castes: ["manta", "skimmer", "layer", "mender"], secs: 2.2, speed: 1.25, cool: 6, away: 1.7 },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },

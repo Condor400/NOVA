@@ -82,16 +82,18 @@ function depotLeave() {
   ship.y = wrapY(ship.y + 30); ship.inv = Math.max(ship.inv, 0.6);   // drift clear of where the station was
   openPaths();
 }
-const depotCost = it => Math.round(it.cost * (1 + DEPOT.costStep * (runBuffs[it.id] | 0)));
-// OVERCHARGE has nothing to do: every charge button is full and a WARP button is ready (b19: a WARP
-// button never holds charges, so it used to count as never full)
-const overchargeFull = () => [0, 1].every(i => { const A = slotAbility(i); return !A || (A.cooldown ? warpTimer <= 0 : slotCharges[i] >= s1Max()); });
+// extra ships and ability uses have the LAUNCH BAY's prices (game/prep.js), and share its limit at each stop
+const depotCost = it => it.give === "life" ? lifePrice(runBuffs[it.id] | 0) : it.give === "use" ? usePrice(slotAbility(0)) : Math.round(it.cost * (1 + DEPOT.costStep * (runBuffs[it.id] | 0)));
+const depotLimited = it => it.give === "life" || it.give === "use";
+const depotName = it => it.give === "use" && slotAbility(0) ? "+1 " + slotAbility(0).name : it.name;
+const depotDesc = it => it.give === "use" ? "ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap() : it.desc;
 // why an item can't be bought right now ("" if it can)
 function depotBlock(it) {
   if ((runBuffs[it.id] | 0) >= it.max) return "MAXED";
   if (it.give === "life" && lives >= MAX_LIVES) return "SHIPS FULL";
   if (it.give === "orbiters" && !missingOrbiters().length) return "NO ORBITERS LOST";
-  if (it.give === "charge" && overchargeFull()) return "ALREADY FULL";
+  if (it.give === "use" && abUses >= useCap()) return "USES FULL";
+  if (depotLimited(it) && depot && (depot.bought | 0) >= LOAD.perShop) return "STOP LIMIT";
   if (it.give === "shield" && depotPlate) return "ALREADY FITTED";
   if (gemPurse < depotCost(it)) return "NEED " + depotCost(it) + " " + CURRENCY;
   return "";
@@ -99,7 +101,7 @@ function depotBlock(it) {
 // what a service does (bought, or a contract's reward)
 function depotGive(give) {
   if (give === "life") lives = Math.min(lives + 1, MAX_LIVES);
-  if (give === "charge") { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }   // b19: readies WARP too
+  if (give === "use") abGive(1);
   if (give === "orbiters") fillOrbiters();
   if (give === "shield") depotPlate = true;
 }
@@ -109,12 +111,13 @@ function depotBuy(it) {
   const c = depotCost(it);
   pay({ gems: c, from: "purse" }, it.id); runBuffs[it.id] = (runBuffs[it.id] | 0) + 1;
   if (depotHold === "i." + it.id) depotHold = null;
+  if (depot && depotLimited(it)) depot.bought = (depot.bought | 0) + 1;
   depotGive(it.give);
   statsDirty(); statPick("depot", it.name); statDepot(it.id, c);
   if (it.mods && it.mods.fuel && ship) { ship.fuel = S().fuel; ship.dry = false; }   // a FUEL CELL fills the tank too
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }   // once per stop
   pilotEvent("spend", c);
-  depotSay(it.name + " FITTED"); beep(988, 0.08); beep(1318, 0.12);
+  depotSay(depotName(it) + (depotLimited(it) ? " BOUGHT" : " FITTED")); beep(988, 0.08); beep(1318, 0.12);
 }
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
 // BANK: purse iridium into the vault, times the haul multiplier (game/economy.js)
@@ -284,7 +287,7 @@ function depotHoldTap() {
 let depotPrevKey = "", depotPrevTxt = "";
 const statFmt = v => Math.abs(v) >= 20 ? String(Math.round(v)) : Math.abs(v) >= 2 ? v.toFixed(1) : v.toFixed(3);
 function depotPreview(it) {
-  if (!it.mods || (runBuffs[it.id] | 0) >= it.max) return it.desc;
+  if (!it.mods || (runBuffs[it.id] | 0) >= it.max) return depotLimited(it) ? "SHIPS AND ABILITY USES: " + LOAD.perShop + " IN ALL AT EACH STOP" : it.desc;
   const key = it.id + JSON.stringify(runBuffs) + prRun.charms.join() + hullNow().id;
   if (key === depotPrevKey) return depotPrevTxt;
   const now = S(), after = computeStats(statOpts({ ...runBuffs, [it.id]: (runBuffs[it.id] | 0) + 1 })), names = DEPOT.statNames || {};
@@ -324,10 +327,10 @@ function depotTap(q) {
 function drawDepotItem(it, b, sel) {
   const n = runBuffs[it.id] | 0, why = depotBlock(it);
   prBox(b.x, b.y, b.w, b.h, sel ? "#0d2c2a" : "#10161a", sel ? "#6ffff0" : "#2a3a40");
-  text(it.name, b.x + 5, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
-  text(it.desc, b.x + 5, b.y + 10, "#8ab8b4");
+  text(depotName(it), b.x + 5, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
+  text(depotDesc(it), b.x + 5, b.y + 10, "#8ab8b4");
   text(why === "MAXED" ? "MAX" : depotCost(it) + " " + CURRENCY, b.x + b.w - 4, b.y + 3, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
-  for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 11, 4, 3); }
+  if (it.give !== "use") for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 11, 4, 3); }
 }
 function drawDepotButton(b, label, on, col, fill) {
   prBox(b.x, b.y, b.w, b.h, on ? fill : "#111116", on ? col : "#444455");
