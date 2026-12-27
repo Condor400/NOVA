@@ -60,13 +60,14 @@ function rollWaveEvent() {
 function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.beat(v, v.E, flip); }
 // the star's last breath before a superflare: the heartbeat goes silent
 const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
-// RANDOM ENCOUNTERS: only on dives, never on a boss wave. One roll a wave (encounter in CFG.expedition.depths), then one of
+// RANDOM ENCOUNTERS: only on dives, on calm waves or under a star with room for one: never beside a pulsar, a black hole or a boss. One roll a wave (encounter, calmEncounter in CFG.expedition.depths), then one of
 // the heat rows marked random (weight, fromWave). One with
 // `arrive` turns up arrive[0..1] s into the wave. The derelict and the convoy only come in bonus waves (game/bonus.js).
 function rollEncounter() {
-  const M = missionAt(wave);
-  if (M && M.encounter) return isBossWave(wave) ? null : makeEncounter(AREAS.heat.find(x => x.event === M.encounter));   // a mission that brings its own
-  if (isBossWave(wave) || Math.random() >= diveRules(wave).encounter) return null;
+  const M = missionAt(wave), a = starAct(wave), D = diveRules(wave);
+  if (isBossWave(wave) || a && !STAR.roomy.includes(a.event)) return null;
+  if (M && M.encounter) return makeEncounter(AREAS.heat.find(x => x.event === M.encounter));   // a mission that brings its own
+  if (Math.random() >= (a ? D.encounter : D.calmEncounter)) return null;
   const pool = AREAS.heat.filter(x => x.event && x.random && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
   if (!pool.length) return null;
   return makeEncounter(weightedPick(pool, x => x.weight || 1));
@@ -1049,7 +1050,7 @@ const EV_TYPES = {
   wormholes: {
     start(v, E) {
       const mk = col => ({ x: 0, y: 0, vx: 0, vy: 0, col, flash: 0, spin: Math.random() < 0.5 ? 1 : -1 });
-      v.P = [mk(["#7fe0ff", "#2a8cff", "#0a2a6a"]), mk(["#ffb36a", "#ff5a8c", "#5a0a3a"])];
+      v.P = [mk(STARFX.HUES.blue), mk(STARFX.HUES.rose)];
       this.place(v, E);
     },
     // b55 (Connor: no camping one mouth): the pair opens somewhere new, on opposite sides, away from the ship
@@ -1067,7 +1068,7 @@ const EV_TYPES = {
         if ((v.pt -= dt) <= 0) v.ph = "shut";
       } else if (v.ph === "shut") {
         v.grow -= dt / E.shut;
-        if (v.grow <= 0) { v.grow = 0; v.ph = "gone"; v.pt = rnd(E.gone[0], E.gone[1]); for (const P of v.P) spark(P.x, P.y, P.col[0], 10, 50, 0.4, true); }
+        if (v.grow <= 0) { v.grow = 0; v.ph = "gone"; v.pt = rnd(E.gone[0], E.gone[1]); for (const P of v.P) spark(P.x, P.y, P.col[1], 10, 50, 0.4, true); }
       } else if ((v.pt -= dt) <= 0) { this.place(v, E); sfx.portal(); }
     },
     isOpen: v => v.ph === "open" && v.grow > 0.6,
@@ -1105,7 +1106,7 @@ const EV_TYPES = {
         if (P.flash > 0) P.flash -= dt;
         if (v.ph !== "gone" && Math.random() < dt * 14 * v.grow) {   // motes drawn in from all round
           const a = rnd(0, Math.PI * 2), d = E.r * 2.4;
-          particles.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, vx: -Math.cos(a) * 26 - Math.sin(a) * 18 * P.spin, vy: -Math.sin(a) * 26 + Math.cos(a) * 18 * P.spin, life: 0.6, color: P.col[0] });
+          particles.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, vx: -Math.cos(a) * 26 - Math.sin(a) * 18 * P.spin, vy: -Math.sin(a) * 26 + Math.cos(a) * 18 * P.spin, life: 0.6, color: P.col[1] });
         }
       }
       if (!live) return;
@@ -1136,33 +1137,13 @@ const EV_TYPES = {
       const [A, B] = v.P, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
       ctx.globalAlpha = a * 0.22;
       for (let t = (time * 24) % 7; t < L; t += 7) {
-        ctx.fillStyle = t / L < 0.5 ? A.col[0] : B.col[0];
+        ctx.fillStyle = t / L < 0.5 ? A.col[1] : B.col[1];
         pip(A.x + dx * t / L, A.y + dy * t / L + TOP, 1);
       }
       ctx.globalAlpha = 1;
       for (const P of v.P) {
-        const x = P.x, y = P.y + TOP, [c0, c1, c2] = P.col;
-        evGlow(x, y, R * 2.6, [[0, rgba(c1, 0.5)], [0.4, rgba(c2, 0.35)], [1, rgba(c2, 0)]], a, true);
-        // rings falling inward
-        for (let j = 0; j < 3; j++) {
-          const f = 1 - ((time * 0.7 + j / 3) % 1), rr = R * (0.45 + f * 1.25);
-          ctx.globalAlpha = a * (1 - f) * 0.9; pixRing(P.x, P.y, rr, j ? c0 : "#ffffff", Math.round(10 + rr * 3), 1, time * P.spin);
-        }
-        // three spiral arms
-        ctx.globalCompositeOperation = "lighter";
-        for (let arm = 0; arm < 3; arm++) for (let j = 0; j < 12; j++) {
-          const rr = R * (1.35 - j * 0.08), an = P.spin * (time * 3.2 + j * 0.38) + arm * 2.094;
-          ctx.globalAlpha = a * (0.25 + j / 16);
-          ctx.fillStyle = j > 8 ? "#ffffff" : j > 4 ? c0 : c1;
-          pip(P.x + Math.cos(an) * rr, P.y + Math.sin(an) * rr + TOP, 1);
-        }
-        ctx.globalCompositeOperation = "source-over";
-        // the mouth: a dark throat with a bright lip
-        ctx.globalAlpha = a; ctx.fillStyle = "#04020a";
-        ctx.beginPath(); ctx.arc(x, y, R * 0.45, 0, Math.PI * 2); ctx.fill();
-        pixRing(P.x, P.y, R * 0.5, Math.floor(time * 10) % 2 ? c0 : "#ffffff", 18, 1, -time * 2 * P.spin);
-        if (P.flash > 0) { ctx.globalAlpha = a * P.flash / 0.35; pixRing(P.x, P.y, R * (2.4 - P.flash * 3), "#ffffff", 36, 1); }
-        ctx.globalAlpha = 1;
+        drawMouth(P.x, P.y, R, a, P.col, P.spin, ship);          // game/wormhole.js
+        if (P.flash > 0) { ctx.globalAlpha = a * P.flash / 0.35; pixRing(P.x, P.y, R * (2.4 - P.flash * 3), "#ffffff", 36, 1); ctx.globalAlpha = 1; }
       }
     },
   },

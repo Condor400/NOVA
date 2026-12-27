@@ -653,6 +653,8 @@ for (const s of seekers) {
     if (b) { ctx.fillRect(x - b, y - b + 1, b * 2 + 1, b * 2 - 1); ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, 1, 1); }
   }
   if (ship && ship.alive && (state === "play") && ship.warping <= 0) {
+    const small = holeScale();                     // on its way through a wormhole (game/wormhole.js)
+    if (small < 1) { ctx.save(); ctx.translate(ship.x * (1 - small), (ship.y + TOP) * (1 - small)); ctx.scale(small, small); }
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
     if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p);
     if (!blink) drawWrapped(shipSprite(p, ship.a, null, null, true), ship.x, ship.y);
@@ -663,6 +665,7 @@ for (const s of seekers) {
     }
     orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false, true), q.x, q.y); });
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
+    if (small < 1) ctx.restore();
   }
   if (nova && nova.phase === "pull") {              // the pull: rings closing in on the ship
     const A = nova.A, hold = novaHold(A), k = Math.min(1, nova.t / A.pullSecs);
@@ -822,13 +825,13 @@ function drawBox(p) {
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
     if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");
   } else if (paths && state === "play") {
-    const al = routeRow(wave + 1).alert, side = (paths.gates[0].side || "").toUpperCase();
-    text(al ? al[0] : side + " GATE UNLOCKED", W / 2, 88, al && Math.floor(time * 4) % 2 ? EVENT_COL : "#ffffff", 2, "center");
-    if (al) text(al[1], W / 2, 102, EVENT_COL, 1, "center");
-    text("FLY INTO THE " + side + " GATE", W / 2, al ? 111 : 104, p.hud, 1, "center");
-    if (curText) text(curText, W / 2, 122, PROG.curCol, 1, "center");
-    if (depotJob) text(jobLine(), W / 2, 131, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
-    if (diveMission) text(missionLine(), W / 2, 140, HG_CLS_COL[shipClass(diveMission.ship)], 1, "center");
+    const al = routeRow(wave + 1).alert, side = paths.gates[0].side, y = PH < 320 ? 122 : 88;      // y: lower on a small screen, clear of the mouth's own text
+    text(al ? al[0] : "WORMHOLE OPEN", W / 2, y, al && Math.floor(time * 4) % 2 ? EVENT_COL : "#ffffff", 2, "center");
+    if (al) text(al[1], W / 2, y + 14, EVENT_COL, 1, "center");
+    text("FLY INTO THE WORMHOLE " + (side === "top" ? "AT THE TOP" : "ON THE " + side.toUpperCase()), W / 2, y + (al ? 23 : 16), p.hud, 1, "center");
+    if (curText) text(curText, W / 2, y + 34, PROG.curCol, 1, "center");
+    if (depotJob) text(jobLine(), W / 2, y + 43, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
+    if (diveMission) text(missionLine(), W / 2, y + 52, HG_CLS_COL[shipClass(diveMission.ship)], 1, "center");
   } else if (depot && state === "play") {
     if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
   } else if (arrival && !arrival.out) {

@@ -5,23 +5,23 @@
    An expedition is three ACTS of five waves, each with its own star, sky
    colors and boss (`acts` and `route` below). Every wave has a set AREA
    (what the sector is like), and set HEAT modifiers (extra danger). Area and heat both raise the score multiplier.
-   A cleared wave unlocks one gate, LEFT, RIGHT or TOP, and flying into
-   it starts the next one.
-   Game code: game/paths.js.
+   After a cleared wave a WORMHOLE opens on the LEFT, on the RIGHT or at
+   the TOP, and flying into it starts the next one.
+   Game code: game/paths.js, game/wormhole.js.
    ===================================================================== */
 const AREAS = {
   start: "field",                    // the title screen's area
 
   // ===================================================================
   // THE ROUTE: one row per wave of the expedition, in order. A dive goes through the same rows again, 5 at a time.
-  //   name:  the wave's name, on its gate and its banner (none on a boss's row: the boss is announced instead)
+  //   name:  the wave's name, at its wormhole and on its banner (none on a boss's row: the boss is announced instead)
   //   area:  one of `types` below   heat: ids of the `heat` list below. One your ship lacks the part for
   //          (NO SHIELD on a ship without one) is left out
-  //   gate:  the gate that unlocks for it: "left", "right" or "top". With no gate the wave starts by itself:
+  //   gate:  where the wormhole to it opens: "left", "right" or "top". With no gate the wave starts by itself:
   //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
   //   depot: true = the SUPPLY DEPOT comes after this wave (on the first expedition; every boss from the
   //          last one of the expedition on has one after it anyway)
-  //   alert: two lines shown while this wave's gate is open
+  //   alert: two lines shown while the wormhole to this wave is open
   //   diveName: its name on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
   // ===================================================================
@@ -54,18 +54,19 @@ const AREAS = {
   ],
 
   gate: {
-    span: 64,                        // px along the edge
-    sideY: 0.3,                      // LEFT and RIGHT gates sit this far down the field (clear of the ability buttons)
-    reach: 7,                        // fly this close to the edge inside the span to pick it
-    openSecs: 0.6,                   // gates grow in; nothing can be picked until they are open
-    labelGap: 6,                     // px between the gate and its label
+    openSecs: 0.6,                   // s after a won wave before the way to a depot opens
     // the bottom gate, only while loot is on the field before a depot: dive through it at minSpeed px/s or more to go at once
     bottom: { span: 48, reach: 10, minSpeed: 45 },
   },
-  slideSecs: 0.55,                   // the sector change: old area slides out, new one slides in
+  // the wormhole to the next wave: r px across its lip, its middle inset px from the LEFT or RIGHT edge and sideY of the way
+  // down the field (clear of the ability buttons), or topY px down at the TOP. It opens over openSecs s, then draws your ship in
+  // from pullR px away (pull px/s/s next to it). You are through once you are within enter x r of its middle. The trip: inSecs s in, outSecs s
+  // out of the other mouth, which opens exitPx px behind where your ship ends up. labelX: px from its middle to the text beside it
+  mouth: { r: 22, inset: 54, sideY: 0.3, topY: 52, openSecs: 0.9, pullR: 75, pull: 130, enter: 0.7, inSecs: 0.65, outSecs: 0.5, exitPx: 34, labelX: 48 },
+  slideSecs: 0.55,                   // any other sector change: old area slides out, new one slides in
   safeSecs: 1.2,                     // can't be hit for this long when the new sector starts
   enterPx: 44,                       // the ship comes in this far from the edge it enters by
-  crumbleAfter: 0.3, crumbleSecs: 1, // leftover meteors crumble to dust (no points) once the gates open
+  crumbleAfter: 0.3, crumbleSecs: 1, // leftover meteors crumble to dust (no points) once the wormhole opens
   stormGap: [4, 8],                  // seconds between comets in a Comet Storm
 
   // ===================================================================
@@ -105,7 +106,7 @@ const AREAS = {
   // SUPPLY DEPOT: a calm stop (no wave) where you trade iridium for help.
   // It comes after the waves marked depot: true in `route`, and after the
   // last boss of the expedition and of every dive. LEAVE DEPOT brings you
-  // back up to the next wave's gate, or straight into the next dive.
+  // back up to the next wave's wormhole, or straight into the next dive.
   // Iridium you collect is counted on the HUD and carried between stops.
   //   SERVICES (items with give: life, charge, orbiters, shield) are always on sale
   //   (DRONE REFIT only on ships with orbiters).
@@ -217,8 +218,8 @@ const AREAS = {
     { id: "ev_kilonova", event: "kilonova", name: "KILONOVA", bonus: 0 },
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0 },
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
-    // RANDOM ENCOUNTERS (random: true): only on dives, beside the corner star, never on a boss wave. How often:
-    // encounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
+    // RANDOM ENCOUNTERS (random: true): only on dives, on calm waves (21, 26) and under a star with room for them (star.roomy). How often:
+    // encounter and calmEncounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
     // bonusWave: true = only in the bonus wave after a dive's boss (AREAS.bonus)
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0, bonusWave: true },
@@ -235,8 +236,9 @@ const AREAS = {
   // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js), then low in the middle as a black hole (events.blackhole.spot).
   // acts: [first sector, last sector, event, its event on dives (none: the same)], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
-  //   so there is no gate there (game/star.js). An act's opening wave has no
+  //   so there is no wormhole there (game/star.js). An act's opening wave has no
   //   event: its next star only glows far off. Sector k of an act uses entry k of the event's `stages`.
+  // roomy: the events a random encounter (wormholes) may share a sector with. Never the pulsar or the black hole
   // pay: what clearing the last sector of an act pays (points, before the sector multiplier)
   // arrive: s each arrival scene takes (leap: the burst of light after a boss that opens the next act), fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
   // loot: while iridium or crates are still on the field the scene waits, up to maxSecs; it goes settleSecs after the
@@ -244,6 +246,7 @@ const AREAS = {
   star: {
     loot: { maxSecs: 10, settleSecs: 0.8 },
     acts: [[1, 4, "supernova", "kilonova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
+    roomy: ["supernova", "kilonova"],
     pay: { points: 2500 },
     arrive: { supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
