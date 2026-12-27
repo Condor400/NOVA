@@ -383,7 +383,7 @@ function drawHUD(p) {
     const gx = HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3);
     if (gt) text(gt, gx, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
-      const t = (area.short || area.name) + " " + mulText(sector.score);
+      const t = (bonus ? "BONUS WAVE" : area.short || area.name) + " " + mulText(sector.score);
       if (!gt || gx + gt.length * 4 < FW / 2 - t.length * 2) {   // no room for it on a small screen while you carry a lot
       text(t, FW / 2, by - 1, area.col, 1, "center");
       for (let k = 0; k < areaHeat.length; k++) drawHeatPip(Math.round(FW / 2 + t.length * 2) + 2 + k * 5, by - 1, areaHeat[k]);
@@ -753,11 +753,12 @@ for (const s of seekers) {
     text(lab, bx - 2 - lab.length * 4, by - 1, bc);   // hull bar label
   }
 
+  if (yardOpen) drawYard(p);                       // the Shipyard fills the field, under the HUD (game/shipyard.js)
   drawHUD(p);
   drawMedalToasts();                               // medals, new ranks, challenges (game/pilot.js)
 
   // the Hangar and the boon cards dim the whole field under them
-  const shade = prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
+  const shade = prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && !yardOpen && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
   if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
   // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
   // into the middle of the field (engine/screen.js)
@@ -772,7 +773,7 @@ const GO_AGAIN = { x: 40, y: 140, w: 160, h: 22 }, GO_HANG = { x: 40, y: 168, w:
 const GAME_RESUME = { x: 70, y: 134, w: 100, h: 20 };
 function drawBox(p) {
   if (state === "title" && pilotOpen) drawPilot();
-  else if (state === "title" && hangarOpen) drawHangar(p);
+  else if (state === "title" && hangarOpen) { if (!yardOpen) drawHangar(p); }
   else if (state === "title") {
     panel(10, 16, 220, 224);
     text("NOVA", W / 2, 29, "#62eaff", 6, "center");
@@ -837,10 +838,10 @@ function drawBox(p) {
     else text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
   } else if (starHold && state === "play") {
     text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
-    text((isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
+    text((bonusDue() ? "BONUS WAVE" : isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
     if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (clearing && (state === "play" || state === "dying")) {
-    text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
+    text(bonus ? "BONUS WAVE OVER" : "SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");
     if (curText) text(curText, W / 2, 128, PROG.curCol, 1, "center");
   } else if (bannerTimer > 0 && (state === "play" || state === "dying")) {

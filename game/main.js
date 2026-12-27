@@ -77,24 +77,18 @@ function update(dt) {
   subStepShots(dt);
   if (state !== "play") return;
 
-  if (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy() && !clearing) {
+  if (bonus && !clearing) updateBonus();             // game/bonus.js
+  if (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy() && !clearing && !bonusHolds()) {
     clearing = true; clearTimer = PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
-    starActPay();                                    // the last sector of the corner star's act pays (game/star.js)
-    medalSectorClear();                              // sector medals and challenges (game/pilot.js)
-    if (!achStat.thrust) unlock("still");
-    if (!waveLost) {                                 // a clean wave
-      cleanRun++;
-      if (cleanRun >= 3) unlock("streak3");
-      if (cleanRun >= 5) unlock("streak5");
-      if (cleanRun > 1) bannerText2 = cleanRun + " CLEAN IN A ROW";
-    }
+    if (bonus) endBonus(); else sectorWon();
   }
   if (clearing && !paths && !depot) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
-      if (arrivalDue()) { if (!holdForLoot(dt)) startArrival(); }   // a boss or a new act comes by itself, once the loot is in (game/star.js)
+      if (bonusDue()) { if (!holdForLoot(dt)) startBonus(bonusKind()); }   // a dive's boss is down: its bonus wave (game/bonus.js)
+      else if (arrivalDue()) { if (!holdForLoot(dt)) startArrival(); }   // a boss or a new act comes by itself, once the loot is in (game/star.js)
       else openPaths();                              // the next gate, or the depot (game/paths.js)
     }
   }
@@ -113,6 +107,19 @@ function update(dt) {
       if (!beatFlip) hivePulse = 1;
       evBeat(beatFlip);                              // b64: the pulsar fires on it, the supernova throbs to it (game/events.js)
     }
+  }
+}
+
+// a numbered wave is won: what the star pays, medals, the clean streak
+function sectorWon() {
+  starActPay();                                    // the last sector of the corner star's act pays (game/star.js)
+  medalSectorClear();                              // sector medals and challenges (game/pilot.js)
+  if (!achStat.thrust) unlock("still");
+  if (!waveLost) {                                 // a clean wave
+    cleanRun++;
+    if (cleanRun >= 3) unlock("streak3");
+    if (cleanRun >= 5) unlock("streak5");
+    if (cleanRun > 1) bannerText2 = cleanRun + " CLEAN IN A ROW";
   }
 }
 

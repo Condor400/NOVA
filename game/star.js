@@ -11,7 +11,7 @@ const ARRIVAL_TEXT = { supernova: "THE STARS COLLIDE", kilonova: "SOMETHING COME
 let star = { side: "left", carry: null };   // its corner this run; carry: the black hole's size so far { h, dR, ate }
 let arrival = null;                         // the scene: { id, t, x, y (the ship), out: the boss's sector has started }
 
-function starReset() { star = { side: Math.random() < 0.5 ? "left" : "right", carry: null }; arrival = null; encLast = null; }
+function starReset() { star = { side: Math.random() < 0.5 ? "left" : "right", carry: null }; arrival = null; }
 const starSave = () => ({ side: star.side, carry: star.carry });
 function starLoad(s) {
   if (!s || typeof s !== "object") return;
@@ -181,7 +181,7 @@ function drawArrival() {
 // the sky of a boss fight and of an act's opening wave: the next act's star, far off. It flickers brighter while the
 // gate to it is open. Looks only.
 function drawStarBackdrop() {
-  if (state === "title" || depot || slide || starAct(wave)) return;
+  if (state === "title" || depot || slide || bonus || starAct(wave)) return;
   const nx = STAR.acts.find(([lo]) => lo > starPos(wave));
   if (!nx) return;
   const a = evt ? 1 - evt.fade : 1;                 // the merged star stays through the fight; its remnant shows as it fades

@@ -34,6 +34,8 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
 | `game/progress.js` | The vault, Pilot Rank, saving and the Hangar. |
 | `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the dive missions that pay Harbinger and Nova Prime parts. |
+| `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
+| `game/shipyard.js` | The Hangar's SHIPYARD tab, and how a painted ship is drawn (`yardArt`, asked by `shipSprite`). |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul bonus, run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
@@ -46,6 +48,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They join the sectors in `ENEMY_DATA.alphas.schedule`. A mini boss flees at half its hull (`flee`: the Gyre jumps to warp, the Stalker cloaks and vanishes) and returns in its next sector (`retreat`); both fly at once from dive 2. Tuning in `ENEMY_DATA.alphas`. |
 | `game/expedition.js` | The 15-sector expedition, the 5-sector dives below it and their missions for Harbinger and Nova Prime parts: wins, the GO HOME or DIVE DEEPER page and the victory screen. Lengths and rules are `expedition` in `data/config.js`; the missions are `missions` in `data/salvage.js`. |
 | `game/magnetar.js` | The neutron star's magnetic extras (`MAGNETAR`): shots that curve and flip (wave 22), lightning tethers (wave 24) and the cracking crust before a burst. Tuning is `dive` in the stages of `CFG.pulsar`. |
+| `game/bonus.js` | The bonus wave after every dive's boss: a derelict or a convoy, and the dive's legendary drop (`bonus` and `legendary` in `data/areas.js`). |
 | `game/kilonova.js` | The KILONOVA, the first act's event on dives (`EV_TYPES.kilonova`): two neutron stars, the ripples you can ride and the merger. Tuning is `events.kilonova` in `data/areas.js`. |
 | `game/tidal.js` | The TIDAL DISRUPTION (`TIDAL`), the black hole's act on dives: a captured neutron star, its plasma ribbon and the jets it feeds. Tuning is `dive` in the stages of `events.blackhole`, and `tidal` beside them, in `data/areas.js`. |
 | `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring in the bosses and the next act. |
@@ -85,6 +88,8 @@ DEVELOPER menu tabs:
 ## Menus
 
 The title, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Hangar, tap a frame to select it, then use its own button.
+
+The Hangar's SHIPYARD tab paints the Sparrow: 15 paint jobs, your own colors from swatches, trim, and the color of its mastery stripes (one each at mastery 3, 5, 7 and 10). It fills the whole field instead of the 240 x 256 screen, with buttons of at least 44 points, and saves each change as you make it. Paint never changes stats. To make another ship paintable, add its hull id to `ships` in `data/shipyard.js` with where its wings, trim and stripes go; the ship needs fine art.
 
 ## Orbiters
 
