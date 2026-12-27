@@ -167,12 +167,14 @@ function devDrawTab(col) {
     if (devInRun()) mText("A JUMP KEEPS YOUR SCORE AND SHIPS.", W / 2, 192, "#888888", 1, "center");
     mText("DEV RUNS STILL SAVE " + CURRENCY + ", XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
   } else if (tab === "VIEW") {
-    mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 120, "#888888", 1);
-    mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 130, "#888888", 1);
-    mText("BLUE COMETS AND ORBITERS, GREEN LOOT.", 18, 140, "#888888", 1);
-    mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 150, "#888888", 1);
-    mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 166, "#888888", 1);
-    mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 182, "#888888", 1);
+    mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 138, "#888888", 1);
+    mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 147, "#888888", 1);
+    mText("BLUE COMETS AND ORBITERS, GREEN LOOT.", 18, 156, "#888888", 1);
+    mText("MINI BOSSES: RED YOUR SHOTS HIT, YELLOW", 18, 168, "#888888", 1);
+    mText("DOUBLE DAMAGE, PURPLE RAMS YOU.", 18, 177, "#888888", 1);
+    mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 186, "#888888", 1);
+    mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 198, "#888888", 1);
+    mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 210, "#888888", 1);
   } else if (tab === "STATS") {
     const st = S(), ids = STAT_IDS.slice(devPage * DEV_STATS_PER, (devPage + 1) * DEV_STATS_PER);
     mText(hullNow().name + (devInRun() ? " (THIS RUN)" : " (HANGAR PICK)"), W / 2, 47, col, 1, "center");

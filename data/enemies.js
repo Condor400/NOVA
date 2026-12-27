@@ -363,12 +363,13 @@ const ENEMY_DATA = {
     // meteor smashes it, does rockDmg to the Stalker and dazes it rockDaze s instead.
     // Below half hp: rageLunges lunges in a row (the next one aims again for rageTell s, leading by rageLead, and holds its
     // line for the last rageLock s of it), rageGap x gap.
+    // r is its body: what rams you and what a meteor stops. hitPad: px wider for your shots, so its mandibles and shoulders count.
     stalker: { name: "THE STALKER", arrive: "stalkerArrive", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
       // easy: numbers it uses instead on its first visit (before any dive) on a small field, under fieldMax phone fields
       // (the Duo is about 1.4 to 1.7, an iPad about 4)
       easy: { fieldMax: 2, tell: 1, rageTell: 0.85, lunge: 240 },
       flee: { sound: "stalkerVanish", flicker: 0.8, secs: 1.5, drift: 55 },
-      hp: 12, hpStep: 4, r: 6, enter: 150, points: 2000, gems: 1, xp: 15, barY: 0.6,
+      hp: 12, hpStep: 4, r: 6, hitPad: 1, enter: 150, points: 2000, gems: 1, xp: 15, barY: 0.6,
       top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
       range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, lock: 0.4, rageTell: 0.8, rageLock: 0.45, rageLead: 0, tellSlow: 0.25, lead: 0,
       lunge: 300, overshoot: 50, lungeMin: 0.35, lungeMax: 0.9, dazeSecs: 2.6, dazeSlow: 0.25, cloakSecs: 0.4,
