@@ -56,7 +56,7 @@ function dive(ship) {
 function missionBoss() {
   if (!missionAt(wave) || wave !== diveMission.at + EXPED.dive) return;
   const { ship, M } = diveMission;
-  diveMission = null;
+  diveMission = null; bonusPick = M.bonusWave || "";
   if (shipOwned(ship) || hasPart(ship, M.part)) return;
   (salv.parts[ship] = salv.parts[ship] || []).push(M.part); salvSave();
   crateLog.push(["mission", ship, M.part, 1]); econEvent("crate", { ship, part: M.part, src: "mission" });

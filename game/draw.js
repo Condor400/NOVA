@@ -383,7 +383,7 @@ function drawHUD(p) {
     const gx = HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3);
     if (gt) text(gt, gx, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
-      const t = (area.short || area.name) + " " + mulText(sector.score);
+      const t = (bonus ? "BONUS WAVE" : area.short || area.name) + " " + mulText(sector.score);
       if (!gt || gx + gt.length * 4 < FW / 2 - t.length * 2) {   // no room for it on a small screen while you carry a lot
       text(t, FW / 2, by - 1, area.col, 1, "center");
       for (let k = 0; k < areaHeat.length; k++) drawHeatPip(Math.round(FW / 2 + t.length * 2) + 2 + k * 5, by - 1, areaHeat[k]);
@@ -837,10 +837,10 @@ function drawBox(p) {
     else text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
   } else if (starHold && state === "play") {
     text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
-    text((isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
+    text((bonusDue() ? "BONUS WAVE" : isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
     if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (clearing && (state === "play" || state === "dying")) {
-    text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
+    text(bonus ? "BONUS WAVE OVER" : "SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");
     if (curText) text(curText, W / 2, 128, PROG.curCol, 1, "center");
   } else if (bannerTimer > 0 && (state === "play" || state === "dying")) {
