@@ -29,10 +29,10 @@ const NOVA_CONFIG = {
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
-	     2. Ships            ships, shipHeadings, exhaust
-	     3. Weapons          weapons, sigStreak, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
-	     4. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
-	     5. Boons            boons
+	     2. Boons            boons
+	     3. Ships            ships, shipHeadings, exhaust
+	     4. Weapons          weapons, sigStreak, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
+	     5. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     6. Upgrades         shipUpgrades, growth
 	     7. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
 	     8. Flight, player   controls, physics, player, hits, speedBonus
@@ -109,7 +109,55 @@ const NOVA_CONFIG = {
 	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.2, restart: 0.4, low: 0.25, brakeSave: 0.5, brakeMinSpeed: 10 },
 
 	// ===================================================================
-	// 2. SHIPS (the Nova Fleet in the Hangar)
+	// 2. BOONS: the building blocks of every ship
+	// A ship lists { boonId: level }, and mods are PER LEVEL. A positive level helps, a negative one
+	// is a penalty. Percent boons are 1% a level, so the level is the percent: engine: 14 = +14% thrust.
+	// max caps the level; there is no cap on penalties, but every stat stops at its own min and max (section 1).
+	// To add a boon: copy a line, give it a new id, point mods at any stats.
+	//
+	// The rest is only for level-up cards (off unless economy.levelUpBoonCards is true):
+	// card: levels one card gives (1 if left out), lines: the card's text, rar: rarity (0 common, 1 rare,
+	// 2 epic), rank: Pilot Rank needed before it shows up.
+	// ===================================================================
+	boons: [
+		// flight, 1% a level
+		{ id: "engine", mods: { thrust: { pct: 0.01 } }, max: 100, name: "ION ENGINE", icon: "speed", rar: 0, card: 4, lines: ["+4% THRUST"] },
+		{ id: "velocity", mods: { topSpeed: { pct: 0.01 } }, max: 100, name: "VELOCITY CORE", icon: "speed", rar: 0, card: 4, lines: ["+4% TOP SPEED"] },
+		{ id: "gyro", mods: { turnRate: { pct: 0.01 } }, max: 100, name: "VECTOR GYRO", icon: "orbit", rar: 0, card: 5, lines: ["TURN 5%", "FASTER"] },
+		{ id: "glide", mods: { drag: { pct: -0.01 } }, max: 80, name: "LOW-DRAG HULL", icon: "wing", rar: 0, card: 6, lines: ["6% LESS DRAG:", "LONGER DRIFT"] },
+		{ id: "brake", mods: { coastBrake: { add: 0.01 } }, max: 100, name: "INERTIA BRAKE", icon: "anchor", rar: 0, card: 15, lines: ["COAST TO A STOP", "15% SOONER"] }, // starts at 0, so a penalty does nothing
+		{ id: "fuel", mods: { fuel: { pct: 0.01 } }, max: 100, name: "AUX TANK", icon: "plus", rar: 0, card: 4, lines: ["+4% FUEL TANK"] },
+		{ id: "refill", mods: { fuelRegen: { pct: 0.01 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
+
+		// main gun
+		{ id: "rapid", mods: { fireGap: { pct: -0.01 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
+		{ id: "range", mods: { shotLife: { pct: 0.01 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
+		{ id: "barrel", mods: { shots: { add: 1 } }, max: 5, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
+		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "SMALL METEORS"] },
+		{ id: "chain", mods: { chainChance: { add: 0.01 } }, max: 60, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
+
+		// defense
+		{ id: "shield", mods: { shield: { add: 1 } }, max: 1, name: "AEGIS SHIELD", icon: "shield", rar: 1, lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"] },
+		{ id: "compact", mods: { hitRadius: { add: -0.1 } }, max: 20, name: "COMPACT FRAME", icon: "ship", rar: 1, card: 2, lines: ["SMALLER HITBOX"] }, // px off the hitbox radius; a penalty makes it bigger
+		{ id: "reserve", mods: { extraLives: { add: 1 } }, max: 3, name: "EMERGENCY FRAME", icon: "heart", rar: 2, lines: ["+1 SPARE SHIP"] },
+
+		// abilities
+		{ id: "novac", mods: { useMax: { add: 1 } }, max: 4, name: "REACTOR BANK", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE USE"] },
+		{ id: "surge", mods: { surge: { pct: 0.01 } }, max: 50, name: "SURGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITY 3% BIGGER", "AND LONGER"] },
+
+		// orbiters
+		{ id: "orbrate", mods: { orbiterGap: { pct: -0.01 } }, max: 50, name: "ORBITER COIL", icon: "orbit", rar: 0, card: 4, lines: ["ORBITERS FIRE", "4% FASTER"] },
+		{ id: "orbrange", mods: { orbiterRange: { pct: 0.01 } }, max: 100, name: "ORBITER OPTICS", icon: "orbit", rar: 0, card: 5, lines: ["+5% ORBITER", "RANGE"] },
+		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.01 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
+
+		// salvage
+		{ id: "gemluck", mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 80 } }, max: 10, name: "SALVAGE LUCK", icon: "gem", rar: 0, lines: ["+20% ORE-RICH", "COMETS"] },
+		{ id: "salvage", mods: { gemLife: { add: 5 }, gemPickup: { add: 0.5 } }, max: 6, name: "SALVAGE BAY", icon: "gem", rar: 0, lines: ["LOOT LASTS LONGER", "WIDER PICKUP"] },
+		{ id: "bounty", mods: { raiderPoints: { pct: 0.25 } }, max: 6, name: "BOUNTY CONTRACT", icon: "coin", rar: 1, rank: 6, lines: ["ALIENS PAY", "+25% POINTS"] },
+	],
+
+	// ===================================================================
+	// 3. SHIPS (the Nova Fleet in the Hangar)
 	// The first ship is the free starter; the others are rebuilt from salvaged
 	// parts (blueprints in data/salvage.js). A ship is: its sprite (in
 	// sprites.js), which weapon it fires, its boons
@@ -119,10 +167,10 @@ const NOVA_CONFIG = {
 	//             Each does its own job; there are no pair bonuses.
 	//   growth    x how much this ship gains from mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
-	//   starter   the ability it has from the start (left out: loadout.starter, section 4)
-	//   abilities the ones it can swap in once your Pilot Rank opens them (section 4). Only the
+	//   starter   the ability it has from the start (left out: loadout.starter, section 5)
+	//   abilities the ones it can swap in once your Pilot Rank opens them (section 5). Only the
 	//             SPARROW has any: every other ship flies with its starter
-	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 4.
+	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 5.
 	//   allies    more allies it can fly with instead, picked in the LAUNCH BAY: { id, ship: the ship you must have built,
 	//             price: vault iridium that unlocks it, once, in the SHIPYARD }
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
@@ -142,7 +190,7 @@ const NOVA_CONFIG = {
 	//   whole steps:  barrel (+1 shot on screen), novac (+1 ability use held), compact (hitbox 0.1 px smaller),
 	//                 gemluck, salvage, bounty, reserve (+1 spare ship)
 	//   on or off:    pierce, shield (1 = has it)
-	// Exact numbers for each are in section 5.
+	// Exact numbers for each are in section 2.
 	// ===================================================================
 	ships: [
 		// SPARROW: the starter. It has no boons of its own: its parts add them (data/parts.js)
@@ -264,7 +312,7 @@ const NOVA_CONFIG = {
 	exhaust: { len: [3, 12], width: [1.5, 2.1], twin: 0.7, flicker: 0.14, embers: 40, emberLife: [0.15, 0.4] },
 
 	// ===================================================================
-	// 3. WEAPONS: the main guns and their projectiles
+	// 4. WEAPONS: the main guns and their projectiles
 	// A ship's `weapon` is its main gun. Gun stats (fire gap, speed, range,
 	// damage, shots on screen) come from the ship's stats; the weapon
 	// shapes them: count/spread make a fan (spread = its full width in radians; a fan takes the room of one shot), speedMul/lifeMul/gapMul scale
@@ -938,7 +986,7 @@ const NOVA_CONFIG = {
 	shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
 
 	// ===================================================================
-	// 4. ABILITIES: the ability button, and the wingmen (first in the list)
+	// 5. ABILITIES: the ability button, and the wingmen (first in the list)
 	// type picks the behavior; every other number is that behavior's
 	// tuning, so a new ability can reuse a type with different numbers:
 	//   pulse   pulls things in, then a ring grows from the ship (pullRadius, pullSecs, pullSpeed,
@@ -954,7 +1002,7 @@ const NOVA_CONFIG = {
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
 	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
 	// A run flies with ONE ability, picked in the LAUNCH BAY: the ship's starter, or one of its others
-	// (ships[].starter and abilities in section 2) once your Pilot Rank reaches its `rank` (left out: always open). Each
+	// (ships[].starter and abilities in section 3) once your Pilot Rank reaches its `rank` (left out: always open). Each
 	// firing takes a use; uses are bought (loadout below) or made from ability cores, and never recharge. The other
 	// button calls the ship's ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
 	// price: iridium for one use. cores: ability cores for one use (each mini boss fight and big elite drops one).
@@ -1414,54 +1462,6 @@ const NOVA_CONFIG = {
 	gemHome: { speed: 260, accel: 900, clearWait: 0.6, clearSecs: 1.6 },
 
 	// ===================================================================
-	// 5. BOONS: the building blocks of every ship
-	// A ship lists { boonId: level }, and mods are PER LEVEL. A positive level helps, a negative one
-	// is a penalty. Percent boons are 1% a level, so the level is the percent: engine: 14 = +14% thrust.
-	// max caps the level; there is no cap on penalties, but every stat stops at its own min and max (section 1).
-	// To add a boon: copy a line, give it a new id, point mods at any stats.
-	//
-	// The rest is only for level-up cards (off unless economy.levelUpBoonCards is true):
-	// card: levels one card gives (1 if left out), lines: the card's text, rar: rarity (0 common, 1 rare,
-	// 2 epic), rank: Pilot Rank needed before it shows up.
-	// ===================================================================
-	boons: [
-		// flight, 1% a level
-		{ id: "engine", mods: { thrust: { pct: 0.01 } }, max: 100, name: "ION ENGINE", icon: "speed", rar: 0, card: 4, lines: ["+4% THRUST"] },
-		{ id: "velocity", mods: { topSpeed: { pct: 0.01 } }, max: 100, name: "VELOCITY CORE", icon: "speed", rar: 0, card: 4, lines: ["+4% TOP SPEED"] },
-		{ id: "gyro", mods: { turnRate: { pct: 0.01 } }, max: 100, name: "VECTOR GYRO", icon: "orbit", rar: 0, card: 5, lines: ["TURN 5%", "FASTER"] },
-		{ id: "glide", mods: { drag: { pct: -0.01 } }, max: 80, name: "LOW-DRAG HULL", icon: "wing", rar: 0, card: 6, lines: ["6% LESS DRAG:", "LONGER DRIFT"] },
-		{ id: "brake", mods: { coastBrake: { add: 0.01 } }, max: 100, name: "INERTIA BRAKE", icon: "anchor", rar: 0, card: 15, lines: ["COAST TO A STOP", "15% SOONER"] }, // starts at 0, so a penalty does nothing
-		{ id: "fuel", mods: { fuel: { pct: 0.01 } }, max: 100, name: "AUX TANK", icon: "plus", rar: 0, card: 4, lines: ["+4% FUEL TANK"] },
-		{ id: "refill", mods: { fuelRegen: { pct: 0.01 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
-
-		// main gun
-		{ id: "rapid", mods: { fireGap: { pct: -0.01 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
-		{ id: "range", mods: { shotLife: { pct: 0.01 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
-		{ id: "barrel", mods: { shots: { add: 1 } }, max: 5, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
-		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "SMALL METEORS"] },
-		{ id: "chain", mods: { chainChance: { add: 0.01 } }, max: 60, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
-
-		// defense
-		{ id: "shield", mods: { shield: { add: 1 } }, max: 1, name: "AEGIS SHIELD", icon: "shield", rar: 1, lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"] },
-		{ id: "compact", mods: { hitRadius: { add: -0.1 } }, max: 20, name: "COMPACT FRAME", icon: "ship", rar: 1, card: 2, lines: ["SMALLER HITBOX"] }, // px off the hitbox radius; a penalty makes it bigger
-		{ id: "reserve", mods: { extraLives: { add: 1 } }, max: 3, name: "EMERGENCY FRAME", icon: "heart", rar: 2, lines: ["+1 SPARE SHIP"] },
-
-		// abilities
-		{ id: "novac", mods: { useMax: { add: 1 } }, max: 4, name: "REACTOR BANK", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE USE"] },
-		{ id: "surge", mods: { surge: { pct: 0.01 } }, max: 50, name: "SURGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITY 3% BIGGER", "AND LONGER"] },
-
-		// orbiters
-		{ id: "orbrate", mods: { orbiterGap: { pct: -0.01 } }, max: 50, name: "ORBITER COIL", icon: "orbit", rar: 0, card: 4, lines: ["ORBITERS FIRE", "4% FASTER"] },
-		{ id: "orbrange", mods: { orbiterRange: { pct: 0.01 } }, max: 100, name: "ORBITER OPTICS", icon: "orbit", rar: 0, card: 5, lines: ["+5% ORBITER", "RANGE"] },
-		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.01 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
-
-		// salvage
-		{ id: "gemluck", mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 80 } }, max: 10, name: "SALVAGE LUCK", icon: "gem", rar: 0, lines: ["+20% ORE-RICH", "COMETS"] },
-		{ id: "salvage", mods: { gemLife: { add: 5 }, gemPickup: { add: 0.5 } }, max: 6, name: "SALVAGE BAY", icon: "gem", rar: 0, lines: ["LOOT LASTS LONGER", "WIDER PICKUP"] },
-		{ id: "bounty", mods: { raiderPoints: { pct: 0.25 } }, max: 6, name: "BOUNTY CONTRACT", icon: "coin", rar: 1, rank: 6, lines: ["ALIENS PAY", "+25% POINTS"] },
-	],
-
-	// ===================================================================
 	// 6. SHIP UPGRADES: permanent, owned per ship
 	// Each ship has one. It is bought on the ship's page in the Hangar, once its mastery is high enough.
 	//   ships   ids of the ships that can have it (shipIds, section 12)
@@ -1804,7 +1804,7 @@ const NOVA_CONFIG = {
 		hull_arrow: "THE ORIGINAL NOVA-FRAME",
 	},
 
-	// abilityText: desc = one line, help = the How to Play text (ids from abilities, section 4)
+	// abilityText: desc = one line, help = the How to Play text (ids from abilities, section 5)
 	abilityText: {
 		wing: {
 			desc: "AN ESCORT FIGHTER FLIES IN AND HUNTS ALIENS",
@@ -1860,7 +1860,7 @@ const NOVA_CONFIG = {
 		},
 	},
 
-	// shipIds: each ship's id and hull class, by its name in ships (section 2). Rename a ship in both places.
+	// shipIds: each ship's id and hull class, by its name in ships (section 3). Rename a ship in both places.
 	//   id    what saves, blueprints (data/salvage.js), shipLines and shipLore call the ship. Never change a released one.
 	//   hull  "light", "standard" or "heavy": picks its mass (physics) and its engine, warp, hit and
 	//         death sounds (HULL_SOUNDS in sounds.js). Its gun sound comes from its weapon.

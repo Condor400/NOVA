@@ -44,7 +44,7 @@ const SHIP_PARTS = {
 	},
 
 	// THE PARTS, by slot, the standard one first. Every pilot owns the standard parts.
-	//   boons   what it adds at level 1, in boon levels (data/config.js, section 5); a standard part adds nothing yet
+	//   boons   what it adds at level 1, in boon levels (data/config.js, section 2); a standard part adds nothing yet
 	//   grow    boon levels added by each level after the first; without it the part has no levels
 	//   at      { level: boons }: what it adds once, when it reaches that level
 	//   plain, fine  its art, laid over the ship from row "at" (0 = the top): plain on the 11 x 11 sprite, which also sets the

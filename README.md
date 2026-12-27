@@ -11,7 +11,7 @@ A pixel-art drifting-rock space shooter for iPad.
 
 | File | What it holds |
 | --- | --- |
-| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, ship upgrades, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
+| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, boons, ships, weapons, abilities, ship upgrades, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`, `MISSILE_ART`: every sprite (16-bit style), menu icon, ability slot and signature missile. |
 | `data/sprites-fine.js` | `FINE_SPRITES`: the same sprites with 3 x 3 dots per pixel, drawn when the field is fine (`graphics.finePixels: 3`). **ART STYLE** in the game menu's SETTINGS picks FINE or CLASSIC (kept in `localStorage` as `nova.art`; only the drawing changes; `?fine=0` or `?fine=1` in the page's address overrides it). |
