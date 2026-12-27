@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 131,
+	balance: 132,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -152,7 +152,7 @@ const NOVA_CONFIG = {
 			abilities: ["warp", "stasis"],
 			wingman: "wing",
 			boons: { engine: 14, velocity: 16, gyro: 15, brake: 15, rapid: 3, range: 30, barrel: 2, shield: 1 },
-			sprite: "ship_sparrowCompact",
+			sprite: "ship_sparrowFleet",
 			orbiters: ["shield1"]
 		},
 

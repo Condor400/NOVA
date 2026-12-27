@@ -752,11 +752,12 @@ for (const s of seekers) {
     text(lab, bx - 2 - lab.length * 4, by - 1, bc);   // hull bar label
   }
 
+  if (yardOpen) drawYard(p);                       // the Shipyard fills the field, under the HUD (game/shipyard.js)
   drawHUD(p);
   drawMedalToasts();                               // medals, new ranks, challenges (game/pilot.js)
 
   // the Hangar and the boon cards dim the whole field under them
-  const shade = prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
+  const shade = prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && !yardOpen && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
   if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
   // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
   // into the middle of the field (engine/screen.js)
@@ -771,7 +772,7 @@ const GO_AGAIN = { x: 40, y: 140, w: 160, h: 22 }, GO_HANG = { x: 40, y: 168, w:
 const GAME_RESUME = { x: 70, y: 134, w: 100, h: 20 };
 function drawBox(p) {
   if (state === "title" && pilotOpen) drawPilot();
-  else if (state === "title" && hangarOpen) drawHangar(p);
+  else if (state === "title" && hangarOpen) { if (!yardOpen) drawHangar(p); }
   else if (state === "title") {
     panel(10, 16, 220, 224);
     text("NOVA", W / 2, 29, "#62eaff", 6, "center");
