@@ -110,6 +110,7 @@ const AREAS = {
   //   cost: iridium; each buy of the same item costs costStep more (0.5 = +50%). Extra ships and ability
   //   uses have no cost here: their prices and the limit at each stop are CFG.loadout and abilities[].price
   //   needs: "orbiters" = only on ships with orbiters
+  //   exit: false = not sold at the depot before a mission (nor is the parts broker there)
   // ===================================================================
   depot: {
     costStep: 0.5,
@@ -120,8 +121,8 @@ const AREAS = {
     items: [
       { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", max: 6, give: "life" },
       { id: "charge", name: "ABILITY USE", desc: "ONE MORE USE OF YOUR ABILITY", max: 99, give: "use" },
-      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 1, max: 9, give: "orbiters", needs: "orbiters" },
-      { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 1, max: 9, give: "shield" },
+      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 1, max: 9, give: "orbiters", needs: "orbiters", exit: false },
+      { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 1, max: 9, give: "shield", exit: false },
     ],
     // the INTEL page names the next boss and sells one counter item for that fight
     // (cost: purse iridium, one per fight; it is used up when that boss dies). hint = what to do in the fight.

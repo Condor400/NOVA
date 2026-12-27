@@ -22,7 +22,7 @@ const prepCost = (o = prep) => { let c = o.uses * usePrice(prepAbility()); for (
 const prepMost = () => Math.min(LOAD.withdraw, prBankN);
 // why an order can't be placed ("" if it can)
 function prepBlock(o) {
-  if (o.lives + o.uses > LOAD.perShop) return "ONLY " + LOAD.perShop + " ITEMS BEFORE LAUNCH";
+  if (o.lives + o.uses > LOAD.perLaunch) return "ONLY " + LOAD.perLaunch + " ITEMS BEFORE LAUNCH";
   if (o.lives > LOAD.lifePrices.length || START_LIVES + prepStats().extraLives + o.lives > MAX_LIVES) return "NO ROOM FOR MORE SHIPS";
   if (LOAD.freeUses + o.uses > prepStats().useMax) return "THIS SHIP HOLDS " + prepStats().useMax + " USES";
   if (prepCost(o) > prBankN) return "THE VAULT HOLDS " + prBankN + " " + CURRENCY;
@@ -124,7 +124,7 @@ function drawPrep(p) {
   });
   wrapText([abilityText(show).desc], 55).slice(0, 1).forEach(l => text(l, 9, ids.length > 3 ? 94 : 78, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
   text("BUY BEFORE YOU LAUNCH", 9, 104, "#62eaff");
-  text(prep.lives + prep.uses + " OF " + LOAD.perShop + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
+  text(prep.lives + prep.uses + " OF " + LOAD.perLaunch + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
   const can = k => !prepBlock({ ...prep, [k]: prep[k] + 1 });
   drawPrepRow(0, "EXTRA SHIP", prep.lives < LOAD.lifePrices.length ? lifePrice(prep.lives) + " " + CURRENCY : "NONE LEFT", "+" + prep.lives, prep.lives > 0, can("lives"), prep.lives ? "#ffffff" : "#6b7280");
   drawPrepRow(1, A.name.slice(0, 18) + " USE", usePrice(A) + " " + CURRENCY + " OR " + coreNeed(A) + (coreNeed(A) > 1 ? " CORES" : " CORE") + ", " + LOAD.freeUses + " FREE", "+" + prep.uses, prep.uses > 0, can("uses"), prep.uses ? "#ffffff" : "#6b7280");

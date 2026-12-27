@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 157,
+	balance: 158,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -942,12 +942,13 @@ const NOVA_CONFIG = {
 	//   freeUses    ability uses every run starts with
 	//   useGap      s after firing before it can fire again
 	//   withdraw    the most vault iridium one launch can take along
-	//   perShop     extra ships + ability uses you can buy before a launch, and again at a depot
-	//   perExit     the same at the depot before a mission
+	//   perLaunch   extra ships + ability uses you can buy before a launch
+	//   perShop     the same at a depot
+	//   perExit     the same at the depot before a mission (the one with the bank)
 	//   lifePrices  the run's first, second and third extra ship
 	//   usePrice    a use of an ability without a price of its own (custom ones)
 	//   useCores    the same for its ability cores
-	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, perExit: 5, lifePrices: [3, 4, 5], usePrice: 5, useCores: 2 },
+	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perLaunch: 2, perShop: 5, perExit: 2, lifePrices: [3, 4, 5], usePrice: 5, useCores: 2 },
 	// TEST FLIGHT (game/testflight.js): secs long, among the aliens and meteors of wave `wave`. aliens: at least this
 	// many are always still to come. A fast meteor comes after firstComet s, then every cometGap s. It starts with a
 	// full signature streak and every ability use.
