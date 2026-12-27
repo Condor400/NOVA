@@ -38,6 +38,7 @@ EV_TYPES.kilonova = {
     if (late) this.fall(v, k);
     this.place(v, E, dt);
     if (v.flash > 0) v.flash -= dt;
+    if (v.cloud && (v.cloud.t += dt) >= v.cloud.secs) v.cloud = null;
     this.ripples(v, E, dt, live, late ? st.ripple + (E.merge.fastest - st.ripple) * Math.sqrt(k) : st.ripple, late);
     if (v.R > 0) this.shell(v, E, dt, live);
     if (!live) return;
@@ -109,6 +110,7 @@ EV_TYPES.kilonova = {
   merge(v, E) {
     v.merged = true; v.close = 1; v.R = 1; v.flash = 0.35; v.next = 3;
     v.outside = !!ship && Math.hypot(ship.x - v.x, ship.y - v.y) > 1; v.hit = false;
+    v.cloud = { t: 0, secs: 7, seed: rnd(0, 6) };
     sfx.supernova(); addShake(4); statPower("kilonova");
     spark(v.x, v.y, "#ffe08a", 40, 160, 0.9); spark(v.x, v.y, "#ffffff", 20, 220, 0.6);
   },
@@ -161,65 +163,65 @@ EV_TYPES.kilonova = {
   sky(v, E) {
     const k = v.R > 0 ? clamp(1 - v.R / Math.hypot(FW, PH), 0, 1) : 0, R = v.stage.remnant ? 90 : evShort() * 0.6;
     evGlow(v.x, v.y + TOP, R, [[0, "rgba(90,130,255,0.24)"], [0.5, "rgba(40,60,190,0.1)"], [1, "rgba(10,20,90,0)"]], v.fade);
-    if (v.merged) evGlow(v.x, v.y + TOP, R * (0.7 + 0.8 * k), [[0, "rgba(255,200,90,0.4)"], [0.5, "rgba(255,120,40,0.14)"], [1, "rgba(120,30,10,0)"]], v.fade * (0.45 + 0.55 * k));
+    if (!v.merged) return;
+    evGlow(v.x, v.y + TOP, R * (0.7 + 0.8 * k), [[0, "rgba(255,200,90,0.4)"], [0.5, "rgba(255,120,40,0.14)"], [1, "rgba(120,30,10,0)"]], v.fade * (0.45 + 0.55 * k));
+    const C = v.cloud;                               // the cloud it threw off, in lobes that swell and cool
+    if (C) for (let i = 0; i < 7; i++) {
+      const q = C.t / C.secs, an = i * 0.9 + C.seed, d = evShort() * (0.1 + 0.3 * Math.sqrt(q)) * (0.7 + 0.5 * STARFX.hash(i));
+      evGlow(v.x + Math.cos(an) * d, v.y + Math.sin(an) * d * 0.8 + TOP, evShort() * (0.12 + 0.2 * q), [[0, rgba(i % 2 ? "#ff8a3a" : "#e0407a", 0.3)], [0.6, rgba(i % 2 ? "#a0301a" : "#6a1a8a", 0.13)], [1, "rgba(40,0,40,0)"]], v.fade * Math.pow(1 - q, 1.3) * Math.min(1, C.t * 3), true);
+    }
   },
   back(v, E) {
-    const y = v.y + TOP, a = v.fade, far = Math.hypot(FW, PH) * 0.7;
+    const a = v.fade, y0 = v.y + TOP, far = Math.hypot(FW, PH) * 0.7;
     ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
-    ctx.globalCompositeOperation = "lighter";
-    for (const q of v.rings) {                       // a soft swell with a thin bright crest
-      const f = a * clamp(1 - q.r / far, 0, 1);
-      if (f <= 0) continue;
-      for (const [d, w, col, al] of [[0, 18, "#2a3cc0", 0.2], [0, 7, "#5a8aff", 0.24], [2, 1, "#dfeaff", 0.65]]) {
-        ctx.globalAlpha = f * al; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(q.x, q.y + TOP, q.r + d, 0, Math.PI * 2); ctx.stroke();
-      }
-    }
-    if (!v.merged) {                                 // the light each one drags round its orbit
-      const r = Math.hypot(v.s[0].x - v.x, v.s[0].y - v.y);
-      if (r > 3) v.s.forEach((s, i) => {
-        for (let j = 0; j < 6; j++) {
-          const a0 = v.ang + i * Math.PI - v.dir * j * 0.2, a1 = a0 - v.dir * 0.2;
-          ctx.globalAlpha = a * 0.5 * (1 - j / 6); ctx.strokeStyle = i ? "#a58cff" : "#6ab4ff"; ctx.lineWidth = 4 - j * 0.55;
-          ctx.beginPath(); ctx.arc(v.x, y, r, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
-        }
-      });
-    }
+    for (const q of v.rings) { const f = a * clamp(1 - q.r / far, 0, 1); if (f > 0) STARFX.ripple(q, f); }
+    if (!v.merged) {
+      const r = Math.hypot(v.s[0].x - v.x, v.s[0].y - v.y), H = STARFX.HUES, hot = v.close > 0.12;
+      STARFX.arms(v.x, v.y, r + 6, r + evShort() * 0.3, v.ang, v.dir, a * (0.55 + 0.45 * v.close), hot ? H.gold : ["#d8e8ff", "#7fa8ff", "#6a5cff", "#4a2ab0"]);
+      if (r > 3) { STARFX.wake(v.x, v.y, r, v.ang, v.dir, a, H.blue, 1.5, 0); STARFX.wake(v.x, v.y, r, v.ang + Math.PI, v.dir, a, H.violet, 1.5, 900); }
+      if (v.close > 0.2) evGlow(v.x, y0, 26 + 44 * v.close, [[0, "rgba(255,226,160,0.85)"], [0.3, "rgba(255,140,50,0.4)"], [1, "rgba(160,30,60,0)"]], a * (v.close - 0.2), true);     // the matter they share, glowing hotter as they touch
+    } else STARFX.disk(v.x, v.y, a, STARFX.HUES.gold, 13, v.stage.remnant ? 52 : 64, 200, v.dir, 0.25 * v.dir, false);
+    this.drawCloud(v);
     ctx.restore();
     if (v.stage.remnant) EV_TYPES.supernova.plate(a, 60, 8);
   },
-  star(x, y, a, cols, size, turn) {
-    const [deep, main, pale] = cols, Y = y + TOP;
-    evGlow(x, Y, 20 * size + hivePulse * 4, [[0, rgba(pale, 0.9)], [0.25, rgba(main, 0.45)], [1, rgba(deep, 0)]], a, true);
-    ctx.strokeStyle = main; ctx.lineWidth = 1;       // its field: loops on both sides, turning with it
-    for (const s of [1, -1]) for (const r of [7, 11]) {
-      ctx.globalAlpha = a * (r === 7 ? 0.6 : 0.35); ctx.beginPath();
-      ctx.ellipse(x + Math.cos(turn) * r * size * s, Y + Math.sin(turn) * r * size * s, r * size, r * size * 0.55, turn, 0, Math.PI * 2); ctx.stroke();
+  // the merger's debris: gold cooling to red and violet as it spreads
+  drawCloud(v) {
+    const C = v.cloud;
+    if (!C) return;
+    const q = C.t / C.secs, far = evShort() * 0.62, cols = ["#ffffff", "#fff0b0", "#ffc23a", "#ff7a2a", "#d0304a", "#7a2ab0"];
+    STARFX.add();
+    for (let i = 0; i < 420; i++) {
+      const s = STARFX.hash(i), an = STARFX.hash(i + 700) * 6.283 + C.seed + Math.sin(q * 3 + s * 9) * 0.12, lump = 0.75 + 0.25 * Math.sin(an * 7 + C.seed), r = far * (0.12 + 0.88 * s) * (1 - Math.exp(-C.t * 1.9)) * lump;
+      ctx.globalAlpha = v.fade * Math.pow(1 - q, 1.2) * (0.45 + 0.55 * STARFX.hash(i + Math.floor(time * 9))); ctx.fillStyle = STARFX.ramp(cols, q * 0.8 + s * 0.35);
+      const x = v.x + Math.cos(an) * r, y = v.y + Math.sin(an) * r + TOP, sz = i % 5 ? 1 : 1.67;
+      pip(x, y, sz); if (i % 3 === 0) { ctx.globalAlpha *= 0.5; pip(x - Math.cos(an) * 3, y - Math.sin(an) * 3, 0.67); }
     }
-    ctx.globalAlpha = a;
-    if (FINE > 1) { fineDisc(x, y, 3.4 * size, pale); fineDisc(x, y, 2.5 * size, "#ffffff"); }
-    else { ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, Y, 3 * size, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
+    STARFX.done();
   },
   front(v, E) {
-    const a = v.fade, y = v.y + TOP;
+    const a = v.fade, y = v.y + TOP, H = STARFX.HUES;
     if (this.late(v, E)) {                           // how far the blast is deadly
-      const D = this.deadly(E), in_ = ship && ship.alive && Math.hypot(ship.x - v.x, ship.y - v.y) < D, on = Math.floor(time * 8) % 2;
+      const D = this.deadly(E), in_ = ship && ship.alive && Math.hypot(ship.x - v.x, ship.y - v.y) < D, on = Math.floor(time * 8) % 2, col = in_ && on ? "#ffffff" : "#ff8a3a";
       ctx.globalAlpha = a * 0.05; ctx.fillStyle = "#ff8a3a"; ctx.beginPath(); ctx.arc(v.x, y, D, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = a * (on ? 1 : 0.65); ctx.strokeStyle = in_ && on ? "#ffffff" : "#ff8a3a"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -time * 12 % 11;
-      ctx.beginPath(); ctx.arc(v.x, y, D, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-    }
-    if (v.merged) this.star(v.x, v.y, a, ["#ff8a3a", "#ffc861", "#fff3c4"], 1.25, time * 3);
-    else {
-      const cols = [["#2a5cff", "#7fb8ff", "#eaf4ff"], ["#6a3cff", "#b9a0ff", "#f4eaff"]];
-      v.s.forEach((s, i) => this.star(s.x, s.y, a, cols[i], 1, time * 5 * v.dir + i));
-    }
-    if (v.R > 0) {                                   // the shell: white-hot front, molten gold behind it; past the ring it thins out
-      const D = this.deadly(E), k = v.R <= D ? 1 : clamp(1 - (v.R - D) / (D * 1.6), 0, 1) * 0.5;
-      ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip(); ctx.globalCompositeOperation = "lighter";
-      for (const [d, w, col, al] of [[24, 30, "#a0401a", 0.35], [12, 16, "#ff9a2a", 0.45], [5, 8, "#ffd45a", 0.65], [1, 3, "#ffffff", 0.95]]) {
-        if (v.R <= d || k <= 0) continue;
-        ctx.globalAlpha = a * al * k; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(v.x, y, v.R - d, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = a * 0.18; ctx.strokeStyle = "#ff5a2a"; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(v.x, y, D - 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = a * (on ? 1 : 0.65); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -time * 12 % 11;
+      ctx.beginPath(); ctx.arc(v.x, y, D, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      STARFX.add();
+      for (let i = 0; i < 90; i++) {                 // embers drawn off the ring, in toward the pair
+        const k = (STARFX.hash(i) + time * 0.45) % 1, an = STARFX.hash(i + 90) * 6.283 + v.dir * k * 0.6, r = D * (1 - 0.3 * k);
+        ctx.globalAlpha = a * (1 - k) * 0.8; ctx.fillStyle = STARFX.ramp(H.gold, k); pip(v.x + Math.cos(an) * r, y + Math.sin(an) * r, 1);
       }
+      STARFX.done();
+    }
+    if (v.merged) {
+      STARFX.star(v.x, v.y, a, H.gold, 8, { turn: time * 1.6 * v.dir, heat: v.R > 0 ? 1 : 0.2 });
+      STARFX.disk(v.x, v.y, a, H.gold, 13, v.stage.remnant ? 52 : 64, 200, v.dir, 0.25 * v.dir, true);
+    } else v.s.forEach((s, i) => STARFX.star(s.x, s.y, a, i ? H.violet : H.blue, 7.5, { turn: v.dir * time * 1.8 + i * 1.3, heat: v.close, pull: [v.ang + (i ? 0 : Math.PI), clamp(v.close * 1.4, 0, 1)] }));
+    if (v.R > 0) {                                   // the shell: the superflare's front of fire, in gold, torn into fingers; past the ring it thins out
+      const D = this.deadly(E), k = v.R <= D ? 1 : clamp(1 - (v.R - D) / (D * 1.6), 0, 1) * 0.5;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
+      if (k > 0) STARFX.fire(v.x, y, v.R, a * k);
       ctx.restore();
       if (v.flash > 0) { ctx.globalAlpha = Math.min(0.45, v.flash * 1.3) * a; ctx.fillStyle = "#fff0c0"; ctx.fillRect(0, TOP, FW, PH); ctx.globalAlpha = 1; }
     }

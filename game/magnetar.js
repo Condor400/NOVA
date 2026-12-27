@@ -33,23 +33,15 @@ const MAGNETAR = {
     if (!v.flipSeen) { v.flipSeen = true; popup(v.x, v.y - 16, "THE FIELD FLIPS"); }
   },
   beat(v) { if (v.mag && v.mag.t <= 0) this.flip(v, v.stage.field); },
-  // the field: loops out of both poles, with specks running round them the way shots will turn
+  // the field: lines out of one pole and into the other, with specks running round them the way shots will turn. It whips out as it flips
   drawField(v) {
     const m = v.mag, F = v.stage.field;
     if (!m) return;
-    const soon = m.t < F.warn, way = soon && Math.floor(time * 10) % 2 ? -m.way : m.way, col = this.FIELD_COL[way], a = v.fade, tilt = v.dir * time * 0.15;
-    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-    for (const s of [0, Math.PI]) for (let i = 1; i <= 3; i++) {
-      const R = v.reach * 0.3 * i, an = tilt + s, cx = v.x + Math.cos(an) * R / 2, cy = v.y + Math.sin(an) * R / 2 + TOP;
-      ctx.strokeStyle = col;
-      for (const [w, al] of m.flash > 0 ? [[6, 0.25 * m.flash], [1, 0.6 + 0.4 * m.flash]] : [[1, 0.6]]) { ctx.globalAlpha = a * al * (1.15 - i * 0.2); ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(cx, cy, R / 2, R * 0.3, an, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.fillStyle = "#ffffff"; ctx.globalAlpha = a * 0.8;
-      for (let k = 0; k < 2 + i; k++) {
-        const t = way * time * 2.2 / i + k / (2 + i) * Math.PI * 2, ex = Math.cos(t) * R / 2, ey = Math.sin(t) * R * 0.3;
-        pip(cx + ex * Math.cos(an) - ey * Math.sin(an), cy + ex * Math.sin(an) + ey * Math.cos(an), 1.3);
-      }
-    }
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    const soon = m.t < F.warn, way = soon && Math.floor(time * 10) % 2 ? -m.way : m.way, col = this.FIELD_COL[way], a = v.fade, tilt = v.dir * time * 0.15, f = m.flash;
+    if (f > 0) evGlow(v.x, v.y + TOP, 60 + 50 * (1 - f), [[0, rgba(col, 0.55)], [0.5, rgba(col, 0.16)], [1, rgba(col, 0)]], a * f, true);
+    STARFX.add();
+    STARFX.dipole(v.x, v.y, a * (0.8 + 0.2 * f), [col, way > 0 ? "#3a9cff" : "#c04aff"], v.reach * (0.9 + 0.12 * Math.sin(f * Math.PI)), tilt, way * 1.6, 4, 7, 0.34 + 0.4 * f);
+    STARFX.done();
   },
 
   // ---------- tethers ----------
@@ -107,36 +99,56 @@ const MAGNETAR = {
     const T = v.stage.tether, [deep, main, pale] = ["#1a6ae0", "#6ae0ff", "#e8fcff"];     // blue, unlike its deadly beams: a tether only holds the meteor
     for (const q of v.teth || []) {
       if (q.ph !== "grab" && q.ph !== "swing") continue;
-      const r = q.r, dx = r.x - v.x, dy = r.y - v.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, tick = Math.floor(time * 18);
+      const r = q.r, L = Math.hypot(r.x - v.x, r.y - v.y) || 1, tick = Math.floor(time * 18);
       const grab = q.ph === "grab" ? 1 - q.t / T.grab : 1, hot = q.ph === "swing" && q.t < T.warn;
       if (q.ph === "grab" && tick % 3 === 0) continue;
-      const n = Math.max(5, Math.round(L / 14)), bow = Math.min(26, L * 0.16) * -v.dir * grab;
-      ctx.beginPath(); ctx.moveTo(v.x, v.y + TOP);
-      for (let i = 1; i <= n; i++) {
-        const t = i / n * grab, e = i === n ? 0 : 1, z = Math.sin(i * 12.9898 + tick * 78.233) * 43758.5453, h = ((z - Math.floor(z)) * 2 - 1) * 7 * e + Math.sin(t * Math.PI) * bow;
-        ctx.lineTo(v.x + dx * t + nx * h, v.y + dy * t + ny * h + TOP);
+      STARFX.bolt(v.x, v.y, r.x, r.y, Math.min(26, L * 0.16) * -v.dir * grab, grab, v.fade * (0.35 + 0.65 * grab), [pale, "#a8f0ff", main, deep], hot);
+      if (grab < 1) continue;
+      const R = ROCK_SIZES[r.size] / 2;              // the meteor in its grip: a glow, and arcs crawling over it
+      evGlow(r.x, r.y + TOP, R + (hot ? 16 : 10), [[0, rgba(main, 0)], [R / (R + 16), rgba(main, 0.08)], [0.8, rgba(hot ? pale : main, hot ? 0.5 : 0.22)], [1, rgba(deep, 0)]], v.fade, true);
+      STARFX.add(); ctx.beginPath();
+      for (let i = 0; i < (hot ? 6 : 3); i++) {
+        let an = STARFX.hash(i + tick * 0.37) * 6.283;
+        for (let j = 0; j < 5; j++) { const d = R + 1 + STARFX.hash(i * 7 + j + tick) * 4, x = r.x + Math.cos(an) * d, y = r.y + Math.sin(an) * d + TOP; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); an += 0.22; }
       }
-      ctx.globalCompositeOperation = "lighter"; ctx.lineCap = ctx.lineJoin = "round";
-      for (const [w, col, al] of [[hot ? 9 : 5, deep, 0.35], [hot ? 4 : 2, main, 0.6], [hot ? 1.6 : 0.8, "#ffffff", 0.9]]) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.globalAlpha = v.fade * al * (0.35 + 0.65 * grab); ctx.stroke(); }
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-      if (grab === 1) { const R = ROCK_SIZES[r.size] / 2; evGlow(r.x, r.y + TOP, R + (hot ? 14 : 8), [[0, rgba(main, 0)], [R / (R + 14), rgba(main, 0.05)], [0.8, rgba(hot ? pale : main, hot ? 0.6 : 0.3)], [1, rgba(deep, 0)]], v.fade, true); }
+      ctx.lineWidth = hot ? 1.4 : 0.9; ctx.strokeStyle = hot ? "#ffffff" : "#a8f0ff"; ctx.globalAlpha = v.fade * 0.9; ctx.stroke(); STARFX.done();
     }
   },
 
   // ---------- the crust ----------
-  // k: 0..1 through the warning before a magnetic burst: a dark crust swells over the star and white-hot cracks split it
-  drawCrust(v, k) {
-    const [deep, main] = v.stage.colors, R = 4 + 6 * Math.min(1, k * 1.6), x = v.x, y = v.y + TOP, a = v.fade;
-    evGlow(x, y, R * 3, [[0, rgba(main, 0.7)], [0.4, rgba(deep, 0.35)], [1, rgba(deep, 0)]], a * k, true);
-    ctx.globalAlpha = a; ctx.fillStyle = "#1c0a2e"; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
-    ctx.lineCap = ctx.lineJoin = "round";
-    ctx.beginPath();
-    for (let i = 0; i < 7; i++) {                    // each crack: three jagged steps from the middle to (then past) the rim
-      const a0 = i / 7 * Math.PI * 2 + v.roll * 0.05, len = R * (0.3 + 0.75 * k) * (1 + (i % 3) * 0.12);
-      ctx.moveTo(x, y);
-      for (let j = 1; j <= 3; j++) { const an = a0 + Math.sin(i * 5.1 + j * 2.7) * 0.45, r = len * j / 3; ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); }
+  // the star's crust as a picture, R0 dots in radius: plates lit from the top left, split along their seams.
+  // One for each of 8 steps of the cracking (made when first needed)
+  crusts: new Map(),
+  crust(colors, step) {
+    const key = colors[1] + step, old = this.crusts.get(key);
+    if (old) return old;
+    const R0 = 36, S = R0 * 2 + 2, c = document.createElement("canvas"), g = c.getContext("2d"), H = STARFX.hash, k = (step + 1) / 8, sites = [];
+    c.width = c.height = S;
+    for (let i = 0; i < 17; i++) { const r = R0 * Math.sqrt((i + 0.5) / 17), a = i * 2.4 + H(i) * 0.7; sites.push([Math.cos(a) * r, Math.sin(a) * r, H(i + 30)]); }
+    const [deep, main, pale] = colors, dot = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = x - S / 2 + 0.5, dy = y - S / 2 + 0.5, d = Math.hypot(dx, dy);
+      if (d > R0) continue;
+      const wx = dx + Math.sin(dy * 0.55) * 1.6, wy = dy + Math.sin(dx * 0.6) * 1.6; let a = 1e9, b = 1e9, id = 0;
+      for (let i = 0; i < 17; i++) { const q = Math.hypot(wx - sites[i][0], wy - sites[i][1]); if (q < a) { b = a; a = q; id = i; } else if (q < b) b = q; }
+      const seam = (b - a) / 2, z = Math.sqrt(1 - d * d / (R0 * R0)), lit = clamp((-dx * 0.5 - dy * 0.6) / R0 + z * 0.55, 0, 1), open = 0.4 + 2.5 * k - 0.9 * H(id + 60);     // some plates come loose sooner
+      if (seam < open * 0.45) dot(x, y, "#ffffff"); else if (seam < open * 0.8) dot(x, y, pale); else if (seam < open * 1.25) dot(x, y, main); else if (seam < open * 1.25 + 1.4 * k) dot(x, y, deep);
+      else { const t = 0.35 + 0.65 * lit + (H(x + y * 91) - 0.5) * 0.12 + sites[id][2] * 0.12; dot(x, y, "rgb(" + (74 * t | 0) + "," + (44 * t | 0) + "," + (104 * t | 0) + ")"); }
     }
-    for (const [w, col, al] of [[1.9, main, 0.6], [0.5 + 0.5 * k, "#ffffff", 1]]) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.globalAlpha = a * al * (0.4 + 0.6 * k); ctx.stroke(); }
-    ctx.globalAlpha = 1;
+    this.crusts.set(key, c);
+    return c;
+  },
+  // k: 0..1 through the warning before a magnetic burst: the star swells, and its crust splits along glowing seams
+  drawCrust(v, k) {
+    const [deep, main, pale] = v.stage.colors, H = STARFX.hash, shake = k > 0.6 ? 0.67 : 0, R = 5 + 7 * Math.min(1, k * 1.6), x = v.x + rnd(-shake, shake), y = v.y + TOP + rnd(-shake, shake), a = v.fade;
+    evGlow(x, y, R * (3 + 1.5 * k), [[0, rgba(main, 0.8)], [0.3, rgba(main, 0.45)], [0.5, rgba(deep, 0.25)], [1, rgba(deep, 0)]], a * (0.4 + 0.6 * k), true);
+    const img = this.crust(v.stage.colors, Math.min(7, Math.floor(k * 8))), w = img.width * R / 36;
+    ctx.globalAlpha = a; ctx.drawImage(img, snap(x - w / 2), snap(y - w / 2), w, w);
+    STARFX.add();
+    for (let i = 0; i < 110 * k; i++) {              // light and dust jetting out of the cracks
+      const q = (H(i) + time * 1.4) % 1, an = (i % 9) / 9 * 6.283 + H(i % 9) * 0.6 + (H(i + 90) - 0.5) * 0.22, r = R + q * R * 2;
+      ctx.globalAlpha = a * k * (1 - q); ctx.fillStyle = i % 3 ? q < 0.4 ? pale : main : "#ffffff"; pip(x + Math.cos(an) * r, y + Math.sin(an) * r, q < 0.4 ? 1 : 0.67);
+    }
+    STARFX.done();
   },
 };
