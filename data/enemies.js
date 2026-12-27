@@ -409,7 +409,7 @@ const ENEMY_DATA = {
       { lunge: { every: 4, at: 2, tell: 0.7, lock: 0.25, speed: 290, reach: 190, daze: 1.4, armor: 0.6, back: 80 },
         roar: { every: 8, at: 3, tell: 1, speed: 95, reach: 260, width: 2, gap: 1.2, off: [0.5, 1.1] } },
     ],
-    meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 1 },
+    meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4 },
     lore: "NOBODY BUILT THE MAW. IT IS THE VETCH ELDER, THE FEEDER THE BROOD CROSSED THE RIFT TO SERVE, AND IT SWALLOWS ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR INTO THE MOUTH BEFORE THE BREATH ENDS AND IT CHOKES, SO STRIKE THE CORE IN ITS THROAT. FAIL, AND WHEN ITS MOUTH FLASHES RED IT SPITS THAT METEOR BACK AT YOU.",
   },
   // the Spindle: streaks across the sky to enter, then hangs near the top;
