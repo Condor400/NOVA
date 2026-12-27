@@ -55,6 +55,8 @@ function planAlpha() {
 }
 // can a shot hit it right now? (not before it is in the field, once it flees, or while the Stalker is cloaked)
 const alphaSolid = g => g.in && (g.kind !== "stalker" || stalkerSolid(g));
+// how near its middle a shot must pass to hit it (before the shot's own pad); hitPad: extra px for shots only, for art that reaches past r
+const alphaShotR = G => G.r + 1 + (G.hitPad || 0);
 const isBigElite = kind => !!BIG && BIG.kinds.includes(kind);
 const alphaBusy = () => !!alpha || alphaT > 0;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -177,7 +179,7 @@ function alphaShotAt(g, s, W, T) {
   if (!g.in || (s.ab && !g.D.abilities)) return false;
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; "glance": sparked off; a number: that many x damage
   const mine = statBy === "gun" || statBy === "sig";    // run stats: your own rounds that came close, and that hit
-  if (mine && !(s.near && s.near.has(g)) && wdist(s.x, s.y, g.x, g.y) < g.D.r + 1 + (s.pad || 0) + STAT_NEAR && !(g.kind === "stalker" && !stalkerSolid(g))) {
+  if (mine && !(s.near && s.near.has(g)) && wdist(s.x, s.y, g.x, g.y) < alphaShotR(g.D) + (s.pad || 0) + STAT_NEAR && !(g.kind === "stalker" && !stalkerSolid(g))) {
     (s.near = s.near || new Set()).add(g); statAlphaAdd(g.kind, "near");
   }
   if (!res) return false;
@@ -261,7 +263,7 @@ const ALPHA_TYPES = {};
 // ======================= THE GYRE =======================
 ALPHA_TYPES.gyre = {
   spawn(g, G) { Object.assign(g, { spin: 0, cool: rnd(G.firstRun[0], G.firstRun[1]), n: 0, ft: 0 }); },
-  hit: (g, G, s) => wdist(s.x, s.y, g.x, g.y) < G.r + 1 + (s.pad || 0) ? 1 : 0,
+  hit: (g, G, s) => wdist(s.x, s.y, g.x, g.y) < alphaShotR(G) + (s.pad || 0) ? 1 : 0,
   body: (g, G, x, y) => gyreBody(g, G, x, y),
   // it brakes and spins up while light falls into it, then jumps to warp: a streak of light that snaps away (gyreStreak)
   flee(g, F, dt) {
@@ -414,7 +416,7 @@ ALPHA_TYPES.matron = {
       const P = matronSacPos(g, G, k);
       if (wdist(s.x, s.y, P.x, P.y) < G.sacR + 1 + (G.sacPad || 0) + pad) return { sac };
     }
-    if (wdist(s.x, s.y, g.x, g.y) >= G.r + 1 + pad) return 0;
+    if (wdist(s.x, s.y, g.x, g.y) >= alphaShotR(G) + pad) return 0;
     g.stag = Math.max(g.stag || 0, G.staggerSecs || 0);   // b79: a hit on its body (even a glance) makes it falter
     return g.open > 0 ? (wdist(s.x, s.y, g.x, g.y) < G.coreR + 1 + pad ? G.coreMul : 1) : "glance";   // shut: its hide turns shots
   },
@@ -511,7 +513,7 @@ ALPHA_TYPES.beetle = {
   spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), band: rnd(G.band[0], G.band[1]), side: Math.random() < 0.5 ? -1 : 1, nz: rnd(0, 50),
     cool: rnd(G.firstShot[0], G.firstShot[1]), n: 0, ft: 0, recoil: 0 }); },
   hit(g, G, s) {
-    if (wdist(s.x, s.y, g.x, g.y) >= G.r + 1 + (s.pad || 0)) return 0;
+    if (wdist(s.x, s.y, g.x, g.y) >= alphaShotR(G) + (s.pad || 0)) return 0;
     const off = Math.abs(angTo(g.a, Math.atan2(wdy(s.y - g.y), wdx(s.x - g.x))));   // 0: dead ahead, PI: right behind
     return off < G.shellArc ? "glance" : off > Math.PI - G.ventArc ? G.ventMul : 1;
   },
@@ -583,7 +585,7 @@ const stalkerSolid = g => g.st === "tell" || g.st === "lunge" || g.st === "daze"
 ALPHA_TYPES.stalker = {
   spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), band: rnd(G.band[0], G.band[1]), side: Math.random() < 0.5 ? -1 : 1, nz: rnd(0, 50),
     cool: rnd(G.firstRun[0], G.firstRun[1]), cloak: 0, left: 0, la: 0 }); },
-  hit: (g, G, s) => stalkerSolid(g) && wdist(s.x, s.y, g.x, g.y) < G.r + 1 + (s.pad || 0) ? 1 : 0,
+  hit: (g, G, s) => stalkerSolid(g) && wdist(s.x, s.y, g.x, g.y) < alphaShotR(G) + (s.pad || 0) ? 1 : 0,
   hideBar: g => g.cloak > 0.5,                       // no hull bar giving it away while it hides
   body: (g, G, x, y) => stalkerBody(g, G, x, y),
   // it slinks away from you while its cloak flickers shut; then only its shimmer drifts on, and that dies out too
