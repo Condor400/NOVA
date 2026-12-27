@@ -19,6 +19,7 @@ function novaTouchInit() {
     // controls and gauges size (1 = normal): smaller on small screens (CFG.smallScreen)
     size: () => { const m = CFG.smallScreen; return m && Math.min(window.innerWidth, window.innerHeight) <= m.shortMax ? (m.padScale || 1) : 1; },
     buttons: 2,                                    // the ability, then the wingman (ALLY_SLOT)
+    far: 0,                                        // the ability's few uses are precious: keep it away from FIRE
     ability: i => slotInfo(i),
     use: i => useSlot(i),
     active: () => (state === "play" || state === "dying") && !paused && !prChoice && !depotOpen,
