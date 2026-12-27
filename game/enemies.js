@@ -1211,12 +1211,12 @@ function drawBossStun() {
 // another (COMET.again). It smashes through medium and small meteors, raiders,
 // Flitters and your ship without stopping; a big or XL meteor stops it and both burst (the big one
 // straight into small pieces). Some are ore-rich (gemChance): a glowing blue trail, sparks, more iridium.
-let cometDue = false, cometLeft = 0, lastCometWave = 0, blastRings = [];
+let cometDue = false, cometLeft = 0, cometMore = 0, lastCometWave = 0, blastRings = [];
 const COMET_BLUE = ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"];
 function planComet() {                             // at each new wave: does one come this wave?
-  cometTimer = rnd(COMET.delay[0], COMET.delay[1]); cometLeft = 0;
+  cometTimer = rnd(COMET.delay[0], COMET.delay[1]); cometLeft = 0; cometMore = COMET.again.max;   // cometMore: how many can still follow the first
   if (state !== "title" && SEC().comets > 0) {      // a Comet Storm: several, sooner (data/areas.js)
-    cometDue = true; cometLeft = SEC().comets - 1; cometTimer = rnd(AREAS.stormGap[0], AREAS.stormGap[1]); return;
+    cometDue = true; cometMore = 0; cometLeft = SEC().comets - 1; cometTimer = rnd(AREAS.stormGap[0], AREAS.stormGap[1]); return;
   }
   if (cometDue || state === "title" || wave < COMET.fromWave) return;
   const ch = COMET.chance;
@@ -1237,7 +1237,7 @@ function updateComets(dt) {
     if (cometTimer <= 0) {
       cometDue = false; lastCometWave = wave; launchComet();
       if (cometLeft > 0) { cometLeft--; cometDue = true; cometTimer = rnd(AREAS.stormGap[0], AREAS.stormGap[1]); }
-      else if (Math.random() < COMET.again.chance) { cometDue = true; cometTimer = rnd(COMET.again.gap[0], COMET.again.gap[1]); }
+      else if (cometMore > 0 && Math.random() < COMET.again.chance) { cometMore--; cometDue = true; cometTimer = rnd(COMET.again.gap[0], COMET.again.gap[1]); }
     }
   }
   for (const c of comets) {
