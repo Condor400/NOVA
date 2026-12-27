@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 147,
+	balance: 148,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -119,7 +119,8 @@ const NOVA_CONFIG = {
 	//             Each does its own job; there are no pair bonuses.
 	//   growth    x how much this ship gains from mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
-	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
+	//   starter   the ability it has from the start (left out: loadout.starter, section 4)
+	//   abilities the ones it can swap in once your Pilot Rank opens them, up to two (section 4)
 	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 4.
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
@@ -148,7 +149,7 @@ const NOVA_CONFIG = {
 			growth: 1,
 			cls: "CORE",
 			weapon: "autocannon",
-			abilities: ["warp", "stasis"],
+			abilities: ["stasis"],
 			wingman: "wing",
 			boons: {},
 			sprite: "ship_sparrowFleet",
@@ -160,7 +161,8 @@ const NOVA_CONFIG = {
 			growth: 0.8,
 			cls: "FLEET",
 			weapon: "rapid",
-			abilities: ["overdrive", "drive"],
+			starter: "drive",
+			abilities: ["overdrive"],
 			wingman: "wing",
 			boons: { engine: 40, velocity: 48, gyro: 20, glide: 24, brake: 30, rapid: 12, range: 40, barrel: 2, pierce: 1, shield: 1 },
 			sprite: "ship_kestrel",
@@ -172,7 +174,7 @@ const NOVA_CONFIG = {
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "accelerator",
-			abilities: ["decoy", "overdrive"],
+			abilities: ["overdrive"],
 			wingman: "wingPrime",
 			glideDrag: 0.05, // very little drag: a long glide that slowly lets off
 			sail: { push: 0.38, turn: 1, blend: 30 }, // gathers speed slowly, but turns its drift and brakes at full thrust
@@ -186,7 +188,8 @@ const NOVA_CONFIG = {
 			growth: 1.05,
 			cls: "FLEET",
 			weapon: "twin",
-			abilities: ["nova", "warp"],
+			starter: "warp",
+			abilities: [],
 			wingman: "wingPrime",
 			boons: { engine: 32, velocity: 20, gyro: 30, brake: 30, compact: 12, rapid: 18, range: -15, barrel: 5, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_wisp2",
@@ -210,7 +213,7 @@ const NOVA_CONFIG = {
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "mining",
-			abilities: ["storm", "warp"],
+			abilities: ["storm"],
 			wingman: "gunship",
 			boons: { engine: -5, velocity: -12, barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
 			sprite: "ship_hauler",
@@ -223,7 +226,7 @@ const NOVA_CONFIG = {
 			growth: 1.1,
 			cls: "PROTOTYPE",
 			weapon: "hunter",
-			abilities: ["nova", "arc"],
+			abilities: ["arc"],
 			wingman: "wingPulse",
 			boons: { engine: 6, velocity: 16, gyro: 20, glide: 24, rapid: 6, range: 20, barrel: 1, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_harbinger",
@@ -236,7 +239,8 @@ const NOVA_CONFIG = {
 			growth: 1.35,
 			cls: "FLAGSHIP",
 			weapon: "novabolt",
-			abilities: ["nova", "warp"],
+			starter: "nova",
+			abilities: [],
 			wingman: "gunship",
 			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
 			sprite: "ship_arrow",
@@ -912,8 +916,8 @@ const NOVA_CONFIG = {
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
 	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
-	// A run flies with ONE ability, picked in the LAUNCH BAY: loadout.starter, open to every ship from the start, or one of
-	// the ship's pair (ships[].abilities in section 2) once your Pilot Rank reaches its `rank` (left out: always open). Each
+	// A run flies with ONE ability, picked in the LAUNCH BAY: the ship's starter, or one of its others
+	// (ships[].starter and abilities in section 2) once your Pilot Rank reaches its `rank` (left out: always open). Each
 	// firing takes a use; uses are bought (loadout below) and never recharge. The other button calls the ship's
 	// ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
 	// price: iridium for one use. surge: which of its numbers the surge stat multiplies.
@@ -925,7 +929,7 @@ const NOVA_CONFIG = {
 	// An ally sent home early (a boss wave, the gates or a depot) recharges only for the share of its time it used.
 	wingmanRules: { bossWaves: false },
 	// LOADOUT: the LAUNCH BAY before a run (game/prep.js), and what the depots share with it
-	//   starter     the ability every ship has until you swap in another
+	//   starter     the ability of every ship without a starter of its own
 	//   freeUses    ability uses every run starts with
 	//   useGap      s after firing before it can fire again
 	//   withdraw    the most vault iridium one launch can take along
@@ -1122,7 +1126,6 @@ const NOVA_CONFIG = {
 		{
 			id: "nova",
 			price: 8,
-			rank: 25,
 			surge: ["pullRadius", "radius"],
 			echo: { after: 0.55, radius: 150, bossDamage: 3 }, // the second ring: s after the first; the rest as the first
 			type: "pulse",
@@ -1152,7 +1155,6 @@ const NOVA_CONFIG = {
 		{
 			id: "warp",
 			price: 3,
-			rank: 4,
 			surge: ["radius"],
 			type: "warp",
 			name: "PHASE WARP",
@@ -1256,7 +1258,6 @@ const NOVA_CONFIG = {
 		{
 			id: "drive",
 			price: 5,
-			rank: 16,
 			surge: ["secs"],
 			burst: { radius: 80, secs: 0.45, push: 70, col: "#ffb43a" }, // the blast it ends in
 			type: "ram",
@@ -1307,7 +1308,7 @@ const NOVA_CONFIG = {
 		{
 			id: "stasis",
 			price: 5,
-			rank: 10,
+			rank: 8,
 			surge: ["secs", "radius"],
 			shatter: { secs: 0.6, push: 60, bossDamage: 2 }, // when time runs out: a blast the size of the bubble
 			type: "stasis",
@@ -1325,7 +1326,7 @@ const NOVA_CONFIG = {
 		{
 			id: "overdrive",
 			price: 5,
-			rank: 7,
+			rank: 4,
 			surge: ["secs"],
 			type: "overdrive",
 			name: "OVERDRIVE",

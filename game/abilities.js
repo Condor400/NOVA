@@ -6,7 +6,7 @@
    The ability button, the ally button and orbiters. */
 
 // ---------- the ability: one per run, with uses you buy ----------
-// You pick one ability in the LAUNCH BAY (game/prep.js): the starter, or one of the ship's two once your rank opens it. A run starts with CFG.loadout.freeUses
+// You pick one ability in the LAUNCH BAY (game/prep.js): the ship's starter, or another one your rank has opened. A run starts with CFG.loadout.freeUses
 // uses; more are bought there or at a Supply Depot, and a few finds give one. Nothing recharges it,
 // and CFG.loadout.useGap s have to pass between two uses.
 // add n uses, as many as the ship can hold; returns how many fitted
