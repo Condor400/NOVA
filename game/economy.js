@@ -105,7 +105,7 @@ const VENDORS = {
     name: "SUPPLY DEPOT", pocket: "purse", where: ["depot"],
     open: null,                                  // you dock with the station (game/depot.js)
     offers: () => [
-      ...depotServices().map(it => ({ id: it.id, label: it.name, desc: it.desc, price: { gems: depotCost(it), from: "purse" }, why: depotBlock(it), buy: () => depotBuy(it) })),
+      ...depotServices().concat(depotGear()).map(it => ({ id: it.id, label: it.name, desc: it.desc, price: { gems: depotCost(it), from: "purse" }, why: depotBlock(it), buy: () => depotBuy(it) })),
       ...[depot && depot.offer].filter(Boolean).map(o => ({ id: "broker." + o.part.ship + "." + o.part.part, label: brokerName(o), desc: "PARTS BROKER", price: { gems: brokerCost(), from: "purse" }, why: brokerBlock(o), buy: () => depotBroker(o) })),
       { id: "bank", label: "BANK ALL", desc: "PURSE TO VAULT", price: { gems: 0, from: "purse" }, why: !canBank() ? "NO BANK HERE" : gemPurse > 0 || pursePart.length ? "" : "NOTHING TO BANK", buy: () => depotBank(gemPurse) },
       { id: "withdraw", label: "WITHDRAW", desc: "VAULT TO PURSE", price: { gems: 0, from: "vault" }, why: depotTakeMost() ? "" : canBank() ? "NOTHING TO TAKE" : "NO BANK HERE", buy: () => depotTake(LOAD.withdraw) },

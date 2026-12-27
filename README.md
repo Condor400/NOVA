@@ -59,7 +59,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/kilonova.js` | The KILONOVA, the first act's event on dives (`EV_TYPES.kilonova`): two neutron stars, the ripples you can ride and the merger. Tuning is `events.kilonova` in `data/areas.js`. |
 | `game/tidal.js` | The TIDAL DISRUPTION (`TIDAL`), the black hole's act on dives: a captured neutron star, its plasma ribbon and the jets it feeds. Tuning is `dive` in the stages of `events.blackhole`, and `tidal` beside them, in `data/areas.js`. |
 | `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring in the bosses and the next act. |
-| `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the purse, the station, the trade screen, contracts and the counter item. |
+| `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the purse, the station, the trade screen (TRADE, GEAR with the blank test items, INTEL AND JOBS), contracts and the counter item. |
 | `game/paths.js` | The route: which wave is where (`routeAt`), the way out after a wave, the slide to a depot, `SEC()` multipliers. |
 | `game/wormhole.js` | The wormhole between waves (tuning: `AREAS.mouth`): its look, its pull and the trip through it. The linked pair inside a wave uses the same look. |
 | `game/draw.js` | Everything drawn on the game screen. |
