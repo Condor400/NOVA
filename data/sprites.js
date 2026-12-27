@@ -505,18 +505,18 @@ const SPRITES = {
 		],
 		colors: { A: "pal.pl", W: "#ffffff", C: "pal.plHi", M: "#a9c0d6", D: "#62798f", K: "#2c3a52" }
 	},
-	gem: {
+	gem: { // iridium: magenta everywhere
 		rows: [
-			"...W...",
-			"..WHA..",
-			".WHAAM.",
-			"WHAAAMB",
-			".AAAMB.",
-			"..AMB..",
-			"...B..."
+			"..HWA..",
+			".HWAAM.",
+			"HWAAPMB",
+			"WAPPAMB",
+			"AAPAVVB",
+			".MAVVB.",
+			"..BBB.."
 		],
-		colors: { W: "#ffffff", H: "#ffd4f5", A: "pal.gem", M: "#b02a98", B: "#5c1252" }
-	}, // one magenta gem everywhere
+		colors: { W: "#ffffff", H: "#ffd4f5", M: "#b02a98", B: "#5c1252", A: "pal.gem", P: "#ff9ae6", V: "#a64dff" }
+	},
 	// orbiters: color = type (attack a diamond, breaker a block, shield a ring);
 	// level II adds white tips/corners. Breakers shoot meteors, attack enemies.
 	// all 3x3, level II too

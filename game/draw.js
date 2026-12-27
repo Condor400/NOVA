@@ -379,11 +379,14 @@ function drawHUD(p) {
     const by = TOP + 3;
     if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");
     const gt = (gemPurse > 0 ? CURRENCY + " " + gemPurse + (haulMult() > 1 ? " " + haulText() : "") : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
-    if (gt) text(gt, HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3), by - 1, p.gem);   // spend them at Supply Depots
+    const gx = HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3);
+    if (gt) text(gt, gx, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
+      if (!gt || gx + gt.length * 4 < FW / 2 - t.length * 2) {   // no room for it on a small screen while you carry a lot
       text(t, FW / 2, by - 1, area.col, 1, "center");
       for (let k = 0; k < areaHeat.length; k++) drawHeatPip(Math.round(FW / 2 + t.length * 2) + 2 + k * 5, by - 1, areaHeat[k]);
+      }
     }
   }
 }
@@ -486,8 +489,9 @@ function draw() {
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
     if (g.crate) { drawCrate(g); continue; }         // b41: a salvage crate (a ship part)
-    drawWrapped(sprite("gem", p, false, true), g.x, g.y);
-    const tw = (time * 1.3 + g.x * 0.037 + g.y * 0.051) % 1;   // b63: a white twinkle now and then so iridium catch the eye
+    const sheen = FINE > 1 ? ["gem", "gem1", "gem", "gem2"][Math.floor(time * 5 + g.x * 0.05) % 4] : "gem";   // iridium: its facets catch the light in turn
+    drawWrapped(sprite(sheen, p, false, true), g.x, g.y);
+    const tw = (time * 1.3 + g.x * 0.037 + g.y * 0.051) % 1;   // b63: a white twinkle now and then to catch the eye
     if (tw < 0.16) {
       if (FINE > 1) { fineSparkle(g.x - 1, g.y - 1, 5 * Math.sin(tw / 0.16 * Math.PI), "#ffffff"); continue; }
       const k = tw < 0.08 ? 2 : 1, gx = Math.round(g.x), gy = Math.round(g.y) + TOP;

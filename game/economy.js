@@ -1,18 +1,18 @@
 "use strict";
 /* NOVA: the economy (b40, Connor, Dec 17 2026)
-   GEMS are the one currency. Nova Shards are gone and score no longer pays.
-   - PURSE (gemPurse, game/depot.js): gems found in this run. At risk: game over or
-     quitting loses the whole purse. Only purse gems pay for run upgrades at the depot.
-   - VAULT (prBankN, saved in arcade.<id>.vault): banked gems. Safe forever. Pays the
-     Hangar (and later the hub's vendors). Vault gems never go into a run.
-   - BANK at a Supply Depot moves purse gems to the vault.
+   Iridium is the one currency ("gems" in the code; the name shown is CURRENCY in data/config.js). Nova Shards are gone and score no longer pays.
+   - PURSE (gemPurse, game/depot.js): iridium found in this run. At risk: game over or
+     quitting loses the whole purse. Only purse iridium pay for run upgrades at the depot.
+   - VAULT (prBankN, saved in arcade.<id>.vault): banked iridium. Safe forever. Pays the
+     Hangar (and later the hub's vendors). It never goes into a run.
+   - BANK at a Supply Depot moves purse iridium to the vault.
    - HAUL: each depot you leave without banking adds ECO.haulStep to the next bank's
      multiplier (up to ECO.haulMax). Any bank resets it. Vault Interest (bankBonus) adds on top.
-   Everything that earns or spends gems goes through earn() / pay() / bank() / losePurse(),
+   Everything that earns or spends iridium goes through earn() / pay() / bank() / losePurse(),
    and every shop is a VENDOR (VENDORS below): a list of offers with prices and the pocket
    they pay from. Today the menu pages and the depot screen show them; a later flyable hub
    can open the same vendors as kiosks with vendorOpen(id). econEvent() tells listeners
-   (run stats, medals, a future hub display) about every gem that moves. */
+   (run stats, medals, a future hub display) about all of it that moves. */
 
 let haulStops = 0;                  // depot stops left this run without banking
 let gemFlow = [0, 0, 0, 0];
@@ -38,7 +38,7 @@ function earn(n, src, to = "purse") {
   econEvent("earn", { n, src, to });
   return n;
 }
-// price: { iridium, from: "purse" | "vault" }
+// price: { gems, from: "purse" | "vault" }
 function canPay(price) { return (price.from === "vault" ? prBankN : gemPurse) >= (price.gems | 0); }
 function pay(price, what) {
   const n = price.gems | 0;
@@ -68,7 +68,7 @@ function bank(n) {
 }
 // leaving a depot: no bank at this stop raises the haul
 function haulLeave(d) { if (d && !d.banked) haulStops++; }
-// game over or quit: the purse is lost. Returns how many iridium.
+// game over or quit: the purse is lost. Returns how much.
 function losePurse(why) {
   const n = gemPurse;
   lostParts = loseParts();
@@ -80,7 +80,7 @@ function losePurse(why) {
 // ---------- vendors ----------
 // where the player is: which vendors can open here ("hub" comes with the flyable hub)
 const econPlace = () => depot && depotOpen ? "depot" : state === "title" ? "menu" : "run";
-// offer: { id, label, desc, icon, price: { iridium, from }, why ("" = can buy), buy() }
+// offer: { id, label, desc, icon, price: { gems, from }, why ("" = can buy), buy() }
 const VENDORS = {
   hangar: {
     name: "NOVA FLEET", pocket: "vault", where: ["menu", "hub"],
@@ -177,7 +177,7 @@ function rollCrate(srcId) {
   return { ship, part: pickOne(blueprint(ship).filter(p => p.src === "any")).id, src: srcId };
 }
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
-// a crate pickup on the field (it floats and is collected like a gem; data/salvage.js crateLife)
+// a crate pickup on the field (it floats and is collected like iridium; data/salvage.js crateLife)
 function dropCrate(x, y, srcId, preset) {
   if (state !== "play" && state !== "dying") return null;
   const c = preset || rollCrate(srcId);

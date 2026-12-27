@@ -1,9 +1,9 @@
 "use strict";
-/* NOVA: Supply Depots and the gem purse
-   Gems you collect in a run are counted (GEMS on the HUD). After some waves (depotDue in game/paths.js)
-   you go down to a SUPPLY DEPOT: a calm stop with a station. Fly into it to spend gems on SERVICES
+/* NOVA: Supply Depots and the purse
+   Iridium you collect in a run is counted on the HUD. After some waves (depotDue in game/paths.js)
+   you go down to a SUPPLY DEPOT: a calm stop with a station. Fly into it to spend iridium on SERVICES
    (always on sale) and this stop's random STOCK of upgrades and charms (AREAS.depot in data/areas.js),
-   and BANK gems into the vault (game/economy.js: unbanked gems are lost at game over). LEAVE takes you
+   and BANK it into the vault (game/economy.js: what is not banked is lost at game over). LEAVE takes you
    on to the next wave (game/paths.js). */
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
@@ -30,7 +30,7 @@ const depotServices = () => DEPOT_SERVICES.filter(depotFits);
 function depotMods(acc, buffs) {
   for (const id in buffs) if (DEPOT_ITEM[id] && DEPOT_ITEM[id].mods) addMods(acc, DEPOT_ITEM[id].mods, buffs[id] | 0, "depot " + id);
 }
-function gemGot() { earn(1, "pickup"); }   // game/economy.js (the GEM HOARD medal is checked there)
+function gemGot() { earn(1, "pickup"); }   // game/economy.js (the HOARD medal is checked there)
 
 // ---------- the depot stop ----------
 // back: you flew down to it, and fly back up; not set (the developer menu's button) = the next gate opens here

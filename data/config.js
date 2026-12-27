@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 130,
+	balance: 131,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1692,10 +1692,10 @@ const NOVA_CONFIG = {
 	// 11. ECONOMY: currency, Pilot Rank and card rarity
 	// ===================================================================
 	economy: {
-		// GEMS are the one currency. Gems you pick up sit in your PURSE and are lost at game over or if you
-		// quit; BANK them at a Supply Depot to move them to the VAULT, which is safe and pays the Hangar.
+		// Iridium is the one currency (its name: CURRENCY at the top of this file). What you pick up sits in your PURSE and is lost at game over or if you
+		// quit; BANK it at a Supply Depot to move it to the VAULT, which is safe and pays the Hangar.
 		// HAUL: each depot you leave without banking adds haulStep to the next bank's multiplier, up to haulMax.
-		currency: "GEMS",
+		currency: CURRENCY,
 		rankName: "PILOT RANK",
 		unit: "SECTOR",
 		haulStep: 0.25,

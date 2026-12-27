@@ -19,7 +19,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/enemies.js` | `ENEMY_DATA`: the Vetch alien castes (ids still `manta`, `needle` ...; each with a `move` steering profile), elite affixes, the bosses (Harrow, Maw, Spindle) and their lore, comets, larvae (`flitters`), orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
 | `data/pilot.js` | `PILOT`: medals and their tiers, rank names and rewards, challenges, ship mastery. |
-| `data/areas.js` | `AREAS`: the route (`route`: each wave's area, heat, bounty and gate), the three acts, the areas, heat modifiers and sector events. |
+| `data/areas.js` | `AREAS`: the route (`route`: each wave's area, heat and gate), the three acts, the areas, heat modifiers and sector events. |
 | `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
 | `shared/pixels.js` | Pixel drawing: the 3x5 font, color mixing, dithering, pixel lines and frames. |
 | `shared/audio.js` | Web Audio blips: `tone`, `noise`, `playNotes`, mute. |
@@ -34,11 +34,11 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
 | `game/progress.js` | The vault, Pilot Rank, saving and the Hangar. |
 | `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the dive missions that pay Harbinger and Nova Prime parts. |
-| `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Hangar, depot) for the later hub. |
+| `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul bonus, run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
 | `game/abilities.js` | The two ability buttons, the wingman button, and orbiters (classes, stats, powers). |
-| `game/combat.js` | Shots, gems, collisions, scoring, effects, life and death. |
+| `game/combat.js` | Shots, iridium, collisions, scoring, effects, life and death. |
 | `game/fx.js` | Explosions, screen shake, glow and the sky (star layers, nebulas), tuned in `CFG.graphics`. |
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Hunter Bolt, Skylark, Nova Bolt impact), tuned in `CFG.sigFx`. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
@@ -46,7 +46,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They join the sectors in `ENEMY_DATA.alphas.schedule`. A mini boss flees at half its hull (`flee`: the Gyre jumps to warp, the Stalker cloaks and vanishes) and returns in its next sector (`retreat`); both fly at once from dive 2. Tuning in `ENEMY_DATA.alphas`. |
 | `game/expedition.js` | The 15-sector expedition, the 5-sector dives below it and their missions for Harbinger and Nova Prime parts: wins, the GO HOME or DIVE DEEPER page and the victory screen. Lengths and rules are `expedition` in `data/config.js`; the missions are `missions` in `data/salvage.js`. |
 | `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring in the bosses and the next act. |
-| `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the gem purse, the station, the trade screen and run-long buffs. |
+| `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | The route: which wave is where (`routeAt`), the gates, the slide into the next wave, `SEC()` multipliers. |
 | `game/draw.js` | Everything drawn on the game screen. |
 | `game/menu.js` | The game menu: achievements, settings, controls, How to Play. Other scripts add pages to `MENU_VIEWS`. |
@@ -70,13 +70,13 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 DEVELOPER menu tabs:
 
 - **CHEATS:** god mode, infinite abilities (both buttons full, WARP and the wingman ready), one-hit kills, game speed (0.25X to 4X), +1 ship, lose a ship, fill abilities, refill orbiters, +score, and switch ship mid-run.
-- **SPAWN:** each raider, the Harrow, a comet, a Flitter flock, each meteor size, an iron meteor, a gem; clear meteors or raiders. Spawned raiders count toward the wave.
+- **SPAWN:** each raider, the Harrow, a comet, a Flitter flock, each meteor size, an iron meteor, iridium; clear meteors or raiders. Spawned raiders count toward the wave.
 - **WAVE:** start a game at any wave from the title, or jump to a wave, the next Harrow wave, finish or restart the current one.
 - **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, charges) and the red error box.
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
 - **RUNS:** lifetime totals and every recorded run (orange = cheats or a tuned ship were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
-- **UNLOCK:** add vault gems, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; SHIP UPGRADES: ON flies with every upgrade the ship can have until the game is reopened (nothing is saved); clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
+- **UNLOCK:** add vault iridium, XP, best wave or high score; unlock every ship and achievement; +20 iridium in the current run; SHIP UPGRADES: ON flies with every upgrade the ship can have until the game is reopened (nothing is saved); clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
 - **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current upgrades and mastery. On the GUN page, CHOOSE picks any weapon for the ship and TUNE opens that weapon: its rounds, traits, signature bolt and sounds (a weapon's changes count for every ship that carries it, and a wingman's signature bolt). SOUND picks the ship's engine, warp, shield and death sounds; PLAY hears one. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship, one gun or everything back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked.
 
 ## Menus
@@ -184,7 +184,7 @@ A run record holds:
 | `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
 | `wn` | The sectors whose finale was won, such as `[15, 30]`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab), or `tune` for a tuned ship (the changes are in `m.tune`: { value: [config.js, tuned] }). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), old Armory ranks that count `ar` (empty while `armoryBonuses` is off), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
+| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), old Armory ranks that count `ar` (empty while `armoryBonuses` is off), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault iridium before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |
@@ -196,18 +196,18 @@ A run record holds:
 | `gs` | v 4: [gun rounds fired, rounds that hit, signature bolts fired, bolts that hit]. A piercing shot counts at its first hit. |
 | `sv` | v 4: what each save (shield, last light, plating) kept you from, by cause. |
 | `ab` | Per ability button: [uses, fizzles (no target), kill charge wasted while full]. |
-| `pu` | Power-ups and saves: abilities, gems, orbiter blocks, Bulwark shield, Last Light, Kinetic Plating. |
+| `pu` | Power-ups and saves: abilities, iridium (`gem`), orbiter blocks, Bulwark shield, Last Light, Kinetic Plating. |
 | `sf`, `sh` | Main-gun shots fired and shots that hit. |
-| `gd`, `gx` | Gems dropped and gems that faded uncollected (collected = `pu.gem`). |
+| `gd`, `gx` | Iridium dropped and pieces that faded uncollected (collected = `pu.gem`). |
 | `pt` | Gates flown through: [wave, area, heat, gate side, the gates offered (one since the fixed route)]. |
-| `dp` | Depot buys: [item, gem cost, wave]. |
+| `dp` | Depot buys: [item, iridium cost, wave]. |
 | `dvis` | Supply Depot stops . |
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
-| `c`, `xp`, `xl`, `rk1` | Gems banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
+| `c`, `xp`, `xl`, `rk1` | Iridium banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
 | `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42), "mission" = won on a dive mission. |
 | `mi` | Dive missions taken: [ship id, part id, the sector it was taken after, 1 won / 0 not]. |
-| `gm` | Gems (b40): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
+| `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
 
 
 ## Asset viewer

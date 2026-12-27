@@ -1,10 +1,10 @@
 "use strict";
 /* NOVA: progress
-   The vault (banked gems), Pilot Rank, saved progress, this run
-   and the Nova Fleet hangar. Gems moving in and out go through
+   The vault (banked iridium), Pilot Rank, saved progress, this run
+   and the Nova Fleet hangar. Iridium moving in and out goes through
    game/economy.js (earn, pay, bank). */
 
-// ---------- NOVA progression: vault gems, Pilot Rank ----------
+// ---------- NOVA progression: vault iridium, Pilot Rank ----------
 const PROG = {
   cur: ECO.currency, curIcon: "gem", curCol: "#6ffff0", rankName: ECO.rankName, unit: ECO.unit,
   lvAt: null, lvCol: VIOLET, goY: 126,
@@ -147,7 +147,7 @@ function prXP(n) {
 function prWaveReached(w) { if (w > prBest) { prBest = w; prSave(); } }
 // game over: the purse is lost (b40, Connor: bank it or lose it). prLastGain = iridium lost, for the screen.
 function prGameOver(w) { prWaveReached(w); prLastGain = losePurse("dead"); prSave(); }
-const lostText = () => [prLastGain > 0 ? prLastGain + " GEMS" : "", lostParts ? lostParts + (lostParts > 1 ? " PARTS" : " PART") : ""].filter(Boolean).join(" AND ");
+const lostText = () => [prLastGain > 0 ? prLastGain + " " + CURRENCY : "", lostParts ? lostParts + (lostParts > 1 ? " PARTS" : " PART") : ""].filter(Boolean).join(" AND ");
 // the loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;

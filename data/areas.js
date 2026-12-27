@@ -156,7 +156,7 @@ const AREAS = {
       { id: "wingtime", name: "WINGMAN FUEL", desc: "WINGMAN OR GUNSHIP STAYS 2 S LONGER, THIS RUN", cost: 1, max: 2, needs: "wingmen", wing: { secs: 2 } },
       { id: "wingarms", name: "WINGMAN ARMS", desc: "WINGMAN OR GUNSHIP FIRES ITS BIG BOLT MORE OFTEN", cost: 2, max: 2, needs: "wingmen",
         wing: { sigEvery: -1, sigMin: 2, sigNew: { every: 5, dmg: 1, pierce: 0, speedMul: 1.15, lifeMul: 1 } } },
-      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON WINGMAN OR GUNSHIP, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { shield: 1 } },
+      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON WINGMAN OR GUNSHIP, THIS RUN", cost: 1, max: 2, needs: "wingmen", wing: { shield: 1 } },
     ],
     // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your
     // charm slots (Pilot Rank), and each costs charmStep iridium more than the last
@@ -211,13 +211,13 @@ const AREAS = {
     { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
-    // They pay nothing themselves (bonus, gems 0): the star pays once, at the end of each act.
-    { id: "ev_supernova", event: "supernova", name: "DYING STARS", bonus: 0, gems: 0 },
-    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0, gems: 0 },
-    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0, gems: 0 },
+    // They pay nothing themselves (bonus 0): the star pays once, at the end of each act.
+    { id: "ev_supernova", event: "supernova", name: "DYING STARS", bonus: 0 },
+    { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0 },
+    { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
     // RANDOM ENCOUNTERS (random: true): only on dives, beside the corner star, never on a boss wave. How often:
     // encounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
-    { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, gems: 1, weight: 3, random: true },
+    { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 16, weight: 3, random: true },
     { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 16, weight: 3, random: true },
   ],
@@ -371,7 +371,7 @@ const AREAS = {
       // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
       quiet: 0.9,
       lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. FIRST ONE THROWS A SUPERFLARE, THEN THE OTHER. ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU." },
-    // a huge wreck drifts across. Its cargo containers break open when shot: gems, hostile drones
+    // a huge wreck drifts across. Its cargo containers break open when shot: scrap, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
     // a RANDOM ENCOUNTER on dives (never a boss wave).
     //   arrive: [min, max] s into the wave before it comes in (how often: CFG.expedition.depths).

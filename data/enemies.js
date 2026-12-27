@@ -202,7 +202,7 @@ const ENEMY_DATA = {
   //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
   //   retreat: a mini boss with two sectors is one fight in two halves. In the first it leaves (its own flee) once its
   //     hull is down to `at`; in the second it returns with `back` of its hull and fights to the end. Each half pays its
-  //     points, gems and xp. With only one sector it fights to the end there.
+  //     points, iridium and xp. With only one sector it fights to the end there.
   //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
   //   visitMax: they grow (hp, points) every CFG.expedition.sectors sectors, up to this visit (1 = the first expedition)
   //   every entry: hp, its whole hull (+hpStep each dive), r px (its hit circle, for your shots and for
@@ -215,7 +215,7 @@ const ENEMY_DATA = {
   alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "beetle", 8: "matron", 12: "gyre", 14: "gyre" },
     delay: [6, 9], retreat: { at: 0.5, back: 0.75 }, order: ["stalker", "gyre"], visitMax: 3,
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
-    // with its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp). It never retreats.
+    // with its elite numbers on top (hp, hpStep every hpEvery waves, points, iridium, xp). It never retreats.
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 1, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 1, xp: 10 },

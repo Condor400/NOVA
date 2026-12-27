@@ -2,7 +2,7 @@
 /* NOVA dev: the developer menu
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
    CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
-   export for analysis: dev/runs.js), LOG, UNLOCK (vault gems, XP, fleet,
+   export for analysis: dev/runs.js), LOG, UNLOCK (vault iridium, XP, fleet,
    trying ship upgrades, achievements) and TUNE (each ship's and weapon's values and sounds: dev/tune.js). Backup, restore and erase are on the game's own
    PROFILE page (game/profile.js). Only buttons act. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
@@ -41,7 +41,7 @@ function devButtons() {
     ENEMY_DATA.bossOrder.forEach((k, i) => third(y, i, BOSS_TYPES[k].short, () => devSpawnBoss(k), { off: !play || !!boss }));
     y += 19;
     // b70 (rows 19 apart so the alpha row fits); b82: the mini bosses, then the big elites, then COMET and FLITTERS
-    // fill the rest of the row (ELITE moved down beside GEM so the page still fits)
+    // fill the rest of the row (ELITE moved down beside it so the page still fits)
     const AK = ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.concat(ENEMY_DATA.alphas.bigElites ? ENEMY_DATA.alphas.bigElites.kinds : []) : [];
     const SP = AK.map(k => [ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", "").replace("SIEGE ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss }])
       .concat([["COMET", devSpawnComet, { off: !play }], ["FLITTERS", devSpawnFlock, { off: !play }]]);
@@ -56,7 +56,7 @@ function devButtons() {
     third(y, 2, "SMALL", () => devSpawnRock(SMALL), { off: !run });
     y += 19;
     third(y, 0, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
-    third(y, 1, "GEM", devSpawnGem, { off: !alive });
+    third(y, 1, CURRENCY, devSpawnGem, { off: !alive });
     third(y, 2, "ELITE", devSpawnElite, { off: !play });
     y += 22;
     half(y, 0, "CLEAR METEORS", devClearRocks, { off: !run });
@@ -164,7 +164,7 @@ function devDrawTab(col) {
   } else if (tab === "VIEW") {
     mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 120, "#888888", 1);
     mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 130, "#888888", 1);
-    mText("BLUE COMETS AND ORBITERS, GREEN " + CURRENCY + ".", 18, 140, "#888888", 1);
+    mText("BLUE COMETS AND ORBITERS, GREEN LOOT.", 18, 140, "#888888", 1);
     mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 150, "#888888", 1);
     mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 166, "#888888", 1);
     mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 182, "#888888", 1);
