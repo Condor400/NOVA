@@ -27,8 +27,6 @@ function visitDef(b, D) {
   const k = depthOf(wave), row = k ? (D.dives || [])[Math.min(k, (D.dives || []).length) - 1] : b.turn === 1 ? D.first : null;
   return row ? { ...D, ...row } : D;
 }
-// one small line, no title: what to do about something the field alone doesn't explain
-function teach(line, secs) { bannerText = ""; bannerText2 = line; bannerTimer = secs; }
 
 // ---------- the Maw ----------
 // b76 (Connor's boss rework): the Vetch elder. Warps in (can't be hit until it has), drifts around the upper half and
@@ -51,7 +49,6 @@ function mawReel(b) {                                  // the inhale starts: pic
     explode(r.x, r.y, ENEMY_COL.maw[2], 16, 40); explode(r.x, r.y, "#ffffff", 6, 30);
   }
   for (const r of near) { r.meal = true; r.mv = M.speed; }
-  if ((b.hints = (b.hints || 0) + 1) <= M.hints) teach("SHOOT IT INTO THE MOUTH", 1.6);
 }
 function mawRelease() {                                // whatever it didn't swallow drifts free
   for (const r of mawMeals()) { r.meal = false; r.vx *= 0.35; r.vy *= 0.35; }
