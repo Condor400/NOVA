@@ -12,6 +12,16 @@ const DEV_T0 = Date.now();
 let devToastOn = true;              // the red error box (VIEW tab: ERROR POPUPS)
 try { const d = JSON.parse(localStorage.getItem("nova.dev") || "{}"); if (d && d.toasts === false) devToastOn = false; } catch (e) {}
 
+// the newest errors are also kept on the device, so they are still in the LOG after the game was closed ("last time")
+const DEV_KEPT = "nova.dev.errors", DEV_KEEP = 10;
+try {
+  for (const m of JSON.parse(localStorage.getItem(DEV_KEPT) || "[]")) DEV_LOG.push({ t: 0, kind: "error", msg: "last time: " + m, old: 1 });
+  localStorage.removeItem(DEV_KEPT);
+} catch (e) {}
+function devKeep() {
+  try { localStorage.setItem(DEV_KEPT, JSON.stringify(DEV_LOG.filter(l => l.kind === "error" && !l.old).slice(-DEV_KEEP).map(l => l.msg.slice(0, 300)))); } catch (e) {}
+}
+
 function devLog(kind, msg) {
   msg = String(msg == null ? "" : msg).replace(/\s+/g, " ").trim();
   const last = DEV_LOG[DEV_LOG.length - 1];
@@ -19,6 +29,7 @@ function devLog(kind, msg) {
   else {
     DEV_LOG.push({ t: (Date.now() - DEV_T0) / 1000, kind, msg });
     if (DEV_LOG.length > DEV_LOG_MAX) DEV_LOG.shift();
+    if (kind === "error") devKeep();
   }
   if (kind === "error") devToast();
 }
@@ -55,7 +66,7 @@ function devToast() {
     devToastEl.appendChild(x);
     document.body.appendChild(devToastEl);
   }
-  const errs = DEV_LOG.filter(l => l.kind === "error");
+  const errs = DEV_LOG.filter(l => l.kind === "error" && !l.old);
   devToastEl.firstChild.textContent = "DEV: " + errs.length + " error" + (errs.length === 1 ? "" : "s") + " (developer menu > LOG)\n" +
     errs.slice(-3).map(l => l.msg + (l.n > 1 ? "  x" + l.n : "")).join("\n");
   devToastEl.style.display = "block";
