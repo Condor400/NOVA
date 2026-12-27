@@ -448,7 +448,7 @@ const EV_TYPES = {
         if (!g.f) continue;
         e.x += g.ux * E.raider * g.f * dt; e.y += g.uy * E.raider * g.f * dt;
         if (g.d < v.h + enemyRadius(e) * 0.7 && raiderSafe(e)) {       // swallowed: it counts as your kill
-          eat(e.x, wrapY(e.y), raiderCol(e.kind), 3); killEnemy(e, true); medal("horizon", v.x, v.y - v.h - 6);
+          eat(e.x, wrapY(e.y), raiderCol(e.kind), 3); killEnemy(e, true);
         }
       }
       for (const f of flitters) {
