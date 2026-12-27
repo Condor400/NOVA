@@ -32,25 +32,26 @@ const PILOT = {
   // game/pilot.js awards them (search for the id).
   // ===================================================================
   medals: [
+    // The ids are the save keys of the pilot's medal counts, so they keep their old numbers (multi10 now takes 20 kills).
     // MULTI-KILLS: chain = kills (raiders, comets, bosses) each within multiSecs of the last. Every step of a chain pays.
     { id: "double", name: "DOUBLE DOWN", tier: 0, chain: 2, desc: "2 KILLS CLOSE TOGETHER" },
     { id: "triple", name: "TRIPLE THREAT", tier: 0, chain: 3, desc: "3 KILLS CLOSE TOGETHER" },
     { id: "overkill", name: "OVERDRIVE", tier: 1, chain: 4, desc: "4 KILLS CLOSE TOGETHER" },
     { id: "multi5", name: "FIVE ALARM", tier: 1, chain: 5, desc: "5 KILLS CLOSE TOGETHER" },
-    { id: "multi6", name: "MELTDOWN", tier: 2, chain: 6, desc: "6 KILLS CLOSE TOGETHER" },
-    { id: "multi7", name: "CHAIN REACTION", tier: 2, chain: 7, desc: "7 KILLS CLOSE TOGETHER" },
-    { id: "multi8", name: "SUPERCRITICAL", tier: 3, chain: 8, desc: "8 KILLS CLOSE TOGETHER" },
-    { id: "multi9", name: "EVENT HORIZON", tier: 3, chain: 9, desc: "9 KILLS CLOSE TOGETHER" },
-    { id: "multi10", name: "BIG BANG", tier: 4, chain: 10, desc: "10 KILLS CLOSE TOGETHER" },
+    { id: "multi6", name: "MELTDOWN", tier: 2, chain: 7, desc: "7 KILLS CLOSE TOGETHER" },
+    { id: "multi7", name: "CHAIN REACTION", tier: 2, chain: 9, desc: "9 KILLS CLOSE TOGETHER" },
+    { id: "multi8", name: "SUPERCRITICAL", tier: 3, chain: 12, desc: "12 KILLS CLOSE TOGETHER" },
+    { id: "multi9", name: "EVENT HORIZON", tier: 3, chain: 15, desc: "15 KILLS CLOSE TOGETHER" },
+    { id: "multi10", name: "BIG BANG", tier: 4, chain: 20, desc: "20 KILLS CLOSE TOGETHER" },
     // STREAKS: kills (raiders, comets, bosses) without losing a ship. Past the last one it comes again every streakRepeat kills.
-    { id: "streak5", name: "HOT STREAK", tier: 0, streak: 5, desc: "5 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak10", name: "RAMPAGE", tier: 1, streak: 10, desc: "10 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak20", name: "UNSTOPPABLE", tier: 2, streak: 20, desc: "20 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak35", name: "RELENTLESS", tier: 2, streak: 35, desc: "35 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak50", name: "JUGGERNAUT", tier: 3, streak: 50, desc: "50 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak75", name: "FORCE OF NATURE", tier: 3, streak: 75, desc: "75 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak100", name: "IMMORTAL", tier: 4, streak: 100, desc: "100 KILLS WITHOUT LOSING A SHIP" },
-    { id: "streak150", name: "LIVING LEGEND", tier: 5, streak: 150, desc: "150 KILLS WITHOUT LOSING A SHIP, AGAIN EVERY 50" },
+    { id: "streak5", name: "HOT STREAK", tier: 0, streak: 10, desc: "10 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak10", name: "RAMPAGE", tier: 1, streak: 20, desc: "20 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak20", name: "UNSTOPPABLE", tier: 2, streak: 40, desc: "40 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak35", name: "RELENTLESS", tier: 2, streak: 70, desc: "70 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak50", name: "JUGGERNAUT", tier: 3, streak: 100, desc: "100 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak75", name: "FORCE OF NATURE", tier: 3, streak: 150, desc: "150 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak100", name: "IMMORTAL", tier: 4, streak: 200, desc: "200 KILLS WITHOUT LOSING A SHIP" },
+    { id: "streak150", name: "LIVING LEGEND", tier: 5, streak: 300, desc: "300 KILLS WITHOUT LOSING A SHIP, AGAIN EVERY 100" },
     // ABILITIES: counted per use. ab: the ability's id (config.js abilities). Each pays once per use.
     // kills: enemies (raiders, Flitters, comets, bosses) downed by it; rocks: meteor pieces it broke; hits: both added up
     { id: "supernova", name: "SUPERNOVA", tier: 1, ab: "nova", rocks: 20, desc: "BREAK 20 PIECES WITH ONE NOVA PULSE" },
@@ -100,7 +101,7 @@ const PILOT = {
     { id: "escort", name: "PERFECT ESCORT", tier: 2, desc: "GET A CONVOY HAULER ACROSS WITHOUT A SCRATCH" },
   ],
   multiSecs: 1.5,                     // kills (raiders, comets, the Harrow) this close together chain
-  streakRepeat: 50,                   // past the highest streak medal, it comes again every this many kills
+  streakRepeat: 100,                  // past the highest streak medal, it comes again every this many kills
   phaseSecs: 2,                       // PHASE STRIKE: seconds after a warp
   longShot: 0.8,                      // LONG SHOT: the shot had flown this much of its range
   pointBlank: 22,                     // POINT BLANK: px from your ship
