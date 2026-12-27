@@ -72,7 +72,7 @@ const TIDAL = {
       if (s.grazes >= T.graze.most) return;
       s.graze += dt; s.grazing = 0.15;
       while (s.graze >= T.graze.every) { s.graze -= T.graze.every; s.grazes++; grazeFuel(T.graze.fuel); }
-      if (!s.grazed) { s.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: REFUELING"); }
+      if (!s.grazed) { s.grazed = true; popup(ship.x, ship.y - 10, "REFUELING"); }
     }
   },
   swallowed(v, E, live) {

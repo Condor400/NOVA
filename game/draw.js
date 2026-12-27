@@ -888,23 +888,13 @@ function drawBox(p) {
       prBox(GO_TITLE.x, GO_TITLE.y, GO_TITLE.w, GO_TITLE.h, "#0b1725", "#527087");
       text("TITLE", GO_TITLE.x + GO_TITLE.w / 2, GO_TITLE.y + 6, "#d9e8ff", 1, "center");
     }
-  } else if (paths && paths.autoDepot && state === "play") {
-    text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
-    if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
-    if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");
-  } else if (paths && state === "play") {
-    const al = routeRow(wave + 1).alert, y = PH < 320 ? 122 : 88;      // y: lower on a small screen, clear of the mouth
-    if (al) text(al, W / 2, y, Math.floor(time * 4) % 2 ? EVENT_COL : "#ffffff", 2, "center");
-    if (curText) text(curText, W / 2, y + 16, PROG.curCol, 1, "center");
-    if (depotJob) text(jobLine(), W / 2, y + 25, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
+  } else if (paths && state === "play") {           // the way out is open: nothing to say
   } else if (depot && state === "play") {
     if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
-  } else if (arrival && !arrival.out) {
-    if (ARRIVAL_TEXT[arrival.id]) text(ARRIVAL_TEXT[arrival.id], W / 2, 112, "#ffffff", 1, "center");
+  } else if (arrival && !arrival.out) {             // the scene speaks for itself
   } else if (clearing && (state === "play" || state === "dying")) {
-    if (!bonus) text(winText || "SECTOR CLEARED", W / 2, 104, winText ? "#ffd23a" : "#ffffff", 2, "center");
+    if (winText) text(winText, W / 2, 104, "#ffd23a", 2, "center");
     if (winText2) text(winText2, W / 2, 120, p.hud, 1, "center");
-    if (curText) text(curText, W / 2, 128, PROG.curCol, 1, "center");
   } else if (bannerTimer > 0 && (state === "play" || state === "dying")) {
     text(bannerText, W / 2, 112, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 128, p.hud, 1, "center");

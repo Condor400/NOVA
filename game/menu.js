@@ -59,7 +59,7 @@ const MENU = {
     if (Array.isArray(s.won) && Array.isArray(s.won[1])) { missionWon = String(s.won[0] || ""); missionParts = s.won[1].map(String); }
     statsDirty();
     Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // clear of a pulsar or a black hole
-    spawnWave();
+    spawnWave(); routeBanner();
     if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : (MET.hp[size] || 1), flash: 0 }));
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));

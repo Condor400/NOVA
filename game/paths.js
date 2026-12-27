@@ -97,7 +97,7 @@ function updatePaths(dt) {
     P.crumble += P.gap;
   }
   if (P.t < AREAS.gate.openSecs || !ship || !ship.alive || ship.warping > 0) return;
-  if (P.autoDepot) { if (P.t >= AREAS.gate.openSecs + AREAS.depot.aheadSecs) takeDepotGate(); return; }   // "SUPPLY DEPOT AHEAD" shows first
+  if (P.autoDepot) { if (P.t >= AREAS.gate.openSecs + AREAS.depot.aheadSecs) takeDepotGate(); return; }
   for (const g of P.gates) if (P.t >= MOUTH.openSecs && mouthPull(g, dt)) { takePath(g, true); return; }      // game/wormhole.js
 }
 function partToast(crates) {
@@ -189,13 +189,12 @@ function updateSlide(dt) {
   }
   routeBanner();
 }
-// a wave's banner: its name on the route, then what is dangerous about it. An act's first wave names the act
+// a wave's banner: its number and its name on the route. An act's first wave names the act
 function routeBanner() {
   if (bonus) { bonusBanner(); return; }
   const act = actOf(wave), first = !actStep(wave);
-  bannerText = first ? act.name + "  WAVE " + wave : "WAVE " + wave + "  " + (rowName(wave) || area.name);
-  bannerText2 = diveMission && isDiveStart(wave) ? "MISSION: " + diveMission.M.name
-    : [first ? rowName(wave) : "", area.name, ...areaHeat.filter(h => !h.event).map(h => h.name)].filter(Boolean).join(" + ");
+  bannerText = first ? act.name + "  WAVE " + wave : ["WAVE " + wave, rowName(wave)].filter(Boolean).join("  ");
+  bannerText2 = diveMission && isDiveStart(wave) ? "MISSION: " + diveMission.M.name : first && rowName(wave) || "";
   bannerTimer = first ? 3 : 2.2;
 }
 

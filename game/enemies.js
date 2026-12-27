@@ -81,7 +81,6 @@ function spawnWave(fresh) {
   enemyTimer = Math.min(enemyDelay(), RAID.firstDelayMax); planComet(); guardUp = state !== "title" && shipShieldReady(); guardSrc = "ship";
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
-  bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
   planAlpha();                                     // the mini boss or big elite scheduled for this sector (game/alphas.js)
   startEvent();                                    // b38: the sector's event, from the star or a random encounter (game/events.js)
 }
@@ -459,7 +458,6 @@ function updateSwarm(kind, dt, live) {
       if (n.length >= SW.need - (rally ? RL.need : 0)) {   // it forms: they all circle the way most of them already were
         const side = n.reduce((t, e) => t + (e.mv ? e.mv.side : 0), 0) >= 0 ? 1 : -1;
         S = { kind, side, x: c.x, y: c.y, n: 0, vt: SW.firstVolley || 0, volley: !!SW.volley, quiet: !!SW.quiet, st: 0, rally, kill: -9 };
-        if (SW.call) popup(c.x, c.y - 6, SW.call);
         if (SW.callSound) tellSound();
       }
     }
@@ -1158,7 +1156,6 @@ function hitBoss(dmg, x, y) {
       if (boss.gate < 1e-6) boss.gate = 0;
       deployRelays(boss); bossShed(boss);
       if (boss.def.squad) harrowTroops(boss, boss.def.squad);   // b77: a broken phase sends a squad from its deck
-      if (!(boss.gate > 0) && boss.def.lastStand) { bannerText = "LAST STAND!"; bannerText2 = ""; bannerTimer = 1.2; }
     }
   }
   const ai = BOSS_AI[boss.kind], d0 = dmg;
@@ -1367,7 +1364,7 @@ function matureSwarm(fl) {
   growShell(raiders[raiders.length - 1], m);
   raidersLeft++;
   explode(fl.x, fl.y, ENEMY_COL.manta[0], 14, 40); explode(fl.x, fl.y, "#ffffff", 6, 24);
-  popup(fl.x, fl.y - 8, "HATCHED!"); sfx.flock();
+  sfx.flock();
 }
 // how close a swarm is to maturing: 0..1 over its last warnSecs (draw.js flashes it)
 const swarmWarn = fl => fl && !fl.boss ? clamp((fl.age - (FLIT.matureSecs - FLIT.warnSecs)) / FLIT.warnSecs, 0, 1) : 0;

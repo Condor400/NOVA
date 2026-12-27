@@ -363,7 +363,6 @@ function grantLegend(x, y) {
   legendAt = wave; legends[id] = (legends[id] | 0) + 1; statsDirty();
   spark(x, y, col, 40, 110, 1, true); spark(x, y, "#ffffff", 16, 70);
   pilotToast({ kind: "win", text: L.name, sub: L.desc, col });
-  popup(x, y - 6, "LEGENDARY!");
   sfx.cache(); statPower("legendary " + id);
 }
 function drawBoosts() {
@@ -812,7 +811,6 @@ const EV_TYPES = {
       if (Math.abs(q.d) >= M.reach || q.r > v.len[q.k] + 6) return;
       const f = 1 - Math.abs(q.d) / M.reach, p = M.ship * f * dt * (q.d < 0 ? -1 : 1);
       tugShip(q.nx * p, q.ny * p); this.lift(M); v.pushing = 0.15;
-      if (!v.pushSeen) { v.pushSeen = true; popup(ship.x, ship.y - 10, "MAGNETIC PUSH"); }
       if (Math.random() < dt * 50 * f) particles.push({ x: ship.x + rnd(-4, 4), y: ship.y + rnd(-4, 4), vx: -Math.sign(p) * q.nx * 60, vy: -Math.sign(p) * q.ny * 60, life: 0.3, color: v.stage.colors[1] });
     },
     // speed past top speed the push lets the ship keep (ship.over in game/player.js)
@@ -888,7 +886,7 @@ const EV_TYPES = {
         v.graze += dt; v.grazing = 0.15;
         if (Math.random() < dt * 40) particles.push({ x: ship.x + rnd(-3, 3), y: ship.y + rnd(-3, 3), vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.25, color: Math.random() < 0.5 ? "#ffffff" : "#7fe8ff" });
         while (v.graze >= G.every) { v.graze -= G.every; v.grazes++; grazeFuel(G.fuel); }
-        if (!v.grazed) { v.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: REFUELING"); }
+        if (!v.grazed) { v.grazed = true; popup(ship.x, ship.y - 10, "REFUELING"); }
       } else v.grazing = Math.max(0, v.grazing - dt);
       if (live && v.t > PULSAR.first && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < v.coreR + shipR()) {
         evHurt("pulsar");
@@ -982,7 +980,6 @@ const EV_TYPES = {
           const k = crust = clamp(1 - v.pt / B.warn, 0.02, 1);
           for (const off of [0, 0.25]) { ctx.globalAlpha = v.fade * (0.35 + 0.6 * k); pixRing(v.x, v.y, 7 + 60 * Math.max(0, 1 - k - off * (1 - k)), Math.floor(time * 16) % 2 ? "#ffffff" : main, 48, 1, -time * 4); }
           ctx.globalAlpha = 1;
-          text("MAGNETIC BURST", v.x, v.y + TOP + 14, Math.floor(time * 8) % 2 ? "#ffffff" : main, 1, "center");
         } else if (v.ring > 0) {
           const k = v.ring / (Math.hypot(FW, PH) / 2);
           ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = deep;
@@ -1199,10 +1196,10 @@ const EV_TYPES = {
     // the running event's stars: one or two
     suns: v => v.twin ? [v, v.twin] : [v],
     // start a star's countdown
-    arm(v, secs) { v.stage = { ...v.stage, blast: true }; v.fuse = v.left = secs; v.warned = false; },
+    arm(v, secs) { v.stage = { ...v.stage, blast: true }; v.fuse = v.left = secs; },
     setup(v, E, x, y, flT) {
       v.x = x; v.y = y; v.fl = null; v.flT = flT; v.fuse = 1; v.left = Infinity;
-      v.ph = "fuse"; v.R = 0; v.flash = 0; v.warned = false; v.outside = false;
+      v.ph = "fuse"; v.R = 0; v.flash = 0; v.outside = false;
       v.thump = 0; v.lastBeat = 0; v.locked = [];
       v.near = 1; v.far = this.farFrom(x, y);
     },
@@ -1228,7 +1225,7 @@ const EV_TYPES = {
         if (guardUp) hurt("star flare");
         else {
           ship.vx += Math.cos(f.th) * F.push; ship.vy += Math.sin(f.th) * F.push; ship.fuel = Math.max(0, ship.fuel - S().fuel * F.fuel);
-          spark(ship.x, ship.y, "#ffb347", 14, 60); popup(ship.x, ship.y - 10, "SCORCHED: FUEL LOST"); shipSfx("hit"); statPower("star flare");
+          spark(ship.x, ship.y, "#ffb347", 14, 60); popup(ship.x, ship.y - 10, "FUEL LOST"); shipSfx("hit"); statPower("star flare");
         }
       }
       for (const s of eshots) if (caught(s.x, s.y, 0)) s.life = 0;
@@ -1314,7 +1311,6 @@ const EV_TYPES = {
         if (v.stage.flares) this.flares(v, E, dt, hold);
         if (!v.stage.blast) return;
         v.left -= dt;
-        if (v.left <= E.warn && !v.warned) { v.warned = true; const two = evt && v === evt.twin; teach(two ? "GET ROUND TO THE OTHER SIDE" : "HIDE BEHIND A BIG METEOR", 2.4); }
         // the ticks ride the heartbeat (beat above); with no heartbeat for a second it ticks on the clock
         if (v.left <= E.warn && !this.quiet(v, E) && time - v.lastBeat > 1) { v.lastBeat = time; v.thump = 1; sfx.novaTick(); }
         if (v.left <= 0) {
@@ -1555,7 +1551,7 @@ const EV_TYPES = {
       if (v.wait > 0) { v.wait -= dt; return; }
       if (!v.told) {                                 // it arrives
         v.told = true; codexSee("event.derelict"); statPower("event derelict");
-        if (live) { bannerText = "DERELICT ADRIFT"; bannerText2 = "SHOOT THE CONTAINERS OPEN"; bannerTimer = 1.8; sfx.horn(); }
+        if (live) sfx.horn();
       }
       if (!live) v.vx *= 1 + dt * 2.5;              // the wave is won: it drifts off faster
       // b47 (Connor: a derelict never showed up on iPhone): it used to creep on at 13 px/s, so its containers
@@ -1595,7 +1591,7 @@ const EV_TYPES = {
       else if (c.kind === "salvage") { dropCrates("derelict", x, y); }   // b41: a ship part (data/salvage.js)
       else if (c.kind === "drones") {               // the bad crates: hostile drones pour out
         makeSwarm(x, y, E.drones, rnd(-30, 30), rnd(-30, 30));   // b62: a Vetch larva swarm was nesting in it
-        spark(x, y, "#ff3a5a", 14, 60); popup(x, y - 6, "LARVAE!"); sfx.flock();
+        spark(x, y, "#ff3a5a", 14, 60); sfx.flock();
       } else if (c.kind === "cache") grantCache(c.cache, x, y);   // b56: one of several upgrade caches (AREAS.events.derelict.cacheTypes)
       if (v.opened >= v.crates.length) medal("salvage", x, y - 10);
     },
@@ -1703,7 +1699,6 @@ const EV_TYPES = {
       if (v.hp > 0) return;
       v.st = "lost";
       cometBlast(v.x, v.y, 1.3); spark(v.x, v.y, "#ffcf5a", 20, 80);
-      bannerText = "CONVOY LOST"; bannerText2 = ""; bannerTimer = 1.6;
       sfx.convoyLost(); statPower("convoy lost");
     },
     pay(v, E) {
@@ -1712,7 +1707,6 @@ const EV_TYPES = {
       const perfect = v.hp >= E.hp;
       const at = ship && ship.alive ? ship : { x: clamp(v.x, 20, FW - 20), y: v.y };
       popup(at.x, at.y - 12, addScore(E.points, "event"));
-      popup(at.x, at.y - 20, "CONVOY SAFE");
       medal(perfect ? "escort" : "convoy");
       dropCrates("convoy", at.x, at.y - 10, { perfect });   // b41: undamaged convoys pay a ship part
       grantLegend(at.x, at.y - 30);
@@ -1728,7 +1722,6 @@ const EV_TYPES = {
         if ((v.wait -= dt) <= 0) {                   // it arrives
           v.wait = 0; v.st = "run"; sfx.horn();
           codexSee("event.convoy"); statPower("event convoy");
-          bannerText = "CONVOY INBOUND"; bannerText2 = "PROTECT THE HAULER"; bannerTimer = 1.8;
         }
         return;
       }

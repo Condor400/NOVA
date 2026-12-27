@@ -371,7 +371,7 @@ BOSS_AI.spindle = {
         }
         if (b.mode === "dash" && D.pylons) {
           dropPylons(b);
-          if (D.wire && b.pylN > 1) { b.wireT = D.wire.arm; if (!b.wireSeen) { b.wireSeen = true; teach("SHOOT A POD TO CUT IT", 1.8); } }
+          if (D.wire && b.pylN > 1) b.wireT = D.wire.arm;
         }   // b23: its path is left lined with pylons
         b.mode = "return"; b.dir = -b.dir; b.y = D.home; b.x = b.dir > 0 ? -24 : FW + 24; b.chained = false; b.chainRoll = null;
         if (b.entered && D.returnSpeed) b.ph = b.dir > 0 ? -Math.PI / 2 : Math.PI / 2;   // back in near the side it re-enters from (a short, slow glide)
