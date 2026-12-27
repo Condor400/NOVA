@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 161,
+	balance: 162,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -992,7 +992,8 @@ const NOVA_CONFIG = {
 		//   sig        every Nth shot is the signature bolt of ship (or sigShip): +dmg, pierce hits, speedMul,
 		//              lifeMul, splash (px of blast round what it hits)
 		//              guns: muzzles px left (-) and right of the nose, fired in turn (left out: from the nose);
-		//              gunSound: a name from sounds.js (left out: the small drone shot)
+		//              gunSound: a name from sounds.js (left out: the small drone shot), gunVol: x its loudness
+		//              splash, burst, fx: its normal rounds burst on impact, as on a gun (see weapons)
 		//   engines    exhausts px left (-) and right of the middle (left out: one)
 		//   hp         hull hits; shield = hits its shield takes first (a ring round it); shieldRegen = s without
 		//              a hit before one shield hit comes back (0 / left out: it never does)
@@ -1035,7 +1036,7 @@ const NOVA_CONFIG = {
 			shield: 1,
 			r: 4
 		},
-		// the wingman flown by NOVA PRIME: slower, tougher, long-range rails
+		// the wingman flown by NOVA PRIME: slower, tougher, long-range plasma rounds
 		{
 			id: "wingPrime",
 			type: "wing",
@@ -1067,9 +1068,13 @@ const NOVA_CONFIG = {
 			range: 170,
 			shotSpeed: 330,
 			dmg: 1,
-			pierce: 1,
+			splash: 12,
 			lead: 0.8,
-			look: "rail",
+			look: "novaPlasma",
+			fx: "novaPlasma",
+			burst: "#b060ff",
+			gunSound: "novaPlasma",
+			gunVol: 0.5,
 			hp: 1,
 			shield: 2,
 			r: 5,
@@ -1799,7 +1804,7 @@ const NOVA_CONFIG = {
 		},
 		wingPrime: {
 			desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
-			help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS RAILS PIERCE AND REACH FAR, AND EVERY SIXTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS."
+			help: "A NOVA PRIME FLAGSHIP FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. ITS PLASMA ROUNDS REACH FAR AND BURST ON IMPACT, AND EVERY SIXTH SHOT IS A NOVA BOLT. IT STEERS CLEAR OF METEORS AND SPACE HAZARDS, AND FLIES OFF WHEN ITS TIME IS UP. IT HAS TWO SHIELDS AND CAN TAKE THREE HITS."
 		},
 		wingPulse: {
 			desc: "TWO PULSE STRIKERS DART IN AND HUNT ALIENS",
