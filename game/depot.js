@@ -8,7 +8,7 @@
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
 const DEPOT_SERVICES = DEPOT.items.filter(d => d.give), DEPOT_STOCK = DEPOT.items.filter(d => !d.give);
-let gemPurse = 0;              // the PURSE: gems held this run, at risk until banked (game/economy.js)
+let gemPurse = 0;              // the PURSE: iridium held this run, at risk until banked (game/economy.js)
 let runBuffs = {};             // depot items bought this run: { id: count }
 let depotPlate = false;        // BARRIER PLATE: a shield when the next sector starts
 let depot = null;              // the station, during a depot stop: { x, y, t, back, offer, px, py }
@@ -48,7 +48,7 @@ function openDepotSector(back) {
   const paid = jobSettle(); depot.jobs = jobOffer(); depot.taken = -1; depotTab = 0;
   clearing = true; clearTimer = 0; curText = "";
   clearHostiles(false);
-  bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = paid ? "CONTRACT PAID: +" + paid + " GEMS" : "FLY INTO THE STATION"; bannerTimer = 2.2;
+  bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = paid ? "CONTRACT PAID: " + paid : "FLY INTO THE STATION"; bannerTimer = 2.2;
 }
 function updateDepot(dt) {
   const d = depot;
@@ -93,8 +93,15 @@ function depotBlock(it) {
   if (it.give === "orbiters" && !missingOrbiters().length) return "NO ORBITERS LOST";
   if (it.give === "charge" && overchargeFull()) return "ALREADY FULL";
   if (it.give === "shield" && depotPlate) return "ALREADY FITTED";
-  if (gemPurse < depotCost(it)) return "NEED " + depotCost(it) + " GEMS";
+  if (gemPurse < depotCost(it)) return "NEED " + depotCost(it) + " " + CURRENCY;
   return "";
+}
+// what a service does (bought, or a contract's reward)
+function depotGive(give) {
+  if (give === "life") lives = Math.min(lives + 1, MAX_LIVES);
+  if (give === "charge") { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }   // b19: readies WARP too
+  if (give === "orbiters") fillOrbiters();
+  if (give === "shield") depotPlate = true;
 }
 function depotBuy(it) {
   const why = depotBlock(it);
@@ -102,10 +109,7 @@ function depotBuy(it) {
   const c = depotCost(it);
   pay({ gems: c, from: "purse" }, it.id); runBuffs[it.id] = (runBuffs[it.id] | 0) + 1;
   if (depotHold === "i." + it.id) depotHold = null;
-  if (it.give === "life") lives = Math.min(lives + 1, MAX_LIVES);
-  if (it.give === "charge") { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }   // b19: readies WARP too
-  if (it.give === "orbiters") fillOrbiters();
-  if (it.give === "shield") depotPlate = true;
+  depotGive(it.give);
   statsDirty(); statPick("depot", it.name); statDepot(it.id, c);
   if (it.mods && it.mods.fuel && ship) { ship.fuel = S().fuel; ship.dry = false; }   // a FUEL CELL fills the tank too
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }   // once per stop
@@ -113,14 +117,14 @@ function depotBuy(it) {
   depotSay(it.name + " FITTED"); beep(988, 0.08); beep(1318, 0.12);
 }
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
-// BANK: purse gems into the vault, times the haul multiplier (game/economy.js)
+// BANK: purse iridium into the vault, times the haul multiplier (game/economy.js)
 function depotBank(n) {
   n = Math.min(n, gemPurse);
   const np = pursePart.length;
   if (n <= 0 && !np) { depotSay("NOTHING TO BANK"); beep(160, 0.1); return; }
   const mult = haulMult(), got = bank(n);
   if (n <= 0) { depotSay("BANKED " + np + (np > 1 ? " PARTS" : " PART") + ". SEE THE HANGAR"); beep(880, 0.06); beep(1175, 0.08); return; }
-  depotSay("BANKED " + n + (got !== n ? " -> " + got : "") + " GEMS" + (np ? " + " + np + (np > 1 ? " PARTS" : " PART") : "") + ". VAULT " + prBankN + (mult > 1 ? " (X" + Math.round(mult * 100) / 100 + ")" : ""));
+  depotSay("BANKED " + n + (got !== n ? " -> " + got : "") + " " + CURRENCY + (np ? " + " + np + (np > 1 ? " PARTS" : " PART") : "") + ". VAULT " + prBankN + (mult > 1 ? " (X" + Math.round(mult * 100) / 100 + ")" : ""));
   beep(880, 0.06); beep(1175, 0.08); beep(1568, 0.1);
 }
 
@@ -150,13 +154,13 @@ function stockOffer(seen, rows = DEPOT.stockOffer, skip = []) {
   const pickI = take(items, rows - pickC.length);
   return [...pickI, ...pickC];     // items first, charms below
 }
-// RESTOCK: reroll this stop's stock for gems (the current rows are less likely to come back)
+// RESTOCK: reroll this stop's stock for iridium (the current rows are less likely to come back)
 const restockCost = () => DEPOT.restockCost + DEPOT.restockStep * (depot ? depot.restocks : 0);
 function restockBlock() {
   const left = DEPOT_STOCK.filter(it => (runBuffs[it.id] | 0) < it.max && depotFits(it)).length +
     (prSockets() > prRun.charms.length ? PROG.charms.filter(c => !prRun.charms.includes(c.id) && depotFits(c)).length : 0);
   if (left <= (depot.offer || []).filter(o => !o.part).length) return "NOTHING NEW";
-  if (gemPurse < restockCost()) return "NEED " + restockCost() + " GEMS";
+  if (gemPurse < restockCost()) return "NEED " + restockCost() + " " + CURRENCY;
   return "";
 }
 function depotRestock() {
@@ -172,7 +176,7 @@ function depotRestock() {
   statDepot("restock", c); pilotEvent("spend", c);
   depotSay("NEW STOCK"); beep(740, 0.06); beep(880, 0.08);
 }
-// b42: the PARTS BROKER row (game/economy.js brokerBuy: purse gems, banked on the spot)
+// b42: the PARTS BROKER row (game/economy.js brokerBuy: purse iridium, banked on the spot)
 function depotBroker(o) {
   const why = brokerBuy(o);
   if (why) { depotSay(why === "HAVE IT" ? "ALREADY ON THE BLUEPRINT" : why); beep(160, 0.1); return; }
@@ -185,7 +189,7 @@ function charmBlock(c) {
   if (prRun.charms.includes(c.id)) return "FITTED";
   if (prSockets() <= 0) return "RANK " + PR_CHARM_RANK;
   if (prRun.charms.length >= prSockets()) return "SLOTS FULL";
-  if (gemPurse < charmCost(c)) return "NEED " + charmCost(c) + " GEMS";
+  if (gemPurse < charmCost(c)) return "NEED " + charmCost(c) + " " + CURRENCY;
   return "";
 }
 function charmBuy(c) {
@@ -211,7 +215,7 @@ function intelBlock() {
   const k = intelKind(), I = INTEL[k];
   if (!I) return "NONE";
   if (depotIntel === k) return "READY";
-  if (gemPurse < INTEL.cost) return "NEED " + INTEL.cost + " GEMS";
+  if (gemPurse < INTEL.cost) return "NEED " + INTEL.cost + " " + CURRENCY;
   return "";
 }
 function intelBuy() {
@@ -236,17 +240,20 @@ function jobEvent(ev, n) {
   j.n = Math.min(J.need, j.n + Math.max(1, n | 0));
   if (j.n < J.need) return;
   j.done = true;
-  pilotToast({ kind: "chal", text: "CONTRACT DONE", sub: "+" + J.gems + " GEMS AT THE NEXT DEPOT", col: "#ffd23a" });
+  pilotToast({ kind: "chal", text: "CONTRACT DONE", sub: jobPays(J) + " AT THE NEXT DEPOT", col: "#ffd23a" });
   beep(1046, 0.08); beep(1568, 0.16);
 }
-// at a depot: pay a finished job into the purse; returns the gems paid (0 = none or not finished)
+// what a job pays: free services
+const jobPays = J => J.pays.map(id => DEPOT_ITEM[id].name).join(" + ");
+// at a depot: a finished job fits its reward for free; returns its name ("" = none or not finished)
 function jobSettle() {
   const j = depotJob, J = j && JOB[j.id];
   depotJob = null;
-  depot.jobLast = J ? { id: j.id, n: j.n, paid: j.done ? J.gems : 0 } : null;
-  if (!J || !j.done) return 0;
-  earn(J.gems, "contract"); statAdd("contract " + j.id, J.gems);
-  return J.gems;
+  depot.jobLast = J ? { id: j.id, n: j.n, paid: j.done } : null;
+  if (!J || !j.done) return "";
+  for (const id of J.pays) depotGive(DEPOT_ITEM[id].give);
+  statAdd("contract " + j.id, 1);
+  return jobPays(J);
 }
 function jobTake(k) {
   const J = depot.jobs[k];
@@ -319,7 +326,7 @@ function drawDepotItem(it, b, sel) {
   prBox(b.x, b.y, b.w, b.h, sel ? "#0d2c2a" : "#10161a", sel ? "#6ffff0" : "#2a3a40");
   text(it.name, b.x + 5, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
   text(it.desc, b.x + 5, b.y + 10, "#8ab8b4");
-  text(why === "MAXED" ? "MAX" : depotCost(it) + " GEMS", b.x + b.w - 4, b.y + 3, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
+  text(why === "MAXED" ? "MAX" : depotCost(it) + " " + CURRENCY, b.x + b.w - 4, b.y + 3, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
   for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 11, 4, 3); }
 }
 function drawDepotButton(b, label, on, col, fill) {
@@ -332,7 +339,7 @@ function drawDepotScreen() {
   ctx.fillStyle = "rgba(3,10,14,0.96)"; ctx.fillRect(2, 8, W - 4, 246);
   prBox(5, 8, 230, 20, "#06201f", "#2bb8a8");
   text("SUPPLY DEPOT", 12, 15, "#6ffff0");
-  text("GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : ""), 136, 15, haulMult() > 1 ? "#ffd23a" : "#6ffff0", 1, "right");
+  text(CURRENCY + " " + gemPurse + (haulMult() > 1 ? " " + haulText() : ""), 136, 15, haulMult() > 1 ? "#ffd23a" : "#6ffff0", 1, "right");
   const bk = gemPurse > 0 || pursePart.length > 0;   // BANK 5 / BANK ALL (b40); either one banks every part (b41)
   prBox(DP_BANK5.x, DP_BANK5.y, DP_BANK5.w, DP_BANK5.h, bk ? "#1a2a10" : "#111116", bk ? "#b8ff6a" : "#444455");
   text("BANK 5", DP_BANK5.x + DP_BANK5.w / 2, DP_BANK5.y + 5, bk ? "#b8ff6a" : "#777777", 1, "center");
@@ -367,14 +374,14 @@ function drawDepotTrade() {
       prIcon(P ? P.icon : "shield", b.x + 7, b.y + 9, why && !why.startsWith("NEED") ? "#555555" : "#ffd23a");
       text(P ? P.name : o.part.part, b.x + 15, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
       text("PARTS BROKER: " + (H ? H.name : "") + (salv.track === o.part.ship ? " (TRACKED)" : ""), b.x + 15, b.y + 10, "#c8b080");
-      text(why === "BOUGHT" || why === "HAVE IT" ? why : "PART " + brokerCost() + " GEMS", b.x + b.w - 4, b.y + 3, why ? "#666666" : "#ffd23a", 1, "right");
+      text(why === "BOUGHT" || why === "HAVE IT" ? why : "PART " + brokerCost() + " " + CURRENCY, b.x + b.w - 4, b.y + 3, why ? "#666666" : "#ffd23a", 1, "right");
     } else {
       const c = o.charm, why = charmBlock(c);
       prBox(b.x, b.y, b.w, b.h, sel ? "#24163a" : "#14101c", sel ? "#e0b0ff" : "#3a2a50");
       prIcon(c.icon, b.x + 7, b.y + 9, why && !why.startsWith("NEED") ? "#555555" : "#e0b0ff");
       text(c.name, b.x + 15, b.y + 3, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
       text(c.desc, b.x + 15, b.y + 10, "#b8a0c8");
-      text(why === "FITTED" ? "FITTED" : "CHARM " + charmCost(c) + " GEMS", b.x + b.w - 4, b.y + 3, why ? "#666666" : "#e0b0ff", 1, "right");
+      text(why === "FITTED" ? "FITTED" : "CHARM " + charmCost(c) + " " + CURRENCY, b.x + b.w - 4, b.y + 3, why ? "#666666" : "#e0b0ff", 1, "right");
     }
     if (!o.part && stockKey(o) === depotHold) {     // HELD for the next stop: a gold edge
       ctx.fillStyle = "#ffd23a"; ctx.fillRect(b.x + 1, b.y + 1, 2, b.h - 2); ctx.fillRect(b.x + 1, b.y + b.h - 2, b.w - 2, 1);
@@ -406,19 +413,19 @@ function drawDepotIntel() {
     prIcon("eye", b.x + 7, b.y + 9, why === "READY" ? "#b8ff6a" : col);
     text(I.name, b.x + 15, b.y + 3, "#ffffff");
     text(I.desc, b.x + 15, b.y + 10, "#d8b0a8");
-    text(why === "READY" ? "READY" : INTEL.cost + " GEMS", b.x + b.w - 4, b.y + 3, why === "READY" ? "#b8ff6a" : why ? "#666666" : col, 1, "right");
+    text(why === "READY" ? "READY" : INTEL.cost + " " + CURRENCY, b.x + b.w - 4, b.y + 3, why === "READY" ? "#b8ff6a" : why ? "#666666" : col, 1, "right");
   }
   text("FOR THIS FIGHT ONLY. USED UP WHEN IT DIES.", W / 2, 110, "#777788", 1, "center");
   text("CONTRACTS", 8, 122, "#ffd23a");
-  text("PAID INTO GEMS AT THE NEXT DEPOT", 232, 122, "#8a7a50", 1, "right");
+  text("FITTED FREE AT THE NEXT DEPOT", 232, 122, "#8a7a50", 1, "right");
   const L = depot.jobLast, LJ = L && JOB[L.id];
-  if (LJ) text("LAST JOB: " + LJ.name + (L.paid ? "  PAID +" + L.paid + " GEMS" : "  FAILED " + L.n + "/" + LJ.need), 8, 131, L.paid ? "#b8ff6a" : "#ff7a6a");
+  if (LJ) text("LAST JOB: " + LJ.name + (L.paid ? "  PAID " + jobPays(LJ) : "  FAILED " + L.n + "/" + LJ.need), 8, 131, L.paid ? "#b8ff6a" : "#ff7a6a");
   (depot.jobs || []).forEach((J, j) => {
     const b = DP_JOB(j), sel = depotSel === 300 + j, taken = depot.taken === j;
     prBox(b.x, b.y, b.w, b.h, sel ? "#2a2410" : "#17140c", taken ? "#b8ff6a" : sel ? "#ffd23a" : "#4a4020");
     text(J.name, b.x + 5, b.y + 3, "#ffffff");
     text(J.desc, b.x + 5, b.y + 10, "#c8b080");
-    text(taken ? "TAKEN" : "+" + J.gems + " GEMS", b.x + b.w - 4, b.y + 3, taken ? "#b8ff6a" : "#ffd23a", 1, "right");
+    text(taken ? "TAKEN" : jobPays(J), b.x + b.w - 4, b.y + 3, taken ? "#b8ff6a" : "#ffd23a", 1, "right");
   });
   text("ONE JOB AT A TIME. FINISH IT BEFORE THE NEXT DEPOT.", W / 2, 186, "#777788", 1, "center");
   if (depotMsgT > 0) text(depotMsg, W / 2, 219, "#6ffff0", 1, "center");

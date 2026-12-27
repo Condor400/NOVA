@@ -73,7 +73,7 @@ function devButtons() {
     row(146, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
     row(167, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
     half(209, 0, "SUPPLY DEPOT", () => { devDepot(); menuClose(); }, { off: !play });
-    half(209, 1, "+10 GEMS", () => { gemPurse += 10; }, { off: !run });
+    half(209, 1, "+10 " + CURRENCY, () => { gemPurse += 10; }, { off: !run });
     half(188, 0, "AREA: " + (area.short || area.name), () => {             // try each area (no heat); restarts the wave in it
       const i = AREAS.types.indexOf(area); setArea(AREAS.types[(i + 1) % AREAS.types.length].id, []);
       if (run) devGoWave(wave);
@@ -95,15 +95,15 @@ function devButtons() {
     third(y, 1, "MASTERY +1", devMasteryUp);
     third(y, 2, "FINISH CHAL", () => chalDone(0));
   } else if (tab === "UNLOCK") {                   // progress shortcuts (the old profile editor's cheats)
-    half(50, 0, "+100 VAULT GEMS", () => { prBankN += 100; prSave(); });
-    half(50, 1, "+1000 VAULT GEMS", () => { prBankN += 1000; prSave(); });
+    half(50, 0, "+100 VAULT " + CURRENCY, () => { prBankN += 100; prSave(); });
+    half(50, 1, "+1000 VAULT " + CURRENCY, () => { prBankN += 1000; prSave(); });
     half(71, 0, "+1000 XP", () => { prRankXP += 1000; prSave(); });
     half(71, 1, "+10000 XP", () => { prRankXP += 10000; prSave(); });
     half(92, 0, "BEST WAVE +10", () => { prBest += 10; prSave(); });
     half(92, 1, "HIGH SCORE +10K", () => { hi += 10000; scores = [hi].concat(scores).sort((a, b) => b - a).slice(0, 5); try { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {} });
     half(121, 0, "UNLOCK ALL SHIPS", () => { prShop.own = [...new Set([...prShop.own, ...SHIP_IDS])]; prSave(); });
     half(121, 1, "TRACKED +1 PART", devGivePart);     // b41: the tracked (or first unbuilt) blueprint's next missing part
-    half(142, 0, "+20 GEMS IN RUN", () => { gemPurse += 20; }, { off: !run });   // charms are bought with gems at the depot now
+    half(142, 0, "+20 " + CURRENCY + " IN RUN", () => { gemPurse += 20; }, { off: !run });   // charms are bought with iridium at the depot now
     half(142, 1, "DROP CRATE", () => { if (ship) dropCrate(ship.x, ship.y - 24, "harrow"); }, { off: !run });
     half(163, 0, "MAX ARMORY", () => { PROG.tracks.forEach(t => prShop.r[t.id] = t.max); prSave(); statsDirty(); });
     half(163, 1, "+10 SCRAP", () => { prScrap += 10; prSave(); });
@@ -159,11 +159,11 @@ function devDrawTab(col) {
     mText((DEV.wave % BOSS.every === 0 ? "HARROW WAVE" : "") , W / 2, 84, "#ff9060", 1, "center");
     if (devInRun()) mText("NOW: WAVE " + wave + "   RAIDERS LEFT " + raidersLeft, W / 2, 136, "#888888", 1, "center");
     if (devInRun()) mText("A JUMP KEEPS YOUR SCORE AND SHIPS.", W / 2, 192, "#888888", 1, "center");
-    mText("DEV RUNS STILL SAVE GEMS, XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
+    mText("DEV RUNS STILL SAVE " + CURRENCY + ", XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
   } else if (tab === "VIEW") {
     mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 120, "#888888", 1);
     mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 130, "#888888", 1);
-    mText("BLUE COMETS AND ORBITERS, GREEN GEMS.", 18, 140, "#888888", 1);
+    mText("BLUE COMETS AND ORBITERS, GREEN " + CURRENCY + ".", 18, 140, "#888888", 1);
     mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 150, "#888888", 1);
     mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 166, "#888888", 1);
     mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 182, "#888888", 1);

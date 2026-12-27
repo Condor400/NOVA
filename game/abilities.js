@@ -129,7 +129,7 @@ function updateNovaPull(dt) {
   for (const r of rocks) if (novaPullOne(r, ROCK_SIZES[r.size] / 2, v, dt)) { r.vx *= damp; r.vy *= damp; }
   for (const e of raiders) if (raiderSafe(e)) novaPullOne(e, enemyRadius(e), v, dt);
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE && novaPullOne(f, 2, v, dt)) { f.vx *= damp; f.vy *= damp; }
-  if (A.gemReach) for (const g of gems) if (wdist(g.x, g.y, nova.x, nova.y) < A.gemReach) g.home = 1;   // b63: gems come all the way in
+  if (A.gemReach) for (const g of gems) if (wdist(g.x, g.y, nova.x, nova.y) < A.gemReach) g.home = 1;   // b63: iridium comes all the way in
   // the Harrow, comets, mines and shots are not pulled
   if (nova.t >= A.pullSecs) {                       // release: the blast starts from where the ship is now
     nova.phase = "blast"; nova.t = 0; nova.r = 0;
@@ -185,7 +185,7 @@ function novaBlast(n) {
   const al = alphaAb();                            // b87: the Gyre takes the boss damage (it is never pulled)
   if (al && touches(al, al.x, al.y, al.D.r)) { n.hit.add(al); abHitAlpha(abBossDmg(A)); }
   for (const s of eshots) { if (s.life <= 0 || !touches(s, s.x, s.y)) continue; n.hit.add(s); s.life = 0; }
-  for (const g of gems) if (!g.home && wdist(n.x, n.y, g.x, g.y) <= R) g.home = 1;   // b63: the blast sends gems to your ship
+  for (const g of gems) if (!g.home && wdist(n.x, n.y, g.x, g.y) <= R) g.home = 1;   // b63: the blast sends iridium to your ship
   abCtx = null;
   n.r = R;                                         // for the next collision sweep
 }
@@ -1062,9 +1062,8 @@ function missingOrbiters() {
 // launch the ship's orbiters that are missing (at launch, at every new sector and at a respawn)
 function fillOrbiters() {
   for (const [cls, slot] of missingOrbiters()) addOrbiter(cls, slot);
-  gemOrbCount = 0;
 }
-// gems: bring back one orbiter the ship lost this sector (none if it has its full set); true if one came back
+// iridium: bring back one orbiter the ship lost this sector (none if it has its full set); true if one came back
 function restoreOrbiter() {
   const m = missingOrbiters()[0];
   if (!m || !addOrbiter(m[0], m[1])) return false;

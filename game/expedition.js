@@ -135,7 +135,7 @@ function drawExit() {
   text("GO HOME, OR DIVE DEEPER?", W / 2, 28, "#ffffff", 1, "center");
   prBox(EX_HOME.x, EX_HOME.y, EX_HOME.w, EX_HOME.h, "#1a2a10", "#b8ff6a");
   text("GO HOME", W / 2, EX_HOME.y + 5, "#b8ff6a", 2, "center");
-  text(carry ? "BANK " + bankValue(gemPurse) + " GEMS" + parts(pursePart.length) : "NOTHING LEFT TO BANK", W / 2, EX_HOME.y + 19, "#ffffff", 1, "center");
+  text(carry ? "BANK " + bankValue(gemPurse) + " " + CURRENCY + parts(pursePart.length) : "NOTHING LEFT TO BANK", W / 2, EX_HOME.y + 19, "#ffffff", 1, "center");
   text("END THE RUN WITH EVERYTHING SAFE", W / 2, EX_HOME.y + 29, "#a8c890", 1, "center");
   text("DIVE " + diveOf(wave + 1) + ": SECTORS " + (wave + 1) + " TO " + (wave + EXPED.dive), W / 2, 82, "#d58cff", 1, "center");
   text(diveWarning(wave + 1), W / 2, 90, "#ff9a3a", 1, "center");
@@ -151,7 +151,7 @@ function drawExit() {
   });
   prBox(EX_DIVE.x, EX_DIVE.y, EX_DIVE.w, EX_DIVE.h, "#24143a", "#d58cff");
   text("DIVE WITHOUT A MISSION", W / 2, EX_DIVE.y + 4, "#d58cff", 1, "center");
-  text(carry ? "AT RISK UNTIL BANKED: " + gemPurse + " GEMS" + parts(pursePart.length) : "NOTHING AT RISK. YOUR WIN IS KEPT", W / 2, EX_DIVE.y + 13, "#c0a0d8", 1, "center");
+  text(carry ? "AT RISK UNTIL BANKED: " + gemPurse + " " + CURRENCY + parts(pursePart.length) : "NOTHING AT RISK. YOUR WIN IS KEPT", W / 2, EX_DIVE.y + 13, "#c0a0d8", 1, "center");
   drawDepotButton(EX_BACK, "BACK TO DEPOT", true, "#ffffff", "#12121a");
 }
 
@@ -164,7 +164,7 @@ function drawVictory() {
   text("SCORE " + score, W / 2, 72, "#ffffff", 2, "center");
   if (isBest && blink) text("NEW HIGH SCORE!", W / 2, 86, "#ffd23a", 1, "center");
   [["SECTORS", String(wave)], ["TIME", clockText(h.secs)], ["SHIPS LOST", String(h.lost)],
-    ["BANKED ON THE WAY HOME", h.gems + " GEMS" + (h.parts ? " + " + h.parts + (h.parts > 1 ? " PARTS" : " PART") : "")]].forEach(([l, v], i) => {
+    ["BANKED ON THE WAY HOME", h.gems + " " + CURRENCY + (h.parts ? " + " + h.parts + (h.parts > 1 ? " PARTS" : " PART") : "")]].forEach(([l, v], i) => {
     text(l, 36, 96 + i * 9, "#9a98b8"); text(v, 204, 96 + i * 9, "#ffffff", 1, "right");
   });
   if (h.best) text("BEST TIME!", 60, 105, "#ffd23a");

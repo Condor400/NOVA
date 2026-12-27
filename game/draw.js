@@ -378,7 +378,7 @@ function drawHUD(p) {
   if (inGame) {
     const by = TOP + 3;
     if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");
-    const gt = (gemPurse > 0 ? "GEMS " + gemPurse + (haulMult() > 1 ? " " + haulText() : "") : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
+    const gt = (gemPurse > 0 ? CURRENCY + " " + gemPurse + (haulMult() > 1 ? " " + haulText() : "") : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
     if (gt) text(gt, HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3), by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
       const t = (area.short || area.name) + " " + mulText(sector.score);
@@ -487,7 +487,7 @@ function draw() {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
     if (g.crate) { drawCrate(g); continue; }         // b41: a salvage crate (a ship part)
     drawWrapped(sprite("gem", p, false, true), g.x, g.y);
-    const tw = (time * 1.3 + g.x * 0.037 + g.y * 0.051) % 1;   // b63: a white twinkle now and then so gems catch the eye
+    const tw = (time * 1.3 + g.x * 0.037 + g.y * 0.051) % 1;   // b63: a white twinkle now and then so iridium catch the eye
     if (tw < 0.16) {
       if (FINE > 1) { fineSparkle(g.x - 1, g.y - 1, 5 * Math.sin(tw / 0.16 * Math.PI), "#ffffff"); continue; }
       const k = tw < 0.08 ? 2 : 1, gx = Math.round(g.x), gy = Math.round(g.y) + TOP;

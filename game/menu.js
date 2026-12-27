@@ -15,7 +15,7 @@ const MENU = {
     const lv = lost ? lives - 1 : lives;
     if (lv <= 0) return null;
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      s1: slotCharges.slice(), s1Kills: slotKills.slice(), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, gems: gemsGot, cw: lastCometWave, pr: prSaveRun(),
+      s1: slotCharges.slice(), s1Kills: slotKills.slice(), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
       job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave() };   // Dec 21 2026: the depot's contract, counter item and HOLD
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -41,7 +41,7 @@ const MENU = {
     }
     const ally = slotAbility(ALLY_SLOT);
     allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
-    lastUsed = !!s.last; ironUsed = !!s.iron; gemsGot = Math.max(0, s.gems | 0);
+    lastUsed = !!s.last; ironUsed = !!s.iron;
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
     const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();

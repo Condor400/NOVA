@@ -119,8 +119,6 @@ function breakRock(i, hitVX, hitVY) {
       const c = makeRock(kid, wrapX(r.x + Math.cos(a) * off), wrapY(r.y + Math.sin(a) * off), a, r.iron); rocks.push(c); kids.push(c);
     });
     if (n < (MET.split[r.size] || []).length) explode(r.x, r.y, p.rockLo, 10, 24);   // a piece crumbled to dust
-  } else if (Math.random() < gemChance() * SEC().gems * breakGemMul) {
-    gems.push({ x: r.x, y: r.y, vx: r.vx * 0.3, vy: r.vy * 0.3, life: gemLife() });
   }
   return kids;
 }
@@ -501,8 +499,6 @@ function swarmEnd(S, SW) {
   const B = SWARM.bonus;
   if (!B) return;
   popup(S.x, S.y - 6, B.text || "SCATTERED");
-  const n = Math.round((B.gems || 0) * SEC().gems);
-  for (let k = 0; k < n; k++) gems.push({ x: wrapX(S.x + rnd(-5, 5)), y: wrapY(S.y + rnd(-5, 5)), vx: rnd(-20, 20), vy: rnd(-20, 20), life: gemLife() });
   if (S.kc && B.charge) chargeSlot1(CFG.charge.raider * B.charge);
   spark(S.x, S.y, "#ffffff", 10, 45, 0.4); tone(660, 0.1, "square", 0.03, 1320);
 }
@@ -653,7 +649,7 @@ function breakFormation(cmd, byPlayer) {
   bannerText = "FORMATION BROKEN"; bannerText2 = ""; bannerTimer = 1.2;
 }
 
-// ---------- elite raiders (ENEMY_DATA.elites): an affix, more points, gems ----------
+// ---------- elite raiders (ENEMY_DATA.elites): an affix, more points ----------
 const ELITE = ENEMY_DATA.elites, AFFIX = Object.fromEntries(ELITE.affixes.map(a => [a.id, a]));
 const eliteChance = () => state === "title" || wave < ELITE.fromWave ? 0 :
   Math.min(ELITE.max, ELITE.chance + ELITE.perWave * (wave - ELITE.fromWave)) * SEC().elites;
@@ -799,8 +795,7 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
   if (byPlayer) {
     let pts = R.points + (e.kind === "needle" ? st.needleBonus : 0);
     pts = Math.round(pts * st.raiderPoints * (e.elite ? ELITE.pointsMul : 1));
-    if (e.elite) {                                   // an elite: gems, double XP, a medal; a SPLITTING one breaks into Mantas
-      for (let k = 0; k < ELITE.gems + (SEC().eliteGems | 0); k++) gems.push({ x: wrapX(e.x + rnd(-5, 5)), y: wrapY(e.y + rnd(-5, 5)), vx: rnd(-15, 15), vy: rnd(-15, 15), life: gemLife() });
+    if (e.elite) {                                   // an elite: double XP, a medal; a SPLITTING one breaks into Mantas
       prXP((R.xp || 1) * (ELITE.xpMul - 1)); medal("elite", e.x, e.y); pilotEvent("elite");
       const A = AFFIX[e.elite];
       if (A.split && state === "play") for (let k = 0; k < A.split; k++) {
@@ -810,7 +805,6 @@ function killEnemy(e, byPlayer, chargeAbility = true) {
         raidersLeft++;                               // the wave waits for them too
       }
     }
-    if (!R.noGem && Math.random() < (ENEMY_DATA.raiderGemChance + st.raiderGem) * SEC().gems) gems.push({ x: wrapX(e.x), y: wrapY(e.y), vx: 0, vy: 0, life: gemLife() });
     popup(e.x, e.y - 6, addScore(pts, e.elite ? "elite" : "raider")); statKill(R.stat || e.kind);
     if (e.elite) { statElite(e.elite); dropCrates("elite", e.x, e.y); }   // b41: elites now and then drop a salvage crate
     if (R.achievement) unlock(R.achievement);
@@ -1217,10 +1211,10 @@ function drawBossStun() {
 }
 
 // ---------- comets (fast meteors that streak across once, from wave 2) ----------
-// Rare: each wave rolls COMET.chance by the waves since the last one, so one comes about every
-// 2-4 waves and seldom two waves running. It smashes through medium and small meteors, raiders,
+// Each wave rolls COMET.chance by the waves since the last one, and each comet may be followed by
+// another (COMET.again). It smashes through medium and small meteors, raiders,
 // Flitters and your ship without stopping; a big or XL meteor stops it and both burst (the big one
-// straight into small pieces). About 30% are ore-rich: a glowing blue trail, sparks, more gems.
+// straight into small pieces). Some are ore-rich (gemChance): a glowing blue trail, sparks, more iridium.
 let cometDue = false, cometLeft = 0, lastCometWave = 0, blastRings = [];
 const COMET_BLUE = ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"];
 function planComet() {                             // at each new wave: does one come this wave?
@@ -1238,7 +1232,7 @@ function launchComet() {
   const x = side === 0 ? -8 : side === 1 ? FW + 8 : rnd(0, FW), y = side === 2 ? -8 : side === 3 ? PH + 8 : rnd(0, PH);
   const a = Math.atan2(ty - y, tx - x), spd = Math.min(COMET.speed + wave * COMET.speedPerWave, COMET.speedMax);
   comets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, warn: COMET.warn, seed: Math.floor(rnd(0, 9999)), spin: 0, trail: [],
-    ore: Math.random() < COMET.oreChance, bossHit: false });
+    ore: Math.random() < S().gemChance * SEC().gems, bossHit: false });
   sfx.comet();
 }
 function updateComets(dt) {
@@ -1247,6 +1241,7 @@ function updateComets(dt) {
     if (cometTimer <= 0) {
       cometDue = false; lastCometWave = wave; launchComet();
       if (cometLeft > 0) { cometLeft--; cometDue = true; cometTimer = rnd(AREAS.stormGap[0], AREAS.stormGap[1]); }
+      else if (Math.random() < COMET.again.chance) { cometDue = true; cometTimer = rnd(COMET.again.gap[0], COMET.again.gap[1]); }
     }
   }
   for (const c of comets) {
@@ -1274,13 +1269,13 @@ function cometBlast(x, y, big = 1) {
   blastRings.push({ x, y, t: 0, life: 0.35, r: 22 * big });
   sfx.cometBlast();
 }
-// the comet is gone: byPlayer scores it; drop: it leaves its gems (when shot, or when it hits a big meteor)
-function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer) {
+// the comet is gone: byPlayer scores it; drop: it leaves its iridium (when shot, or when it hits a big meteor); bonus: chance of one more
+function killComet(c, byPlayer, chargeAbility = true, drop = byPlayer, bonus = 0) {
   const x = c.x, y = c.y;
   c.x = c.y = -999; c.warn = 0;
   cometBlast(x, y, c.ore ? 1.4 : 1);
   if (drop) {
-    const n = c.ore ? COMET.oreGems : COMET.gems;
+    const n = (c.ore ? COMET.oreGems : COMET.gems) + (Math.random() < bonus ? 1 : 0);
     for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife() });
   }
   if (byPlayer) {
@@ -1381,7 +1376,7 @@ function killFlitter(f, byPlayer, chargeAbility = true) {
   for (const o of flitters) if (!o.dead && o.fl && o.fl === f.fl && wdist(o.x, o.y, f.x, f.y) < FLIT.popR) killFlitter(o, byPlayer, chargeAbility);
 }
 // The boss is down or the wave is over (weapons are off): what is still flying fades out with a
-// soft pop. No points, gems, charge or kill in the run stats. bossOnly: just what a boss sent out.
+// soft pop. No points, charge or kill in the run stats. bossOnly: just what a boss sent out.
 function clearHostiles(bossOnly) {
   let n = 0;
   for (const f of flitters) if (!f.dead && (!bossOnly || f.boss)) {

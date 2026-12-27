@@ -19,7 +19,7 @@ const LEVELS = {
     hp: [1, 1, 1, 1, 2, 3],                            // hits to break (b67: HUGE takes 2, COLOSSAL 3; the extra hits chip it)
     // b67 (Connor: bigger meteors, but they shouldn't always break into every piece): what each size breaks into.
     // One list per size: [piece size, chance] per piece; the first is always 1 so something is left. A missed
-    // piece crumbles to dust (no points). small: [] (it crumbles, maybe leaving a gem).
+    // piece crumbles to dust (no points). small: [] (it crumbles).
     split: [
       [[1, 1], [1, 0.85]],                             // big      -> medium + 85% another medium
       [[2, 1], [2, 0.8]],                              // medium   -> small + 80% another small

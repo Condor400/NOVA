@@ -73,7 +73,7 @@ const TUNE_GUN_SETS = [
     tuneGunVal("closeDmg", "close damage", 1, 0, 10, 0, "MORE AT POINT BLANK"),
     tuneGunVal("closeSecs", "close secs", 0.02, 0, 2, 0, "HOW LONG THAT LASTS"),
     tuneGunVal("crumble", "crumble", 0.05, 0, 1, 0, "CHANCE A PIECE BREAKS"),
-    tuneGunVal("gemMul", "gem x", 0.1, 0.1, 10, 1, "SMALL METEOR GEM CHANCE"),
+    tuneGunVal("gemBonus", "iridium +", 0.05, 0, 1, 0, "CHANCE OF 1 MORE A COMET"),
   ]],
   ["BOLT", true, [
     tuneGunOn("charged.only", "bolts only", 0, "NO NORMAL ROUNDS"),
@@ -91,7 +91,7 @@ const TUNE_GUN_SETS = [
     tuneGunVal("charged.seek.range", "homing range", 10, 10, 600, tuneOf("seek.range"), "PX FROM THE BOLT", { needs: "charged.seek" }),
     tuneGunVal("charged.seek.turn", "homing turn", 0.1, 0.1, 10, tuneOf("seek.turn"), "1 IS 57 DEGREES A SECOND", { needs: "charged.seek" }),
     tuneGunVal("charged.crumble", "crumble", 0.05, 0, 1, tuneOf("crumble"), "CHANCE A PIECE BREAKS"),
-    tuneGunVal("charged.gemMul", "gem x", 0.1, 0.1, 10, tuneOf("gemMul"), "SMALL METEOR GEM CHANCE"),
+    tuneGunVal("charged.gemBonus", "iridium +", 0.05, 0, 1, tuneOf("gemBonus"), "CHANCE OF 1 MORE A COMET"),
   ]],
   ["SOUND", false, [
     { key: "sound", label: "shot", pick: "sound", base: w => tuneOwn(w, "sound") || SHIP_SOUND_DEFAULTS.fire },
