@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 160,
+	balance: 161,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1164,7 +1164,7 @@ const NOVA_CONFIG = {
 			price: 5,
 			cores: 2,
 			surge: ["pullRadius", "radius"],
-			echo: { after: 0.55, radius: 150, bossDamage: 3 }, // the second ring: s after the first; the rest as the first
+			echo: { after: 0.55, radius: 225, bossDamage: 3 }, // the second ring: s after the first; the rest as the first
 			type: "pulse",
 			name: "NOVA PULSE",
 			label: "NOVA",
@@ -1173,13 +1173,13 @@ const NOVA_CONFIG = {
 			stat: "nova ring",
 			// pull: everything within pullRadius (except the Harrow) is dragged in for pullSecs at up to
 			// pullSpeed px/s and held just outside the orbiter ring (+ holdGap px), so nothing touches you.
-			pullRadius: 110,
+			pullRadius: 165,
 			pullSecs: 0.6,
 			pullSpeed: 260,
 			holdGap: 4,
-			gemReach: 200, // iridium within gemReach px flies all the way in
+			gemReach: 300, // iridium within gemReach px flies all the way in
 			// blast: a ring to radius px in secs; broken meteors' pieces fly outward with push px/s extra
-			radius: 190,
+			radius: 285,
 			secs: 1.3,
 			push: 60,
 			bossDamage: 6,
@@ -1200,7 +1200,7 @@ const NOVA_CONFIG = {
 			icon: "warp",
 			stat: "warp",
 			landGap: 16,
-			radius: 85,
+			radius: 128,
 			secs: 0.45,
 			push: 60,
 			bossDamage: 4,
@@ -1224,9 +1224,9 @@ const NOVA_CONFIG = {
 			icon: "split",
 			sound: "shardStorm",
 			stat: "shard storm",
-			count: 24,
-			guardSecs: 5,
-			guardGap: 5,
+			count: 36,
+			guardSecs: 10,
+			guardGap: 14,
 			guardSpin: 4,
 			blockR: 5,
 			speed: 230,
@@ -1279,11 +1279,11 @@ const NOVA_CONFIG = {
 			icon: "arc",
 			sound: "arcDischarge",
 			stat: "arc discharge",
-			secs: 9,
-			radius: 90,
+			secs: 18,
+			radius: 135,
 			gap: 0.4,
-			aimRadius: 150,
-			jumpRadius: 95,
+			aimRadius: 225,
+			jumpRadius: 143,
 			links: 7,
 			life: 0.25,
 			bossDamage: 1,
@@ -1301,7 +1301,7 @@ const NOVA_CONFIG = {
 			price: 6,
 			cores: 2,
 			surge: ["secs"],
-			burst: { radius: 80, secs: 0.45, push: 70, col: "#ffb43a" }, // the blast it ends in
+			burst: { radius: 120, secs: 0.45, push: 70, col: "#ffb43a" }, // the blast it ends in
 			type: "ram",
 			name: "COMET DRIVE",
 			label: "DRIVE",
@@ -1309,8 +1309,8 @@ const NOVA_CONFIG = {
 			sound: "cometDrive",
 			stat: "comet drive",
 			speed: 220,
-			secs: 4,
-			radius: 11,
+			secs: 8,
+			radius: 16.5,
 			dmg: 6,
 			push: 90,
 			bossDamage: 8,
@@ -1335,11 +1335,11 @@ const NOVA_CONFIG = {
 			icon: "eye",
 			sound: "holoDecoy",
 			stat: "holo decoy",
-			secs: 11,
+			secs: 22,
 			carry: 0.5,
 			drag: 1.5,
-			hp: 12,
-			radius: 90,
+			hp: 24,
+			radius: 135,
 			blastSecs: 0.45,
 			push: 80,
 			bossDamage: 4,
@@ -1347,6 +1347,7 @@ const NOVA_CONFIG = {
 		},
 		// STASIS FIELD: a bubble where you cast it, growing to radius px over grow s. For secs everything
 		// inside (meteors, aliens, larvae, alien shots) is frozen in place; whatever drifts in freezes too.
+		// The bubble's radius is never more than fit x the field's height, so on a small screen there is room outside it.
 		// The boss, its relays and pylons, alphas and comets are not caught. When it ends things move on as before.
 		{
 			id: "stasis",
@@ -1361,8 +1362,9 @@ const NOVA_CONFIG = {
 			icon: "clock",
 			sound: "stasisField",
 			stat: "stasis field",
-			secs: 12,
-			radius: 150,
+			secs: 24,
+			radius: 225,
+			fit: 0.47,
 			grow: 1.5
 		},
 		// OVERDRIVE: for secs every main-gun shot brings the gun's signature bolt (like a weapon cache) and the gun
@@ -1379,7 +1381,7 @@ const NOVA_CONFIG = {
 			icon: "fire",
 			sound: "overdrive",
 			stat: "overdrive",
-			secs: 10,
+			secs: 20,
 			gapMul: 0.65,
 			extraShots: 6
 		},
@@ -1817,7 +1819,7 @@ const NOVA_CONFIG = {
 		},
 		storm: {
 			desc: "A SHARD SCREEN BLOCKS SHOTS, THEN HUNTS ENEMIES",
-			help: "TWO DOZEN ENERGY SHARDS CIRCLE YOUR FRAME AND BURN UP ALIEN SHOTS THAT REACH THEM, THEN LAUNCH AND HUNT ALIENS FIRST (SHIELD RELAYS AND PYLONS BEFORE ANYTHING), THEN THE BOSS, THEN METEORS."
+			help: "THREE DOZEN ENERGY SHARDS CIRCLE YOUR FRAME AND BURN UP ALIEN SHOTS THAT REACH THEM, THEN LAUNCH AND HUNT ALIENS FIRST (SHIELD RELAYS AND PYLONS BEFORE ANYTHING), THEN THE BOSS, THEN METEORS."
 		},
 		lance: {
 			desc: "A LONG SWEEPING BEAM THAT BURNS SHOTS AWAY",
