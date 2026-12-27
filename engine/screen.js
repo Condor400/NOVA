@@ -47,7 +47,9 @@ const FINE = (() => {
   try { if (localStorage.getItem(ART_KEY) === "classic") return 1; } catch (e) {}
   return full;
 })();
-const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
+// retain the save namespace so existing progress carries forward.
+// NOVA-dev.js sets NOVA_DEV_SAVE, so its runs and cheats go in a save of their own.
+const GAME_ID = window.NOVA_DEV_SAVE ? "meteor-mayhem-dev" : "meteor-mayhem";
 const SCORE_KEY = "arcade." + GAME_ID + ".scores";
 
 const cvs = document.getElementById("c");
