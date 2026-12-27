@@ -486,7 +486,6 @@ function draw() {
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
   if (paths && !paths.autoDepot) drawGates();          // not when the ship heads to the depot first
-  else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs) drawLootGate(paths);   // ...once the loot is in (game/paths.js)
   if (depot) drawStation();                        // a Supply Depot stop (game/depot.js)
   drawGlows(p);                                    // halos of everything bright (game/fx.js)
   for (const g of gems) {
@@ -816,11 +815,6 @@ function drawBox(p) {
       prBox(GO_TITLE.x, GO_TITLE.y, GO_TITLE.w, GO_TITLE.h, "#0b1725", "#527087");
       text("TITLE", GO_TITLE.x + GO_TITLE.w / 2, GO_TITLE.y + 6, "#d9e8ff", 1, "center");
     }
-  } else if (paths && lootWait(paths) && paths.t >= AREAS.gate.openSecs && state === "play") {
-    text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
-    text("SUPPLY DEPOT IN " + Math.ceil(lootSecsLeft(paths)), W / 2, 60, "#ffffff", 1, "center");
-    text("DIVE DOWN TO GO NOW", W / 2, 68, "#9a98b8", 1, "center");
-    if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (paths && paths.autoDepot && state === "play") {
     text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
     text(isExit(wave) ? (isFinale(wave) ? "EXPEDITION WON" : "DIVE " + diveOf(wave) + " SURVIVED") + ". GO HOME OR DIVE DEEPER" : "RESTOCK BEFORE " + bossNext().name, W / 2, 60, "#ffffff", 1, "center");
@@ -841,10 +835,6 @@ function drawBox(p) {
     text(act ? act.name : ARRIVAL_TEXT[arrival.id], W / 2, 104, "#ffffff", 2, "center");
     if (act) text(act.title, W / 2, 120, EVENT_COL, 1, "center");
     else if (arrival.id !== "collapse") text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
-  } else if (starHold && state === "play") {
-    text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
-    text((bonusDue() ? "BONUS WAVE" : isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
-    if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (clearing && (state === "play" || state === "dying")) {
     text(bonus ? "BONUS WAVE OVER" : "SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");

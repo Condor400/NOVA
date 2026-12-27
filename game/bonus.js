@@ -18,7 +18,7 @@ const bossSector = () => isBossWave(wave) && !bonus;
 // up into it: the boss's sector slides out, the bonus wave slides in
 function startBonus(kind) {
   const B = AREAS.bonus.types[kind], E = AREAS.enterPx;
-  endEvent(); sweepLoot(true); starHold = null;
+  endEvent(); sweepLoot(true);
   let save = null;
   try { save = JSON.parse(JSON.stringify(MENU.save())); } catch (e) {}
   const old = { rocks, stars, pal: pal() }, sx = ship.x, sy = ship.y, ex = clamp(sx, E, FW - E), ey = PH - E;

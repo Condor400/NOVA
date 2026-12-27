@@ -85,12 +85,14 @@ function hurt(cause) {
   killShip(cause);
 }
 // the ship picks up iridium (also: what is left, swept up when you take a path). In code it is still called a gem
-function collectGem(g) {
+// swept: taken aboard on the way out of a sector (sweepLoot in game/paths.js), which tells about the parts itself
+function collectGem(g, swept) {
   const st = S();
   if (g.crate) {                                     // b41: a salvage crate: a ship part for the purse (game/economy.js)
     g.life = 0; g.got = 1;
     const name = carryPart(g.crate);
-    bannerText = "SALVAGE: " + name; bannerText2 = "BANK IT AT A SUPPLY DEPOT"; bannerTimer = 2;
+    if (clearing) { if (!swept) partToast([g.crate]); }   // SECTOR CLEARED covers the banner
+    else { bannerText = "SALVAGE: " + name; bannerText2 = "BANK IT AT A SUPPLY DEPOT"; bannerTimer = 2; }
     explode(g.x, g.y, "#ffd23a", 14, 40); sfx.crate(); statPower("salvage crate");
     return;
   }
@@ -229,7 +231,7 @@ function collide() {
   statBy = "ram";                                    // run stats: from here on it is your hull (subStepShots clears it)
   // b62 (Connor): ramming larvae does no harm to the ship, its orbiters or its shield: they just pop (the whole chain)
   for (const f of flitters) if (flitHit(f, ship.x, ship.y, shipR() + CFG.hits.flitterShip)) killFlitter(f, true);
-  if (ship.inv > 0 || paths || starHold || novaShield()) return;   // nothing hits you while the gates are open, the star waits for your loot or a Nova Pulse is out
+  if (ship.inv > 0 || paths || novaShield()) return;   // nothing hits you while the gates are open or a Nova Pulse is out
   // ship vs meteors, raider, Flitters, raider shots
   const i = hitRock(ship.x, ship.y, shipR() - 1);
   if (i >= 0) {
@@ -297,10 +299,11 @@ function updateParticles(dt) {
   const won = clearing && !depot && ship && ship.alive && state === "play";
   for (const g of gems) {
     if (!g.seen) { g.seen = 1; if (!g.crate) gNew++; }   // run stats: iridium dropped
-    if (won && !g.home && (g.won = (g.won || 0) + dt) >= CFG.gemHome.clearWait) g.home = 1;   // the wave is won: all the loot flies to you
+    if (won && (g.won = (g.won || 0) + dt) >= CFG.gemHome.clearWait) g.home = 1;   // the wave is won: all the loot flies to you
     if (g.home && ship && ship.alive && state === "play") {   // a nova grabbed it, or the wave is won: it flies all the way to your ship
       const H = CFG.gemHome, dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
       g.hv = Math.min(H.speed, (g.hv || Math.hypot(g.vx, g.vy)) + H.accel * dt);
+      if (won) g.hv = Math.max(g.hv, d / Math.max(dt, H.clearSecs - g.won));   // however far off, and however fast you fly away
       g.vx = dx / d * g.hv; g.vy = dy / d * g.hv; g.life = Math.max(g.life, 1.6);
       if (Math.random() < dt * 40) particles.push({ x: g.x, y: g.y, vx: 0, vy: 0, life: 0.3, color: g.crate ? "#ffd23a" : pal().gem });
       if (d < g.hv * dt + 1) { g.x = ship.x; g.y = ship.y; g.vx = g.vy = 0; }
