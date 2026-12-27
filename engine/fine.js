@@ -145,6 +145,13 @@ const FINE_SHOTS = {
     else if (b < 5.8 && f < lead && f > lead - th) dab(b > 3.4 ? C.tip : f > lead - 0.5 ? C.head : C.wing);
     else if (b < 6.6 && f < lead + 0.7 && f > lead - th - 0.9) dab(C.glow, 0.3);
   } },
+  // the field of a magnet, r = R sin^2 of the angle off its axis, which turns; half a turn looks like the start
+  magnetar: { r: 8, round: true, frames: 16, fps: 36, paint(f, w, x, y, C, L, n) {
+    const d = Math.hypot(x, y), t = Math.atan2(y, x) - n / 16 * Math.PI, q = Math.sin(t) * Math.sin(t);
+    if (d < 0.9) dab(C.core); else if (d < 1.6) dab(C.mid); else if (d < 2.3) dab(C.rim);
+    else if (Math.abs(d - 7 * q) < 0.45) dab(C.loop, 0.95); else if (Math.abs(d - 4.6 * q) < 0.35) dab(C.rim, 0.8);
+    else if (d < 3.4) dab(C.glow, 0.45);
+  } },
   // an enemy's shot: a round one, r px out, or a boss's barb
   blob: { r: 6, round: true, frames: 2, fps: 16, paint(f, w, x, y, C, L, n) {
     const d = Math.hypot(x, y), r = L.big + 1.45;

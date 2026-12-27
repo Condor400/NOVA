@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 172,
+	balance: 173,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -355,6 +355,9 @@ const NOVA_CONFIG = {
 		//                 burst      impact flash color
 		//                 splash     px: small meteors in it break, raiders in it take 1 damage; a piercing shot
 		//                            splashes at every hit and flies on
+		//                 ring       its splash is a magnetic ring instead, that runs out to the splash reach in secs. What it reaches and
+		//                            doesn't kill is shoved outward at up to shove px/s, easing off over shoveSecs, but never toward your
+		//                            ship. sound: as it bursts
 		//                 toEdge     true = it always reaches the screen edge (see edgeWrapKeep below)
 		//                 flySound   a longer sound started with the bolt; it always plays to its own end, so give
 		//                            it a fade-out and about the flight's length; leave it out for none
@@ -458,8 +461,8 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// AEGIS: a FLAK SHELL from the wings: bursts on impact, breaking small meteors and hitting
-		// raiders round it for 1 (the heavy bonus still applies to what it hits)
+		// AEGIS: a MAGNETAR BURST from the wings: a small magnetar that bursts into a magnetic ring. The ring breaks small
+		// meteors, hits aliens for 1 and shoves back what it doesn't kill (the heavy bonus still applies to what the bolt hits)
 		repeater: {
 			name: "REPEATER",
 			look: "slug",
@@ -472,19 +475,19 @@ const NOVA_CONFIG = {
 			seek: { range: 150, turn: 1.9 },
 			heavyDmg: 1,
 			charged: {
-				name: "FLAK SHELL",
-				look: "shell",
-				sound: "flakShell",
-				flySound: "flyFlakShell",
-				fx: "flakShell",
-				burst: "#ff7a2a",
+				name: "MAGNETAR BURST",
+				look: "magnetar",
+				sound: "magnetar",
+				flySound: "flyMagnetar",
+				fx: "magnetar",
+				burst: "#e09aff",
 				rearm: 2.05,
-				speedMul: 0.47,
-				lifeMul: 2.1,
+				speedMul: 0.85,
+				lifeMul: 1.2,
 				pad: 1,
 				toEdge: true,
-				splash: 18,
-				seek: { range: 130, turn: 1.6 }
+				splash: 24,
+				ring: { secs: 0.3, shove: 130, shoveSecs: 0.35, sound: "magnetarRing" }
 			}
 		},
 
@@ -640,6 +643,20 @@ const NOVA_CONFIG = {
 		},
 	},
 
+	// SIGNATURE BOLTS NO SHIP CARRIES: an ally's sigBolt names one (section 5), for its look, sound, trail and impact.
+	// Its speed, range, damage and splash are the ally's own sig numbers
+	bolts: {
+		// GUNSHIP: a fat steel shell that bursts in a fireball
+		flakShell: {
+			name: "FLAK SHELL",
+			look: "shell",
+			sound: "flakShell",
+			fx: "flakShell",
+			burst: "#ff7a2a",
+			pad: 1
+		}
+	},
+
 	// SIGNATURE STREAK: fast meteors shot down in a row switch the signature bolts on and speed them up.
 	//   rate  how fast they re-arm at a streak of 0, 1, 2... x the gun's own rearm speed. 0 = no bolts, 1 = its
 	//         full speed. The last entry is the longest streak that counts.
@@ -763,7 +780,7 @@ const NOVA_CONFIG = {
 				ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"]
 			}
 		},
-		// AEGIS FLAK SHELL: a thick column of smoke, lit orange at the motor, and sparks; a fireball, a shock ring out to the splash
+		// GUNSHIP FLAK SHELL: a thick column of smoke, lit orange at the motor, and sparks; a fireball, a shock ring out to the splash
 		// reach (charged.splash), shrapnel and hanging smoke
 		flakShell: {
 			on: true,
@@ -794,6 +811,23 @@ const NOVA_CONFIG = {
 				ramp: ["#ffffff", "#fff2b0", "#ffcf5a", "#ff9a3a", "#ff4a10", "#a02808"],
 				ringRamp: ["#ffffff", "#ffcf5a", "#ff7a2a", "#a02808"],
 				smokeRamp: ["#6a6a76", "#4a4a56", "#2a2a34"]
+			}
+		},
+		// AEGIS MAGNETAR BURST: two strands of field wound round its path (amp px each side, wave px a turn); the ring runs
+		// out to the splash reach (charged.splash) with a flash, forks of static and sparks
+		magnetar: {
+			on: true,
+			trail: { on: true, gap: 0.016, step: 1.5, amp: 3.2, wave: 26, life: 0.32, ramp: ["#f8e8ff", "#e09aff", "#a03aff", "#4a1490"] },
+			boom: {
+				on: true,
+				flashSecs: 0.14,
+				arcs: 5,
+				arcSecs: 0.22,
+				arcLen: 14,
+				sparks: 10,
+				speed: 110,
+				life: 0.35,
+				ramp: ["#ffffff", "#f8e8ff", "#e09aff", "#a03aff", "#4a1490"]
 			}
 		},
 		// STARFORGE CORE DRILL: a tight gold screw thread (amp px each side, wave px a turn) and grit spun off it; a spinning gold pinwheel with
@@ -940,6 +974,7 @@ const NOVA_CONFIG = {
 		novaBolt: { style: "nova", core: "#ffffff", mid: "#7fe8ff", glow: "#a070ff", trail: "#6a4cff" },
 		novaPlasma: { style: "glob", head: "#fff0ff", mid: "#cf7aff", trail: "#7a28e0" }, // NOVA CANNON: a fat drop of violet plasma
 		skylark: { style: "bird", head: "#ffffff", wing: "#a8ffdc", tip: "#5dffb8", glow: "#22d8b0" }, // SPARROW: a bird of green light
+		magnetar: { style: "magnetar", core: "#ffffff", mid: "#f0c8ff", rim: "#c060ff", loop: "#e09aff", glow: "#7a28e0" }, // AEGIS: a small magnetar inside its turning field
 		// missile = the pixel art in MISSILE_ART (sprites.js, by look name) with a burning motor. fps: how fast its
 		// drawings play. flame = the motor's colors from hot to cool, flameLen px long and flameW px wide on each side.
 		hotRound: {
@@ -959,7 +994,7 @@ const NOVA_CONFIG = {
 		},
 		shell: {
 			style: "missile",
-			glow: "#ff4a10", // AEGIS: a fat steel missile, red nose and fins
+			glow: "#ff4a10", // GUNSHIP: a fat steel missile, red nose and fins
 			flame: ["#ffffff", "#fff2b0", "#ffb43a", "#ff6a10"],
 			flameLen: 7,
 			flameW: 1
@@ -1219,7 +1254,7 @@ const NOVA_CONFIG = {
 			hp: 4,
 			shield: 2,
 			r: 7,
-			sigShip: "hull_bulwark", // the Aegis's Flak Shell
+			sigBolt: "flakShell",
 			sig: { every: 4, dmg: 1, pierce: 0, speedMul: 1, lifeMul: 1.2, splash: 24 }
 		},
 

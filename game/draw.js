@@ -73,6 +73,16 @@ const SHOT_STYLES = {
     for (const d of [-1, 1]) for (let w = 5; w >= 1; w--) { dot(-w * sweep, d * w, w > 2 ? tip : wing); if (w < 3) dot(-w * sweep - 1, d * w, tip); if (w === 1) dot(-2, d, tip); }
     for (let k = -3; k <= 2; k++) dot(k, 0, k < -1 ? wing : head);
   },
+  // MAGNETAR (Aegis): a small magnetar, the loops of its field turning round it
+  magnetar(s, x, y, L, p) {
+    const rot = time * 7 + (s.l0 || 0) * 40;
+    ctx.globalAlpha = 0.3; ctx.fillStyle = colorOf(L.glow, p); ctx.fillRect(x - 3, y - 2, 7, 5); ctx.fillRect(x - 2, y - 3, 5, 7); ctx.globalAlpha = 1;
+    ctx.fillStyle = colorOf(L.loop, p);
+    for (let k = 0; k < 16; k++) { const t = (k + 0.5) / 16 * Math.PI * 2, r = 6 * Math.sin(t) * Math.sin(t); if (r > 2) ctx.fillRect(Math.round(x + Math.cos(t + rot) * r), Math.round(y + Math.sin(t + rot) * r), 1, 1); }
+    ctx.fillStyle = colorOf(L.rim, p); ctx.fillRect(x - 1, y - 2, 3, 5); ctx.fillRect(x - 2, y - 1, 5, 3);
+    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
+    ctx.fillStyle = colorOf(L.core, p); ctx.fillRect(x, y, 1, 1);
+  },
   // MISSILE (b97): the look's pixel art turned to its heading, on a flame. Its motor lights once it is
   // clear of the wing (sigFx launch.drop), with a longer flame at first.
   missile(s, x, y, L, p) {
