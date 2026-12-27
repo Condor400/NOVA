@@ -1,42 +1,46 @@
 "use strict";
 /* NOVA: ship parts
-   The Sparrow's parts and main gun (data/parts.js): buying, leveling and fitting them, the
+   The Sparrow's and the Condor's parts and main guns (data/parts.js): buying, leveling and fitting them, the
    stats and art of a fitted ship, and the PARTS page of the Shipyard
    (game/shipyard.js, which also saves them with the paint).
    A fit is { slot: [part id, level] }. A run keeps the fit it launched with. */
 
-const FIT_SHIP = SHIP_PARTS.ship, FIT_SLOTS = SHIP_PARTS.slots.map(s => s.id), FIT_MAX = SHIP_PARTS.maxLevel;
+const FIT_SHIPS = Object.keys(SHIP_PARTS.parts), FIT_SLOTS = SHIP_PARTS.slots.map(s => s.id), FIT_MAX = SHIP_PARTS.maxLevel;
 const FIT_ART = SHIP_PARTS.slots.filter(s => s.art !== false).map(s => s.id);      // the slots that show on the ship
-const FIT_PART = Object.fromEntries(SHIP_PARTS.parts.map(p => [p.id, p]));
-const fitChoices = slot => SHIP_PARTS.parts.filter(p => p.slot === slot);
-const fitStandard = slot => fitChoices(slot).find(p => p.standard).id;
+const FIT_ALL = Object.values(SHIP_PARTS.parts).flat(), FIT_PART = Object.fromEntries(FIT_ALL.map(p => [p.id, p]));
+const PART_SHIP = Object.fromEntries(FIT_SHIPS.flatMap(id => SHIP_PARTS.parts[id].map(p => [p.id, id])));      // { part id: the ship it is for }
+const fitChoices = (ship, slot) => SHIP_PARTS.parts[ship].filter(p => p.slot === slot);
+const fitStandard = (ship, slot) => fitChoices(ship, slot).find(p => p.standard).id;
 const partMax = id => FIT_PART[id].grow ? FIT_MAX : 1;
 const fitName = p => p.slot === "weapon" ? p.name : p.name + " " + SHIP_PARTS.slots.find(s => s.id === p.slot).name;
-for (const p of SHIP_PARTS.parts) for (const id of Object.keys(Object.assign({}, p.boons, p.grow, ...Object.values(p.at || {})))) if (!BOON[id]) warnOnce("part " + p.id + " has unknown boon '" + id + "'");
+for (const p of FIT_ALL) for (const id of Object.keys(Object.assign({}, p.boons, p.grow, ...Object.values(p.at || {})))) if (!BOON[id]) warnOnce("part " + p.id + " has unknown boon '" + id + "'");
 
 let partLevels = {};               // { part id: level } of the parts you own (standard ones start at 1)
 let fitTry = false;                // developer menu: every part at its top level (never saved)
 const partLevel = id => fitTry ? partMax(id) : Math.max(FIT_PART[id].standard ? 1 : 0, partLevels[id] | 0);
-const buildNew = () => Object.fromEntries(FIT_SLOTS.map(s => [s, fitStandard(s)]));
+const buildNew = ship => Object.fromEntries(FIT_SLOTS.map(s => [s, fitStandard(ship, s)]));
 // a saved list of part ids or levels, with anything unknown left out
-const buildClean = v => { const b = buildNew(); for (const s of FIT_SLOTS) if (v && FIT_PART[v[s]] && FIT_PART[v[s]].slot === s) b[s] = v[s]; return b; };
+const partFits = (id, ship, slot) => PART_SHIP[id] === ship && FIT_PART[id].slot === slot;
+const buildClean = (v, ship) => { const b = buildNew(ship); for (const s of FIT_SLOTS) if (v && partFits(v[s], ship, s)) b[s] = v[s]; return b; };
 function partLevelsClean(v) {
   const out = {};
   for (const id in FIT_PART) { const n = clamp((v && v[id]) | 0, 0, partMax(id)); if (n) out[id] = n; }
   return out;
 }
 // the fit of a design's picked build; a part you don't own is replaced by the standard one
-const fitOf = d => Object.fromEntries(FIT_SLOTS.map(s => { const id = d.builds[d.build][s], own = partLevel(id) > 0 ? id : fitStandard(s); return [s, [own, partLevel(own)]]; }));
+const fitOf = d => Object.fromEntries(FIT_SLOTS.map(s => { const id = d.builds[d.build][s], own = partLevel(id) > 0 ? id : fitStandard(PART_SHIP[id], s); return [s, [own, partLevel(own)]]; }));
 const fitWith = (fit, id, lv) => ({ ...fit, [FIT_PART[id].slot]: [id, lv || Math.max(1, partLevel(id))] });
-function fitClean(v) {                               // a run's saved fit (standard where a slot is missing), or null
-  if (!v || typeof v !== "object") return null;
+const fitShip = fit => PART_SHIP[fit[FIT_SLOTS[0]][0]];            // the ship a fit is for
+function fitClean(v, ship) {                         // a run's saved fit for this ship (standard where a slot is missing), or null
+  if (!v || typeof v !== "object" || !FIT_SHIPS.includes(ship)) return null;
   return Object.fromEntries(FIT_SLOTS.map(s => {
-    const [id, lv] = Array.isArray(v[s]) && FIT_PART[v[s][0]] && FIT_PART[v[s][0]].slot === s ? v[s] : [fitStandard(s), 1];
+    const [id, lv] = Array.isArray(v[s]) && partFits(v[s][0], ship, s) ? v[s] : [fitStandard(ship, s), 1];
     return [s, [id, clamp(lv | 0, 1, partMax(id))]];
   }));
 }
-// what a ship is fitted with: this run's parts, or the Shipyard's between games; null on ships without parts
-const shipFit = h => !h || h.id !== FIT_SHIP ? null : state !== "title" && prRun.fit || fitOf(yard[FIT_SHIP]);
+// what a ship is fitted with: the Shipyard's parts, or this run's on the ship you fly; null on ships without parts
+const yardFit = id => FIT_SHIPS.includes(id) ? fitOf(yard[id]) : null;
+const shipFit = h => !h ? null : state !== "title" && prRun.fit && fitShip(prRun.fit) === h.id ? prRun.fit : yardFit(h.id);
 // the boon levels a fit adds to the ship's own
 function fitBoons(fit) {
   const out = {};
@@ -64,7 +68,7 @@ function shipGun(h, fit = shipFit(h)) {
 }
 
 // ---------- art ----------
-// The ship's own sprite cut into its standard parts, as grids of letters: { slot: rows }. k: dots per pixel (1 plain, 3 fine).
+// The Sparrow's own sprite cut into its standard parts (they have no art of their own), as grids of letters: { slot: rows }. k: dots per pixel (1 plain, 3 fine).
 function fitCut(rows, k) {
   const n = rows.length, half = (n - 1) / 2, body = k > 1 ? 5 : 1;
   const zone = (q, y) => y < 4 * k ? "nose" : q > body ? "wings" : y < 7 * k ? "core" : "engine";
@@ -81,12 +85,12 @@ function fitArt(fit) {
   const key = fitKey(fit);
   let a = fitArts.get(key);
   if (a) return a;
-  const name = SHIPS.find(h => h.id === FIT_SHIP).sprite, own = { plain: SPR[name].rows, fine: FINE_SPRITES[name].rows };
+  const name = SHIPS.find(h => h.id === fitShip(fit)).sprite, own = { plain: SPR[name].rows, fine: FINE_SPRITES[name].rows };
   if (fitPlain(fit)) a = own;
   else {
     a = {};
     for (const [kind, k] of [["plain", 1], ["fine", 3]]) {
-      const cut = fitCut(own[kind], k), G = own[kind].map(r => Array(r.length).fill("."));
+      const cut = FIT_ART.some(s => !FIT_PART[fit[s][0]][kind]) && fitCut(own[kind], k), G = own[kind].map(r => Array(r.length).fill("."));
       for (const s of ["wings", "engine", "core", "nose"]) {
         const art = FIT_PART[fit[s][0]][kind];
         (art ? art.rows : cut[s]).forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== ".") G[y + (art ? art.at : 0)][x] = r[x]; });
@@ -112,12 +116,12 @@ function fitGun(a, side, at) {
   }
 }
 // where trim and stripes go on a fitted ship: data/shipyard.js, with what its parts say instead
-const fitGuides = fit => Object.assign({}, SHIPYARD.ships[FIT_SHIP], ...FIT_ART.map(s => FIT_PART[fit[s][0]].guides));
+const fitGuides = fit => Object.assign({}, SHIPYARD.ships[fitShip(fit)], ...FIT_ART.map(s => FIT_PART[fit[s][0]].guides));
 
 // ---------- the PARTS page ----------
 let partSlot = FIT_SLOTS[0], partPick = "", partPage = 0;          // the slot shown, the part tapped in it ("" = the fitted one), and the page when they don't all fit
-const partsData = () => yard[FIT_SHIP];
-const partShown = () => partPick && FIT_PART[partPick].slot === partSlot ? partPick : fitOf(partsData())[partSlot][0];
+const partsData = () => yard[yardShip];
+const partShown = () => partPick && partFits(partPick, yardShip, partSlot) ? partPick : fitOf(partsData())[partSlot][0];
 function partFit(id) {
   yardChange(d => { d.builds[d.build][FIT_PART[id].slot] = id; });
   mileParts();
@@ -126,7 +130,7 @@ function partFit(id) {
 // buys a part (and fits it), or its next level
 function partBuy(id) {
   const lv = partLevel(id), cost = { gems: lv ? SHIP_PARTS.levelPrice : SHIP_PARTS.price, from: "vault" };
-  if (lv >= partMax(id) || !pay(cost, "part." + id)) { beep(160, 0.1); return; }
+  if (!shipOwned(PART_SHIP[id]) || lv >= partMax(id) || !pay(cost, "part." + id)) { beep(160, 0.1); return; }
   partLevels[id] = lv + 1; yardSave(); statMile("part", id, lv + 1);
   if (lv) mileParts(); else partFit(id);
   statsDirty(); beep(lv ? 988 : 880, 0.08); beep(1318, 0.12);
@@ -136,28 +140,28 @@ function partsButtons(L, add) {
   const h = L.wide ? Math.max(L.btn, Math.round(B.h * 0.1)) : Math.round((B.h - 2 * L.g) / 3), rowAt = y => ({ x: B.x, y, w: B.w, h });
   const foot = L.wide ? 2 : 1, cards = { x: B.x, y: B.y + h + L.g, w: B.w, h: B.h - (h + L.g) * (1 + foot) }, end = B.y + B.h - h;
   SHIP_PARTS.slots.forEach((s, i) => add(yardCell(rowAt(B.y), FIT_SLOTS.length, 1, i, L.g), () => { partSlot = s.id; partPick = ""; partPage = 0; beep(660); }, { label: s.name, on: partSlot === s.id }));
-  const all = fitChoices(partSlot), n = all.length > 4 ? 3 : L.wide ? 2 : 4, paged = !L.wide && all.length > 4, cols = paged ? 4 : n;       // more than four on a small panel: three at a time, and MORE
+  const all = fitChoices(yardShip, partSlot), n = all.length > 4 ? 3 : L.wide ? 2 : 4, paged = !L.wide && all.length > 4, cols = paged ? 4 : n;       // more than four on a small panel: three at a time, and MORE
   const list = paged ? all.slice(partPage * n, partPage * n + n) : all;
   if (paged) add(yardCell(cards, cols, 1, 3, L.g), () => { partPage = (partPage + 1) % Math.ceil(all.length / n); beep(660); }, { label: "MORE" });
   list.forEach((p, i) => add(yardCell(cards, cols, L.wide ? n : 1, i, L.g), () => { partPick = p.id; beep(740); },
-    { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partLevel(p.id) ? "OWNED" : SHIP_PARTS.price + " " + CURRENCY, pips: p.grow && partLevel(p.id), owned: partLevel(p.id) > 0, gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === FIT_SHIP), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
+    { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partLevel(p.id) ? "OWNED" : SHIP_PARTS.price + " " + CURRENCY, pips: p.grow && partLevel(p.id), owned: partLevel(p.id) > 0, gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === yardShip), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
   // the builds, then what to do with the part shown: FIT or BUY, and LEVEL UP
   const builds = L.wide ? rowAt(end - h - L.g) : { ...rowAt(end), w: Math.round((B.w - 2 * L.g) * 0.43) };
   const acts = L.wide ? rowAt(end) : { ...rowAt(end), x: builds.x + builds.w + L.g, w: B.w - builds.w - L.g };
   d.builds.forEach((b, i) => add(yardCell(builds, d.builds.length, 1, i, L.g), () => { yardChange(q => { q.build = i; }); partPick = ""; statsDirty(); beep(880); }, { label: "BUILD " + (i + 1), on: d.build === i }));
-  const rich = n => prBankN >= n;
+  const rich = n => prBankN >= n, mine = shipOwned(yardShip);         // parts wait until the ship is yours
   add(yardCell(acts, 2, 1, 0, L.g), () => { if (!lv) partBuy(id); else if (!on) { partFit(id); beep(1180); } },
-    lv ? { label: on ? "FITTED" : "FIT", off: on, go: !on } : { label: "BUY: " + SHIP_PARTS.price, off: !rich(SHIP_PARTS.price), go: true });
+    lv ? { label: on ? "FITTED" : "FIT", off: on, go: !on } : { label: "BUY: " + SHIP_PARTS.price, off: !mine || !rich(SHIP_PARTS.price), go: true });
   add(yardCell(acts, 2, 1, 1, L.g), () => partBuy(id),
-    !FIT_PART[id].grow ? { label: "NO LEVELS", off: true } : lv >= FIT_MAX ? { label: "MAX LEVEL", off: true } : { label: lv ? "LEVEL UP: " + SHIP_PARTS.levelPrice : "LEVEL UP", off: !lv || !rich(SHIP_PARTS.levelPrice), go: true });
+    !FIT_PART[id].grow ? { label: "NO LEVELS", off: true } : lv >= FIT_MAX ? { label: "MAX LEVEL", off: true } : { label: lv ? "LEVEL UP: " + SHIP_PARTS.levelPrice : "LEVEL UP", off: !mine || !lv || !rich(SHIP_PARTS.levelPrice), go: true });
 }
-// the deck on this page: the Sparrow's pad, and a box for the part's stats beside or under it
+// the deck on this page: the ship's pad, and a box for the part's stats beside or under it
 function partsDeck(D) {
   const g = 5, side = D.w > D.h, y0 = D.y + Math.round(D.h * 0.13) + 9, h = D.y + D.h - y0 - 4;
   const size = side ? Math.min(h, Math.round(D.w * 0.42)) : Math.min(D.w - 12, Math.round(h * 0.56)), r = Math.floor(size / 2);
   const ship = side ? { x: D.x + g + r, y: Math.round(y0 + h / 2) } : { x: Math.round(D.x + D.w / 2), y: y0 + r };
   const left = side ? ship.x + r + g : D.x + g, top = side ? Math.max(D.y, HUD_TAP) + 3 : y0 + 2 * r + g;
-  return { r, k: Math.max(1, Math.floor((r - 6) / (SPR[yardSprite(FIT_SHIP)].rows.length * 0.68))), ship, info: { x: left, y: top, w: D.x + D.w - left - 4, h: D.y + D.h - top - 4 } };
+  return { r, k: Math.max(1, Math.floor((r - 6) / (SPR[yardSprite(yardShip)].rows.length * 0.68))), ship, info: { x: left, y: top, w: D.x + D.w - left - 4, h: D.y + D.h - top - 4 } };
 }
 const partValue = (id, st, w) => {
   const show = SHIP_PARTS.stats[id].show, v = show === "gap" ? st[id] * w.gapMul : show === "speed" ? st[id] * w.speedMul : st[id];
@@ -166,7 +170,7 @@ const partValue = (id, st, w) => {
 // { title, note, rows: [stat, before, after, better], rating }: the part shown against what is fitted now;
 // for the fitted part, its next level against this one
 function partCompare() {
-  const h = SHIPS.find(h => h.id === FIT_SHIP), fit = fitOf(partsData()), id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id, up = on && lv < partMax(id);
+  const h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id, up = on && lv < partMax(id);
   const st = f => computeStats({ ...shipBuild(h), fit: f }), next = fitWith(fit, id, up ? lv + 1 : lv), was = st(fit), now = st(next), w0 = shipGun(h, fit), w1 = shipGun(h, next), rows = [];
   for (const s in SHIP_PARTS.stats) {
     const a = partValue(s, was, w0), b = partValue(s, now, w1);

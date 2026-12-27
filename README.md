@@ -35,7 +35,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/progress.js` | The vault, Pilot Rank, saving and the Hangar. |
 | `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the missions that pay Harbinger and Nova Prime parts. |
 | `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
-| `data/parts.js` | `SHIP_PARTS`: the Sparrow's parts, with their stats, levels, iridium prices and art. |
+| `data/parts.js` | `SHIP_PARTS`: the Sparrow's and the Condor's parts (`parts`, by ship), with their stats, levels, iridium prices and art. |
 | `game/parts.js` | Buying, leveling and fitting parts, the stats and art of a fitted ship, and the Shipyard's PARTS page. |
 | `game/prep.js` | The LAUNCH BAY before every run: pick the ability, withdraw vault iridium, buy extra ships and ability uses, and on its INTEL AND JOBS page counter items for the first bosses and a contract. |
 | `game/milestones.js` | The progress log: when each part, mastery level, rank, ship part and ship was gained, against waves flown (see Run stats). |
