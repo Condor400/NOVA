@@ -191,7 +191,7 @@ function drawNebulaSlide() {
 // it is sharp, and a full-size layer for each part would be the costliest thing in the frame.
 let skyLow = null;
 function drawSky(p) {
-  const parts = () => { if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0); drawEventSky(); };
+  const parts = () => { if (slide) drawNebulaSlide(); else drawNebula(stars, p, 0, 0); drawRemnantSky(); drawEventSky(); };
   if (FINE === 1) { parts(); return; }
   if (!skyLow) skyLow = document.createElement("canvas").getContext("2d", { alpha: false });
   const c = skyLow.canvas, main = ctx;

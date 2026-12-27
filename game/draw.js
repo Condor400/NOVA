@@ -481,6 +481,7 @@ function draw() {
 
   drawSky(p);                                      // the nebula and the event's widest glows (game/fx.js)
   drawStarBackdrop();                              // the next act's star, far off (game/star.js)
+  drawRemnant();                                   // or what the supernova left, right after it
   drawEventBack();                                 // a sector event under the meteors (game/events.js)
   if (slide) drawSlideLayers(drawLayer);           // the sector change: two fields side by side (game/paths.js)
   else { try { drawLayer(stars, rocks, p, 0, 0); } finally { lensEnd(); } }
@@ -839,7 +840,7 @@ function drawBox(p) {
     const act = arrival.id === "leap" ? actOf(wave + 1) : null;
     text(act ? act.name : ARRIVAL_TEXT[arrival.id], W / 2, 104, "#ffffff", 2, "center");
     if (act) text(act.title, W / 2, 120, EVENT_COL, 1, "center");
-    else text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
+    else if (arrival.id !== "collapse") text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
   } else if (starHold && state === "play") {
     text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
     text((bonusDue() ? "BONUS WAVE" : isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
