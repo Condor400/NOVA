@@ -1,23 +1,25 @@
 "use strict";
 /* NOVA: the Shipyard
-   The Hangar's SHIPYARD tab: paint, trim and mastery stripes for the ships in
-   SHIPYARD.ships (data/shipyard.js). It uses the whole field, not the 240 x 256
+   The Hangar's SHIPYARD tab: paint and trim for the ships in SHIPYARD.ships
+   (data/shipyard.js), and mastery stripes for yours. It uses the whole field, not the 240 x 256
    screen, so its buttons are at least 44 css px on every device. Changes are
    saved as you make them. shipSprite() (engine/render.js) asks yardArt() how a
    ship looks; hitbox, engines and guns still come from the ship's own sprite. */
 
 const YARD_KEY = "arcade." + GAME_ID + ".yard", YARD_SHIP = Object.keys(SHIPYARD.ships)[0];
-const YARD_STOCK = SHIPYARD.jobs[0].paint;           // the ship's normal colors
-let yard = {};                                       // { hull id: { paint, trim, ink } }
+const YARD_ALLIES = Object.keys(SHIPYARD.ships).filter(id => SHIPYARD.ships[id].ally);
+const yardStock = id => SHIPYARD.ships[id].stock || SHIPYARD.jobs[0].paint;      // a ship's normal colors
+const yardSprite = id => SHIPYARD.ships[id].ally ? id : SHIPS.find(h => h.id === id).sprite;
+let yard = {};                                       // { id: { paint, trim, ink } }
 const yardCopy = d => ({ paint: { ...d.paint }, trim: d.trim, ink: d.ink });
-const yardNew = () => yardCopy({ paint: YARD_STOCK, trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart });
+const yardNew = id => yardCopy({ paint: yardStock(id), trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart });
 const yardInkOpen = (id, c) => masteryLv(id) >= (c.mastery || 1);      // is this stripe color earned?
 function yardLoad() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(YARD_KEY) || "null"); } catch (e) {}
   yard = {}; yardUndo.length = 0; yardArts.clear();
   for (const id in SHIPYARD.ships) {
-    const d = yard[id] = yardNew(), v = s && s.ships && s.ships[id];
+    const d = yard[id] = yardNew(id), v = s && s.ships && s.ships[id];
     if (!v || typeof v !== "object") continue;
     for (const q of SHIPYARD.slots) if (v.paint && /^#[0-9a-f]{6}$/.test(v.paint[q.id])) d.paint[q.id] = v.paint[q.id];
     if (SHIPYARD.trims.some(t => t.id === v.trim)) d.trim = v.trim;
@@ -27,7 +29,7 @@ function yardLoad() {
 function yardSave() { try { localStorage.setItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard })); } catch (e) {} }
 
 // ---------- a design's art ----------
-const yardStripes = id => { const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
+const yardStripes = id => { if (SHIPYARD.ships[id].ally) return 0; const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
 const yardSlotKeys = { hull: "123456789", glow: "cCd", glass: "ef", trim: "vVwbx", engine: "oOpq" };         // fine art's letters
 const yardPlainKeys = { hull: "AMDK", glow: "Cc", glass: "G", trim: "Bb", engine: "E" };                     // the normal sprite's
 // a stripe color too close to the hull's or the trim's to show on the wings: the wing stripes then get a dark line on both sides
@@ -38,9 +40,14 @@ function yardStripeHides(d) {
 }
 // the ship's fine rows with trim (its wing letters) and stripes (S lit, s shaded, t their dark lines) painted in
 function yardFineRows(id, trim, stripes, lined) {
-  const Y = SHIPYARD.ships[id], G = FINE_SPRITES[SHIPS.find(h => h.id === id).sprite].rows.map(r => [...r]), n = G.length, c = (n - 1) / 2;
-  const dye = { 1: "v", 2: "v", 3: "V", 4: "V", 5: "w", 6: "b", 7: "b" }, [a, b] = Y.edge;
-  const edgeAt = q => Math.round(a[1] + (b[1] - a[1]) * clamp((q - a[0]) / (b[0] - a[0]), 0, 1));
+  const Y = SHIPYARD.ships[id], G = FINE_SPRITES[yardSprite(id)].rows.map(r => [...r]), n = G.length, c = (n - 1) / 2;
+  const dye = { 1: "v", 2: "v", 3: "V", 4: "V", 5: "w", 6: "b", 7: "b" }, E = Y.edge;
+  const edgeAt = q => {
+    let i = 1;
+    while (i < E.length - 1 && q > E[i][0]) i++;
+    const [a, b] = [E[i - 1], E[i]];
+    return Math.round(a[1] + (b[1] - a[1]) * clamp((q - a[0]) / (b[0] - a[0]), 0, 1));
+  };
   for (let x = 0; x < n; x++) {
     const q = Math.abs(x - c), wing = q >= Y.wing[0] && q <= Y.wing[1], s = x <= c ? "S" : "s";
     const top = wing ? G.findIndex((g, y) => y >= edgeAt(q) - 2 && g[x] !== ".") : -1;
@@ -53,7 +60,7 @@ function yardFineRows(id, trim, stripes, lined) {
     }
     if (wing) for (let i = 0; i < Math.min(stripes, 2); i++) for (let y = edgeAt(q) + Y.wingStripes[i] - 1, j = -1; j < 3; j++, y++)
       if ((lined || j === 0 || j === 1) && G[y] && G[y + 1] && G[y][x] !== "." && G[y + 1][x] !== ".") G[y][x] = j === 0 || j === 1 ? s : "t";
-    [Y.noseStripe, Y.tailStripe].forEach(([row, out], i) => {
+    if (stripes > 2) [Y.noseStripe, Y.tailStripe].forEach(([row, out], i) => {
       if (stripes >= 3 + i && q <= out) for (let y = row; y < row + 2; y++) if (/[1-9]/.test(G[y][x])) G[y][x] = s;
     });
   }
@@ -61,7 +68,7 @@ function yardFineRows(id, trim, stripes, lined) {
 }
 // the same on the normal sprite: a pixel takes what its middle dot became
 function yardPlainRows(id, fine) {
-  const name = SHIPS.find(h => h.id === id).sprite, was = FINE_SPRITES[name].rows;
+  const name = yardSprite(id), was = FINE_SPRITES[name].rows;
   return SPR[name].rows.map((r, y) => Array.from(r, (k, x) => {
     const a = fine[y * 3 + 1][x * 3 + 1];
     if (!/[WAMDBbKCc]/.test(k) || a === was[y * 3 + 1][x * 3 + 1]) return k;
@@ -70,7 +77,7 @@ function yardPlainRows(id, fine) {
 }
 // every letter's color: a paint color left alone keeps the ship's own tones, the others get lit and shaded ones
 function yardColors(id, d, fine) {
-  const name = SHIPS.find(h => h.id === id).sprite, base = (fine ? FINE_SPRITES : SPR)[name].colors || PALETTE.shipColors;
+  const name = yardSprite(id), base = (fine ? FINE_SPRITES : SPR)[name].colors || PALETTE.shipColors;
   const p = d.paint, DK = "#10183a", T = {}, out = { ...base };
   const nine = SHIPYARD.hullTones[p.hull] || ["#ffffff", mixHex(p.hull, "#ffffff", 0.74), mixHex(p.hull, "#ffffff", 0.4), p.hull,
     mixHex(p.hull, DK, 0.22), mixHex(p.hull, DK, 0.42), mixHex(p.hull, DK, 0.58), mixHex(p.hull, DK, 0.75), mixHex(p.hull, DK, 0.86)];
@@ -85,7 +92,7 @@ function yardColors(id, d, fine) {
     T.C = p.glow; T.c = mixHex(p.glow, DK, 0.42); T.G = p.glass; T.B = p.trim; T.b = mixHex(p.trim, DK, 0.45); T.E = p.engine;
   }
   const keys = fine ? yardSlotKeys : yardPlainKeys;
-  for (const s in keys) if (p[s] !== YARD_STOCK[s]) for (const k of keys[s]) out[k] = T[k];
+  for (const s in keys) for (const k of keys[s]) if (p[s] !== yardStock(id)[s] || !out[k]) out[k] = T[k];
   out.S = SHIPYARD.stripeColors.find(q => q.id === d.ink).color; out.s = mixHex(out.S, DK, 0.24); out.t = mixHex(d.trim === "wings" ? p.trim : p.hull, DK, 0.75);
   return out;
 }
@@ -101,30 +108,38 @@ function yardArtOf(id, d, stripes, fine) {
   }
   return a;
 }
-// how a ship of yours looks in the game (asked by shipSprite); null: as its sprite is drawn
-function yardArt(hull, fine) {
-  const d = yard[hull.id];
+// how a ship (its hull id, or an ally's sprite) looks in the game, asked by shipSprite; null: as its sprite is drawn
+function yardArt(id, fine) {
+  const d = yard[id];
   if (!d) return null;
-  const n = yardStripes(hull.id);
-  if (!n && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === YARD_STOCK[s.id])) return null;
-  return yardArtOf(hull.id, d, n, fine);
+  const n = yardStripes(id);
+  if (!n && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === yardStock(id)[s.id])) return null;
+  return yardArtOf(id, d, n, fine);
 }
 
 // ---------- the page ----------
 const YARD_TABS = ["PAINT", "COLORS", "TRIM", "STRIPES"];
+let yardSel = YARD_SHIP, yardAlly = YARD_ALLIES[0];   // the ship being painted, and the ally on the second pad
 let yardOpen = false, yardTab = 0, yardSlot = 0, yardFamily = 0;
 const yardUndo = [];
 const YARD_UNDO_MAX = 40;
 function yardFindFamily() {                          // show the shades of the color being changed, when it is one of them
-  const c = yard[YARD_SHIP].paint[SHIPYARD.slots[yardSlot].id], f = SHIPYARD.swatches.findIndex(r => r.includes(c));
+  const c = yard[yardSel].paint[SHIPYARD.slots[yardSlot].id], f = SHIPYARD.swatches.findIndex(r => r.includes(c));
   if (f >= 0) yardFamily = f;
 }
-function openYard() { yardOpen = true; yardTab = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
+const yardName = id => SHIPYARD.ships[id].name || SHIPS.find(h => h.id === id).name;
+const yardJobs = id => SHIPYARD.jobs.map(j => j.name === SHIPYARD.ships[id].stockJob ? { ...j, paint: yardStock(id) } : j);
+function yardSelect(id) {
+  yardSel = id;
+  if (id !== YARD_SHIP) { yardAlly = id; if (YARD_TABS[yardTab] === "STRIPES") yardTab = 0; }    // allies have no stripes
+  yardFindFamily();
+}
+function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardTab = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
 function yardChange(fn) {
-  const d = yard[YARD_SHIP], was = yardCopy(d);
+  const d = yard[yardSel], was = yardCopy(d);
   fn(d);
   if (JSON.stringify(d) === JSON.stringify(was)) return;
-  yardUndo.push(was); if (yardUndo.length > YARD_UNDO_MAX) yardUndo.shift();
+  yardUndo.push({ id: yardSel, d: was }); if (yardUndo.length > YARD_UNDO_MAX) yardUndo.shift();
   yardSave();
 }
 // Where everything goes on this screen: the deck beside the panel, or above it on an upright or square one.
@@ -146,9 +161,9 @@ function yardCell(b, cols, rows, i, g) {
 }
 // every button on the page: { r: where, act: what a tap does, ... how it is drawn }. Drawing and taps share this list.
 function yardButtons(L) {
-  const out = [], d = yard[YARD_SHIP], n = yardStripes(YARD_SHIP), add = (r, act, o) => out.push({ r, act, ...o });
-  YARD_TABS.forEach((t, i) => add(yardCell(L.tabs, 4, 1, i, L.g), () => { yardTab = i; if (i === 1) yardFindFamily(); beep(660); }, { label: t, on: yardTab === i }));
-  if (yardTab === 0) SHIPYARD.jobs.forEach((j, i) => add(yardCell(L.body, L.wide ? 3 : 5, L.wide ? 5 : 3, i, L.g),
+  const out = [], d = yard[yardSel], n = yardStripes(yardSel), tabs = YARD_TABS.slice(0, yardSel === YARD_SHIP ? 4 : 3), add = (r, act, o) => out.push({ r, act, ...o });
+  tabs.forEach((t, i) => add(yardCell(L.tabs, tabs.length, 1, i, L.g), () => { yardTab = i; if (i === 1) yardFindFamily(); beep(660); }, { label: t, on: yardTab === i }));
+  if (yardTab === 0) yardJobs(yardSel).forEach((j, i) => add(yardCell(L.body, L.wide ? 3 : 5, L.wide ? 5 : 3, i, L.g),
     () => { yardChange(q => { q.paint = { ...j.paint }; }); beep(988); },
     { label: j.name, pic: { ...d, paint: j.paint }, on: SHIPYARD.slots.every(s => d.paint[s.id] === j.paint[s.id]) }));
   if (yardTab === 1) {
@@ -168,22 +183,27 @@ function yardButtons(L) {
   }
   const flying = prShop.s2 === YARD_SHIP, F = i => yardCell(L.foot, 3, 1, i, L.g);
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
-  add(F(1), () => { if (!yardUndo.length) return; yard[YARD_SHIP] = yardUndo.pop(); yardSave(); yardFindFamily(); beep(440); }, { label: "UNDO", off: !yardUndo.length });
+  add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); beep(440); }, { label: "UNDO", off: !yardUndo.length });
   add(F(2), () => {
     if (flying) { yardOpen = hangarOpen = false; startGame(); return; }
     prShop.s2 = YARD_SHIP; prSave(); statsDirty(); beep(1180);
   }, { label: flying ? "LAUNCH" : "FLY " + SHIPS.find(h => h.id === YARD_SHIP).name, go: true });
+  const other = YARD_ALLIES[(YARD_ALLIES.indexOf(yardAlly) + 1) % YARD_ALLIES.length], w = Math.min(L.deck.w * 0.45, 26 + 48 * US);
+  add({ x: Math.round(L.deck.x + L.deck.w - w - 4), y: L.wide ? Math.max(L.deck.y, HUD_TAP) + 6 : L.top, w: Math.round(w), h: L.btn }, () => { yardSelect(other); beep(880); }, { label: "SHOW " + yardName(other) });
   return out;
 }
+// the buttons, then the two pads: a tap on a pad picks its ship
 function yardTap(q) {
-  const b = yardButtons(yardLayout()).find(b => prIn(q, b.r));
-  if (b) b.act();
+  const L = yardLayout(), P = yardPads(L.deck), b = yardButtons(L).find(b => prIn(q, b.r));
+  if (b) { b.act(); return; }
+  for (const [c, id] of [[P.ship, YARD_SHIP], [P.ally, yardAlly]])
+    if (id !== yardSel && Math.hypot(q.x - c.x, q.y - c.y) <= P.r) { yardSelect(id); beep(660); return; }
 }
 
 // a design as a small picture, nose up, one canvas dot per dot of its art; flat: one color (a shadow)
 const yardPics = new Map();
-function yardPic(d, stripes, flat) {
-  const a = yardArtOf(YARD_SHIP, d, stripes, FINE > 1), key = a.key + (flat || "");
+function yardPic(id, d, flat) {
+  const a = yardArtOf(id, d, yardStripes(id), FINE > 1), key = a.key + (flat || "");
   let c = yardPics.get(key);
   if (!c) {
     if (yardPics.size > 200) yardPics.clear();
@@ -200,14 +220,15 @@ function paintRows(rows, colors, flat) {
 // the two landing pads: the same size and pixel scale k, the ship ahead and its ally behind, as big as the deck allows
 function yardPads(D) {
   const g = 5, x0 = D.x + 6, y0 = D.y + Math.round(D.h * 0.15) + 6, aw = D.w - 12, ah = D.y + D.h - y0 - 6, s = aw + ah + g;
-  const size = Math.floor(Math.min(aw, ah, s - Math.sqrt(Math.max(0, s * s - aw * aw - ah * ah + g * g)))), r = size / 2, k = Math.max(1, Math.floor((r - 6) / (11 * 0.68)));
+  const size = Math.floor(Math.min(aw, ah, s - Math.sqrt(Math.max(0, s * s - aw * aw - ah * ah + g * g)))), r = size / 2, px = Math.max(...[YARD_SHIP, yardAlly].map(id => SPR[yardSprite(id)].rows.length));
+  const k = Math.max(1, Math.floor((r - 6) / (px * 0.68)));
   const dy = ah - size, dx = Math.min(aw - size, Math.sqrt(Math.max(0, (size + g) ** 2 - dy * dy)) + aw * 0.03), l = x0 + (aw - size - dx) / 2 + r;
   return { r: Math.floor(r), k, ship: { x: Math.round(l), y: Math.round(y0 + r) }, ally: { x: Math.round(l + dx), y: Math.round(y0 + r + dy) } };
 }
-// The deck: the bay door, the floor and the pads. Painted once for each screen size.
+// The deck: the bay door, the floor and the pads. Painted once for each screen size and picked pad.
 let yardDeckC = null, yardDeckKey = "";
 function yardDeck(L) {
-  const D = L.deck, key = [FW, FH, D.w, D.h].join();
+  const D = L.deck, key = [FW, FH, D.w, D.h, yardSel === YARD_SHIP].join();
   if (key === yardDeckKey) return yardDeckC;
   yardDeckKey = key;
   const c = yardDeckC = document.createElement("canvas"), g = c.getContext("2d"), dot = 1 / FINE;
@@ -229,7 +250,7 @@ function yardDeck(L) {
   }
   const P = yardPads(D);
   [P.ship, P.ally].forEach((q, i) => {
-    const sel = i === 0;
+    const sel = i === (yardSel === YARD_SHIP ? 0 : 1);
     disc("#1b2447", q.x, q.y, P.r); disc(sel ? "#62eaff" : "#53639a", q.x, q.y, P.r - 1); disc("#1b2447", q.x, q.y, P.r - (sel ? 4 : 3)); disc(sel ? "#2f3f78" : "#1c2548", q.x, q.y, P.r - 5);
     box("#33427a", q.x - 1, q.y - P.r + 7, 2, P.r * 2 - 14); box("#33427a", q.x - P.r + 7, q.y - 1, P.r * 2 - 14, 2);
   });
@@ -237,20 +258,18 @@ function yardDeck(L) {
   return c;
 }
 function drawYard(p) {
-  const L = yardLayout(), D = L.deck, P = yardPads(D), d = yard[YARD_SHIP], n = yardStripes(YARD_SHIP), ts = US;
+  const L = yardLayout(), D = L.deck, P = yardPads(D), n = yardStripes(yardSel), ts = US;
   const deck = yardDeck(L);
   ctx.drawImage(deck, 0, TOP, FW, FH - TOP);
-  const h = SHIPS.find(q => q.id === YARD_SHIP), ally = shipWingman(h);
   const place = (img, shade, q) => {                 // on its pad with a shadow; size: game pixels across x the pads' scale
     const s = img.width / (FINE > 1 ? 3 : 1) * P.k, x = q.x - Math.round(s / 2), y = q.y - Math.round(s / 2), o = Math.max(1, Math.round(P.k * 0.8));
     ctx.globalAlpha = 0.45; ctx.drawImage(shade, x + o, y + o, s, s); ctx.globalAlpha = 1;
     ctx.drawImage(img, x, y, s, s);
   };
-  place(yardPic(d, n), yardPic(d, n, "#060916"), P.ship);
-  if (ally && ally.sprite) place(yardAllyPic(ally.sprite), yardAllyPic(ally.sprite, "#060916"), P.ally);
+  for (const [q, id] of [[P.ship, YARD_SHIP], [P.ally, yardAlly]]) place(yardPic(id, yard[id]), yardPic(id, yard[id], "#060916"), q);
   const band = D.y + Math.round(D.h * 0.13), over = HUD_TAP ? L.top : D.y + 6, ty = over + 7 * ts + 7 > band ? band + 11 : over;   // over the bay door, or under it when the letters don't fit there
-  text(h.name, D.x + 6, ty, "#ffffff", ts);
-  text("MASTERY " + masteryLv(YARD_SHIP), D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
+  text(yardName(yardSel), D.x + 6, ty, "#ffffff", ts);
+  text(yardSel === YARD_SHIP ? "MASTERY " + masteryLv(YARD_SHIP) : "ALLY", D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
 
   for (const b of yardButtons(L)) {
     const r = b.r, cx = r.x + r.w / 2, edge = b.on ? "#ffffff" : b.off ? "#2a3440" : b.go ? "#52e6ff" : "#29445a";
@@ -262,8 +281,8 @@ function drawYard(p) {
     const room = r.h - 5 * fs - 8;                   // above the label
     if (b.off) ctx.globalAlpha = 0.35;               // not earned yet
     if (b.pic) {
-      const s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / 11 * 3) / 3) * 11;
-      ctx.drawImage(yardPic(b.pic, n), snap(cx - s / 2), snap(r.y + 3 + (room - s) / 2), s, s);
+      const img = yardPic(yardSel, b.pic), px = img.width / (FINE > 1 ? 3 : 1), s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / px * 3) / 3) * px;
+      ctx.drawImage(img, snap(cx - s / 2), snap(r.y + 3 + (room - s) / 2), s, s);
     } else if (b.chip) { ctx.fillStyle = b.chip; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, Math.max(4, room - 2)); }
     ctx.globalAlpha = 1;
     text(b.label, cx, b.pic || b.chip ? r.y + r.h - 5 * fs - 3 : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
@@ -273,15 +292,5 @@ function drawYard(p) {
     text(n + " OF " + SHIPYARD.stripesAt.length + " STRIPES", cx, y, "#ffffff", ts, "center");
     text(next ? "NEXT ONE AT MASTERY " + next : "ALL STRIPES EARNED", cx, y + 9 * ts, "#aab8ca", ts, "center");
   }
-}
-// the ally on the second pad, as it is drawn in the game
-function yardAllyPic(name, flat) {
-  const key = "ally" + name + (flat || "");
-  let c = yardPics.get(key);
-  if (!c) {
-    const def = fineArt(name) || SPR[name];
-    yardPics.set(key, c = paintRows(def.rows, def.colors || PALETTE.shipColors, flat));
-  }
-  return c;
 }
 yardLoad();
