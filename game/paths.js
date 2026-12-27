@@ -107,7 +107,7 @@ function partToast(crates) {
 // leaving a sector: what is still on the field comes aboard. tell: a toast for ship parts, since the next
 // sector's banner covers their own. Returns { gems, crates }, or null if there was nothing.
 function sweepLoot(tell) {
-  const parts = gems.filter(g => g.crate), n = gems.length - parts.length;
+  const parts = gems.filter(g => g.crate), n = gems.filter(g => !g.crate && !g.core).length;
   if (!gems.length) return null;
   for (const g of gems) collectGem(g, true);
   gems = [];

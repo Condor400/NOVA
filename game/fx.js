@@ -91,7 +91,7 @@ function drawGlows(p) {
   const G = GFX.glow;
   if (!(G > 0) || state === "title") return;
   ctx.globalCompositeOperation = "lighter";
-  for (const g of gems) if (g.life >= 1.5) glowAt(g.x, g.y, g.crate ? 13 : 10, g.crate ? "#ffd23a" : p.gem, G * 0.7);
+  for (const g of gems) if (g.life >= 1.5) glowAt(g.x, g.y, g.crate || g.core ? 13 : 10, g.crate ? "#ffd23a" : g.core ? CORE_COL : p.gem, G * 0.7);
   for (const e of raiders) {                         // alien cores, brighter on the hive's heartbeat; a cloaked one gives nothing away
     if (e.age < RAID.safeSecs) continue;
     const ea = e.elite ? eliteAlpha(e) : 1;

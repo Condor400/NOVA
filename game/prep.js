@@ -126,7 +126,7 @@ function drawPrep(p) {
   text(prep.lives + prep.uses + " OF " + LOAD.perShop + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
   const can = k => !prepBlock({ ...prep, [k]: prep[k] + 1 });
   drawPrepRow(0, "EXTRA SHIP", prep.lives < LOAD.lifePrices.length ? lifePrice(prep.lives) + " " + CURRENCY : "NONE LEFT", "+" + prep.lives, prep.lives > 0, can("lives"), prep.lives ? "#ffffff" : "#6b7280");
-  drawPrepRow(1, A.name.slice(0, 18) + " USE", usePrice(A) + " " + CURRENCY + ", " + LOAD.freeUses + " IS FREE", "+" + prep.uses, prep.uses > 0, can("uses"), prep.uses ? "#ffffff" : "#6b7280");
+  drawPrepRow(1, A.name.slice(0, 18) + " USE", usePrice(A) + " " + CURRENCY + " OR " + coreNeed(A) + (coreNeed(A) > 1 ? " CORES" : " CORE") + ", " + LOAD.freeUses + " FREE", "+" + prep.uses, prep.uses > 0, can("uses"), prep.uses ? "#ffffff" : "#6b7280");
   drawPrepRow(2, "WITHDRAW " + CURRENCY, "UP TO " + LOAD.withdraw + " FROM THE VAULT", prep.take, prep.take > cost, prep.take < prepMost(), prep.take ? PROG.curCol : "#6b7280");
   if (prMsgT > 0) text(prMsg, W / 2, 208, "#ffb43a", 1, "center");
   else {

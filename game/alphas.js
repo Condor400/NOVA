@@ -173,10 +173,11 @@ function alphaDamage(g, dmg) {
   }
   if (g.hp <= 0) killAlpha(g);
 }
-// what a won fight pays, whether it went down or fled: points, iridium and XP
+// what a won fight pays, whether it went down or fled: points, iridium, an ability core and XP
 function alphaPay(g) {
   const G = g.D;
   for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife });
+  dropCore(g.x, g.y);
   popup(g.x, g.y - 8, addScore(G.points * g.visit, "alpha")); prXP(G.xp);
 }
 function dropAlpha(g) { if (g === alpha) alpha = alphaMate; alphaMate = null; }

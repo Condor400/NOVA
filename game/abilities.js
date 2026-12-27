@@ -17,6 +17,32 @@ function abGive(n = 1) {
   if (ship) popup(ship.x, ship.y - 10, A.name + " +" + got);
   return got;
 }
+// ABILITY CORES: every mini boss fight and big elite you win drops one (alphaPay in game/alphas.js). An ability's
+// `cores` make one use of it. With the most uses aboard, one use's worth waits and goes in once you fire.
+const CORE_COL = "#b8ff6a";
+const coreNeed = A => A.cores || CFG.loadout.useCores;
+// does the run's ability fly on uses? (a custom one can have a cooldown instead)
+const coreAbility = () => { const A = slotAbility(0); return A && !A.cooldown ? A : null; };
+function dropCore(x, y) {
+  if (coreAbility()) gems.push({ x: wrapX(x), y: wrapY(y), vx: rnd(-18, 18), vy: rnd(-18, 18), life: SALVAGE.crateLife, core: 1 });
+}
+// cores that are enough for a use become one, if there is room for it. Returns the uses made
+function mergeCores() {
+  const A = coreAbility(), need = A ? coreNeed(A) : 1;
+  let n = 0;
+  if (!A) return 0;
+  while (abCores >= need && abUses < useCap()) { abCores -= need; n += abGive(1); }
+  abCores = Math.min(abCores, need);
+  return n;
+}
+function takeCore() {
+  const A = coreAbility();
+  if (!A) return;
+  abCores++; statPower("ability core");
+  if (mergeCores()) return;                          // abGive says so itself
+  sfx.crate();
+  if (ship) popup(ship.x, ship.y - 10, abCores >= coreNeed(A) ? "CORES FULL" : "CORE " + abCores + " OF " + coreNeed(A));
+}
 // ability A at the size the ship's stats give it: the numbers named in A.surge grow with the surge stat
 function abSized(A) {
   const k = S().surge;
@@ -1049,7 +1075,7 @@ function slotInfo(i) {
     info.locked = allyLocked();
     info.charge = info.locked ? null : wingLive(A) ? 0 : 1 - allyTimer / (A.recharge || 1);
   } else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
-  else { info.count = abUses; info.charge = abUses > 0 ? 1 - useWait / CFG.loadout.useGap : null; }
+  else { info.count = abUses; info.pips = [abCores, coreNeed(A)]; info.charge = abUses > 0 ? 1 - useWait / CFG.loadout.useGap : null; }
   return info;
 }
 function useSlot(i) {
@@ -1059,7 +1085,7 @@ function useSlot(i) {
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
   if (use(A.type === "wing" || A.custom ? A : abSized(A)) === false) { statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
   if (i === ALLY_SLOT) { allyOut = A; allyUsed = 1; }
-  else if (!A.cooldown) { abUses--; useWait = CFG.loadout.useGap; }
+  else if (!A.cooldown) { abUses--; useWait = CFG.loadout.useGap; mergeCores(); }
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id); statAbility(i, 0);
 }

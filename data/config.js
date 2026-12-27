@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 149,
+	balance: 150,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -150,7 +150,7 @@ const NOVA_CONFIG = {
 			growth: 1,
 			cls: "CORE",
 			weapon: "autocannon",
-			abilities: ["overdrive", "stasis", "arc", "storm"],
+			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
 			boons: {},
 			sprite: "ship_sparrowFleet",
@@ -916,9 +916,10 @@ const NOVA_CONFIG = {
 	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
 	// A run flies with ONE ability, picked in the LAUNCH BAY: the ship's starter, or one of its others
 	// (ships[].starter and abilities in section 2) once your Pilot Rank reaches its `rank` (left out: always open). Each
-	// firing takes a use; uses are bought (loadout below) and never recharge. The other button calls the ship's
-	// ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
-	// price: iridium for one use. surge: which of its numbers the surge stat multiplies.
+	// firing takes a use; uses are bought (loadout below) or made from ability cores, and never recharge. The other
+	// button calls the ship's ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
+	// price: iridium for one use. cores: ability cores for one use (each mini boss fight and big elite drops one).
+	// surge: which of its numbers the surge stat multiplies.
 	// icon: menu icon (ICONS); its touchpad art is ABILITY_ART[id] in sprites.js.
 	// sound: a name from sounds.js. Its desc and help are in abilityText (section 12).
 	// ===================================================================
@@ -935,7 +936,8 @@ const NOVA_CONFIG = {
 	//   perExit     the same at the depot before a mission
 	//   lifePrices  the run's first, second and third extra ship
 	//   usePrice    a use of an ability without a price of its own (custom ones)
-	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, perExit: 5, lifePrices: [3, 4, 5], usePrice: 5 },
+	//   useCores    the same for its ability cores
+	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, perExit: 5, lifePrices: [3, 4, 5], usePrice: 5, useCores: 2 },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
 		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
@@ -1123,7 +1125,8 @@ const NOVA_CONFIG = {
 
 		{
 			id: "nova",
-			price: 8,
+			price: 5,
+			cores: 2,
 			surge: ["pullRadius", "radius"],
 			echo: { after: 0.55, radius: 150, bossDamage: 3 }, // the second ring: s after the first; the rest as the first
 			type: "pulse",
@@ -1152,7 +1155,8 @@ const NOVA_CONFIG = {
 		// safest spot. The mini nova is a blast only (no pull): radius/secs/push/bossDamage.
 		{
 			id: "warp",
-			price: 3,
+			price: 8,
+			cores: 3,
 			surge: ["radius"],
 			type: "warp",
 			name: "PHASE WARP",
@@ -1174,8 +1178,9 @@ const NOVA_CONFIG = {
 		// the boss (bossHits per storm), then meteors. Raiders take weapon power per shard.
 		{
 			id: "storm",
-			price: 8,
-			rank: 20,
+			price: 4,
+			cores: 2,
+			rank: 4,
 			surge: ["count", "guardSecs"],
 			type: "seekers",
 			name: "SHARD STORM",
@@ -1202,8 +1207,9 @@ const NOVA_CONFIG = {
 		// A boss takes weapon power + bossBonus on at most bossHits ticks. Raider shots on the beam burn up.
 		{
 			id: "lance",
-			price: 5,
-			rank: 13,
+			price: 8,
+			cores: 3,
+			rank: 20,
 			surge: ["secs", "range"],
 			type: "beam",
 			name: "PHOTON LANCE",
@@ -1227,8 +1233,9 @@ const NOVA_CONFIG = {
 		// break one size, a boss takes bossDamage (at most bossHits per field). shield: raises the ship's shield.
 		{
 			id: "arc",
-			price: 5,
-			rank: 13,
+			price: 8,
+			cores: 3,
+			rank: 20,
 			surge: ["secs", "radius", "aimRadius"],
 			type: "arc",
 			name: "ARC DISCHARGE",
@@ -1255,7 +1262,8 @@ const NOVA_CONFIG = {
 		// rammed into its mouth. safeAfter: cover when it ends.
 		{
 			id: "drive",
-			price: 5,
+			price: 6,
+			cores: 2,
 			surge: ["secs"],
 			burst: { radius: 80, secs: 0.45, push: 70, col: "#ffb43a" }, // the blast it ends in
 			type: "ram",
@@ -1283,6 +1291,7 @@ const NOVA_CONFIG = {
 		{
 			id: "decoy",
 			price: 3,
+			cores: 1,
 			surge: ["secs", "radius"],
 			type: "decoy",
 			name: "HOLO DECOY",
@@ -1305,8 +1314,9 @@ const NOVA_CONFIG = {
 		// The boss, its relays and pylons, alphas and comets are not caught. When it ends things move on as before.
 		{
 			id: "stasis",
-			price: 5,
-			rank: 8,
+			price: 8,
+			cores: 3,
+			rank: 13,
 			surge: ["secs", "radius"],
 			shatter: { secs: 0.6, push: 60, bossDamage: 2 }, // when time runs out: a blast the size of the bubble
 			type: "stasis",
@@ -1324,7 +1334,8 @@ const NOVA_CONFIG = {
 		{
 			id: "overdrive",
 			price: 5,
-			rank: 4,
+			cores: 2,
+			rank: 8,
 			surge: ["secs"],
 			type: "overdrive",
 			name: "OVERDRIVE",
