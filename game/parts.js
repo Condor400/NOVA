@@ -12,7 +12,7 @@ const fitChoices = slot => SHIP_PARTS.parts.filter(p => p.slot === slot);
 const fitStandard = slot => fitChoices(slot).find(p => p.standard).id;
 const partMax = id => FIT_PART[id].grow ? FIT_MAX : 1;
 const fitName = p => p.slot === "weapon" ? p.name : p.name + " " + SHIP_PARTS.slots.find(s => s.id === p.slot).name;
-for (const p of SHIP_PARTS.parts) for (const id of Object.keys({ ...p.boons, ...p.grow })) if (!BOON[id]) warnOnce("part " + p.id + " has unknown boon '" + id + "'");
+for (const p of SHIP_PARTS.parts) for (const id of Object.keys(Object.assign({}, p.boons, p.grow, ...Object.values(p.at || {})))) if (!BOON[id]) warnOnce("part " + p.id + " has unknown boon '" + id + "'");
 
 let partLevels = {};               // { part id: level } of the parts you own (standard ones start at 1)
 let fitTry = false;                // developer menu: every part at its top level (never saved)
@@ -44,6 +44,7 @@ function fitBoons(fit) {
     const [id, lv] = fit[s], p = FIT_PART[id];
     for (const k in p.boons || {}) out[k] = (out[k] | 0) + p.boons[k];
     for (const k in p.grow || {}) out[k] = (out[k] | 0) + p.grow[k] * (lv - 1);
+    for (const n in p.at || {}) if (lv >= +n) for (const k in p.at[n]) out[k] = (out[k] | 0) + p.at[n][k];
   }
   return out;
 }

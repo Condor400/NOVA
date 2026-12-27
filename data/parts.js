@@ -44,9 +44,9 @@ const SHIP_PARTS = {
 	},
 
 	// THE PARTS, by slot, the standard one first. Every pilot owns the standard parts.
-	//   boons   the change from the standard part at level 1, in boon levels (data/config.js, section 5). The ship's own boons
-	//           there are what the five standard parts add up to at level 1.
+	//   boons   what it adds at level 1, in boon levels (data/config.js, section 5); a standard part adds nothing yet
 	//   grow    boon levels added by each level after the first; without it the part has no levels
+	//   at      { level: boons }: what it adds once, when it reaches that level
 	//   plain, fine  its art, laid over the ship from row "at" (0 = the top): plain on the 11 x 11 sprite, which also sets the
 	//           hitbox, engines and guns; fine on the 33 x 33 one. Standard parts have none: they are cut from the ship's own sprite.
 	//   weapon  a main gun (an id in weapons, data/config.js) flown instead of the ship's own. The ship keeps its own
@@ -57,11 +57,11 @@ const SHIP_PARTS = {
 	parts: [
 		{
 			id: "nose_standard", slot: "nose", name: "STANDARD", standard: true,
-			grow: { range: 2 }
+			grow: { range: 4 }
 		},
 		{
 			id: "nose_needle", slot: "nose", name: "NEEDLE",
-			boons: { range: 20, gyro: -10 }, grow: { range: 2 },
+			boons: { range: 20, gyro: -10 }, grow: { range: 4 },
 			guides: { noseStripe: [8, 3] },
 			plain: { at: 0, rows: [
 				".....W.....",
@@ -86,7 +86,7 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "nose_hammer", slot: "nose", name: "HAMMER",
-			boons: { chain: 15, velocity: -8 }, grow: { chain: 2 },
+			boons: { chain: 15, velocity: -8 }, grow: { chain: 4 },
 			guides: { noseStripe: [1, 8] },
 			plain: { at: 1, rows: [
 				"...WAAMD...",
@@ -110,11 +110,11 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "core_standard", slot: "core", name: "STANDARD", standard: true,
-			grow: { charging: 3 }
+			grow: { charging: 3 }, at: { 2: { shield: 1 } }
 		},
 		{
 			id: "core_reactor", slot: "core", name: "REACTOR",
-			boons: { charging: 15, fuel: -15 }, grow: { charging: 3 },
+			boons: { charging: 15, fuel: -15 }, grow: { charging: 3 }, at: { 2: { shield: 1 } },
 			plain: { at: 4, rows: [
 				"....ACM....",
 				"....CWc....",
@@ -134,7 +134,7 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "core_charged", slot: "core", name: "CHARGED",
-			boons: { novac: 1, shield: -1 }, grow: { charging: 3 },
+			boons: { novac: 1 }, grow: { charging: 3 },
 			plain: { at: 4, rows: [
 				"....ABD....",
 				"....WBb....",
@@ -154,7 +154,7 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "core_plated", slot: "core", name: "PLATED",
-			boons: { recharge: 25, engine: -10 }, grow: { recharge: 2 },
+			boons: { recharge: 25, engine: -10 }, grow: { recharge: 4 }, at: { 2: { shield: 1 } },
 			plain: { at: 4, rows: [
 				"....WAD....",
 				"....ACD....",
@@ -174,11 +174,11 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "wings_standard", slot: "wings", name: "STANDARD", standard: true,
-			grow: { gyro: 2, brake: 2 }
+			grow: { gyro: 4, brake: 4 }
 		},
 		{
 			id: "wings_delta", slot: "wings", name: "DELTA",
-			boons: { velocity: 12, gyro: -12 }, grow: { velocity: 2 },
+			boons: { velocity: 12, gyro: -12 }, grow: { velocity: 4 },
 			guides: { edge: [[5, 12], [16, 24]], wing: [6, 16], tail: 24 },
 			plain: { at: 4, rows: [
 				"...W...D...",
@@ -211,7 +211,7 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "wings_strike", slot: "wings", name: "STRIKE",
-			boons: { brake: 25, gyro: 8, velocity: -6 }, grow: { brake: 2, gyro: 2 },
+			boons: { brake: 25, gyro: 8, velocity: -6 }, grow: { brake: 4, gyro: 4 },
 			guides: { edge: [[5, 12], [6, 12], [14, 19], [16, 20]], wing: [6, 16], tail: 25 },
 			plain: { at: 4, rows: [
 				"..WA...MD..",
@@ -244,7 +244,7 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "wings_stealth", slot: "wings", name: "STEALTH",
-			boons: { glide: 25, brake: -15 }, grow: { glide: 2 },
+			boons: { glide: 25 }, grow: { glide: 4 },
 			guides: { edge: [[5, 14], [14, 21], [16, 22]], wing: [6, 16], tail: 23 },
 			plain: { at: 5, rows: [
 				"A.WA...MD.D",
@@ -270,11 +270,11 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "engine_standard", slot: "engine", name: "STANDARD", standard: true,
-			grow: { engine: 2, velocity: 2 }
+			grow: { engine: 4, velocity: 4 }
 		},
 		{
 			id: "engine_twin", slot: "engine", name: "TWIN",
-			boons: { engine: 14, fuel: -15 }, grow: { engine: 2 },
+			boons: { engine: 14, fuel: -15 }, grow: { engine: 4 },
 			guides: { tailStripe: [22, 5] },
 			plain: { at: 7, rows: [
 				"....MKM....",
@@ -299,7 +299,7 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "engine_long", slot: "engine", name: "LONG TAIL",
-			boons: { fuel: 30, refill: 10, engine: -12 }, grow: { fuel: 2, refill: 2 },
+			boons: { fuel: 30, refill: 10, engine: -12 }, grow: { fuel: 4, refill: 4 },
 			guides: { tailStripe: [22, 5] },
 			plain: { at: 7, rows: [
 				"....MDK....",
@@ -324,16 +324,16 @@ const SHIP_PARTS = {
 		},
 		{
 			id: "guns_standard", slot: "guns", name: "STANDARD", standard: true,
-			grow: { rapid: 2 }
+			grow: { rapid: 1, range: 3 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } }
 		},
 		{
 			id: "guns_close", slot: "guns", name: "CLOSE TWIN",
-			boons: { barrel: 1, range: -25 }, grow: { rapid: 2 },
+			boons: { barrel: 1, range: -25 }, grow: { rapid: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 			gunAt: 2
 		},
 		{
 			id: "guns_wing", slot: "guns", name: "WING TWIN",
-			boons: { range: 15, rapid: -5 }, grow: { range: 2 },
+			boons: { range: 15, rapid: -5 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 			gunAt: 3
 		},
 		{ id: "weapon_autocannon", slot: "weapon", name: "AUTOCANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
