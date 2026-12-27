@@ -1091,19 +1091,10 @@ const EV_TYPES = {
       const sp = Math.hypot(s.vx, s.vy) || 1; s.vx *= E.boltSpeed / sp; s.vy *= E.boltSpeed / sp;
       sfx.portal();
     },
-    // a portal bolt turns toward the nearest raider, Flitter or comet ahead of it
+    // a portal bolt turns toward the nearest enemy but the boss (seekShot in game/combat.js)
     seek(s, E, dt) {
-      let best = null, bd = E.seekRange;
-      const look = (x, y) => { const d = wdist(s.x, s.y, x, y); if (d < bd) { bd = d; best = { x, y }; } };
-      for (const e of raiders) if (raiderSafe(e)) look(e.x, wrapY(e.y));
-      for (const f of flitters) if (!f.dead) look(f.x, f.y);
-      for (const c of comets) if (cometOn(c)) look(c.x, c.y);
       if (Math.random() < dt * 40) particles.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.25, color: Math.random() < 0.5 ? "#d58cff" : "#ffffff" });
-      if (!best) return;
-      const want = Math.atan2(wdy(best.y - s.y), wdx(best.x - s.x)), cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy);
-      let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const a = cur + clamp(d, -E.seekTurn * dt, E.seekTurn * dt);
-      s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
+      seekShot(s, { range: E.seekRange, turn: E.seekTurn }, dt, false);
     },
     update(v, E, dt, live) {
       this.cycle(v, E, dt);

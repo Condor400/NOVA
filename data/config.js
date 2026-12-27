@@ -25,12 +25,12 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 136,
+	balance: 137,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
 	     2. Ships            ships, shipHeadings, exhaust
-	     3. Weapons          weapons, wingBolts, flySoundMax, edgeWrapKeep, novaFx, sigFx, looks, orbiterShot, shatterShot
+	     3. Weapons          weapons, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
 	     4. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     5. Boons            boons
 	     6. Upgrades         shipUpgrades, armoryBonuses, upgrades, growth
@@ -271,8 +271,8 @@ const NOVA_CONFIG = {
 	// ===================================================================
 	weapons: {
 		//   speedMul / lifeMul / gapMul: x the ship's shotSpeed / shotLife / fireGap
-		//   seek        { range px, turn rad/s }: shots turn toward the nearest raider, Flitter, comet or boss
-		//               in range. On the gun it covers every shot; inside charged it covers (or overrides)
+		//   seek        { range px, turn rad/s }: shots turn toward the nearest raider, Flitter, comet, mini boss
+		//               (a little weaker, see alphaSeek below) or boss in range. On the gun it covers every shot; inside charged it covers (or overrides)
 		//               only the signature shot.
 		//               range = how near the BOLT an enemy must be before it steers (not how far it flies)
 		//               turn  = how fast it steers: 1 = 57 degrees a second
@@ -584,6 +584,12 @@ const NOVA_CONFIG = {
 	// wraps with edgeWrapKeep of the shot life it still has left. 1 = loses nothing, 0.35 = about a third
 	// of its remaining range, 0 = stops at the edge. Only toEdge shots.
 	edgeWrapKeep: 0.35,
+
+	// SEEKING SHOTS vs mini bosses and big elites (Gyre, Stalker, Matron, Beetle; never a cloaked Stalker)
+	//   turn  x the gun's own seek turn. 1 = tracks them as hard as other enemies, 0 = not at all
+	//   hold  radians: a shot flying within this angle of one (0.35 = 20 degrees) isn't pulled away to
+	//         an enemy farther off its line
+	alphaSeek: { turn: 0.75, hold: 0.35 },
 
 	// NOVA BOLT neutron-star look (game/draw.js, the "nova" shot style). Each effect has its own on
 	// switch and knobs.

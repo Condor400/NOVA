@@ -28,18 +28,35 @@ function toEdgeShot(s, dt, wrapped) {
   }
   s.life += d; if (s.l0) s.l0 += d;
 }
-// b43 HUNTER BOLT (weapons[].charged.seek {range, turn}): turn toward the nearest raider, Flitter, comet or boss
-function seekShot(s, k, dt) {
-  let best = null, bd = k.range;
-  const look = (x, y) => { const d = wdist(s.x, s.y, x, y); if (d < bd) { bd = d; best = { x, y }; } };
+// what a seeking shot turns toward: the nearest raider, Flitter, comet, mini boss or big elite (and the boss, if
+// asked) within range px. null: nothing, it flies straight. turn: x the shot's own turn rate.
+// A shot already flying at a mini boss isn't pulled off it by something farther off its line (CFG.alphaSeek).
+function seekTarget(s, range, bossToo) {
+  let best = null, bd = range;
+  const look = (x, y, turn = 1) => { const d = wdist(s.x, s.y, x, y); if (d < bd) { bd = d; best = { x, y, turn }; } };
   for (const e of raiders) if (raiderSafe(e)) look(e.x, wrapY(e.y));
   for (const f of flitters) if (!f.dead) look(f.x, f.y);
   for (const c of comets) if (cometOn(c)) look(c.x, c.y);
-  if (boss && boss.entered && !boss.ghost) look(boss.x, boss.y);
-  if (!best) return;
-  const want = Math.atan2(wdy(best.y - s.y), wdx(best.x - s.x)), cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy);
-  let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
-  const a = cur + clamp(d, -k.turn * dt, k.turn * dt);
+  if (bossToo && boss && boss.entered && !boss.ghost) look(boss.x, boss.y);
+  const K = CFG.alphaSeek, sp = Math.hypot(s.vx, s.vy) || 1, cur = Math.atan2(s.vy, s.vx);
+  const off = (x, y) => Math.abs(angTo(cur, Math.atan2(wdy(y - s.y), wdx(x - s.x))));
+  for (const g of alphaList()) {
+    if (!alphaSolid(g)) continue;
+    const d = wdist(s.x, s.y, g.x, g.y);
+    let x = g.x, y = g.y;                            // where it will be when the shot gets there: a shot fired ahead of it counts as aimed at it
+    for (let i = 0; i < 4; i++) { const t = Math.min(wdist(s.x, s.y, x, y) / sp, s.life); x = g.x + g.vx * t; y = g.y + g.vy * t; }
+    const o = off(x, y), aimed = o < K.hold && d < sp * s.life;
+    if (d < range && (d < bd || aimed && o < off(best.x, best.y))) { bd = d; best = { x: g.x, y: g.y, turn: K.turn }; }
+    else if (aimed && best && o < off(best.x, best.y)) { best = null; break; }   // still out of range: it just isn't pulled away
+  }
+  return best;
+}
+// turns a shot toward its target at up to k.turn rad/s (weapons[].seek and charged.seek, portal bolts)
+function seekShot(s, k, dt, bossToo = true) {
+  const T = seekTarget(s, k.range, bossToo);
+  if (!T) return;
+  const cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy), most = k.turn * T.turn * dt;
+  const a = cur + clamp(angTo(cur, Math.atan2(wdy(T.y - s.y), wdx(T.x - s.x))), -most, most);
   s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
 }
 function hitRock(x, y, pad, skip) {
