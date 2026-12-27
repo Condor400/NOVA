@@ -22,13 +22,13 @@ const SHIPYARD = {
 
 	// the mastery levels that each add a stripe
 	stripesAt: [3, 5, 7, 10],
-	stripeColors: [                 // lowest to highest; the top two are NOVA's own colors
+	stripeColors: [                 // lowest to highest; mastery: the ship mastery level that unlocks it (none: always open)
 		{ id: "bronze", name: "BRONZE", color: "#d08a4a" },
 		{ id: "silver", name: "SILVER", color: "#c8d4e4" },
 		{ id: "gold", name: "GOLD", color: "#ffd23a" },
 		{ id: "platinum", name: "PLATINUM", color: "#f4f8ff" },
-		{ id: "purple", name: "NOVA PURPLE", color: "#a58cff" },
-		{ id: "blue", name: "NOVA BLUE", color: "#62eaff" }
+		{ id: "purple", name: "NOVA PURPLE", color: "#a58cff", mastery: 7 },
+		{ id: "blue", name: "NOVA BLUE", color: "#62eaff", mastery: 10 }
 	],
 	stripeStart: "gold",
 

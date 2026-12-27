@@ -11,6 +11,7 @@ const YARD_STOCK = SHIPYARD.jobs[0].paint;           // the ship's normal colors
 let yard = {};                                       // { hull id: { paint, trim, ink } }
 const yardCopy = d => ({ paint: { ...d.paint }, trim: d.trim, ink: d.ink });
 const yardNew = () => yardCopy({ paint: YARD_STOCK, trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart });
+const yardInkOpen = (id, c) => masteryLv(id) >= (c.mastery || 1);      // is this stripe color earned?
 function yardLoad() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(YARD_KEY) || "null"); } catch (e) {}
@@ -20,7 +21,7 @@ function yardLoad() {
     if (!v || typeof v !== "object") continue;
     for (const q of SHIPYARD.slots) if (v.paint && /^#[0-9a-f]{6}$/.test(v.paint[q.id])) d.paint[q.id] = v.paint[q.id];
     if (SHIPYARD.trims.some(t => t.id === v.trim)) d.trim = v.trim;
-    if (SHIPYARD.stripeColors.some(t => t.id === v.ink)) d.ink = v.ink;
+    if (SHIPYARD.stripeColors.some(t => t.id === v.ink && yardInkOpen(id, t))) d.ink = v.ink;
   }
 }
 function yardSave() { try { localStorage.setItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard })); } catch (e) {} }
@@ -162,7 +163,8 @@ function yardButtons(L) {
   if (yardTab === 3) {
     const h = Math.round(L.body.h / 3), b = { ...L.body, y: L.body.y + h, h: L.body.h - h };
     SHIPYARD.stripeColors.forEach((c, i) => add(yardCell(b, L.wide ? 2 : 3, L.wide ? 3 : 2, i, L.g),
-      () => { yardChange(q => { q.ink = c.id; }); beep(988); }, { label: c.name, chip: c.color, on: d.ink === c.id, pic: n ? { ...d, ink: c.id } : null }));
+      () => { if (!yardInkOpen(YARD_SHIP, c)) { beep(160, 0.1); return; } yardChange(q => { q.ink = c.id; }); beep(988); },
+      { label: yardInkOpen(YARD_SHIP, c) ? c.name : "MASTERY " + c.mastery, off: !yardInkOpen(YARD_SHIP, c), chip: c.color, on: d.ink === c.id, pic: n ? { ...d, ink: c.id } : null }));
   }
   const flying = prShop.s2 === YARD_SHIP, F = i => yardCell(L.foot, 3, 1, i, L.g);
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
@@ -256,12 +258,14 @@ function drawYard(p) {
     if (b.on && b.fill) { ctx.fillStyle = "#050b13"; ctx.fillRect(r.x + 2, r.y + r.h - 6, r.w - 4, 4); ctx.fillStyle = "#ffffff"; ctx.fillRect(r.x + 3, r.y + r.h - 5, r.w - 6, 2); }
     if (b.shades) b.shades.slice(1, 5).forEach((c, i, a) => { const hh = (r.h - 6) / a.length; ctx.fillStyle = c; ctx.fillRect(r.x + 3, snap(r.y + 3 + i * hh), r.w - 6, hh + 0.4); });
     if (!b.label) continue;
-    const fs = textWidth(b.label, ts) <= r.w - 6 ? ts : 1, col = b.off ? "#556070" : b.on || b.go ? "#62eaff" : "#ffffff";
+    const fs = textWidth(b.label, ts) <= r.w - 6 ? ts : 1, col = b.off ? "#8090a4" : b.on || b.go ? "#62eaff" : "#ffffff";
     const room = r.h - 5 * fs - 8;                   // above the label
+    if (b.off) ctx.globalAlpha = 0.35;               // not earned yet
     if (b.pic) {
       const s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / 11 * 3) / 3) * 11;
       ctx.drawImage(yardPic(b.pic, n), snap(cx - s / 2), snap(r.y + 3 + (room - s) / 2), s, s);
     } else if (b.chip) { ctx.fillStyle = b.chip; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, Math.max(4, room - 2)); }
+    ctx.globalAlpha = 1;
     text(b.label, cx, b.pic || b.chip ? r.y + r.h - 5 * fs - 3 : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
   }
   if (yardTab === 3) {
