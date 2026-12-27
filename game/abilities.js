@@ -771,12 +771,13 @@ function wingShoot(w, A, dt) {
   const side = A.guns && !sig ? A.guns[w.mz = ((w.mz | 0) + 1) % A.guns.length] : 0, out = A.r + 1;   // which muzzle, and how far ahead of its middle
   const s0 = { x: wrapX(w.x + nx * out - ny * side), y: wrapY(w.y + ny * out + nx * side), vx: Math.cos(shoot) * spd + w.vx * 0.3, vy: Math.sin(shoot) * spd + w.vy * 0.3,
     life: A.range / spd * (sig ? A.sig.lifeMul || 1 : 1) + 0.1, look: A.look, dmg: weaponPower() * (A.dmg || 1), pr: A.pierce | 0, o: 1, ab: 1, wm: 1, use: w.use };
+  if (!sig && A.splash) Object.assign(s0, { w: { splash: A.splash, fx: A.fx, burst: A.burst }, fx: A.fx || null, burst: A.burst || null });   // a round that bursts, like the NOVA CANNON's
   if (sig) {
     Object.assign(s0, { look: C.look || A.look, fx: C.fx || null, burst: C.burst || null, dmg: s0.dmg + (A.sig.dmg | 0), pr: A.sig.pierce | 0, pad: C.pad || 0,
       c: A.sig.splash ? { splash: A.sig.splash, fx: C.fx, burst: C.burst } : null,   // its blast (splashAt)
       nvFx: C.name === "NOVA BOLT" ? 1 : 0, nvPhase: rnd(0, Math.PI * 2), nvEmit: 0.025 });
     playSound(C.sound, 0.6);
-  } else if (A.gunSound) playSound(A.gunSound); else sfx.orbShot();
+  } else if (A.gunSound) playSound(A.gunSound, 1, A.gunVol || 1); else sfx.orbShot();
   shots.push(s0);
 }
 function wingHit(w) {
