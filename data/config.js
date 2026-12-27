@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 148,
+	balance: 149,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -120,7 +120,8 @@ const NOVA_CONFIG = {
 	//   growth    x how much this ship gains from mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   starter   the ability it has from the start (left out: loadout.starter, section 4)
-	//   abilities the ones it can swap in once your Pilot Rank opens them, up to two (section 4)
+	//   abilities the ones it can swap in once your Pilot Rank opens them (section 4). Only the
+	//             SPARROW has any: every other ship flies with its starter
 	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 4.
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
@@ -149,7 +150,7 @@ const NOVA_CONFIG = {
 			growth: 1,
 			cls: "CORE",
 			weapon: "autocannon",
-			abilities: ["stasis"],
+			abilities: ["overdrive", "stasis", "arc", "storm"],
 			wingman: "wing",
 			boons: {},
 			sprite: "ship_sparrowFleet",
@@ -162,7 +163,6 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "rapid",
 			starter: "drive",
-			abilities: ["overdrive"],
 			wingman: "wing",
 			boons: { engine: 40, velocity: 48, gyro: 20, glide: 24, brake: 30, rapid: 12, range: 40, barrel: 2, pierce: 1, shield: 1 },
 			sprite: "ship_kestrel",
@@ -174,7 +174,7 @@ const NOVA_CONFIG = {
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "accelerator",
-			abilities: ["overdrive"],
+			starter: "overdrive",
 			wingman: "wingPrime",
 			glideDrag: 0.05, // very little drag: a long glide that slowly lets off
 			sail: { push: 0.38, turn: 1, blend: 30 }, // gathers speed slowly, but turns its drift and brakes at full thrust
@@ -189,7 +189,6 @@ const NOVA_CONFIG = {
 			cls: "FLEET",
 			weapon: "twin",
 			starter: "warp",
-			abilities: [],
 			wingman: "wingPrime",
 			boons: { engine: 32, velocity: 20, gyro: 30, brake: 30, compact: 12, rapid: 18, range: -15, barrel: 5, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_wisp2",
@@ -201,7 +200,7 @@ const NOVA_CONFIG = {
 			growth: 0.9,
 			cls: "FLEET",
 			weapon: "repeater",
-			abilities: ["stasis", "arc"],
+			starter: "arc",
 			wingman: "wing",
 			boons: { engine: 3, velocity: 4, barrel: 3, pierce: 1, shield: 1, recharge: -50, novac: 1, chain: 15 },
 			sprite: "ship_arrowLarge2",
@@ -213,7 +212,7 @@ const NOVA_CONFIG = {
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "mining",
-			abilities: ["storm"],
+			starter: "storm",
 			wingman: "gunship",
 			boons: { engine: -5, velocity: -12, barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
 			sprite: "ship_hauler",
@@ -226,7 +225,7 @@ const NOVA_CONFIG = {
 			growth: 1.1,
 			cls: "PROTOTYPE",
 			weapon: "hunter",
-			abilities: ["arc"],
+			starter: "stasis",
 			wingman: "wingPulse",
 			boons: { engine: 6, velocity: 16, gyro: 20, glide: 24, rapid: 6, range: 20, barrel: 1, shield: 1, novac: 1, chain: 15 },
 			sprite: "ship_harbinger",
@@ -240,7 +239,6 @@ const NOVA_CONFIG = {
 			cls: "FLAGSHIP",
 			weapon: "novabolt",
 			starter: "nova",
-			abilities: [],
 			wingman: "gunship",
 			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
 			sprite: "ship_arrow",

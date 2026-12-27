@@ -6,7 +6,7 @@
    The ability button, the ally button and orbiters. */
 
 // ---------- the ability: one per run, with uses you buy ----------
-// You pick one ability in the LAUNCH BAY (game/prep.js): the ship's starter, or another one your rank has opened. A run starts with CFG.loadout.freeUses
+// You pick one ability in the LAUNCH BAY (game/prep.js): the ship's own, or on the SPARROW any your rank has opened. A run starts with CFG.loadout.freeUses
 // uses; more are bought there or at a Supply Depot, and a few finds give one. Nothing recharges it,
 // and CFG.loadout.useGap s have to pass between two uses.
 // add n uses, as many as the ship can hold; returns how many fitted
@@ -82,7 +82,7 @@ const ABILITY_TYPES = {
 // slot, use(A), ...numbers }). use(A) fires it: return false if it can't fire (nothing is spent),
 // or an effect { update(dt), draw(p) } that runs every frame until update returns false.
 // No cooldown = each firing takes a bought use, like the built-in abilities (price: iridium a use). ships: ship ids
-// that can pick it, in place of their first or second ability (slot 0 or 1, default 1). art: 7x7 rows for the button (W white, C accent).
+// that can pick it, beside the ones they have. art: 7x7 rows for the button (W white, C accent).
 let customFx = [], customCd = {};
 function addAbility(def) {
   if (!def || !def.id || typeof def.use !== "function") { warnOnce("a custom ability needs an id and a use() function"); return null; }
@@ -94,7 +94,7 @@ function addAbility(def) {
     const h = SHIPS.find(s => s.id === sid);
     if (!h) { warnOnce("custom ability " + A.id + ": unknown ship '" + sid + "'"); continue; }
     h.abilities = (h.abilities || []).slice();
-    h.abilities[A.slot === 0 ? 0 : 1] = A.id;
+    if (!h.abilities.includes(A.id)) h.abilities.push(A.id);
   }
   return A;
 }
