@@ -223,7 +223,7 @@ function updateShip(dt) {
     if (!useWait && abUses > 0) sfx.charged();
   }
   if (s.inv > 0) s.inv -= dt;
-  if (wingTimer > 0) wingTimer -= dt * sigRate();      // the wing racks re-arm, firing or not, as fast as the streak lets them
+  if (wingTimer > 0) wingTimer -= dt * boltRate();     // the wing racks re-arm, firing or not, as fast as the streak or OVERDRIVE lets them
   if (s.warping > 0) {
     s.warping -= dt;
     const t = s.warpTo;                                // jumping beside an enemy: land where it is now, not where it was
@@ -297,8 +297,10 @@ function sigStreakMiss() {                                            // one got
   statStreak(2);
   if (!depotTimedOn("streak")) sigStreakSet(sigStreak - CFG.sigStreak.drop);   // STREAK LOCK, from a depot
 }
-// true when the next round takes a signature bolt with it: once it has re-armed on a streak, or always in OVERDRIVE
-const boltReady = w => !!(w && w.charged) && (!!abOver || (wingTimer <= 0 && sigRate() > 0));
+// how fast the bolt clock (wingTimer) runs: as the streak lets it, or in real seconds in OVERDRIVE, which has its own wait (boltGap)
+const boltRate = () => abOver ? 1 : sigRate();
+// true when the next round takes a signature bolt with it: once it has re-armed, on a streak or in OVERDRIVE
+const boltReady = w => !!(w && w.charged) && wingTimer <= 0 && boltRate() > 0;
 // charged.rearm is for the base fire gap and a full streak: whatever makes the ship fire faster re-arms its bolts faster too
 const rearmSecs = C => (C.rearm || 0) * S().boltRearm * S().fireGap / STAT_DEFS.fireGap.base;
 // b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
@@ -348,7 +350,7 @@ function fire() {
     statShot(1, true);
     playSound(C.sound); flySound(C.flySound);
     if (!sigLaunch(shots[shots.length - 1], s)) explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
-    wingSide = -wingSide; wingTimer = rearmSecs(C);
+    wingSide = -wingSide; wingTimer = abOver ? abOver.A.boltGap || 0 : rearmSecs(C);
   }
 }
 // Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.
