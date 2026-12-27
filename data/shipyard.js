@@ -6,7 +6,9 @@
    ===================================================================== */
 const SHIPYARD = {
 
-	// Ships you can paint, by hull id. The numbers say where trim and stripes go on the ship's fine art
+	// Ships you can paint: yours by hull id, the allies (ally: true) by the sprite their entry in "abilities" (data/config.js)
+	// is drawn with. An ally keeps one look whichever ship it flies with. stock: its normal colors, when they are not the
+	// first paint job; they stand in for the job named in stockJob. The numbers say where trim and stripes go on the ship's fine art
 	// (data/sprites-fine.js), in dots; "out" is dots out from the center line.
 	ships: {
 		hull_sparrow: {
@@ -17,6 +19,15 @@ const SHIPYARD = {
 			wingStripes: [3, 8],        // stripes 1 and 2: rows behind the wing's front edge
 			noseStripe: [5, 3],         // stripe 3: [row, how far out it reaches]
 			tailStripe: [27, 4]         // stripe 4: the same, round the engine
+		},
+		ship_wingman: {
+			ally: true, name: "WINGMAN",
+			stock: { hull: "#8fd4a4", glow: "#2ab86a", trim: "#5dff8a", glass: "#1f6a46", engine: "#ffb04a" }, stockJob: "ESCORT",
+			edge: [[5, 12], [12, 18], [16, 23]], wing: [6, 16], tip: 12, tail: 24
+		},
+		ship_gunship: {
+			ally: true, name: "GUNSHIP",
+			edge: [[8, 20], [15, 23], [25, 34]], wing: [10, 25], tip: 19, tail: 38
 		}
 	},
 

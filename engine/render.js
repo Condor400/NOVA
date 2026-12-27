@@ -69,7 +69,7 @@ const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
 function shipSprite(p, angle, hid, spr, fine) {
   const hull = spr ? { id: "spr:" + spr, sprite: spr, name: spr } : SHIPS.find(h => h.id === hid) || hullNow();
   const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  const art = fine && fineArt(hull.sprite), own = !spr && typeof yardArt === "function" ? yardArt(hull, !!art) : null;   // own: your paint, trim and stripes (game/shipyard.js)
+  const art = fine && fineArt(hull.sprite), own = typeof yardArt === "function" ? yardArt(spr || hull.id, !!art) : null;   // own: your paint, trim and stripes (game/shipyard.js)
   const k = (art ? "shipF|" : "shipR|") + hull.id + "|" + p.id + "|" + f + (own ? "|" + own.key : "");
   let c = spriteCache.get(k);
   if (c) return c;
