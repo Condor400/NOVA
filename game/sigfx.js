@@ -360,14 +360,16 @@ const SIG_FX = {
     },
   },
 
-  // NOVA BOLT (Prime, Pulse): light falls in for an instant, then the star pops: a white flash
-  // and two rings (cyan inside violet), with sparks
+  // NOVA BOLT (Prime, Pulse, PRIME MOUNTS): light falls in for an instant, then the star goes off: a white flash, a ball of
+  // plasma and two rings (cyan inside violet, the outer one to the splash reach), with sparks
   novaBolt: {
     boom(s, x, y, B) {
+      const R = (s.c || {}).splash || B.ringR, delay = B.collapseSecs;
       sigShape("collapse", x, y, B.collapseSecs, { r: B.collapseR, ramp: B.ramp });
-      sigShape("ring", x, y, B.ringSecs, { r0: 1, r1: B.ringR, ramp: B.ringRamp, n: 24, delay: B.collapseSecs, top: 1 });
-      sigShape("ring", x, y, B.ringSecs * 1.3, { r0: 1, r1: B.ringR * 0.6, ramp: B.ramp, n: 16, delay: B.collapseSecs, top: 1 });
-      sigShape("flash", x, y, B.flashSecs, { r: 2, ramp: B.ramp, delay: B.collapseSecs });
+      sigShape("fireball", x, y, B.fireSecs, { r: R * B.fireR, ramp: B.fireRamp, delay });
+      sigShape("ring", x, y, B.ringSecs, { r0: 2, r1: R, ramp: B.ringRamp, n: Math.round(R * 2), thick: 1, delay, top: 1 });
+      sigShape("ring", x, y, B.ringSecs * 1.3, { r0: 1, r1: R * 0.6, ramp: B.ramp, n: Math.round(R * 1.3), delay, top: 1 });
+      sigShape("flash", x, y, B.flashSecs, { r: 4, ramp: B.ramp, delay });
       for (let i = 0; i < B.sparks; i++) {
         const ang = rnd(0, Math.PI * 2), v = rnd(30, B.speed);
         sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(0.25, 0.5), ramp: B.ringRamp, drag: 3, add: 1, top: 1, wait: B.collapseSecs });

@@ -115,7 +115,7 @@ const shotSplash = (W, T) => { const B = T || W; return B && B.splash ? B : null
 function splashAt(x, y, r, skip, T, spare) {
   if (T && T.ring) { startMagRing(x, y, r, skip, T); return; }
   const fx = T && T.fx || "flakShell";
-  if (fx !== "flakShell" && !((fx === "novaPlasma" || fx === "thunderbird") && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
+  if (fx !== "flakShell" && !(["novaPlasma", "novaBolt", "thunderbird"].includes(fx) && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
   else if (!sigOn(fx)) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
   for (let i = rocks.length - 1; i >= 0; i--) {
     const k = rocks[i];

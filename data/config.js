@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 188,
+	balance: 189,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -450,7 +450,7 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// PULSE: a NOVA BOLT from the wings
+		// PULSE: a NOVA BOLT from the wings that explodes
 		twin: {
 			name: "TWIN LASER",
 			look: "laser",
@@ -475,7 +475,8 @@ const NOVA_CONFIG = {
 				dmg: 1,
 				pierceHits: 2,
 				pad: 1.5,
-				toEdge: true
+				toEdge: true,
+				splash: 24
 			}
 		},
 
@@ -509,7 +510,7 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// NOVA PRIME: rounds of violet plasma that burst on impact, and a NOVA BOLT from the wings
+		// NOVA PRIME: rounds of violet plasma that burst on impact, and a NOVA BOLT from the wings that explodes
 		nova: {
 			name: "NOVA CANNON",
 			look: "novaPlasma",
@@ -537,6 +538,7 @@ const NOVA_CONFIG = {
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
+				splash: 24,
 				seek: { range: 180, turn: 1.6 }
 			}
 		},
@@ -565,6 +567,7 @@ const NOVA_CONFIG = {
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
+				splash: 24,
 				seek: { range: 180, turn: 1.6 }
 			}
 		},
@@ -1005,7 +1008,8 @@ const NOVA_CONFIG = {
 			}
 		},
 		// NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
-		// falls in for an instant, then a white flash and two rings (cyan inside violet) with sparks
+		// falls in for an instant, then the star goes off: a ball of plasma (fireR x the splash reach), a violet ring
+		// out to the reach with a cyan one inside it, and sparks. ringR = the ring without a splash, px
 		novaBolt: {
 			on: true,
 			boom: {
@@ -1013,11 +1017,14 @@ const NOVA_CONFIG = {
 				collapseSecs: 0.07,
 				collapseR: 7,
 				flashSecs: 0.12,
-				ringSecs: 0.28,
+				fireSecs: 0.26,
+				fireR: 0.6,
+				ringSecs: 0.34,
 				ringR: 12,
-				sparks: 12,
-				speed: 80,
+				sparks: 16,
+				speed: 110,
 				ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff"],
+				fireRamp: ["#ffffff", "#c8f8ff", "#b48cff", "#7a3cff", "#38108a"],
 				ringRamp: ["#ffffff", "#d0b0ff", "#a070ff", "#6a4cff"]
 			}
 		},
@@ -1258,7 +1265,7 @@ const NOVA_CONFIG = {
 			hp: 1,
 			shield: 2,
 			r: 5,
-			sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3 }
+			sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3, splash: 24 }
 		},
 		// the wingman flown by PULSE: small, quick and fragile, short-range twin lasers
 		{
@@ -1298,7 +1305,7 @@ const NOVA_CONFIG = {
 			shield: 1,
 			shieldRegen: 3,
 			r: 3,
-			sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6 }
+			sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6, splash: 24 }
 		},
 		// GUNSHIP: an Aegis one size up. Slow and heavy, takes a beating, twin cannons and splash shells
 		{
