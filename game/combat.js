@@ -96,6 +96,7 @@ function collectGem(g, swept) {
     explode(g.x, g.y, "#ffd23a", 14, 40); sfx.crate(); statPower("salvage crate");
     return;
   }
+  if (g.core) { g.life = 0; g.got = 1; explode(g.x, g.y, CORE_COL, 14, 45); takeCore(); return; }
   g.life = 0; g.got = 1; popup(g.x, g.y - 6, addScore(gemPoints(), "gem")); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
   medalGem(); gemGot();
   // points and the currency (into the purse), and it brings back gemOrbiter of the orbiters the ship lost this
@@ -298,14 +299,14 @@ function updateParticles(dt) {
   let gNew = 0, gGone = 0;
   const won = clearing && !depot && ship && ship.alive && state === "play";
   for (const g of gems) {
-    if (!g.seen) { g.seen = 1; if (!g.crate) gNew++; }   // run stats: iridium dropped
+    if (!g.seen) { g.seen = 1; if (!g.crate && !g.core) gNew++; }   // run stats: iridium dropped
     if (won && (g.won = (g.won || 0) + dt) >= CFG.gemHome.clearWait) g.home = 1;   // the wave is won: all the loot flies to you
     if (g.home && ship && ship.alive && state === "play") {   // a nova grabbed it, or the wave is won: it flies all the way to your ship
       const H = CFG.gemHome, dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
       g.hv = Math.min(H.speed, (g.hv || Math.hypot(g.vx, g.vy)) + H.accel * dt);
       if (won) g.hv = Math.max(g.hv, d / Math.max(dt, H.clearSecs - g.won));   // however far off, and however fast you fly away
       g.vx = dx / d * g.hv; g.vy = dy / d * g.hv; g.life = Math.max(g.life, 1.6);
-      if (Math.random() < dt * 40) particles.push({ x: g.x, y: g.y, vx: 0, vy: 0, life: 0.3, color: g.crate ? "#ffd23a" : pal().gem });
+      if (Math.random() < dt * 40) particles.push({ x: g.x, y: g.y, vx: 0, vy: 0, life: 0.3, color: g.crate ? "#ffd23a" : g.core ? CORE_COL : pal().gem });
       if (d < g.hv * dt + 1) { g.x = ship.x; g.y = ship.y; g.vx = g.vy = 0; }
     } else if (pull) {                             // Gravity Well: it drifts toward your ship
       const dx = wdx(ship.x - g.x), dy = wdy(ship.y - g.y), d = Math.hypot(dx, dy) || 1;
@@ -314,8 +315,8 @@ function updateParticles(dt) {
       if (v > cap) { g.vx *= cap / v; g.vy *= cap / v; }
     }
     g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt);
-    if (!(g.crate && clearing)) g.life -= dt;      // a ship part never fades once the sector is won
-    if (g.life <= 0 && !g.got && !g.crate) gGone++;   // run stats: iridium that faded uncollected
+    if (!((g.crate || g.core) && clearing)) g.life -= dt;      // a ship part or an ability core never fades once the sector is won
+    if (g.life <= 0 && !g.got && !g.crate && !g.core) gGone++;   // run stats: iridium that faded uncollected
   }
   if (gNew || gGone) statGems(gNew, gGone);
   gems = gems.filter(g => g.life > 0);
@@ -365,7 +366,7 @@ function startGame(order = null) {
   fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   ironTimer = 0; lastLightTimer = 0;
-  abUses = CFG.loadout.freeUses; useWait = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
+  abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
   paths = null; slide = null; endEvent(); starReset();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; curText = "";
   state = "play";

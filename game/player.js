@@ -18,7 +18,7 @@ let stars = [];
 // abilities, clean-wave streak, orbiters and Flitters
 let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
 let ironTimer = 0, lastLightTimer = 0;
-let abUses = CFG.loadout.freeUses, useWait = 0;   // uses of the run's ability left, s until the next one can fire (game/abilities.js)
+let abUses = CFG.loadout.freeUses, useWait = 0, abCores = 0;   // abCores: ability cores toward the next use; uses of the run's ability left, s until the next one can fire (game/abilities.js)
 let nova = null, novaId = 0, seekers = [];
 let lance = null;
 let orbiters = [], flitters = [], flitQ = 0, flitTimer = 0;

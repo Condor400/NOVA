@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, pr: prSaveRun(),
+      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, plate: depotPlate, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the depot's contract and counter item
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -33,7 +33,7 @@ const MENU = {
     score = s.score; lives = s.lives; wave = s.wave; nextLife = s.nextLife;
     cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
     statsDirty();
-    abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, CFG.loadout.useGap);
+    abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, CFG.loadout.useGap); abCores = Math.max(0, s.cores | 0); mergeCores();
     const ally = slotAbility(ALLY_SLOT);
     allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
     lastUsed = !!s.last; ironUsed = !!s.iron;
@@ -104,7 +104,8 @@ const MENU = {
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
       "Hold FIRE to keep firing. The button beside it calls your WINGMAN or GUNSHIP. The one farther up, away from FIRE, uses your ABILITY. Your ally is ready when you launch and recharges on a timer once it has gone. It is locked in boss sectors.",
       "#YOUR ABILITY",
-      "Every ship has one ability of its own. The SPARROW is the exception: it starts with " + abilityById(CFG.loadout.starter).name + ", opens more as your Pilot Rank rises, and flies with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and nothing recharges it. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more, and all of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
+      "Every ship has one ability of its own. The SPARROW is the exception: it starts with " + abilityById(CFG.loadout.starter).name + ", opens more as your Pilot Rank rises, and flies with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and time or kills never bring one back. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more. All of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
+      "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. With no room for another use, one use's worth of cores waits until you fire.",
       "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perShop + " extra ships or ability uses there, and " + CFG.loadout.perShop + " at each depot. Whatever you carry is lost if you die.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#THE ROUTE",

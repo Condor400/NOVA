@@ -21,8 +21,9 @@
      buttons     how many ability buttons (0-3)
      far         optional: the ability button (0-2) set well above FIRE, so a thumb on
                  FIRE can't tap it by accident; the others stay close, beside FIRE
-     ability(i)  null, or { label, icon: [pixel rows], ready, count, charge 0-1, locked }
+     ability(i)  null, or { label, icon: [pixel rows], ready, count, pips, charge 0-1, locked }
                  (the label only shows when there is no icon;
+                 pips: [have, need] draws need dots under the button, have of them lit;
                  locked: it can't be used for now, drawn struck through)
      use(i)      a tap on ability button i
      active()    true while the controller should show and take touches
@@ -237,7 +238,7 @@ function touchDraw() {
   try { fuel = touch.cfg.fuel ? touch.cfg.fuel() : null; } catch (e) {}
   const blink = Math.floor(performance.now() / 180) % 2;
   const key = [on, hue, R.home.x, R.home.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
-    touch.fire.size, fuel ? Math.round(fuel.frac * 40) + (fuel.dry ? "d" + blink : fuel.low ? "l" : "") : "-", spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.locked, a.count, Math.round((a.charge || 0) * 20)]))].join("|");
+    touch.fire.size, fuel ? Math.round(fuel.frac * 40) + (fuel.dry ? "d" + blink : fuel.low ? "l" : "") : "-", spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.locked, a.count, a.pips, Math.round((a.charge || 0) * 20)]))].join("|");
   if (key === touch.key) return;
   touch.key = key;
   const O = c.getContext("2d");
@@ -342,6 +343,11 @@ function touchDraw() {
     } else if (a && a.label) drawText(g, a.label, r.x, Math.round(r.y - 3), ready ? "#ffffff" : "#888888", 1, "center");
     if (a && a.locked) { g.globalAlpha = PAD_BTN_ALPHA * 0.6; const q = Math.round(r.r * 0.7); pixelLine(g, r.x - q, r.y + q, r.x + q, r.y - q, "#ffffff"); }
     if (a && a.count != null) drawText(g, String(a.count), Math.round(r.x + r.r * 0.75), Math.round(r.y - r.r * 0.95), "#ffffff", 1, "center");
+    if (a && a.pips) for (let k = 0; k < a.pips[1]; k++) {   // progress dots, centered under the button
+      const x = Math.round(r.x + (k - (a.pips[1] - 1) / 2) * 7), y = Math.round(r.y + r.r + 5), on = k < a.pips[0];
+      g.globalAlpha = PAD_BTN_ALPHA * (on ? 1 : 0.35); g.fillStyle = on ? hue : "#ffffff";
+      if (on) g.fillRect(x - 2, y - 2, 4, 4); else { g.fillRect(x - 2, y - 2, 4, 1); g.fillRect(x - 2, y + 1, 4, 1); g.fillRect(x - 2, y - 1, 1, 2); g.fillRect(x + 1, y - 1, 1, 2); }
+    }
     g.globalAlpha = 1;
   });
 
