@@ -731,7 +731,7 @@ for (const s of seekers) {
   } else if (nova) drawBlast(nova, 2);
   if (nova && ship && ship.alive && Math.floor(time * 10) % 2) pixRing(ship.x, ship.y, 8, "#ffffff", 24);   // the ship is covered while it's out
   for (const m of miniNovas) if (m.t > 0) drawBlast(m, 1);   // Warp's landing, the Decoy's pop, a second ring, a shatter
-  if (lance) {
+  if (lance && ship && ship.alive) {
     const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), fade = Math.min(1, lance.t / 0.08);
     for (let d = 0; d < lance.range; d += 2) {
       const x = snap(wrapX(lance.x + dx * d)), y = snap(wrapY(lance.y + dy * d)) + TOP;

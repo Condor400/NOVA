@@ -165,7 +165,7 @@ function takePath(g, hole) {
   makeStars();
   nextSector(true);
   ship.x = sx; ship.y = sy; ship.vx = ship.vy = 0; ship.thrust = 1; bannerTimer = 0;
-  if (hole) { slide = holeSlide(g, old, sx, sy, ex, ey, dx, dy); sfx.portal(); return; }
+  if (hole) { wingBoard(); slide = holeSlide(g, old, sx, sy, ex, ey, dx, dy); sfx.portal(); return; }
   ship.a = Math.atan2(dx, -dy);
   slide = { t: 0, dx, dy, old, sx, sy, ex, ey };
   shipSfx("boost");

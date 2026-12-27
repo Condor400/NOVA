@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, ss: lost ? 0 : sigStreak };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyTuned(allyOut).recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
+      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -107,7 +107,7 @@ const MENU = {
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
       "Beside the stick, FUEL shows your tank, THR your throttle and SPD your speed, with the speed bonus under it.",
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
-      "Hold FIRE to keep firing. The button beside it calls your WINGMAN or GUNSHIP. The one farther up, away from FIRE, uses your ABILITY. Your ally is ready when you launch and recharges on a timer once it has gone. It is locked in boss sectors.",
+      "Hold FIRE to keep firing. The button beside it calls your WINGMAN or GUNSHIP. The one farther up, away from FIRE, uses your ABILITY. Your ally is ready when you launch and recharges on a timer once it has gone. One still flying when you clear a wave comes through the wormhole with you, with the time it has left. It is locked in boss sectors.",
       "#SIGNATURE BOLTS",
       "Each ship's gun has a SIGNATURE BOLT that leaves from its wings. FAST METEORS destroyed in a row switch it on: the first starts it slowly, and each one after makes it come sooner, up to " + SIG_STREAK_MAX + " in a row. The pips at the top right show your streak. Let a fast meteor get away and you drop a step. Lose a ship and the streak is gone.",
       "#YOUR ABILITY",
@@ -139,7 +139,7 @@ const MENU = {
       "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
-      "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds.",
+      "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds. Your ally and any ability still running carry on for the time they have left.",
       "A new large meteor joins every 2 sectors, up to 8. Flitters and additional raiders join as sectors advance. On a bigger screen (iPad) the sky is bigger, with more of everything.",
       "#SPEED BONUS",
       "Meteors and Flitters you break while flying fast pay more: x2 from about half your top speed, x4 near top speed. The SPD meter beside the stick shows it, with the bonus under it; the marks are where each bonus starts.",

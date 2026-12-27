@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 178,
+	balance: 179,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1136,7 +1136,8 @@ const NOVA_CONFIG = {
 	// ===================================================================
 	// wingmanRules: bossWaves: can wingmen and gunships fly in boss waves? false = the button is locked until the
 	// boss's wave is over, the recharge timer waits, and an ally still out when the wave starts flies off.
-	// An ally sent home early (a boss wave, the gates or a depot) recharges only for the share of its time it used.
+	// An ally still out when a wave is won comes along to the next one with the time it has left.
+	// One sent home early (a boss wave or a depot) recharges only for the share of its time it used.
 	wingmanRules: { bossWaves: false },
 	// LOADOUT: the LAUNCH BAY before a run (game/prep.js), and what the depots share with it
 	//   starter     the ability of every ship without a starter of its own

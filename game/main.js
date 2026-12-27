@@ -36,6 +36,7 @@ function update(dt) {
   if (state === "dying") {
     updateEnemy(dt); updateBoss(dt); updateComets(dt); statBy = "event"; updateEvent(dt); statBy = "";
     updateFlitters(dt);
+    updateDying(dt);                                 // your ally and your ability carry on without you (game/abilities.js)
     subStepShots(dt);
     dieTimer -= dt;
     if (dieTimer <= 0) {
