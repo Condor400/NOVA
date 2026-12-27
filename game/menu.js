@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, ss: lost ? 0 : sigStreak };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
+      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyTuned(allyOut).recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -34,7 +34,7 @@ const MENU = {
     cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
     statsDirty();
     abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, CFG.loadout.useGap); abCores = Math.max(0, s.cores | 0); mergeCores();
-    const ally = slotAbility(ALLY_SLOT);
+    const ally = allyTuned(slotAbility(ALLY_SLOT));
     allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
     lastUsed = !!s.last;
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
@@ -115,6 +115,7 @@ const MENU = {
       "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perLaunch + " extra ships or ability uses there. Its INTEL AND JOBS page names the bosses on the way to the first depot, sells a counter item for each and offers two CONTRACTS, which don't count as items. The depots after SECTOR 10 and SECTOR 25 sell more, so it pays to carry " + CURRENCY + " to them. Whatever you carry is lost if you die.",
       "TEST FLIGHT, in the LAUNCH BAY and the SHIPYARD, is a " + CFG.testFlight.secs + " second flight to try a ship. In the SHIPYARD it flies with the part you tapped, even one you don't own. Nothing you do there counts.",
       "The SPARROW flies with the WINGMAN. Build STARFORGE and it can have the GUNSHIP instead: unlock it on the ally's pad in the SHIPYARD, then tap ALLY in the LAUNCH BAY to swap.",
+      "Both have a RANK of their own. It grows with every alien they down and every wave you clear after calling them, and each rank adds a stripe and a small upgrade. Tap ALLY in the SHIPYARD to see it, and to buy the SIGNATURE BOLT they fly with.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#THE ROUTE",
       "An expedition is three ACTS of five waves. Clear a wave and a WORMHOLE opens: on the LEFT to the second wave, on the RIGHT to the third, at the TOP to the fourth. Fly into it to come out in the next sector. It draws you in when you are close, and nothing can hit you while it is open. After the fourth wave the boss comes to you, and beating it blows you into the next act.",

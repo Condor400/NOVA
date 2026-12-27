@@ -277,7 +277,7 @@ function statVer() {
   if (statVerCache) return statVerCache;
   let h = 0x811c9dc5;
   try {
-    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT, SHIP_PARTS.parts, SHIP_PARTS.price, SHIP_PARTS.levelPrice, SALVAGE]);
+    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT, SHIP_PARTS.parts, SHIP_PARTS.price, SHIP_PARTS.levelPrice, SALVAGE, ALLIES]);
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   } catch (e) {}
   return statVerCache = "b" + (CFG.balance || 1) + "-" + (h >>> 0).toString(36);   // CFG.balance: the balance pass
@@ -309,6 +309,7 @@ function statKill(type, n = 1) {
   runSt.mt = runSt.d; if (runSt.mc > runSt.mk) runSt.mk = runSt.mc;
   if (statBy === "orb") { runSt.ev[0] += n; runSt.okt[type] = (runSt.okt[type] || 0) + n; }
   const src = statSrc();
+  allyKill(src, / meteor$/.test(type), n);
   statByRow(src)[/ meteor$/.test(type) ? 2 : type === "flitter" ? 1 : 0] += n;
   if (src === "gun" || src === "sig") for (const id of statHelpers()) runSt.du[id] = (runSt.du[id] || 0) + n;
 }
@@ -387,7 +388,7 @@ function statWaveRow(r, cleared) {
 }
 // is the wave you are in already won? (its loot, its wormhole, a depot, a bonus wave or GO HOME: the next one hasn't started)
 const statWaveWon = () => !!runSt && (clearing || !!bonus || !!homeRun);
-function statAllyWave(r, cleared) { if (cleared && r.ac) r.al[0]++; r.ac = 0; }
+function statAllyWave(r, cleared) { if (cleared && r.ac) { r.al[0]++; allyEarn((r.m.ab || [])[1], ALLIES.points.wave); } r.ac = 0; }
 function statWave(n) {                // wave n starts: the one before it was cleared
   if (!runSt || !(n > runSt.r)) return;
   statAllyWave(runSt, true);

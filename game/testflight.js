@@ -7,9 +7,9 @@
 
 const TF_AGAIN = { x: 36, y: 162, w: 80, h: 24 }, TF_BACK = { x: 124, y: 162, w: 80, h: 24 };
 
-// h: the ship; fit: the parts to try ("" or null: what is fitted)
-function startTestFlight(h, fit) {
-  testFly = { h, fit: fit || null, t: CFG.testFlight.secs, comet: CFG.testFlight.firstComet, over: null,
+// h: the ship; fit: the parts to try ("" or null: what is fitted); ally: { id, bolt } to try, unlocked or not
+function startTestFlight(h, fit, ally) {
+  testFly = { h, fit: fit || null, ally: ally || null, t: CFG.testFlight.secs, comet: CFG.testFlight.firstComet, over: null,
     back: { prep: prepOpen, hangar: hangarOpen, yard: yardOpen }, save: mnu.save };
   testLaunch();
 }
