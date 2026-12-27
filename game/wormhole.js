@@ -14,11 +14,13 @@ function mouthAt(side) {
 }
 
 // ---------- the open mouth ----------
-// it draws the ship in; true once the ship is inside
+// how far its pull reaches
+const mouthReach = () => clamp(Math.min(FW, PH) * MOUTH.reach[0], MOUTH.reach[1], MOUTH.reach[2]);
+// it draws the ship in, harder the closer it is; true once the ship is inside
 function mouthPull(g, dt) {
-  const c = mouthAt(g.side), dx = c.x - ship.x, dy = c.y - ship.y, d = Math.hypot(dx, dy) || 1;
+  const c = mouthAt(g.side), dx = c.x - ship.x, dy = c.y - ship.y, d = Math.hypot(dx, dy) || 1, R = mouthReach();
   if (d < MOUTH.r * MOUTH.enter) return true;
-  if (d < MOUTH.pullR) { const f = MOUTH.pull * (1 - d / MOUTH.pullR) * dt / d; ship.vx += dx * f; ship.vy += dy * f; }
+  if (d < R) { const f = MOUTH.pull * Math.pow(1 - d / R, MOUTH.falloff) * dt / d; ship.vx += dx * f; ship.vy += dy * f; }
   return false;
 }
 // the slide through it. (ex, ey): where the ship ends up, flying (dx, dy)
@@ -93,10 +95,12 @@ function drawLip(x, y, R, a, hue, dir) {
   }
   F.done();
 }
-// the mouth to the next wave
+// the mouth to the next wave, and the dust its pull draws in from all round
 function drawExitMouth(g, open) {
   const c = mouthAt(g.side), e = open * open * (3 - 2 * open);
-  drawMouth(c.x, c.y, MOUTH.r * e, e, holeHue(wave + 1), 1, ship);
+  const hue = holeHue(wave + 1);
+  if (open >= 0.3) STARFX.inflow(c.x, c.y, 0.7 * e, hue, MOUTH.r * 1.3, mouthReach() * 0.85, time * 0.5, 1, false);
+  drawMouth(c.x, c.y, MOUTH.r * e, e, hue, 1, ship);
 }
 // draw the sector you leave, and the one ahead inside the opening mouth. far, near: what draws each of them
 function holeSplit(near, far) {

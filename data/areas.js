@@ -58,9 +58,9 @@ const AREAS = {
   },
   // the wormhole to the next wave: r px across its lip, its middle inset px from the LEFT or RIGHT edge and sideY of the way
   // down the field (clear of the ability buttons), or topY px down at the TOP. It opens over openSecs s, then draws your ship in
-  // from pullR px away (pull px/s/s next to it). You are through once you are within enter x r of its middle. The trip: inSecs s in, outSecs s
+  // from `reach` away ([share of the field's short side, at least px, at most px]): pull px/s/s right at it, falling off with distance by the power falloff. You are through once you are within enter x r of its middle. The trip: inSecs s in, outSecs s
   // out of the other mouth, which opens exitPx px behind where your ship ends up.
-  mouth: { r: 22, inset: 54, sideY: 0.3, topY: 52, openSecs: 0.9, pullR: 75, pull: 130, enter: 0.7, inSecs: 0.65, outSecs: 0.5, exitPx: 34 },
+  mouth: { r: 22, inset: 54, sideY: 0.3, topY: 52, openSecs: 0.9, reach: [0.4, 110, 230], pull: 480, falloff: 1.7, enter: 0.7, inSecs: 0.65, outSecs: 0.5, exitPx: 34 },
   slideSecs: 0.55,                   // any other sector change: old area slides out, new one slides in
   safeSecs: 1.2,                     // can't be hit for this long when the new sector starts
   enterPx: 44,                       // the ship comes in this far from the edge it enters by

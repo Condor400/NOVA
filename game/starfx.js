@@ -79,11 +79,11 @@ const STARFX = {
     this.add(); ring(true, small ? 24 : 110); this.done();
   },
   // dust falling in on three arms, wound round by the spin: soft light under a stream of specks that heat up as they near the star.
-  // ang: how far the arms have turned
-  inflow(x, y, a, cols, r0, r1, ang, dir) {
+  // ang: how far the arms have turned. light: false leaves out the soft light (arms too long for it to run together)
+  inflow(x, y, a, cols, r0, r1, ang, dir, light = true) {
     const Y = y + TOP, arm = (s, r) => ang * dir + s * 2.094 - dir * 2.3 * Math.log(r / r0);
     this.add();
-    for (let s = 0; s < 3; s++) for (let j = 0; j < 9; j++) {
+    if (light) for (let s = 0; s < 3; s++) for (let j = 0; j < 9; j++) {
       const k = j / 9, r = r0 * Math.pow(r1 / r0, 0.25 + 0.7 * k), an = arm(s, r);
       evGlow(x + Math.cos(an) * r, Y + Math.sin(an) * r, 7 + 20 * k, [[0, rgba(cols[2], 0.2)], [1, rgba(cols[3], 0)]], a * (1 - 0.75 * k), true);
     }
