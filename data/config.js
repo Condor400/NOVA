@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 167,
+	balance: 168,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -971,7 +971,7 @@ const NOVA_CONFIG = {
 	//   freeUses    ability uses every run starts with
 	//   useGap      s after firing before it can fire again
 	//   withdraw    the most vault iridium one launch can take along. The depot with the bank fills you up to this much
-	//   perLaunch   extra ships + ability uses you can buy before a launch
+	//   perLaunch   extra ships + ability uses you can buy before a launch (counter items and the job there don't count)
 	//   perShop     items you can buy at a depot (not the parts broker or the counter item)
 	//   perExit     the same at the depot before a mission (the one with the bank)
 	//   lifePrices  the run's first, second and third extra ship

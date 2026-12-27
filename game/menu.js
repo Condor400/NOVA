@@ -18,7 +18,7 @@ const MENU = {
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
-      job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the depot's contract and counter item
+      job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run stats
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; }
@@ -56,7 +56,7 @@ const MENU = {
     legendAt = Math.max(0, ld | 0);
     const sj = s.job, J = sj && JOB[sj.id];
     depotJob = J ? { id: sj.id, n: clamp(sj.n | 0, 0, J.need), done: !!sj.done } : null;
-    depotIntel = INTEL[s.intel] && s.intel !== "cost" ? s.intel : null;
+    depotIntel = [].concat(s.intel || []).filter(k => INTEL[k] && k !== "cost");
     if (Array.isArray(s.won) && Array.isArray(s.won[1])) { missionWon = String(s.won[0] || ""); missionParts = s.won[1].map(String); }
     statsDirty();
     Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // clear of a pulsar or a black hole
@@ -112,7 +112,7 @@ const MENU = {
       "#YOUR ABILITY",
       "Every ship has one ability of its own. The SPARROW is the exception: it starts with " + abilityById(CFG.loadout.starter).name + ", opens more as your Pilot Rank rises, and flies with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and time or kills never bring one back. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more. All of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
       "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. With no room for another use, one use's worth of cores waits until you fire.",
-      "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perLaunch + " extra ships or ability uses there. The depots after SECTOR 10 and SECTOR 25 sell more, so it pays to carry " + CURRENCY + " to them. Whatever you carry is lost if you die.",
+      "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perLaunch + " extra ships or ability uses there. Its INTEL AND JOBS page names the bosses on the way to the first depot, sells a counter item for each and offers two CONTRACTS, which don't count as items. The depots after SECTOR 10 and SECTOR 25 sell more, so it pays to carry " + CURRENCY + " to them. Whatever you carry is lost if you die.",
       "TEST FLIGHT, in the LAUNCH BAY and the SHIPYARD, is a " + CFG.testFlight.secs + " second flight to try a ship. In the SHIPYARD it flies with the part you tapped, even one you don't own. Nothing you do there counts.",
       "The SPARROW flies with the WINGMAN. Build STARFORGE and it can have the GUNSHIP instead: unlock it on the ally's pad in the SHIPYARD, then tap ALLY in the LAUNCH BAY to swap.",
       "The menu button is at the top left; the speaker at the top right mutes.",
