@@ -35,7 +35,7 @@ const tuneShipMass = h => h.mass || CFG.physics.mass[h.hull] || 1;
 const TUNE_BODY = [
   { key: "mass", label: "mass", step: 0.05, min: 0.3, max: 3, base: h => TUNE_BASE[h.id].mass || CFG.physics.mass[h.hull] || 1,
     note: (h, _, st) => "LAUNCH " + Math.round(st.thrust * (h.sail ? h.sail.push : 1) / tuneShipMass(h)) + " PX/S/S" },
-  { key: "growth", label: "growth", step: 0.05, min: 0.05, max: 3, base: h => TUNE_BASE[h.id].growth || 1, note: () => "X ARMORY, MASTERY GAINS" },
+  { key: "growth", label: "growth", step: 0.05, min: 0.05, max: 3, base: h => TUNE_BASE[h.id].growth || 1, note: () => "X MASTERY GAINS" },
   { key: "glide", label: "long glide", on: true, min: 0, max: 1, base: h => +(TUNE_BASE[h.id].glideDrag != null), note: () => "OWN DRAG TO TOP SPEED" },
   { key: "glideDrag", label: "glide drag", step: 0.01, min: 0, max: 1, needs: "glide",
     base: h => TUNE_BASE[h.id].glideDrag != null ? TUNE_BASE[h.id].glideDrag : TUNE_GLIDE, note: (h, _, st) => "ITS NORMAL DRAG: " + devNum(st.drag) },
@@ -292,7 +292,7 @@ function tuneDrawList() {
 }
 function tuneDraw(col) {
   if (tuneList) { tuneDrawList(); return; }
-  const h = tuneShip(), it = tuneIt(), st = computeStats({ ship: h, upgrades: prShop.r, mastery: masteryLv(h.id) });   // with the Armory and mastery you have now
+  const h = tuneShip(), it = tuneIt(), st = computeStats(shipBuild(h));   // with the upgrades and mastery you have now
   if (tuneSure && performance.now() - tuneSureT > 3000) tuneSure = "";
   const lit = tuneIsTuned(it), on = tuneInGun ? SHIPS.filter(x => tuneGunOf(x) === it).map(x => x.name) : [];
   mText(it.name + (lit ? " (TUNED)" : ""), W / 2, 45, lit ? TUNE_ORANGE : "#ffffff", 1, "center");

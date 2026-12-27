@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 128,
+	balance: 129,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -30,7 +30,7 @@ const NOVA_CONFIG = {
 	     3. Weapons          weapons, wingBolts, flySoundMax, edgeWrapKeep, novaFx, sigFx, looks, orbiterShot, shatterShot
 	     4. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     5. Boons            boons
-	     6. Upgrades         upgrades, upgradeCosts, growth
+	     6. Upgrades         shipUpgrades, armoryBonuses, upgrades, growth
 	     7. Charms           charms
 	     8. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
 	     9. Flight, player   controls, physics, player, hits, speedBonus, charge
@@ -114,7 +114,7 @@ const NOVA_CONFIG = {
 	//   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
 	//             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
 	//             Each does its own job; there are no pair bonuses.
-	//   growth    x how much this ship gains from Armory upgrades and mastery perks,
+	//   growth    x how much this ship gains from mastery perks (and Armory ranks, if on),
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
 	//   wingman   its ally, on a third button with its own timer: the id of a type wing entry in section 4.
@@ -1353,111 +1353,67 @@ const NOVA_CONFIG = {
 	],
 
 	// ===================================================================
-	// 6. UPGRADES: the Armory (bought with vault GEMS, permanent)
-	// Prices are in gems. mods are per rank, like boons. atRank adds a one-off bonus
-	// once that rank is reached. Rank prices: costs (a list, rank 1, 2, 3...) or
-	// cost [first, step] (rank r+1 costs first + step x r), else upgradeCosts.
-	// rank: the Pilot Rank that unlocks the track (shown on the PILOT page).
+	// 6. SHIP UPGRADES: permanent, owned per ship
+	// There is no screen to unlock or buy them yet, so nobody owns one.
+	//   ships   ids of the ships that can have it (shipIds, section 13)
+	//   hulls   or whole hull classes: "light", "standard", "heavy"
+	//           (neither = no ship can have it yet)
+	//   unlock  what opens it, null = not decided
+	//   price   what it costs, null = not for sale
+	//   mods    what it does to the ship's stats, like boons
+	// LAST LIGHT and KINETIC PLATING: their timers start ready.
 	// ===================================================================
-	upgrades: [{
-			id: "life",
+	shipUpgrades: [{
+			id: "reserve",
 			name: "RESERVE FRAME",
-			desc: "A PERMANENT 3RD SPARE SHIP",
-			max: 1,
+			desc: "+1 SPARE SHIP",
 			icon: "heart",
-			costs: [60],
+			ships: [],
+			unlock: null,
+			price: null,
 			mods: { extraLives: { add: 1 } }
 		},
 		{
-			id: "coil",
-			name: "OVERDRIVE COILS",
-			desc: "-0.5% TIME BETWEEN SHOTS",
-			max: 15,
-			icon: "gap",
-			cost: [2, 0.5],
-			mods: { fireGap: { pct: -0.005 } }
+			id: "lastlight",
+			name: "LAST LIGHT",
+			desc: "NEGATE ONE HIT EVERY 120 SECONDS",
+			icon: "heart",
+			ships: ["hull_sparrow", "hull_arrow", "hull_wisp", "hull_harbinger"], // Sparrow, Nova Prime, Pulse, Harbinger
+			unlock: null,
+			price: null,
+			mods: { lastLight: { add: 120 } }
 		},
 		{
-			id: "thrust",
-			name: "ION THRUSTERS",
-			desc: "+0.5% THRUST AND TOP SPEED",
-			max: 15,
-			icon: "speed",
-			cost: [2, 0.5],
-			mods: { thrust: { pct: 0.005 }, topSpeed: { pct: 0.005 } }
-		},
-		{
-			id: "fuel",
-			name: "FUEL CELLS",
-			desc: "+0.5% FUEL TANK AND REFILL",
-			max: 15,
-			icon: "plus",
-			cost: [2, 0.5],
-			mods: { fuel: { pct: 0.005 }, fuelRegen: { pct: 0.005 } }
-		},
-		{
-			id: "core",
-			name: "NOVA REACTOR",
-			desc: "ALL SYSTEMS: 3 FEWER BREAKS",
-			max: 5,
-			icon: "nova",
-			costs: [8, 12, 18, 25, 35],
-			mods: { chargeNeed: { add: -3 } }
-		},
-		{
-			id: "focus",
-			name: "RESONANCE ARRAY",
-			desc: "FASTER CHARGE; WEAPON POWER +1 AT RANK 2/4",
-			max: 5,
-			icon: "nova",
-			costs: [8, 12, 18, 25, 35],
-			mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } }
-		},
-		{
-			id: "bay",
-			name: "DRONE ARRAY",
-			desc: "ORBITERS FIRE 0.5% FASTER",
-			max: 15,
-			icon: "orbit",
-			cost: [2, 0.5],
-			mods: { orbiterGap: { pct: -0.005 } }
-		},
-		{
-			id: "gyro",
-			name: "VECTOR GYROS",
-			desc: "+0.5% TURN RATE",
-			max: 15,
-			icon: "orbit",
-			rank: 22,
-			cost: [2, 0.5],
-			mods: { turnRate: { pct: 0.005 } }
-		},
-		{
-			id: "aim",
-			name: "TARGETING ARRAY",
-			desc: "+0.5% ORBITER RANGE",
-			max: 15,
-			icon: "beam",
-			rank: 26,
-			cost: [2, 0.5],
-			mods: { orbiterRange: { pct: 0.005 } }
-		},
-		{
-			id: "interest",
-			name: "VAULT INTEREST",
-			desc: "+1% GEMS WHEN YOU BANK",
-			max: 10,
-			icon: "coin",
-			rank: 30,
-			cost: [4, 0.6],
-			mods: { bankBonus: { add: 0.01 } }
+			id: "plating",
+			name: "KINETIC PLATING",
+			desc: "RAM SMALL/MID ROCKS EVERY 12 SECONDS",
+			icon: "shield",
+			hulls: ["heavy"],
+			unlock: null,
+			price: null,
+			mods: { ramCooldown: { add: 12 } }
 		},
 	],
 
-	upgradeCosts: [5, 8, 12, 18, 25, 30, 35, 40, 45, 50], // default gem costs for tracks without their own
+	// ARMORY RANKS: bonuses bought in the old Armory, which is closed. armoryBonuses: true makes
+	// the ranks a player bought count again (on every ship), false flies ships without them.
+	// mods are per rank, like boons.
+	armoryBonuses: false,
+	upgrades: [
+		{ id: "life", name: "RESERVE FRAME", max: 1, mods: { extraLives: { add: 1 } } },
+		{ id: "coil", name: "OVERDRIVE COILS", max: 15, mods: { fireGap: { pct: -0.005 } } },
+		{ id: "thrust", name: "ION THRUSTERS", max: 15, mods: { thrust: { pct: 0.005 }, topSpeed: { pct: 0.005 } } },
+		{ id: "fuel", name: "FUEL CELLS", max: 15, mods: { fuel: { pct: 0.005 }, fuelRegen: { pct: 0.005 } } },
+		{ id: "core", name: "NOVA REACTOR", max: 5, mods: { chargeNeed: { add: -3 } } },
+		{ id: "focus", name: "RESONANCE ARRAY", max: 5, mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } } },
+		{ id: "bay", name: "DRONE ARRAY", max: 15, mods: { orbiterGap: { pct: -0.005 } } },
+		{ id: "gyro", name: "VECTOR GYROS", max: 15, mods: { turnRate: { pct: 0.005 } } },
+		{ id: "aim", name: "TARGETING ARRAY", max: 15, mods: { orbiterRange: { pct: 0.005 } } },
+		{ id: "interest", name: "VAULT INTEREST", max: 10, mods: { bankBonus: { add: 0.01 } } },
+	],
 
-	// GROWTH: a ship's growth (ships[].growth) multiplies what its Armory upgrades and
-	// mastery perks give, but only on these stats (flight and main gun). Shields, spare
+	// GROWTH: a ship's growth (ships[].growth) multiplies what its mastery perks and
+	// Armory ranks (if on) give, but only on these stats (flight and main gun). Shields, spare
 	// ships, orbiters, charge and salvage are never scaled.
 	// cap: the most those scaled bonuses can add up to per stat (pct).
 	// rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
@@ -1518,23 +1474,6 @@ const NOVA_CONFIG = {
 			icon: "spark",
 			desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
 			mods: { shatterShards: { add: 2 } }
-		},
-		// LAST LIGHT and KINETIC PLATING: their timers start ready
-		{
-			id: "lastlight",
-			name: "LAST LIGHT",
-			gems: 10,
-			icon: "heart",
-			desc: "NEGATE ONE HIT EVERY 120 SECONDS",
-			mods: { lastLight: { add: 120 } }
-		},
-		{
-			id: "plating",
-			name: "KINETIC PLATING",
-			gems: 6,
-			icon: "shield",
-			desc: "RAM SMALL/MID ROCKS EVERY 12 SECONDS",
-			mods: { ramCooldown: { add: 12 } }
 		},
 	],
 
@@ -1604,11 +1543,11 @@ const NOVA_CONFIG = {
 
 	// SHIP PHYSICS. on: false = the simple model (thrust stat as px/s², hard cap at topSpeed, flat drag). on: true:
 	//   * MASS: acceleration = force / mass. The thrust stat is the engine force (px/s² on a mass-1 ship),
-	//     so thrust boons, Armory and growth raise the launch punch; mass is per hull class below (or ships[].mass).
+	//     so thrust boons and mastery raise the launch punch; mass is per hull class below (or ships[].mass).
 	//     Thrust is instant: full force the frame you push, zero the frame you let go, momentum kept.
 	//   * POWER (P = F·v): no speed wall. Push along your drift and the engine gives at most power / speed,
 	//     so thrust fades as you speed up. Power is worked out from the topSpeed stat (just enough to hold
-	//     top speed against drag), so speed boons and Armory still set where you top out.
+	//     top speed against drag), so speed boons and mastery still set where you top out.
 	//     Braking and sideways thrust are never power-limited (flip-and-burn stays full strength).
 	//   * DRAG = dragLin·v + dragQuad·v² (px/s² at base drag stat; the drag stat scales both, the glide
 	//     boon still lowers it, coastBrake still adds to it when coasting). Mostly quadratic, so low-speed
@@ -1749,10 +1688,9 @@ const NOVA_CONFIG = {
 	// ===================================================================
 	economy: {
 		// GEMS are the one currency. Gems you pick up sit in your PURSE and are lost at game over or if you
-		// quit; BANK them at a Supply Depot to move them to the VAULT, which is safe and pays the Armory and the Hangar.
+		// quit; BANK them at a Supply Depot to move them to the VAULT, which is safe and pays the Hangar.
 		// HAUL: each depot you leave without banking adds haulStep to the next bank's multiplier, up to haulMax.
 		currency: "GEMS",
-		shop: "NOVA ARMORY",
 		rankName: "PILOT RANK",
 		unit: "SECTOR",
 		haulStep: 0.25,
@@ -1789,8 +1727,6 @@ const NOVA_CONFIG = {
 		{ id: "streak3", name: "CLEAN SWEEP", desc: "CLEAR 3 WAVES IN A ROW WITHOUT LOSING A SHIP" },
 		{ id: "streak5", name: "SPOTLESS SKY", desc: "CLEAR 5 WAVES IN A ROW WITHOUT LOSING A SHIP" },
 		{ id: "wave20", name: "FAR OUT", desc: "REACH WAVE 20" },
-		{ id: "salvage", name: "SALVAGE RIGHTS", desc: "BUY AN UPGRADE AT THE SALVAGE DOCK, THEN CLEAR A WAVE" },
-		{ id: "fullsalvage", name: "FULLY SALVAGED", desc: "MAX EVERY SALVAGE DOCK UPGRADE, THEN CLEAR A WAVE" },
 	],
 
 	achievementGoals: { gems: 20, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },

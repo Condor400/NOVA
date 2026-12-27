@@ -1,14 +1,13 @@
 "use strict";
 /* NOVA: progress
-   The vault (banked gems), the Armory, Pilot Rank, saved progress, this run,
-   the shop screen and the Nova Fleet hangar. Gems moving in and out go through
+   The vault (banked gems), Pilot Rank, saved progress, this run
+   and the Nova Fleet hangar. Gems moving in and out go through
    game/economy.js (earn, pay, bank). */
 
-// ---------- NOVA progression: vault gems, Armory, Pilot Rank ----------
+// ---------- NOVA progression: vault gems, Pilot Rank ----------
 const PROG = {
-  cur: ECO.currency, curIcon: "gem", curCol: "#6ffff0", shop: ECO.shop, rankName: ECO.rankName, unit: ECO.unit,
+  cur: ECO.currency, curIcon: "gem", curCol: "#6ffff0", rankName: ECO.rankName, unit: ECO.unit,
   lvAt: null, lvCol: VIOLET, goY: 126,
-  ach: { first: "salvage", max: "fullsalvage" },
   tracks: CFG.upgrades,
   charms: CFG.charms,
   get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
@@ -18,18 +17,17 @@ const FEAT = ECO.feats;                        // gems for feats (into the purse
 
 // ---------- RPG progress ----------
 // b40: gems are the currency. They are earned in play into the run's purse and only
-// kept once banked at a Supply Depot (game/economy.js); the vault buys Armory ranks
-// and Hangar frames.
+// kept once banked at a Supply Depot (game/economy.js); the vault buys
+// Hangar frames.
 // Every kill's XP also fills a permanent rank, which unlocks charms, more
-// charm sockets, Armory tracks and warp starts. Abilities come with the ship. In a run, XP levels give
+// charm sockets and warp starts. Abilities come with the ship. In a run, XP levels give
 // boon cards when ECO.levelUpBoonCards is on. Saves: arcade.<id>.vault / .shop / .rank
 // (the old .bank key held Nova Shards: it is no longer read, no conversion).
-const PR_COST = CFG.upgradeCosts;
 const PR_RANK_BASE = ECO.rankBase, PR_RANK_STEP = ECO.rankStep;   // rank r needs BASE + STEP x r XP
 const PR_CHARM_RANK = ECO.charmRank, PR_SOCKET_RANKS = ECO.socketRanks;
 const PR_BANK_KEY = "arcade." + GAME_ID + ".vault", PR_SHOP_KEY = "arcade." + GAME_ID + ".shop", PR_RANK_KEY = "arcade." + GAME_ID + ".rank";
 const PR_RARITY = CFG.rarity;
-if (typeof FONT === "object") {                       // two glyphs the shop needs
+if (typeof FONT === "object") {                       // two glyphs the font lacks
   FONT["%"] = FONT["%"] || "101001010100101";
   FONT[">"] = FONT[">"] || "100010001010100";
 }
@@ -67,7 +65,7 @@ const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y 
 let prBankN = 0, prScrap = 0, prShop = null, prRankXP = 0, prBest = 0;   // prScrap: salvage scrap (b41)
 function prLoad() {
   try { const v = JSON.parse(localStorage.getItem(PR_BANK_KEY) || "{}"), n = v && Number(v.gems); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; prScrap = Math.max(0, (v && v.scrap) | 0); } catch (e) { prBankN = 0; prScrap = 0; }
-  prShop = { r: {}, own: [], eq: [], s2: SHIPS[0].id, warp: 0 };   // older saves' ability picks (s1, s3) are dropped
+  prShop = { r: {}, own: [], eq: [], up: {}, s2: SHIPS[0].id, warp: 0 };   // r: old Armory ranks, up: { ship id: [ship upgrade ids] }; older saves' ability picks (s1, s3) are dropped
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
     if (s && typeof s === "object") {
@@ -78,6 +76,10 @@ function prLoad() {
       const ids = PROG.charms.map(c => c.id);
       if (Array.isArray(s.own)) prShop.own = s.own.filter(id => ids.includes(id) || SHIP_IDS.includes(id));   // charms and Hangar ships
       if (Array.isArray(s.eq)) prShop.eq = s.eq.filter(id => ids.includes(id) && prShop.own.includes(id)).slice(0, 6);
+      for (const h of SHIPS) {
+        const a = s.up && s.up[h.id], had = Array.isArray(a) ? upgradesFor(h).map(u => u.id).filter(id => a.includes(id)) : [];
+        if (had.length) prShop.up[h.id] = had;
+      }
       if (shipOwned(s.s2)) prShop.s2 = s.s2;            // s2: the ship you fly
       prShop.warp = clamp(s.warp | 0, 0, PROG.warp.length);
     }
@@ -104,12 +106,10 @@ function prUnlocks() {
   const u = [{ rank: PR_CHARM_RANK, text: "DEPOT CHARMS: 1 SLOT" }];
   PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + startName(w.wave) }));
   PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "DEPOT CHARM SLOT " + (i + 2) }));
-  PROG.tracks.forEach(t => { if ((t.rank || 1) > 1) u.push({ rank: t.rank, text: "ARMORY " + t.name }); });
   return u.sort((a, b) => a.rank - b.rank);
 }
 const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // what the game reads
-const tr = id => (prShop.r[id] | 0);                          // shop rank of a track
 const ch = id => prRun.charms.includes(id);                   // charm equipped for this run
 // the ability on button 0 or 1: fixed per ship (ships[].abilities in data/config.js)
 const shipAbilityIds = h => ((h || {}).abilities || []).filter(id => ABILITIES.some(a => a.id === id)).slice(0, 2);
@@ -118,17 +118,16 @@ const prSlot = n => shipAbilityIds(hullNow())[n] || null;
 // the ship's ally (ships[].wingman), called with its own button
 const shipWingman = h => ABILITIES.find(a => a.id === (h || {}).wingman && a.type === "wing") || null;
 const prSockets = () => PR_SOCKET_RANKS.filter(r => prRank() >= r).length;
-const prAllMaxed = () => PROG.tracks.every(t => tr(t.id) >= t.max);
 
 // ----- this run -----
 let prRun = { boons: {}, charms: [], s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
-let prChoice = null, prShopOpen = false, prSel = -1, prMsg = "", prMsg2 = "", prMsgT = 0, prResuming = false, prLastGain = 0;
+let prChoice = null, prMsg = "", prMsg2 = "", prMsgT = 0, prResuming = false, prLastGain = 0;
 const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 // call from startGame (after the game has reset itself). Returns the warp entry, or null.
 function prStart() {
   prRun = { boons: {}, charms: [], s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
-  prChoice = null; prShopOpen = false; prLastGain = 0;
+  prChoice = null; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
   const w = prShop.warp > 0 ? PROG.warp[prShop.warp - 1] : null;
   if (!w || !prWarpOpen(w)) return null;
@@ -152,12 +151,13 @@ function prWaveReached(w) { if (w > prBest) { prBest = w; prSave(); } }
 // game over: the purse is lost (b40, Connor: bank it or lose it). prLastGain = gems lost, for the screen.
 function prGameOver(w) { prWaveReached(w); prLastGain = losePurse("dead"); prSave(); }
 const lostText = () => [prLastGain > 0 ? prLastGain + " GEMS" : "", lostParts ? lostParts + (lostParts > 1 ? " PARTS" : " PART") : ""].filter(Boolean).join(" AND ");
-// the shop loadout a run starts with, for run stats
+// the loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
   return [...shipAbilityIds(hullNow()).map(id => "ABILITY " + nm(ABILITIES, id)), ...[shipWingman(hullNow())].filter(Boolean).map(A => "ALLY " + A.name), "SHIP " + nm(SHIPS, prRun.s2),
     ...prRun.charms.map(id => "CHARM " + nm(PROG.charms, id)),
-    ...PROG.tracks.filter(t => tr(t.id) > 0).map(t => t.name + " " + tr(t.id)),
+    ...PROG.tracks.filter(t => armoryRanks()[t.id] > 0).map(t => t.name + " " + prShop.r[t.id]),
+    ...ownedUpgrades(hullNow()).map(id => "UPGRADE " + nm(SHIP_UPGRADES, id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
 }
 // the run's loadout as ids, for the run stats (game/core.js): read after the ship has launched
@@ -165,7 +165,7 @@ function prStatMeta(warp) {
   const st = S(), stats = {};
   for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
   let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
-  return { ship: prRun.s2, ab: [prSlot(0) || "", prSlot(1) || "", (shipWingman(hullNow()) || { id: "" }).id], ch: prRun.charms.slice(), ar: Object.assign({}, prShop.r),
+  return { ship: prRun.s2, ab: [prSlot(0) || "", prSlot(1) || "", (shipWingman(hullNow()) || { id: "" }).id], ch: prRun.charms.slice(), ar: Object.assign({}, armoryRanks()), up: ownedUpgrades(hullNow()),
     rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats, scr: statScreen() };
 }
 // between waves: true while boon cards are open (the game waits)
@@ -226,37 +226,11 @@ function prLoadRun(d) {
   prRun.pending = clamp(d.p | 0, 0, 9); prRun.rerolls = clamp(d.r | 0, 0, 9);
 }
 
-// ----- the shop screen (opened from the title or game-over screen) -----
-const PR_ROW = i => ({ x: 6 + (i % 2) * 115, y: 35 + Math.floor(i / 2) * 22, w: 113, h: 20 });   // two columns (b4: 10 tracks)
-const PR_BACK = { x: 6, y: 230, w: 64, h: 16 }, PR_GO = { x: 170, y: 230, w: 64, h: 16 }, PR_WARP = { x: 74, y: 230, w: 92, h: 16 };
-const PR_ACT = { x: 172, y: 197, w: 62, h: 14 };          // the selected track's BUY button
-const PR_T_SHOP = { x: 14, y: 139, w: 98, h: 16 }, PR_T_WARP = { x: 122, y: 241, w: 104, h: 13 };
+// ----- the warp start and the title screen's buttons -----
+const PR_T_WARP = { x: 122, y: 241, w: 104, h: 13 };
 const NOVA_T_LAUNCH = { x: 54, y: 105, w: 132, h: 24 };
 const prWarpOpenCount = () => PROG.warp.filter(prWarpOpen).length;
 function prSay(a, b, t = 1.6) { prMsg = a; prMsg2 = b || ""; prMsgT = t; }
-function prCost(t) { const r = tr(t.id); return r >= t.max ? 0 : t.cost ? Math.round(t.cost[0] + t.cost[1] * r) : (t.costs || PR_COST)[Math.min(r, (t.costs || PR_COST).length - 1)]; }
-const prTrackLocked = t => prRank() < (t.rank || 1);
-function prBuyTrack(i) {
-  const t = PROG.tracks[i], r = tr(t.id);
-  if (r >= t.max) { prSay("MAXED", t.name); beep(160, 0.1); return; }
-  if (prTrackLocked(t)) { prSay("UNLOCKS AT RANK " + t.rank, t.desc); beep(160, 0.1); return; }
-  const cost = prCost(t);
-  if (!pay({ gems: cost, from: "vault" }, "armory." + t.id)) { prSay("NOT ENOUGH " + PROG.cur, "NEED " + cost); beep(160, 0.1); return; }
-  prShop.r[t.id] = r + 1; prSave(); statsDirty();
-  if (PROG.ach) { unlock(PROG.ach.first); if (prAllMaxed()) unlock(PROG.ach.max); }
-  prSay(t.name + " RANK " + (r + 1), t.desc); beep(988, 0.08); beep(1318, 0.12);
-}
-// tapping a track only selects it; its own button (PR_ACT) buys it. Charms are sold at the Supply Depot now.
-function prSelect(i) {
-  prSel = i; beep(660);
-  const t = PROG.tracks[i]; prSay(t.name + "  " + tr(t.id) + "/" + t.max, t.desc, 999);
-}
-function prActLabel() {
-  const t = PROG.tracks[prSel];
-  if (!t) return "";
-  return tr(t.id) >= t.max ? "MAXED" : prTrackLocked(t) ? "RANK " + t.rank : "BUY " + prCost(t);
-}
-function prAct() { if (prSel >= 0) prBuyTrack(prSel); }
 function prCycleWarp() {
   const opts = [0].concat(PROG.warp.map((w, i) => prWarpOpen(w) ? i + 1 : -1).filter(i => i > 0));
   if (opts.length < 2) { const w = PROG.warp[0]; prSay("WARP START UNLOCKS AT RANK " + w.rank, "AND A BEST " + PROG.unit + " OF " + w.best); beep(160, 0.1); return; }
@@ -268,7 +242,6 @@ function prCycleWarp() {
 // where a run starts, by name: a start on the first sector of a dive is that dive
 const startName = w => isDiveStart(w) ? "DIVE " + diveOf(w) : PROG.unit + " " + w;
 const prWarpLabel = () => { const w = prShop.warp > 0 && prWarpOpen(PROG.warp[prShop.warp - 1]) ? PROG.warp[prShop.warp - 1] : null; return startName(w ? w.wave : 1); };
-function prOpenShop() { psSoon(0); prShopOpen = true; prSel = -1; prMsgT = 0; state = "title"; beep(880); if (PROG.onShop) PROG.onShop(); }
 // taps on the game screen. Returns true when the progress screens used it.
 function prTap(q, ready) {
   const on = q.x >= 0 && q.x < W && q.y >= 0 && q.y < H;
@@ -278,18 +251,8 @@ function prTap(q, ready) {
     if (prIn(q, PR_REROLL)) prReroll();
     return true;
   }
-  if (state === "title" && prShopOpen) {
-    if (!on) return true;
-    if (prSel >= 0 && prIn(q, PR_ACT)) { prAct(); return true; }
-    for (let i = 0; i < PROG.tracks.length; i++) if (prIn(q, PR_ROW(i))) { prSelect(i); return true; }
-    if (prIn(q, PR_WARP)) { prCycleWarp(); return true; }
-    if (prIn(q, PR_BACK)) { prShopOpen = false; beep(660); return true; }
-    if (prIn(q, PR_GO)) { prShopOpen = false; startGame(); return true; }
-    return true;
-  }
-  if (state === "gameover" && ready && on && prIn(q, GO_SHOP)) { prOpenShop(); return true; }
+  if (state === "gameover" && ready && on && prIn(q, GO_HANG)) { state = "title"; openHangar(); return true; }
   if (state === "title" && ready && on) {
-    if (prIn(q, PR_T_SHOP)) { prOpenShop(); return true; }
     if (prIn(q, PR_T_WARP)) { prCycleWarp(); return true; }
   }
   return false;
@@ -327,61 +290,12 @@ function prDrawCards() {
   prBox(PR_REROLL.x, PR_REROLL.y, PR_REROLL.w, PR_REROLL.h, prRun.rerolls > 0 ? "#22222e" : "#111116", prRun.rerolls > 0 ? "#8888aa" : "#333333");
   text("REROLL  X" + prRun.rerolls, W / 2, PR_REROLL.y + 6, prRun.rerolls > 0 ? "#ffffff" : "#666666", 1, "center");
 }
-function prDrawShop() {
-  ctx.fillStyle = "rgba(4,4,10,0.94)"; ctx.fillRect(2, 9, W - 4, 245);
-  text(PROG.shop, W / 2, 12, PROG.curCol, 1, "center");
-  const ri = prRankInfo();
-  text(PROG.rankName + " " + ri.rank, 8, 21, PROG.lvCol || "#a58cff");
-  ctx.fillStyle = "#333"; ctx.fillRect(8, 28, 100, 3); ctx.fillStyle = PROG.lvCol || "#a58cff"; ctx.fillRect(8, 28, Math.round(100 * ri.into / ri.need), 3);
-  const nu = prNextUnlock();
-  text(nu ? "NEXT AT " + nu.rank + ": " + nu.text : "EVERYTHING UNLOCKED", 112, 27, "#888888");
-  prCurIcon(176, 19); text(String(prBankN), 232, 20, PROG.curCol, 1, "right");
-  PROG.tracks.forEach((t, i) => {
-    const b = PR_ROW(i), r = tr(t.id), sel = prSel === i, lock = prTrackLocked(t);
-    prBox(b.x, b.y, b.w, b.h, sel ? "#24203a" : lock ? "#0c0c10" : "#12121a", sel ? "#62eaff" : "#333344");
-    ctx.fillStyle = "#06060a"; ctx.fillRect(b.x + 2, b.y + 3, 13, 13); prIcon(lock ? "lock" : t.icon, b.x + 8.5, b.y + 9.5, lock ? "#555555" : PROG.curCol);
-    text(t.name, b.x + 18, b.y + 3, lock ? "#666666" : "#ffffff");
-    text(r + "/" + t.max, b.x + 18, b.y + 11, "#9a98b8");
-    if (lock) text("RANK " + t.rank, b.x + b.w - 3, b.y + 11, "#666666", 1, "right");
-    else if (r >= t.max) text("MAX", b.x + b.w - 3, b.y + 11, "#a58cff", 1, "right");
-    else { const c = prCost(t); text(String(c), b.x + b.w - 3, b.y + 11, prBankN >= c ? PROG.curCol : "#666666", 1, "right"); }
-    ctx.fillStyle = "#333344"; ctx.fillRect(b.x + 18, b.y + 17, b.w - 21, 1);
-    ctx.fillStyle = PROG.curCol; ctx.fillRect(b.x + 18, b.y + 17, Math.round((b.w - 21) * r / t.max), 1);
-  });
-  if (prMsgT > 0) {                                 // the selection's name and what it does, beside its button
-    const right = prSel >= 0 ? 41 : 56;
-    text(prMsg.slice(0, right), 8, 197, "#62eaff");
-    if (prMsg2) text(prMsg2.slice(0, right), 8, 204, "#cccccc");
-  }
-  if (prSel >= 0) {
-    const lab = prActLabel(), live = /^(BUY|EQUIP|REMOVE)/.test(lab), afford = !/^BUY/.test(lab) || prBankN >= +lab.slice(4);
-    prBox(PR_ACT.x, PR_ACT.y, PR_ACT.w, PR_ACT.h, live && afford ? "#102a36" : "#111116", live && afford ? "#52e6ff" : "#444455");
-    text(lab, PR_ACT.x + PR_ACT.w / 2, PR_ACT.y + 5, live && afford ? "#62eaff" : "#777777", 1, "center");
-  }
-  const sk = prSockets();                            // abilities come with the ship now (Hangar): this row shows them
-  text(sk ? "DEPOT CHARM SLOTS " + sk + "/" + PR_SOCKET_RANKS.length : "DEPOT CHARMS AT RANK " + PR_CHARM_RANK, 232, 150, "#a58cff", 1, "right");
-  const hn = hullNow();
-  text("ABILITIES", 8, 150, "#c8c0d8");
-  text(hn.name + ": " + shipAbilityIds(hn).map(id => abilityById(id).name).join(" + "), 8, 162, "#ffffff");
-  text("WINGMAN: " + (shipWingman(hn) || { name: "NONE" }).name + " (NOT IN BOSS SECTORS)", 8, 172, "#8ea9c4");
-  prBox(PR_BACK.x, PR_BACK.y, PR_BACK.w, PR_BACK.h, "#12121a", "#666688");
-  text("BACK", PR_BACK.x + PR_BACK.w / 2, PR_BACK.y + 6, "#ffffff", 1, "center");
-  const wo = prWarpOpenCount() > 0;
-  prBox(PR_WARP.x, PR_WARP.y, PR_WARP.w, PR_WARP.h, "#12121a", wo ? "#666688" : "#333344");
-  text("START " + prWarpLabel(), PR_WARP.x + PR_WARP.w / 2, PR_WARP.y + 6, wo ? "#ffffff" : "#666666", 1, "center");
-  prBox(PR_GO.x, PR_GO.y, PR_GO.w, PR_GO.h, "#0b1725", "#62eaff");
-  text("PLAY", PR_GO.x + PR_GO.w / 2, PR_GO.y + 6, "#62eaff", 1, "center");
-}
 // call at the end of the game's draw()
 function prDraw(ready) {
   if (state === "play" || state === "dying") prDrawLv();
   if (prChoice) { prDrawCards(); return; }
-  if (state === "title" && prShopOpen) { prDrawShop(); return; }
   if (state === "gameover" && ready && PROG.goY && !homeRun) text(lostText() ? "UNBANKED: " + lostText() + " LOST" : "NOTHING LOST: BANK AT DEPOTS", W / 2, PROG.goY, lostText() ? "#ff6b6b" : "#8ab8b4", 1, "center");
   if (state === "title" && ready) {
-    prBox(PR_T_SHOP.x, PR_T_SHOP.y, PR_T_SHOP.w, PR_T_SHOP.h, "#0b1725", "#527087");
-    prCurIcon(PR_T_SHOP.x + 4, PR_T_SHOP.y + 3);
-    text("ARMORY " + prBankN, PR_T_SHOP.x + 62, PR_T_SHOP.y + 4, "#62eaff", 1, "center");
     if (prWarpOpenCount()) {
       prBox(PR_T_WARP.x, PR_T_WARP.y, PR_T_WARP.w, PR_T_WARP.h, "#0c0c14", "#8888aa");
       text("START " + prWarpLabel(), PR_T_WARP.x + PR_T_WARP.w / 2, PR_T_WARP.y + 4, "#ffffff", 1, "center");
@@ -402,7 +316,7 @@ const HG_BACK = { x: 6, y: 226, w: 64, h: 18 }, HG_GO = { x: 170, y: 226, w: 64,
 const HG_LORE = { x: 186, y: 204, w: 48, h: 11 };          // LORE / FLEET toggle, right of the GUN line
 const HG_PANEL = { x: 6, y: 29, w: 228, h: 172 };          // the LORE page covers the frame cards
 const HG_PREV = { x: 186, y: 33, w: 20, h: 18 }, HG_NEXT = { x: 210, y: 33, w: 20, h: 18 };
-const PR_T_HANG = { x: 127, y: 139, w: 99, h: 15 };
+const PR_T_HANG = { x: 54, y: 138, w: 132, h: 15 };
 function openHangar() { psSoon(0); hangarOpen = true; hangSel = -1; hangLore = false; hangBp = false; hangPart = -1; prMsgT = 0; beep(880); }
 // the frame the bottom rows (and the LORE page) are about: the selected one, else the active one
 const hangarShown = () => hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === prShop.s2));
@@ -449,7 +363,7 @@ function hangarFab(how) {
 // taps while the Hangar is open (q on the 240 x 256 screen); true when used
 function hangarTap(q) {
   if (!hangarOpen) {
-    if (state === "title" && !prShopOpen && prIn(q, PR_T_HANG)) { openHangar(); return true; }
+    if (state === "title" && prIn(q, PR_T_HANG)) { openHangar(); return true; }
     return false;
   }
   if (prIn(q, HG_LORE)) {                                    // open the shown frame's story, or go back to the cards
@@ -473,9 +387,9 @@ function hangarTap(q) {
   else if (prIn(q, HG_GO)) { hangarOpen = false; startGame(); }
   return true;
 }
-// a ship's key stats (with your Armory upgrades), for the Hangar
+// a ship's key stats (with your mastery and upgrades), for the Hangar
 function hangarStatLine(h) {
-  const st = computeStats({ ship: h, upgrades: prShop.r, rank: 0, mastery: masteryLv(h.id) });
+  const st = computeStats(shipBuild(h));
   return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
     " RNG " + Math.round(st.shotSpeed * st.shotLife) + " ABL " + st.charges + (st.shield > 0 ? " SHLD" : "") + ((h.orbiters || []).length ? " DRN " + h.orbiters.length : "");
 }
@@ -550,7 +464,7 @@ function drawHangarLore(p, h) {
   text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
   text(shipLine(h) || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
   text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : "PARTS " + partsOf(h.id).length + "/" + blueprint(h.id).length, b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : "#c8902c");
-  const rt = shipRatings(h);                                 // FLIGHT+GUN rating: with your Armory now, and fully upgraded
+  const rt = shipRatings(h);                                 // FLIGHT+GUN rating: now, and at top mastery with every upgrade
   text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 58, b.y + 49, hangarGrowCol(h));
   text("RATING " + rt.now + " (MAX " + rt.max + ")", b.x + 118, b.y + 49, "#aab8ca");
   for (const [r, s] of [[HG_PREV, "<"], [HG_NEXT, ">"]]) {

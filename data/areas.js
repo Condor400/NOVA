@@ -160,7 +160,6 @@ const AREAS = {
       { id: "wingarms", name: "WINGMAN ARMS", desc: "WINGMAN OR GUNSHIP FIRES ITS BIG BOLT MORE OFTEN", cost: 5, max: 2, needs: "wingmen",
         wing: { sigEvery: -1, sigMin: 2, sigNew: { every: 5, dmg: 1, pierce: 0, speedMul: 1.15, lifeMul: 1 } } },
       { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON WINGMAN OR GUNSHIP, THIS RUN", cost: 4, max: 2, needs: "wingmen", wing: { shield: 1 } },
-      // LAST LIGHT and KINETIC PLATING are charms now (CFG.charms), sold below the items
     ],
     // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your
     // charm slots (Pilot Rank), and each costs charmStep gems more than the last

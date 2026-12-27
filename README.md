@@ -11,7 +11,7 @@ A pixel-art drifting-rock space shooter for iPad.
 
 | File | What it holds |
 | --- | --- |
-| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, Armory upgrades, charms, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
+| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, ship upgrades (and the old Armory ranks, off unless `armoryBonuses` is true), charms, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`, `MISSILE_ART`: every sprite (16-bit style), menu icon, ability slot and signature missile. |
 | `data/sprites-fine.js` | `FINE_SPRITES`: the same sprites with 3 x 3 dots per pixel, drawn when the field is fine (`graphics.finePixels: 3`; `?fine=0` or `?fine=1` in the page's address overrides it). |
@@ -32,9 +32,9 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/sound.js` | `playSound`, `sfx.<event>()` and per-ship sounds. |
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
-| `game/progress.js` | The vault, Armory, Pilot Rank, saving, the shop screen and the Hangar. |
+| `game/progress.js` | The vault, Pilot Rank, saving and the Hangar. |
 | `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the dive missions that pay Harbinger and Nova Prime parts. |
-| `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Armory, Hangar, depot) for the later hub. |
+| `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and gems, the one currency: purse (at risk) and vault (banked), BANK and the haul bonus, run gem flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
 | `game/abilities.js` | The two ability buttons, the wingman button, and orbiters (classes, stats, powers). |
@@ -76,12 +76,12 @@ DEVELOPER menu tabs:
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
 - **RUNS:** lifetime totals and every recorded run (orange = cheats or a tuned ship were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
-- **UNLOCK:** add vault gems, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; max the Armory; clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
-- **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current Armory and mastery. On the GUN page, CHOOSE picks any weapon for the ship and TUNE opens that weapon: its rounds, traits, signature bolt and sounds (a weapon's changes count for every ship that carries it, and a wingman's signature bolt). SOUND picks the ship's engine, warp, shield and death sounds; PLAY hears one. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship, one gun or everything back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked.
+- **UNLOCK:** add vault gems, XP, best wave or high score; unlock every ship and achievement; +20 gems in the current run; SHIP UPGRADES: ON flies with every upgrade the ship can have until the game is reopened (nothing is saved); clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
+- **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current upgrades and mastery. On the GUN page, CHOOSE picks any weapon for the ship and TUNE opens that weapon: its rounds, traits, signature bolt and sounds (a weapon's changes count for every ship that carries it, and a wingman's signature bolt). SOUND picks the ship's engine, warp, shield and death sounds; PLAY hears one. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship, one gun or everything back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked.
 
 ## Menus
 
-The title, Armory, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Armory and the Hangar, tap an item to select it, then use its BUY / EQUIP button.
+The title, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Hangar, tap a frame to select it, then use its own button.
 
 ## Orbiters
 
@@ -123,7 +123,7 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 A ship's final stats are worked out like this:
 
 ```
-base (stats) → the ship's boons → Armory upgrades → charms fitted at the Supply Depot this run
+base (stats) → the ship's boons → mastery perks → the ship's own upgrades (`shipUpgrades`) → charms fitted at the Supply Depot this run
 ```
 
 Every modifier has the same shape, `{ statName: { add, pct, mul } }`, and the values are **per level**:
@@ -184,7 +184,7 @@ A run record holds:
 | `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
 | `wn` | The sectors whose finale was won, such as `[15, 30]`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab), or `tune` for a tuned ship (the changes are in `m.tune`: { value: [config.js, tuned] }). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), Armory ranks `ar`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
+| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), old Armory ranks that count `ar` (empty while `armoryBonuses` is off), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault gems before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |

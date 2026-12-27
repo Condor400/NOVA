@@ -70,16 +70,15 @@ const MENU = {
   },
   saveLine: s => "WAVE " + s.wave + "   SCORE " + String(s.score).padStart(6, "0"),
   howTo: [
-    { title: "SHOP AND RANK", text: [
+    { title: "GEMS AND RANK", text: [
       "#GEMS",
       "Gems are NOVA's only currency. Gems you pick up in a mission (plus wave bounties, events, bosses and feats like clean waves) go into your PURSE, shown as GEMS on the HUD.",
       "The purse is at risk: GAME OVER or quitting loses every gem in it. BANK gems at a SUPPLY DEPOT to move them into your VAULT, where they are safe for good.",
       "HAUL BONUS: every depot you leave without banking adds 25% to your next bank, up to double. Banking any amount resets it, so bank early to play safe or hold out for a bigger haul.",
-      "Purse gems pay for depot services, stock and charms. Vault gems pay for the ARMORY and new frames in the HANGAR. Pilot Ranks and challenges pay gems straight into the vault.",
-      "#NOVA ARMORY",
+      "Purse gems pay for depot services, stock and charms. Vault gems pay for new frames in the HANGAR. Pilot Ranks and challenges pay gems straight into the vault.",
+      "#SHIPS AND CHARMS",
       "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK at a depot. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault gems can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse gems, banked on the spot. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: each one is won on its own DIVE MISSION, past sector 15.",
-      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons.",
-      "Open NOVA ARMORY to improve your frame, weapons and systems. Tap an upgrade once to inspect it, then again to buy it. Abilities are not bought or picked: every frame in the HANGAR carries its own two.",
+      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and its own two abilities.",
       "CHARMS are sold for gems at the SUPPLY DEPOT during a mission. They turn up at random in each stop's stock, and a charm lasts the rest of that mission. Each one costs more than the last. Your Pilot Rank sets how many you can fit: one slot at rank 4, two at rank 12, three at rank 20.",
       "#PILOT RANK",
       "Every piece you break fills your Pilot Rank, which never goes down. It unlocks depot charm slots (up to three), warp starts, and advanced abilities.",
@@ -92,7 +91,7 @@ const MENU = {
       "The XP you earn in a ship also levels that ship's MASTERY (shown as M1 to M10 in the Hangar). Each level adds a small perk to that ship only.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames.",
-      "Each frame also has a GROWTH rate (shown on its Hangar card): how much it gains from Armory upgrades and mastery in speed, thrust, fuel, turning, fire rate and range. The SPARROW starter grows at the normal rate, NOVA PRIME (the endgame flagship) grows the most, and the strong fleet frames grow slower. Shields, spare ships and drones never scale.",
+      "Each frame also has a GROWTH rate (shown on its Hangar card): how much it gains from mastery in speed, thrust, fuel, turning, fire rate and range. The SPARROW starter grows at the normal rate, NOVA PRIME (the endgame flagship) grows the most, and the strong fleet frames grow slower. Shields, spare ships and drones never scale.",
       "#YOUR SAVE",
       "Pick PROFILE in the menu (top left) to see your service record. From the title screen it can also BACK UP your save as text you paste somewhere safe, RESTORE a backup, or ERASE all progress for a fresh start. Your settings are never touched.",
     ] },
@@ -126,7 +125,7 @@ const MENU = {
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
       "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds.",
-      "A new large meteor joins every 2 sectors, up to 8. Flitters and additional raiders join as sectors advance. On a bigger screen (iPad) the sky is bigger, with more of everything. Reserve frames come from the NOVA ARMORY and Emergency Frame boon.",
+      "A new large meteor joins every 2 sectors, up to 8. Flitters and additional raiders join as sectors advance. On a bigger screen (iPad) the sky is bigger, with more of everything.",
       "#SPEED BONUS",
       "Meteors and Flitters you break while flying fast pay more: x2 from about half your top speed, x4 near top speed. The SPD meter beside the stick shows it, with the bonus under it; the marks are where each bonus starts.",
     ] },
@@ -705,7 +704,7 @@ function menuReturnToTitle() {
     try { prWaveReached(wave); losePurse("quit"); prSave(); } catch (e) {}
     statsEnd(score, "quit");                         // kept in the run history marked as a quit (for balancing)
   }
-  prChoice = null; prShopOpen = false; paused = false;
+  prChoice = null; paused = false;
   state = "title"; ship = null; runSt = null; runSummary = null;
   shots = []; eshots = []; rocks = []; raiders = []; mines = []; comets = [];
   gems = []; particles = []; popups = []; boss = null; orbiters = []; flitters = []; blastRings = []; cometDue = false;

@@ -38,7 +38,7 @@ window.addEventListener("pointerdown", e => {
   const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
   if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
   if (depotOpen) { depotTap(bq); return; }                   // the Supply Depot's trade screen
-  if (state === "title" && !hangarOpen && !prShopOpen && !pilotOpen && prIn(bq, NOVA_T_LAUNCH)) { startGame(); return; }
+  if (state === "title" && !hangarOpen && !pilotOpen && prIn(bq, NOVA_T_LAUNCH)) { startGame(); return; }
   if (state === "title" && pilotTap(bq)) return;
   if (state === "title" && hangarTap(bq)) return;
   if (prTap(bq, ready())) return;
