@@ -93,21 +93,10 @@ function drawLip(x, y, R, a, hue, dir) {
   }
   F.done();
 }
-// the mouth to the next wave, with what waits behind it: its name, area, multiplier and heat
+// the mouth to the next wave
 function drawExitMouth(g, open) {
-  const c = mouthAt(g.side), w = wave + 1, e = open * open * (3 - 2 * open);
-  drawMouth(c.x, c.y, MOUTH.r * e, e, holeHue(w), 1, ship);
-  if (open < 1) return;
-  const al = g.side === "right" ? "right" : "left", lx = c.x + (al === "left" ? 1 : -1) * MOUTH.labelX, col = g.area.col;
-  let ly = Math.max(TOP + 11, Math.round(c.y - 20) + TOP);
-  const line = (t, tc) => { text(t, lx, ly, tc, 1, al); ly += 8; };
-  line("WAVE " + w, "#ffffff"); line(rowName(w) || g.area.name, EVENT_COL); line(g.area.name, col);
-  const mt = "SCORE " + mulText(g.mods.score), pw = g.heat.length * 5, tw = mt.length * 4;
-  const x0 = al === "left" ? lx : lx - tw - pw - (pw ? 2 : 0);
-  text(mt, x0, ly, "#ffffff");
-  for (let k = 0; k < g.heat.length; k++) drawHeatPip(x0 + tw + 2 + k * 5, ly, g.heat[k]);
-  ly += 8;
-  if (g.heat.length) for (const h of g.heat) line(h.name, HEAT_COL); else line(g.area.desc, "#9a98b8");
+  const c = mouthAt(g.side), e = open * open * (3 - 2 * open);
+  drawMouth(c.x, c.y, MOUTH.r * e, e, holeHue(wave + 1), 1, ship);
 }
 // draw the sector you leave, and the one ahead inside the opening mouth. far, near: what draws each of them
 function holeSplit(near, far) {

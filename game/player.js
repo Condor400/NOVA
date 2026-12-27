@@ -288,11 +288,10 @@ function sigStreakSet(n) {
   return true;
 }
 function sigStreakHit() {                                             // you destroyed a fast meteor (killComet)
-  const C = sigGun();
-  if (state === "play" && sigStreakSet(sigStreak + 1) && C) popup(ship.x, ship.y - 16, sigStreak === SIG_STREAK_MAX ? "MAX STREAK" : "STREAK " + sigStreak);
+  if (state === "play") sigStreakSet(sigStreak + 1);
 }
 function sigStreakMiss() {                                            // one got away (updateComets)
-  if (sigStreakSet(sigStreak - CFG.sigStreak.drop) && sigGun()) popup(ship.x, ship.y - 16, sigStreak ? "STREAK " + sigStreak : "STREAK LOST");
+  sigStreakSet(sigStreak - CFG.sigStreak.drop);
 }
 // true when the next round takes a signature bolt with it: once it has re-armed on a streak, or always in OVERDRIVE
 const boltReady = w => !!(w && w.charged) && (!!abOver || (wingTimer <= 0 && sigRate() > 0));

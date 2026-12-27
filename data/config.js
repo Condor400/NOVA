@@ -1620,7 +1620,7 @@ const NOVA_CONFIG = {
 	// dive: how many more sectors a mission lasts. Beating the boss of its last one completes the game: the run ends there
 	//   and everything is banked. The missions and the ship parts they pay: data/salvage.js.
 	// haul: iridium picked up on a mission counts this many times when it is banked at the end of it
-	// homeSecs: s between the last boss going down and the victory screen
+	// homeSecs: s the win text stays up after the boss of sector 15 or the last one, before the depot or the victory screen
 	// depths: the extra rules of the first expedition, then of the mission (a row past those is only reached from the developer menu).
 	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
 	//   moreHeat   heat modifiers added to every wave but the boss's, from its row's `dive` list (AREAS.route)

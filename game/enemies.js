@@ -489,14 +489,11 @@ function updateSwarm(kind, dt, live) {
     }
   }
 }
-// a swarm is over: its members go back to their own timing; broken by a kill just now, it is SCATTERED
+// a swarm is over: its members go back to their own timing; broken by a kill just now, it scatters
 function swarmEnd(S, SW) {
   for (const e of raiders) if (e.kind === S.kind) { e.swarm = false; if (e.shoot > 50) e.shoot = rnd(0.4, 0.9); }
   swarmCool[S.kind] = time + (SW.reform || 0);
   if (time - S.kill > 0.6 || state !== "play") return;
-  const B = SWARM.bonus;
-  if (!B) return;
-  popup(S.x, S.y - 6, B.text || "SCATTERED");
   spark(S.x, S.y, "#ffffff", 10, 45, 0.4); tone(660, 0.1, "square", 0.03, 1320);
 }
 // one of a swarm died (called before it leaves raiders): mark the kill; a school (move.swarm.scatter) breaks up at once
@@ -643,7 +640,6 @@ function breakFormation(cmd, byPlayer) {
   if (!byPlayer || !n) return;
   popup(cmd.x, cmd.y - 14, addScore(FORM.bonus, "formation"));
   medal("commander", cmd.x, cmd.y);
-  bannerText = "FORMATION BROKEN"; bannerText2 = ""; bannerTimer = 1.2;
 }
 
 // ---------- elite raiders (ENEMY_DATA.elites): an affix, more points ----------
@@ -833,7 +829,6 @@ const isBossWave = w => w % BOSS.every === 0;
 const BOSS_TYPES = { harrow: BOSS, maw: ENEMY_DATA.maw, spindle: ENEMY_DATA.spindle };
 const bossKind = w => { const o = ENEMY_DATA.bossOrder.filter(k => BOSS_TYPES[k]); return o[(Math.max(1, Math.floor(w / BOSS.every)) - 1) % o.length] || "harrow"; };
 const bossDef = (b = boss) => BOSS_TYPES[b ? b.kind : "harrow"] || BOSS;
-const bossNext = () => bossDef({ kind: bossKind(wave + 1) });
 // REGISTRY: what each boss does. spawn(b) sets it up, update(b, dt, rage) moves and attacks,
 // draw(b, p, img) is optional (default: its sprite). b.entered: it can be hit once true.
 const BOSS_AI = {
@@ -983,7 +978,6 @@ function relayDown(e) {
   if (!b || !b.slots || b.slots[e.slot] !== e) return;
   b.slots[e.slot] = null; b.back[e.slot] = b.def.relays.respawn;
   const up = relaysUp(b);
-  popup(b.x, b.y - 12, up ? "SHIELD " + up + "/" + b.def.relays.n : "SHIELD DOWN!");
   if (!up) { explode(b.x, b.y, ENEMY_COL.relay[0], 18, 50); playSound("bossHit", 0.5); }
 }
 // a boss shot: aimed, never held back by the raiders' shot limit. b76: a Vetch barb in the boss's own color
@@ -1100,7 +1094,7 @@ function spawnBoss(force) {
   (BOSS_AI[kind] || BOSS_AI.harrow).spawn(boss);
   arrivalBoss(boss);                                // it comes out of the corner star (game/star.js)
   codexSee("boss." + kind); statBossStart(kind, hp);
-  bannerText = D.name; bannerText2 = I ? I.name + " READY" : "SHOOT IT DOWN"; bannerTimer = 2; sfx.boss();
+  bannerText = D.name; bannerText2 = I ? I.name + " READY" : ""; bannerTimer = 2; sfx.boss();
 }
 // Mantas that fly in beside the Harrow (2 on one side, 1 on the other), then break off and cruise
 // wing (at half hp): only this many, from where it is, and they break off at once
@@ -1165,7 +1159,7 @@ function hitBoss(dmg, x, y) {
       if (boss.gate < 1e-6) boss.gate = 0;
       deployRelays(boss); bossShed(boss);
       if (boss.def.squad) harrowTroops(boss, boss.def.squad);   // b77: a broken phase sends a squad from its deck
-      bannerText = boss.gate > 0 || !boss.def.lastStand ? "NODES REGROWING" : "LAST STAND!"; bannerText2 = boss.gate > 0 || !boss.def.lastStand ? "" : "NO MORE NODES"; bannerTimer = 1.2;
+      if (!(boss.gate > 0) && boss.def.lastStand) { bannerText = "LAST STAND!"; bannerText2 = ""; bannerTimer = 1.2; }
     }
   }
   const ai = BOSS_AI[boss.kind], d0 = dmg;
@@ -1188,7 +1182,6 @@ function killBoss() {
   prXP(D.xp);
   medalKill("boss", b); medal("harrow", b.x, b.y); if (!waveLost) { medal("flawless", b.x, b.y); pilotEvent("bossClean"); } pilotEvent("harrow");
   intelUsed(b.kind);                               // the depot's counter item was for this fight
-  bannerText = D.short + " DOWN!"; bannerText2 = ""; bannerTimer = 1.6;
   sfx.bossDown();
   boss = null;
   clearHostiles(true);                             // its Flitters and shots go with it

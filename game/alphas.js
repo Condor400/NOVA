@@ -169,7 +169,6 @@ function alphaDamage(g, dmg) {
   if (floor && g.hp <= floor) { startFlee(g); return; }
   if (!g.rage && g.hp <= g.max / 2 && g.hp > 0) {         // phase 2
     g.rage = true; explode(g.x, g.y, "#ffffff", 16, 50);
-    bannerText = g.D.rageText || ""; bannerText2 = ""; bannerTimer = g.D.rageText ? 1.2 : 0;
   }
   if (g.hp <= 0) killAlpha(g);
 }
@@ -189,7 +188,6 @@ function startFlee(g) {
   g.st = "flee"; g.fleeT = 0; g.in = false; g.tell = false; g.cloak = 0; g.flash = 0;
   g.away = ship ? Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) : Math.atan2(g.vy, g.vx);
   explode(g.x, g.y, "#ffffff", 10, 50);
-  bannerText = g.D.name + " " + F.text; bannerText2 = ""; bannerTimer = 1.6;
   const snd = playSound(F.sound);
   if (snd) snd.keep = true;
 }
@@ -371,7 +369,7 @@ function matronSacHit(g, G, sac, s) {
   popup(P.x, P.y - 6, addScore(G.sacPoints, "alpha"));
   g.stun = G.stunSecs; g.tell = false; g.st = "drift"; g.stT = 0;   // it reels: no move, no spit
   if (!matronSacsLeft(g)) {                          // the last one: its core opens
-    g.open = G.openSecs; bannerText = "ITS CORE IS OPEN"; bannerText2 = ""; bannerTimer = 1;
+    g.open = G.openSecs;
   }
 }
 ALPHA_TYPES.matron = {
@@ -395,7 +393,7 @@ ALPHA_TYPES.matron = {
     for (const s of g.sacs) if (s.flash > 0) s.flash -= dt;
     if (g.stun > 0) g.stun -= dt;
     if (g.stag > 0) g.stag -= dt;
-    if (g.open > 0) { g.open -= dt; if (g.open <= 0) { matronGrowSacs(g, G); explode(g.x, g.y, ENEMY_COL.flitter[0], 10, 30); sfx.flock(); popup(g.x, g.y - 12, "THE SACS GROW BACK"); } }
+    if (g.open > 0) { g.open -= dt; if (g.open <= 0) { matronGrowSacs(g, G); explode(g.x, g.y, ENEMY_COL.flitter[0], 10, 30); sfx.flock(); } }
     // its brood: a swarm of its own that matured spoils BROOD BREAKER
     g.broods = g.broods.filter(fl => { if (fl.grew) g.touched = true; return flitters.some(f => !f.dead && f.fl === fl); });
     const busy = g.stun > 0 || g.open > 0;
@@ -603,7 +601,7 @@ ALPHA_TYPES.stalker = {
       const i = hitRock(g.x, g.y, G.r - 1);              // lured into a meteor: it smashes the rock and hurts itself
       if (i >= 0) {
         statBy = "lure"; scoreBreak(i, g.vx * 0.3, g.vy * 0.3);
-        explode(g.x, g.y, G.col[0], 12, 45); popup(g.x, g.y - 10, "SMASH!");
+        explode(g.x, g.y, G.col[0], 12, 45);
         stalkerDaze(g, G, G.rockDaze);
         alphaDamage(g, G.rockDmg, false); statBy = "";
         return;

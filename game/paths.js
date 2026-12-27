@@ -105,21 +105,18 @@ function partToast(crates) {
   pilotToast({ kind: "part", text: n > 1 ? n + " SHIP PARTS ABOARD" : "SHIP PART ABOARD", sub: n > 1 || !P ? "" : P.name, col: "#ffd23a" });
 }
 // leaving a sector: what is still on the field comes aboard. tell: a toast for ship parts, since the next
-// sector's banner covers their own. Returns { gems, crates }, or null if there was nothing.
+// sector's banner covers their own.
 function sweepLoot(tell) {
-  const parts = gems.filter(g => g.crate), n = gems.filter(g => !g.crate && !g.core).length;
-  if (!gems.length) return null;
+  const parts = gems.filter(g => g.crate);
   for (const g of gems) collectGem(g, true);
   gems = [];
   if (tell && parts.length) partToast(parts.map(g => g.crate));
-  return { gems: n, crates: parts.length };
 }
-let depotSwept = null;                                      // what the dive swept up, for the depot's arrival banner
 // down to the Supply Depot. The next wave waits for you.
 function takeDepotGate() {
   endEvent();
   const back = true;
-  depotSwept = sweepLoot(false);
+  sweepLoot(false);
   const old = { rocks, stars, pal: pal() }, sx = ship.x, sy = ship.y, E = AREAS.enterPx;
   const ex = clamp(sx, E, FW - E), ey = E;
   setArea(DEPOT_AREA.id, []); codexSee("area." + DEPOT_AREA.id);
@@ -187,14 +184,7 @@ function updateSlide(dt) {
   ship.inv = Math.max(ship.inv, AREAS.safeSecs);
   if (s.back) { paths = s.back; gateSound(); return; }       // back from the depot
   if (area.depot) {
-    const w = depotSwept; depotSwept = null;
-    bannerText = area.name; bannerText2 = "FLY INTO THE STATION"; bannerTimer = 2.2;
-    if (w) {                                                 // leftovers were swept up on the dive: say so
-      const bits = [];
-      if (w.gems) bits.push(w.gems + " " + CURRENCY);
-      if (w.crates) bits.push(w.crates + (w.crates > 1 ? " SHIP PARTS" : " SHIP PART"));
-      bannerText2 = "PICKED UP " + bits.join(" + ") + " ON THE WAY"; bannerTimer = 3;
-    }
+    bannerText = area.name; bannerText2 = ""; bannerTimer = 2.2;
     return;
   }
   routeBanner();

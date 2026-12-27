@@ -45,7 +45,7 @@ EV_TYPES.kilonova = {
     if (st.pull && !v.merged) this.gravity(v, E, st.pull * (1 + 0.4 * k), dt);
     if (st.merge && !v.merged) {
       v.left -= dt;
-      if (late && !v.warned) { v.warned = true; bannerText = "THE STARS ARE MERGING"; bannerText2 = "GET OUTSIDE THE RING"; bannerTimer = 2.4; sfx.pulsarWarn(); }
+      if (late && !v.warned) { v.warned = true; teach("GET OUTSIDE THE RING", 2.4); sfx.pulsarWarn(); }
       if (v.left <= 0) this.merge(v, E);
     }
     if (!st.remnant && v.t > E.first && shipFree()) for (const s of v.merged ? [v] : v.s) {
@@ -88,7 +88,6 @@ EV_TYPES.kilonova = {
           ship.over = Math.max(ship.over || 0, Math.min(W.over, Math.hypot(ship.vx, ship.vy) - S().topSpeed));
           ship.overDrag = W.drag; ship.overDecay = W.decay; ship.overHold = 0.1;
           if (Math.random() < dt * 40) particles.push({ x: ship.x + rnd(-4, 4), y: ship.y + rnd(-4, 4), vx: -dx / d * 40, vy: -dy / d * 40, life: 0.3, color: "#9fc4ff" });
-          if (ship.over > 15 && !v.rode) { v.rode = true; popup(ship.x, ship.y - 10, "RIDING THE RIPPLE"); }
         }
       }
       for (const r of rocks) { const dx = r.x - q.x, dy = r.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > r0 && d <= q.r) { r.vx += dx / d * W.rock; r.vy += dy / d * W.rock; } }
@@ -151,11 +150,10 @@ EV_TYPES.kilonova = {
     v.paid = true;
     const n = E.merge.gems, a0 = rnd(0, Math.PI * 2);
     for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; gems.push({ x: v.x + Math.cos(a) * 24, y: v.y + Math.sin(a) * 24, vx: Math.cos(a) * 45, vy: Math.sin(a) * 45, life: gemLife() }); }
-    popup(v.x, v.y - 14, "FORGED: " + n + " " + CURRENCY);
   },
   clear(v, E) {
     if (!v.stage.merge) return;
-    if (!v.merged) { medal("outrun"); if (ship) popup(ship.x, ship.y - 12, "OUTRAN IT"); }   // cleared before the merger
+    if (!v.merged) medal("outrun");   // cleared before the merger
     if (!v.paid && !v.hit) this.pay(v, E);
   },
 

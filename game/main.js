@@ -80,7 +80,7 @@ function update(dt) {
 
   if (bonus && !clearing) updateBonus();             // game/bonus.js
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy() && !clearing && !bonusHolds()) {
-    clearing = true; clearTimer = !bonus && isRunEnd(wave) ? EXPED.homeSecs : PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
+    clearing = true; clearTimer = !bonus && isFinale(wave) ? EXPED.homeSecs : PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
     if (bonus) endBonus(); else sectorWon();
   }
@@ -121,13 +121,12 @@ function sectorWon() {
     cleanRun++;
     if (cleanRun >= 3) unlock("streak3");
     if (cleanRun >= 5) unlock("streak5");
-    if (cleanRun > 1) bannerText2 = cleanRun + " CLEAN IN A ROW";
   }
 }
 
 // the next wave starts. fresh: a new field (a new area), else the meteors left over stay
 function nextSector(fresh) {
-  clearing = false; wave++; prWaveReached(wave); expeditionReached(wave); statWave(wave);
+  clearing = false; winText = winText2 = ""; wave++; prWaveReached(wave); expeditionReached(wave); statWave(wave);
   achStat.thrust = 0; waveLost = false;
   if (wave >= 10) unlock("wave10");
   if (wave >= 20) unlock("wave20");
