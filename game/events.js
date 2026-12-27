@@ -21,7 +21,6 @@
 
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
 let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b75) a convoy. Never both in one wave
-let overdrive = 0;           // a weapon-energy cache: every main-gun shot brings a signature bolt for this many s
 const PULSAR = CFG.pulsar;   // its spot, spin, beams and timing
 const EV_FADE = 1;           // s to fade out after the wave is won
 
@@ -34,7 +33,7 @@ function evMake(id, name) {
   return v;
 }
 function startEvent() {
-  evt = null; enc = null; overdrive = 0; evBoosts = {}; statsDirty();
+  evt = null; enc = null; evBoosts = {}; statsDirty();
   if (state === "title") return;
   // the corner star's event joins the sector's heat, for the banner and the run stats.
   // A wave that already carries one (a resumed save, the dev EVENT button) keeps it.
@@ -61,16 +60,14 @@ function rollWaveEvent() {
 function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.beat(v, v.E, flip); }
 // the star's last breath before a superflare: the heartbeat goes silent
 const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
-// b56 (Connor): a derelict can drift in on any normal wave, never on a boss wave.
-// b75 (Connor): the convoy is a random encounter too. One roll a wave (AREAS.encounterRoll), then one of
+// RANDOM ENCOUNTERS: only on dives, never on a boss wave. One roll a wave (encounter in CFG.expedition.depths), then one of
 // the heat rows marked random (weight, fromWave), never the same one two waves running: a wave gets a
 // derelict or a convoy, never both. It turns up arrive[0..1] s into the wave.
 let encLast = null;
 function rollEncounter() {
   const M = missionAt(wave);
   if (M && M.encounter) return isBossWave(wave) ? null : makeEncounter(AREAS.heat.find(x => x.event === M.encounter));   // a mission that brings its own
-  const row = (AREAS.encounterRoll || []).find(([w]) => wave >= w);
-  if (!row || isBossWave(wave) || Math.random() >= Math.max(row[1], diveRules(wave).encounter)) return null;
+  if (isBossWave(wave) || Math.random() >= diveRules(wave).encounter) return null;
   const pool = AREAS.heat.filter(x => x.event && x.random && x.event !== encLast && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
   if (!pool.length) return null;
   return makeEncounter(weightedPick(pool, x => x.weight || 1));
@@ -83,7 +80,7 @@ function makeEncounter(h) {
   if (v && !E.arrive) { codexSee("event." + h.event); statPower("event " + h.event); }
   return v;
 }
-function endEvent() { evt = null; enc = null; overdrive = 0; evBoosts = {}; statsDirty(); }
+function endEvent() { evt = null; enc = null; evBoosts = {}; statsDirty(); }
 // one running event's frame; false once it has faded out (or an encounter never arrived before the wave was won)
 function tickEvent(v, dt) {
   v.t += dt;
@@ -94,7 +91,6 @@ function tickEvent(v, dt) {
   return true;
 }
 function updateEvent(dt) {
-  if (overdrive > 0) overdrive = Math.max(0, overdrive - dt);
   for (const id in evBoosts) if ((evBoosts[id].t -= dt) <= 0) { delete evBoosts[id]; statsDirty(); }
   if (evt && !tickEvent(evt, dt)) evt = null;
   if (enc && !tickEvent(enc, dt)) enc = null;
@@ -343,16 +339,11 @@ function rayEdge(x, y, dx, dy) {
 // an object's place across a line from (x, y) along unit (dx, dy): t along it, d off it
 function onRay(x, y, dx, dy, ox, oy) { const rx = ox - x, ry = oy - y; return { t: rx * dx + ry * dy, d: Math.abs(rx * dy - ry * dx) }; }
 const pickN = a => a[(Math.random() * a.length) | 0];
-function gemBurst(x, y, n, spd = 30) {
-  for (let k = 0; k < n; k++) { const a = rnd(0, Math.PI * 2), s = rnd(0.4, 1) * spd;
-    gems.push({ x: wrapX(x + rnd(-2, 2)), y: wrapY(y + rnd(-2, 2)), vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: gemLife() }); }
-}
 
 // ---------- upgrade caches from a derelict (b56): timed boosts, each with a bar under the top HUD ----------
 function grantCache(id, x, y) {
   const D = AREAS.events.derelict, C = D.cacheTypes[id];
   if (!C) return;
-  if (C.overdrive) overdrive = C.secs || D.cacheSecs;
   if (C.mods && C.secs) { evBoosts[id] = { t: C.secs, max: C.secs }; statsDirty(); }
   if (C.charge) { slotCharges = [s1Max(), s1Max()]; slotKills = [0, 0]; warpTimer = 0; }
   if (C.shield && ship && !guardUp) { guardUp = true; guardSrc = "ship"; }
@@ -361,15 +352,24 @@ function grantCache(id, x, y) {
   bannerText = C.name + "!"; bannerText2 = C.desc + (C.secs ? " FOR " + C.secs + "S" : ""); bannerTimer = 2;
   sfx.cache(); statPower("cache " + id);
 }
+// ---------- LEGENDARY DROPS (AREAS.legendary): one per dive, for the rest of the run ----------
+const legendPool = () => Object.keys(LEGEND).filter(id => (legends[id] | 0) < AREAS.legendary.max);
+// is this dive's legendary still out there?
+const legendDue = () => diveOf(wave) > 0 && legendDive !== diveOf(wave) && legendPool().length > 0;
+function grantLegend(x, y) {
+  if (!legendDue()) return;
+  const id = pickN(legendPool()), L = LEGEND[id], col = AREAS.legendary.col;
+  legendDive = diveOf(wave); legends[id] = (legends[id] | 0) + 1; statsDirty();
+  spark(x, y, col, 40, 110, 1, true); spark(x, y, "#ffffff", 16, 70);
+  pilotToast({ kind: "win", text: L.name, sub: L.desc, col });
+  popup(x, y - 6, "LEGENDARY!");
+  sfx.cache(); statPower("legendary " + id);
+}
 function drawBoosts() {
   const D = AREAS.events.derelict, CT = D.cacheTypes, fl = Math.floor(time * 16) % 2, bars = [];
-  if (overdrive > 0) bars.push({ name: "OVERDRIVE", col: "#ffd23a", k: overdrive / (CT.weapon.secs || D.cacheSecs), t: overdrive });
   for (const id in evBoosts) bars.push({ name: CT[id].name, col: CT[id].col, k: evBoosts[id].t / evBoosts[id].max, t: evBoosts[id].t });
   if (!bars.length) return;
-  if (overdrive > 0) {
-    evGlow(ship.x, ship.y + TOP, 13, [[0, "rgba(255,220,90,0.45)"], [0.6, "rgba(255,150,40,0.15)"], [1, "rgba(255,120,0,0)"]], Math.min(1, overdrive / 2), true);
-    pixRing(ship.x, ship.y, 9 + fl, fl ? "#ffe680" : "#ffffff", 14, 1, time * 7);
-  } else pixRing(ship.x, ship.y, 9, bars[0].col, 10, 1, time * 4);
+  pixRing(ship.x, ship.y, 9, bars[0].col, 10, 1, time * 4);
   bars.forEach((b, i) => {
     const bw = 30, bx = Math.round(FW / 2 - bw / 2), by = TOP + 15 + i * 11, late = b.t < 2 && fl;
     ctx.fillStyle = "#1a1a24"; ctx.fillRect(bx, by, bw, 2);
@@ -1504,7 +1504,7 @@ const EV_TYPES = {
   },
 
   // ------------------------------------------------------------------
-  // DERELICT FREIGHTER: shoot its containers open. Gems, drones, scrap, one weapon cache.
+  // DERELICT FREIGHTER: shoot its containers open. Points, drones, a ship part, upgrade caches, the dive's legendary.
   // ------------------------------------------------------------------
   derelict: {
     start(v, E) {
@@ -1524,6 +1524,8 @@ const EV_TYPES = {
           hp: E.crateHp, open: false, flash: 0, col: k === "drones" ? E.droneCol : pickN(E.crateCols) };   // b56: purple = drones, always and only
       });
       v.crates = v.crates.filter(c => c.kind !== "cache" || c.cache);
+      const gold = legendDue() && v.crates.find(c => c.kind === "cache");
+      if (gold) { gold.kind = "legend"; gold.col = AREAS.legendary.col; }
       v.opened = 0; v.done = false; v.blink = 0; v.told = false;
     },
     // the wreck, painted once (stern on the left, bow on the right; mirrored when it flies left):
@@ -1610,8 +1612,8 @@ const EV_TYPES = {
       c.open = true; v.opened++;
       spark(x, y, c.col, 12, 50); spark(x, y, "#ffffff", 5, 30);
       sfx.crate();
-      if (c.kind === "gems") { gemBurst(x, y, E.gems[0] + Math.floor(Math.random() * (E.gems[1] - E.gems[0] + 1)), 40); popup(x, y - 6, "GEMS!"); }
-      else if (c.kind === "scrap") { gemBurst(x, y, 1, 20); popup(x, y - 6, "SCRAP"); }
+      if (c.kind === "cargo") popup(x, y - 6, addScore(E.cargo, "event"));
+      else if (c.kind === "legend") grantLegend(x, y);
       else if (c.kind === "salvage") { dropCrates("derelict", x, y); popup(x, y - 6, "SALVAGE!"); }   // b41: a ship part (data/salvage.js)
       else if (c.kind === "drones") {               // the bad crates: hostile drones pour out
         makeSwarm(x, y, E.drones, rnd(-30, 30), rnd(-30, 30));   // b62: a Vetch larva swarm was nesting in it
@@ -1653,6 +1655,7 @@ const EV_TYPES = {
       evGlow(st, y0 + 17, 5 + Math.sin(time * 3), [[0, "rgba(255,110,50,0.5)"], [1, "rgba(255,60,20,0)"]], a, true);
       for (const c of v.crates) {
         const b = this.crateAt(v, c), bx = snap(b.x), by = snap(b.y) + TOP;
+        if (c.kind === "legend" && !c.open) { evGlow(bx + b.w / 2, by + b.h / 2, 12 + 2 * Math.sin(time * 5), [[0, rgba(c.col, 0.8)], [1, rgba(c.col, 0)]], a, true); ctx.globalAlpha = a; }
         if (FINE > 1) {
           const col = c.open ? null : c.flash > 0 ? "#ffffff" : c.col, hurt = c.hp < v.E.crateHp;
           ctx.drawImage(fineCrate(col, b.w, b.h, hurt), bx, by, b.w, b.h); continue;
@@ -1686,10 +1689,10 @@ const EV_TYPES = {
       v.dir = Math.random() < 0.5 ? 1 : -1; v.w = E.w; v.h = E.h; v.wait = E.arrive ? rnd(E.arrive[0], E.arrive[1]) : 3;
       v.x = v.dir > 0 ? -v.w / 2 - 2 : FW + v.w / 2 + 2; v.y = rnd(PH * 0.3, PH * 0.6); v.vx = E.speed * v.dir;
       v.hp = E.hp; v.flash = 0; v.st = "wait"; v.shield = 0; v.paid = false; v.boost = false; v.since = 0; v.ff = 0;   // ff: friendly damage taken this second
-      v.pods = []; v.dropT = E.drops ? E.drops.first : 0;   // b75: supply pods it throws out for you
+      v.pods = []; v.thrown = 0; v.dropT = E.drops ? E.drops.first : 0;   // b75: supply pods it throws out for you
     },
-    // b75 (Connor): the hauler helps its escort: now and then it throws out a SUPPLY POD (shield, ability
-    // charge or a special weapon: the derelict's caches, AREAS.events.derelict.cacheTypes). Fly into it.
+    // b75 (Connor): the hauler helps its escort: now and then it throws out a SUPPLY POD (one of
+    // the derelict's caches, AREAS.events.derelict.cacheTypes). Fly into it.
     dropPod(v, E) {
       const D = E.drops, kinds = Object.keys(D.kinds).filter(k => AREAS.events.derelict.cacheTypes[k]);
       if (!kinds.length) return;
@@ -1723,20 +1726,19 @@ const EV_TYPES = {
       if (v.hp > 0) return;
       v.st = "lost";
       cometBlast(v.x, v.y, 1.3); spark(v.x, v.y, "#ffcf5a", 20, 80);
-      gemBurst(v.x, v.y, E.spill, 30);
       bannerText = "CONVOY LOST"; bannerText2 = ""; bannerTimer = 1.6;
       sfx.convoyLost(); statPower("convoy lost");
     },
     pay(v, E) {
       if (v.paid || v.st === "lost") return;
       v.paid = true; v.st = "safe";
-      const perfect = v.hp >= E.hp, n = E.gems + (perfect ? E.perfectGems : 0);
-      earn(n, "event");
+      const perfect = v.hp >= E.hp;
       const at = ship && ship.alive ? ship : { x: clamp(v.x, 20, FW - 20), y: v.y };
       popup(at.x, at.y - 12, addScore(E.points, "event"));
-      popup(at.x, at.y - 20, "CONVOY SAFE +" + n + " GEMS");
+      popup(at.x, at.y - 20, "CONVOY SAFE");
       medal(perfect ? "escort" : "convoy");
       if (dropCrates("convoy", at.x, at.y - 10, { perfect })) popup(at.x, at.y - 28, "SALVAGE CRATE");   // b41: undamaged convoys pay a ship part
+      grantLegend(at.x, at.y - 30);
       sfx.convoySafe(); statPower("convoy safe");
     },
     update(v, E, dt, live) {
@@ -1755,7 +1757,7 @@ const EV_TYPES = {
       }
       if (v.st === "lost") return;
       v.since += dt;
-      if (v.st === "run" && live && E.drops && v.x > 8 && v.x < FW - 8 && (v.dropT -= dt) <= 0) { this.dropPod(v, E); v.dropT = rnd(E.drops.every[0], E.drops.every[1]); }
+      if (v.st === "run" && live && E.drops && v.thrown < E.drops.most && v.x > 8 && v.x < FW - 8 && (v.dropT -= dt) <= 0) { this.dropPod(v, E); v.thrown++; v.dropT = rnd(E.drops.every[0], E.drops.every[1]); }
       if (v.boost) v.vx += v.dir * 240 * dt;         // safe: it lights its engines and goes
       v.x += v.vx * dt;
       // the engines: a hot trail; smoke once it's hurt

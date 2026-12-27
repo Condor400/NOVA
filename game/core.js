@@ -56,7 +56,7 @@ function hullNow() {
 // ---------- SHIP STATS ----------
 // A ship's stats = CFG.stats base values, modified by (in this order):
 //   its boons (and boon cards picked this run, if enabled; a negative level is a penalty),
-//   Armory upgrades, equipped charms, and the weapon RANK earned in play.
+//   mastery perks (and old Armory ranks, if CFG.armoryBonuses), its ship upgrades, depot items and charms.
 // Every modifier is { stat: { add, pct, mul } } per level:
 //   final = (base + sum add) x (1 + sum pct) x product mul, clamped and rounded.
 const STAT_DEFS = CFG.stats, STAT_IDS = Object.keys(STAT_DEFS);
@@ -83,8 +83,15 @@ function spriteHitRadius(ship) {
   }
   return r * d.fromSprite;
 }
-// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, charms: [ids], mastery: lv, buffs }
-// Armory upgrades and mastery perks go into their own pile first: the ship's growth
+// permanent upgrades a ship can own (CFG.shipUpgrades), and shipBuild: the lasting part of what computeStats takes
+const SHIP_UPGRADES = CFG.shipUpgrades;
+const upgradesFor = h => SHIP_UPGRADES.filter(u => (u.ships || []).includes(h.id) || (u.hulls || []).includes(h.hull));   // the ones this ship can have
+let upgradeTry = false;            // developer menu: fly with every upgrade the ship can have (never saved)
+const ownedUpgrades = h => upgradesFor(h).filter(u => upgradeTry || (prShop.up[h.id] || []).includes(u.id)).map(u => u.id);
+const armoryRanks = () => CFG.armoryBonuses ? prShop.r : {};
+const shipBuild = h => ({ ship: h, upgrades: armoryRanks(), owned: ownedUpgrades(h), mastery: masteryLv(h.id) });
+// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, owned: [ship upgrade ids], charms: [ids], mastery: lv, buffs, boosts, legends: {id: n} }
+// Armory ranks and mastery perks go into their own pile first: the ship's growth
 // (ships[].growth) scales the growth stats in it, capped by CFG.growth.cap.
 const GROWTH = CFG.growth || { stats: [], cap: {} }, GROW_STAT = new Set(GROWTH.stats);
 function computeStats(o) {
@@ -110,9 +117,11 @@ function computeStats(o) {
     } else { a.add += u.add; a.pct += u.pct; }
     a.mul *= u.mul;
   }
+  for (const u of SHIP_UPGRADES) if ((o.owned || []).includes(u.id)) addMods(acc, u.mods, 1, "ship upgrade " + u.id);
   for (const id of o.charms || []) if (CHARM[id]) addMods(acc, CHARM[id].mods, 1, "charm " + id);
   const CT = AREAS.events.derelict.cacheTypes || {};
   for (const id in o.boosts || {}) if (CT[id] && CT[id].mods) addMods(acc, CT[id].mods, 1, "cache " + id);   // b56: derelict upgrade caches
+  for (const id in o.legends || {}) if (LEGEND[id]) addMods(acc, LEGEND[id].mods, o.legends[id], "legendary " + id);
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
@@ -138,32 +147,36 @@ function shipRating(st, ship) {
   }
   return keys.length ? Math.round(100 * sum / keys.length) : 100;
 }
-// every Armory track at its top rank, for the Hangar's MAX rating
-const fullArmory = () => Object.fromEntries(CFG.upgrades.map(t => [t.id, t.max | 0]));
+// everything a ship can earn, for the Hangar's MAX rating
+const fullBuild = h => ({ ship: h, upgrades: CFG.armoryBonuses ? Object.fromEntries(CFG.upgrades.map(t => [t.id, t.max | 0])) : {},
+  owned: upgradesFor(h).map(u => u.id), mastery: masteryMax() });
 function shipRatings(ship) {
   return { start: shipRating(computeStats({ ship }), ship),
-    now: shipRating(computeStats({ ship, upgrades: prShop.r, mastery: masteryLv(ship.id) }), ship),
-    max: shipRating(computeStats({ ship, upgrades: fullArmory(), mastery: masteryMax() }), ship) };
+    now: shipRating(computeStats(shipBuild(ship)), ship),
+    max: shipRating(computeStats(fullBuild(ship)), ship) };
 }
 // the stats of the ship you fly right now, worked out once a frame (statsDirty() forces it sooner)
 let statCache = null, statFrame = -1, frameNo = 0;
 let evBoosts = {};          // b56: timed upgrade caches from a derelict, { id: { t: s left, max } } (game/events.js)
+// the run's LEGENDARY drops (AREAS.legendary, found in game/events.js): { type: how many }, and the last dive that gave one
+const LEGEND = AREAS.legendary.types;
+let legends = {}, legendDive = 0;
 function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
   return statCache = computeStats(statOpts(state === "title" ? null : runBuffs));
 }
 // what S() works the stats out from; buffs = depot items (the depot's before/after line passes one more)
-const statOpts = buffs => ({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-  upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs, boosts: state === "title" ? null : evBoosts });
+const statOpts = buffs => Object.assign(shipBuild(hullNow()), { runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
+  charms: prRun.charms, buffs, boosts: state === "title" ? null : evBoosts, legends: state === "title" ? null : legends });
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own plus this run's cards
 const bl = id => ((hullNow().boons || {})[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);
-// for balancing: every ship's final stats with your current Armory (in the browser console: novaShipStats())
+// for balancing: every ship's final stats with your current upgrades and mastery (in the browser console: novaShipStats())
 window.novaShipStats = (opts = {}) => {
   const rows = {};
   for (const h of SHIPS) {
-    const st = rows[h.name] = computeStats({ ship: h, upgrades: opts.upgrades || (prShop && prShop.r), charms: opts.charms || [], mastery: opts.mastery || masteryLv(h.id) });
+    const st = rows[h.name] = computeStats(Object.assign(shipBuild(h), opts));
     const r = shipRatings(h); Object.assign(st, { growth: h.growth || 1, rating: shipRating(st, h), ratingStart: r.start, ratingMax: r.max });
     const m = h.mass || CFG.physics.mass[h.hull] || 1;           // b57: ship physics, launch acceleration = thrust / mass
     Object.assign(st, { mass: m, launch: Math.round(st.thrust * (h.sail ? h.sail.push : 1) / m) });

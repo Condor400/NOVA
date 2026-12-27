@@ -3,7 +3,7 @@
    Adds DEVELOPER to the game menu (title screen and pause menu). Its tabs:
    CHEATS, SPAWN, WAVE, MEDALS, VIEW, STATS, RUNS (run history, lifetime totals,
    export for analysis: dev/runs.js), LOG, UNLOCK (vault gems, XP, fleet,
-   charms, Armory, achievements) and TUNE (each ship's and weapon's values and sounds: dev/tune.js). Backup, restore and erase are on the game's own
+   trying ship upgrades, achievements) and TUNE (each ship's and weapon's values and sounds: dev/tune.js). Backup, restore and erase are on the game's own
    PROFILE page (game/profile.js). Only buttons act. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
@@ -105,7 +105,8 @@ function devButtons() {
     half(121, 1, "TRACKED +1 PART", devGivePart);     // b41: the tracked (or first unbuilt) blueprint's next missing part
     half(142, 0, "+20 " + CURRENCY + " IN RUN", () => { gemPurse += 20; }, { off: !run });   // charms are bought with iridium at the depot now
     half(142, 1, "DROP CRATE", () => { if (ship) dropCrate(ship.x, ship.y - 24, "harrow"); }, { off: !run });
-    half(163, 0, "MAX ARMORY", () => { PROG.tracks.forEach(t => prShop.r[t.id] = t.max); prSave(); statsDirty(); });
+    // fly with every upgrade the ship can have (config.js shipUpgrades), until the game is reopened; nothing is saved
+    half(163, 0, "SHIP UPGRADES: " + devOnOff(upgradeTry), () => { upgradeTry = !upgradeTry; statFlag("upgrades"); statsDirty(); }, { on: upgradeTry });
     half(163, 1, "+10 SCRAP", () => { prScrap += 10; prSave(); });
     row(184, "UNLOCK ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
     row(205, "CLEAR RUN STATS (HISTORY + TOTALS)", devRunsClear);

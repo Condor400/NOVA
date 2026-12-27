@@ -301,7 +301,7 @@ const PT_CELL = i => ({ x: 6 + (i % 3) * 77, y: 47 + Math.floor(i / 3) * 18, w: 
 const PT_LORE = i => ({ x: 6 + (i % 3) * 77, y: 47 + Math.floor(i / 3) * 12, w: 75, h: 11 });
 function pilotTap(q) {
   if (!pilotOpen) {
-    if (!prShopOpen && !hangarOpen && prIn(q, PT_TITLE)) { pilotOpen = true; pilotTab = 0; pilotSel = -1; beep(880); return true; }
+    if (!hangarOpen && prIn(q, PT_TITLE)) { pilotOpen = true; pilotTab = 0; pilotSel = -1; beep(880); return true; }
     return false;
   }
   for (let i = 0; i < PT_TABS.length; i++) if (prIn(q, PT_TAB(i))) {

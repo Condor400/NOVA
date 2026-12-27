@@ -17,7 +17,7 @@ const MENU = {
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       s1: slotCharges.slice(), s1Kills: slotKills.slice(), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
-      job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave() };   // Dec 21 2026: the depot's contract, counter item and HOLD
+      job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave(), leg: [legends, legendDive] };   // Dec 21 2026: the depot's contract, counter item and HOLD
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run stats
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; s.iron = false; }
@@ -52,6 +52,9 @@ const MENU = {
     gemPurse = Math.max(0, s.purse | 0); haulStops = clamp(s.haul | 0, 0, 20);
     pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : []; depotPlate = !!s.plate;
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
+    const [lg, ld] = Array.isArray(s.leg) ? s.leg : [];
+    legends = {}; for (const k in lg || {}) if (LEGEND[k]) legends[k] = clamp(lg[k] | 0, 0, AREAS.legendary.max);
+    legendDive = Math.max(0, ld | 0);
     const sj = s.job, J = sj && JOB[sj.id];
     depotJob = J ? { id: sj.id, n: clamp(sj.n | 0, 0, J.need), done: !!sj.done } : null;
     depotIntel = INTEL[s.intel] && s.intel !== "cost" ? s.intel : null;
@@ -70,16 +73,15 @@ const MENU = {
   },
   saveLine: s => "WAVE " + s.wave + "   SCORE " + String(s.score).padStart(6, "0"),
   howTo: [
-    { title: "SHOP AND RANK", text: [
+    { title: "GEMS AND RANK", text: [
       "#GEMS",
       "Gems are NOVA's only currency. Gems you pick up in a mission (plus wave bounties, events, bosses and feats like clean waves) go into your PURSE, shown as GEMS on the HUD.",
       "The purse is at risk: GAME OVER or quitting loses every gem in it. BANK gems at a SUPPLY DEPOT to move them into your VAULT, where they are safe for good.",
       "HAUL BONUS: every depot you leave without banking adds 25% to your next bank, up to double. Banking any amount resets it, so bank early to play safe or hold out for a bigger haul.",
-      "Purse gems pay for depot services, stock and charms. Vault gems pay for the ARMORY and new frames in the HANGAR. Pilot Ranks and challenges pay gems straight into the vault.",
-      "#NOVA ARMORY",
+      "Purse gems pay for depot services, stock and charms. Vault gems pay for new frames in the HANGAR. Pilot Ranks and challenges pay gems straight into the vault.",
+      "#SHIPS AND CHARMS",
       "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK at a depot. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault gems can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse gems, banked on the spot. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: each one is won on its own DIVE MISSION, past sector 15.",
-      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons.",
-      "Open NOVA ARMORY to improve your frame, weapons and systems. Tap an upgrade once to inspect it, then again to buy it. Abilities are not bought or picked: every frame in the HANGAR carries its own two.",
+      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and its own two abilities.",
       "CHARMS are sold for gems at the SUPPLY DEPOT during a mission. They turn up at random in each stop's stock, and a charm lasts the rest of that mission. Each one costs more than the last. Your Pilot Rank sets how many you can fit: one slot at rank 4, two at rank 12, three at rank 20.",
       "#PILOT RANK",
       "Every piece you break fills your Pilot Rank, which never goes down. It unlocks depot charm slots (up to three), warp starts, and advanced abilities.",
@@ -92,7 +94,7 @@ const MENU = {
       "The XP you earn in a ship also levels that ship's MASTERY (shown as M1 to M10 in the Hangar). Each level adds a small perk to that ship only.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames.",
-      "Each frame also has a GROWTH rate (shown on its Hangar card): how much it gains from Armory upgrades and mastery in speed, thrust, fuel, turning, fire rate and range. The SPARROW starter grows at the normal rate, NOVA PRIME (the endgame flagship) grows the most, and the strong fleet frames grow slower. Shields, spare ships and drones never scale.",
+      "Each frame also has a GROWTH rate (shown on its Hangar card): how much it gains from mastery in speed, thrust, fuel, turning, fire rate and range. The SPARROW starter grows at the normal rate, NOVA PRIME (the endgame flagship) grows the most, and the strong fleet frames grow slower. Shields, spare ships and drones never scale.",
       "#YOUR SAVE",
       "Pick PROFILE in the menu (top left) to see your service record. From the title screen it can also BACK UP your save as text you paste somewhere safe, RESTORE a backup, or ERASE all progress for a fresh start. Your settings are never touched.",
     ] },
@@ -119,14 +121,16 @@ const MENU = {
       "One star follows your whole expedition. SECTORS 1 TO 4: a star close to its end. From sector 2 a second star circles it along the top, closer each sector, and both throw FLARES: get out of the burning wedge, or behind a big meteor. A flare takes your shield, or shoves you and burns off fuel if you have none up. In sector 4 the first star counts down to a SUPERFLARE: clear the sector first, or be in a big meteor's shadow when it blows (COVERED shows under your ship), because the blast destroys your ship whatever shields you have. Flying off the edge to get behind the blast burns you too. Then the second star blows from the other side, so get round your meteor. When the sector is won the stars collide, THE SPINDLE comes out of the blast, and the one big star left keeps throwing flares while you fight it. They can't hurt or stun the boss. SECTORS 7 TO 9: what is left is a tiny, very heavy star in the middle. First a NEUTRON STAR: no beams, but it pulls at you, swirls you round with its spin, and your shots bend round it. Then a PULSAR: it drifts across the field, and its two twisting beams make a wall that cuts the field in two. Cross while the wall is out, or fly off the left or right edge to come out on its other side. Dashed lines show where the beams will fire. Then a MAGNETAR: three spiral arms, no two alike, that sweep round the field. Its field pushes you off them, faster than your engine can, so fly with the push. A closing ring warns of the MAGNETIC BURST that throws you ahead of the beams. Duck behind a big meteor, let the beams kill for you (they pay points), and fly close along a beam to GRAZE it and charge your abilities. SECTORS 12 TO 14: a BLACK HOLE that grows from sector to sector and pulls harder as it feeds. Stay off its horizon, sling round it for speed and lead aliens into it. In sector 14 it is a QUASAR: two JETS swing toward you, and a dashed line shows where they will burn. Get off that line. It also throws you harder: the closer you pass, the faster you leave, fast enough to outrun a Gyre.",
       "No gate leads to a boss: the star changes, and the boss comes out of it. The last sector before each boss pays bonus gems and points.",
       "#ENCOUNTERS",
-      "CONVOY AMBUSH: keep a friendly hauler alive until it crosses (or you clear the sector) for gems. Your own shots scrape it a little, so watch your aim. On any wave but a boss wave, a DERELICT FREIGHTER may drift through: shoot its containers open for gems, a ship part and UPGRADE CACHES (signature shots, rapid fire, heavy rounds, long scope, afterburner, a shield cell or a power cell). PURPLE containers hold hostile drones, every time. On a dive, WORMHOLES may link two portals: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
+      "These only turn up on dives, after sector 15, and never with a boss. CONVOY AMBUSH: keep a friendly hauler alive until it crosses (or you clear the sector) for points, and for a ship part if it gets there undamaged. It throws out a supply pod or two on the way. Your own shots scrape it a little, so watch your aim. DERELICT FREIGHTER: shoot its containers open for points, a ship part and UPGRADE CACHES (heavy rounds, long scope, afterburner, a shield cell or a power cell). PURPLE containers hold hostile drones, every time.",
+      "LEGENDARY DROPS: each dive has one, and it lasts for the rest of the run. It is in the glowing GOLD container of a derelict, or a convoy hands it over when it gets across safely. It is a STARFORGED CYCLER (your gun fires faster) or a SIGNATURE CORE (signature bolts are ready sooner and hit harder).",
+      "WORMHOLES may link two portals: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
       "#EARN YOUR POWER",
       "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with gems.",
       "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
       "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds.",
-      "A new large meteor joins every 2 sectors, up to 8. Flitters and additional raiders join as sectors advance. On a bigger screen (iPad) the sky is bigger, with more of everything. Reserve frames come from the NOVA ARMORY and Emergency Frame boon.",
+      "A new large meteor joins every 2 sectors, up to 8. Flitters and additional raiders join as sectors advance. On a bigger screen (iPad) the sky is bigger, with more of everything.",
       "#SPEED BONUS",
       "Meteors and Flitters you break while flying fast pay more: x2 from about half your top speed, x4 near top speed. The SPD meter beside the stick shows it, with the bonus under it; the marks are where each bonus starts.",
     ] },
@@ -705,7 +709,7 @@ function menuReturnToTitle() {
     try { prWaveReached(wave); losePurse("quit"); prSave(); } catch (e) {}
     statsEnd(score, "quit");                         // kept in the run history marked as a quit (for balancing)
   }
-  prChoice = null; prShopOpen = false; paused = false;
+  prChoice = null; paused = false;
   state = "title"; ship = null; runSt = null; runSummary = null;
   shots = []; eshots = []; rocks = []; raiders = []; mines = []; comets = [];
   gems = []; particles = []; popups = []; boss = null; orbiters = []; flitters = []; blastRings = []; cometDue = false;
