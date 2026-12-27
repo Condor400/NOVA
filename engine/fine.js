@@ -127,6 +127,13 @@ const FINE_SHOTS = {
     const v = w - Math.sin(f * 1.5 + n / 6 * Math.PI * 2) * Math.min(0.9, Math.max(0, -f) * 0.3), d = Math.hypot(f, w);
     if (d < 0.8) dab("#ffffff"); else if (d < 1.3) dab(C.head); else if (taper(f, v, 4, 1.1) < 1) dab(C.mid); else if (taper(f, v, 6.5, 0.9) < 1) dab(C.trail, 0.9);
   } },
+  glob: { r: 8, frames: 6, fps: 24, paint(f, w, x, y, C, L, n) {
+    const t = n / 6 * Math.PI * 2, d = Math.hypot(f, w), edge = 2.05 + 0.2 * Math.sin(Math.atan2(w, f) * 3 + t);     // the head's edge boils
+    const v = w - Math.sin(f * 1.1 + t) * Math.min(0.8, Math.max(0, -f - 1) * 0.3);                                    // the tail licks
+    if (Math.hypot(f - 0.3, w) < 0.85) dab(C.head); else if (d < edge - 0.65) dab(C.mid); else if (d < edge) dab(C.trail);
+    else if (taper(f, v, 4.2, 1.1) < 1) dab(C.mid, 0.9); else if (taper(f, v, 6.5, 1.7) < 1) dab(C.trail, 0.85 + f * 0.07);
+    else if (d < edge + 0.7) dab(C.trail, 0.35);
+  } },
   nova: { r: 8, paint(f, w, x, y, C) {
     const d = Math.hypot(f, w);
     if (d < 0.8) dab(C.core); else if (d < 1.7) dab(C.mid); else if (d < 2.4) dab(C.glow, 0.5); else if (taper(f, w, 7.5, 1.1) < 1) dab(C.trail, 1 + f / 8);

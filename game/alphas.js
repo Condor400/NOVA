@@ -156,7 +156,7 @@ function alphaShotAt(g, s, W, T) {
   if (s.cap) { if (s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; } s.cap.n++; }   // an ability's spent bolts fizzle, as on a boss
   if (res === "glance") { spark(s.x, s.y, "#ffffff", 4, 40, 0.25); sfx.bump(); return true; }
   if (s.burst) sigBoom(s);
-  if (T && T.splash) splashAt(s.x, s.y, T.splash, null, T);
+  const B = shotSplash(W, T); if (B) splashAt(s.x, s.y, B.splash, null, B);
   if (res.sac) { matronSacHit(g, g.D, res.sac, s); return true; }
   alphaDamage(g, ((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true)) * res);
   return true;

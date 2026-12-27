@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 159,
+	balance: 160,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -283,6 +283,9 @@ const NOVA_CONFIG = {
 		//   pierceHits  the bolt keeps going through this many kills (meteors or raiders)
 		//   closeSecs + closeDmg   extra damage to raiders and bosses while the bolt is this young (point blank)
 		//   heavyDmg    extra damage to bosses and elite raiders
+		//   splash      px: every round bursts on what it hits. Small meteors in it break (not the pieces of the meteor it
+		//               just broke), other raiders in it take 1 damage
+		//   burst + fx  a round's own impact: flash color, and its explosion (a block in sigFx below)
 		//   crumble     chance a big or mid meteor it breaks also crumbles one piece
 		//   gemBonus    chance a fast meteor it shoots down leaves one more iridium
 		//   room        this many more of its normal rounds can be on screen than the ship's SHOTS stat
@@ -428,18 +431,20 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// NOVA PRIME: piercing rails, and a NOVA BOLT from the wings
+		// NOVA PRIME: rounds of violet plasma that burst on impact, and a NOVA BOLT from the wings
 		nova: {
 			name: "NOVA CANNON",
-			look: "rail",
-			sound: "particleAccelerator",
+			look: "novaPlasma",
+			sound: "novaPlasma",
 			count: 1,
 			spread: 0,
 			speedMul: 1.6,
 			lifeMul: 0.7,
 			gapMul: 1.2,
 			seek: { range: 180, turn: 1.6 },
-			pierceHits: 1,
+			splash: 12,
+			burst: "#b060ff",
+			fx: "novaPlasma",
 			crumble: 0.25,
 			charged: {
 				name: "NOVA BOLT",
@@ -838,6 +843,21 @@ const NOVA_CONFIG = {
 				ringRamp: ["#ffffff", "#d0b0ff", "#a070ff", "#6a4cff"]
 			}
 		},
+		// NOVA CANNON's normal round: a small violet pop, with a ring out to its splash reach and a few globs of plasma
+		novaPlasma: {
+			on: true,
+			boom: {
+				on: true,
+				flashSecs: 0.09,
+				ringSecs: 0.2,
+				ringR: 12,
+				globs: 6,
+				speed: 60,
+				drag: 5,
+				life: 0.28,
+				ramp: ["#ffffff", "#f0c8ff", "#c060ff", "#7a28e0", "#3c1080"]
+			}
+		},
 	},
 
 	// how projectiles are drawn: style "bolt" (2px head + trail pixel), "plasma" (bright head, tail), "dot"
@@ -859,6 +879,7 @@ const NOVA_CONFIG = {
 		slug: { style: "slug", head: "#ffffff", mid: "#ff9a3a", trail: "#a04010" },
 		novaSpark: { style: "streak", head: "#e8f4ff", trail: "#8a7cff", len: 3, w: 1 },
 		novaBolt: { style: "nova", core: "#ffffff", mid: "#7fe8ff", glow: "#a070ff", trail: "#6a4cff" },
+		novaPlasma: { style: "glob", head: "#fff0ff", mid: "#cf7aff", trail: "#7a28e0" }, // NOVA CANNON: a fat drop of violet plasma
 		skylark: { style: "bird", head: "#ffffff", wing: "#a8ffdc", tip: "#5dffb8", glow: "#22d8b0" }, // SPARROW: a bird of green light
 		// missile = the pixel art in MISSILE_ART (sprites.js, by look name) with a burning motor. fps: how fast its
 		// drawings play. flame = the motor's colors from hot to cool, flameLen px long and flameW px wide on each side.

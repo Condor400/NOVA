@@ -313,8 +313,8 @@ function gunShot(w, C, x, y, a) {
   const life = shotLifeFor(C, st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), x, y, vx, vy);
   shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
     dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), g: 1,
-    pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null, vol: gunVolley,
-    nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
+    pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: (C || w).burst || null, vol: gunVolley,
+    nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: (C || w).fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
 }
 // The gun fires its round, and if a signature bolt is armed it drops off a wing with it, left and right in turn. Bolts
 // re-arm on their own clock (charged.rearm), firing or not, so after a pause on a streak the next shot always has one. Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt

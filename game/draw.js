@@ -35,6 +35,16 @@ const SHOT_STYLES = {
     ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
   },
   
+  // a drop of plasma: a fat round head that boils, and a short tail that licks from side to side
+  glob(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, lick = Math.floor(time * 24) % 2 ? 0.6 : -0.6;
+    ctx.fillStyle = colorOf(L.trail, p);
+    ctx.fillRect(x - 1, y - 2, 3, 5); ctx.fillRect(x - 2, y - 1, 5, 3);
+    ctx.fillRect(Math.round(x - dx * 3), Math.round(y - dy * 3), 2, 2);
+    ctx.fillRect(Math.round(x - dx * 5 - dy * lick), Math.round(y - dy * 5 + dx * lick), 1, 1);
+    ctx.fillStyle = colorOf(L.mid, p); ctx.fillRect(x - 1, y - 1, 3, 3);
+    ctx.fillStyle = colorOf(L.head, p); ctx.fillRect(x, y, 1, 1);
+  },
   // NOVA BOLT: compact energy star. Its persistent afterimage is emitted by moveShots().
   nova(s, x, y, L, p) {
     if (!s.nvFx) {
