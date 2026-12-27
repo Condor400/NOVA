@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA: the corner star
-   One star follows the run: a dying star in a top corner (its event id is supernova), joined by a second in the other corner, then a PULSAR in the middle of the field
+   One star follows the run: a dying star in a top corner (its event id is supernova), joined by a second that circles it, then a PULSAR in the middle of the field
    (CFG.pulsar.spot), then a BLACK HOLE low in the middle (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
    cleared no gate opens: the star changes, and the boss comes out of it. The two dying stars
    collide, and the one star they become stays for the boss's fight and flares through it (starInFight). The events themselves are in
@@ -68,8 +68,9 @@ function startArrival() {
   const id = arrivalAfter(wave);
   // a run resumed after the sector was won has no event running: the scene still needs its star
   if (id !== "leap" && (!evt || evt.id !== id)) { evt = evMake(id, ""); evt.won = true; evt.t = 5; }
-  if (id === "supernova") for (const s of evt.T.suns(evt)) {   // where each star sets off from, and no superflare still running
-    s.x0 = s.x; s.y0 = s.y; s.fl = null; s.ph = "fuse"; s.left = Infinity; s.locked = [];
+  if (id === "supernova") for (const s of evt.T.suns(evt)) {   // no flare or superflare still running
+    s.stage = { grow: clamp(evt.T.grown(s), 0, 1), orbit: s.stage.orbit };   // as swollen as it got
+    s.fl = null; s.ph = "fuse"; s.left = Infinity; s.locked = [];
   }
   arrival = { id, t: 0, x: ship.x, y: ship.y, from: starCentre(), out: false };   // from: where its light spreads out
   shots = []; eshots = []; bannerTimer = 0; ship.thrust = 0; touchReset();
@@ -87,12 +88,12 @@ function updateArrival(dt) {
     const d0 = Math.hypot(A.x - c.x, A.y - c.y), a = Math.atan2(A.y - c.y, A.x - c.x) + k * k * 2.6, d = d0 * (1 - k * k);
     const x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
     ship.a = Math.atan2(x - ship.x, -(y - ship.y)); ship.x = x; ship.y = y;
-  } else if (A.id === "supernova") {                // the two stars fall together, tearing fire off each other
-    const q = k * k * k;
+  } else if (A.id === "supernova") {                // the two stars spiral together, faster and faster, tearing fire off each other
+    evt.close = Math.pow(k, 3); evt.ang += Math.PI * 2 * (STAR.whirl[0] + (STAR.whirl[1] - STAR.whirl[0]) * k) * dt;
+    evt.T.place(evt, evt.E);
     for (const s of evt.T.suns(evt)) {
-      s.x = s.x0 + (c.x - s.x0) * q; s.y = s.y0 + (c.y - s.y0) * q;
       if (Math.random() < dt * 80 * k) {
-        const dir = Math.sign(c.x - s.x0) || 1, R = evt.T.starR(s, evt.E) * 0.9, a = rnd(-0.9, 0.9), v = rnd(60, 160);
+        const dir = Math.sign(c.x - s.x) || 1, R = evt.T.starR(s, evt.E) * 0.9, a = rnd(-0.9, 0.9), v = rnd(60, 160);
         particles.push({ x: s.x + dir * Math.cos(a) * R, y: s.y + Math.sin(a) * R, vx: dir * v, vy: rnd(-25, 25), life: 0.5, color: pickN(s.hue.core), nw: true });
       }
     }
