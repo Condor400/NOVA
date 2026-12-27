@@ -130,8 +130,8 @@ function computeStats(o) {
 }
 // FLIGHT+GUN rating for the Hangar: the average of CFG.growth.rating stats against a
 // plain base ship with a Blaster (= 100). "gap" and "range" are the gun's real fire gap and reach.
-function shipRating(st, ship) {
-  const w = WEAPONS[ship.weapon] || WEAPONS.blaster, b = WEAPONS.blaster, B = id => STAT_DEFS[id].base;
+function shipRating(st, ship, w = WEAPONS[ship.weapon] || WEAPONS.blaster) {
+  const b = WEAPONS.blaster, B = id => STAT_DEFS[id].base;
   const val = { gap: st.fireGap * w.gapMul, range: st.shotSpeed * w.speedMul * st.shotLife * w.lifeMul };
   const base = { gap: B("fireGap") * b.gapMul, range: B("shotSpeed") * b.speedMul * B("shotLife") * b.lifeMul };
   const keys = GROWTH.rating || [];
@@ -143,12 +143,12 @@ function shipRating(st, ship) {
   return keys.length ? Math.round(100 * sum / keys.length) : 100;
 }
 // everything a ship can earn, with the parts it has now at their top level, for the Hangar's MAX rating
-const fullBuild = h => ({ ship: h, fit: Object.values(shipFit(h) || {}).reduce((f, [id]) => fitWith(f, id, FIT_MAX), shipFit(h)),
+const fullBuild = h => ({ ship: h, fit: Object.values(shipFit(h) || {}).reduce((f, [id]) => fitWith(f, id, partMax(id)), shipFit(h)),
   owned: upgradesFor(h).map(u => u.id), mastery: masteryMax() });
 function shipRatings(ship) {
   return { start: shipRating(computeStats({ ship }), ship),
-    now: shipRating(computeStats(shipBuild(ship)), ship),
-    max: shipRating(computeStats(fullBuild(ship)), ship) };
+    now: shipRating(computeStats(shipBuild(ship)), ship, shipGun(ship)),
+    max: shipRating(computeStats(fullBuild(ship)), ship, shipGun(ship)) };
 }
 // the stats of the ship you fly right now, worked out once a frame (statsDirty() forces it sooner)
 let statCache = null, statFrame = -1, frameNo = 0;
@@ -172,7 +172,7 @@ window.novaShipStats = (opts = {}) => {
   const rows = {};
   for (const h of SHIPS) {
     const st = rows[h.name] = computeStats(Object.assign(shipBuild(h), opts));
-    const r = shipRatings(h); Object.assign(st, { growth: h.growth || 1, rating: shipRating(st, h), ratingStart: r.start, ratingMax: r.max });
+    const r = shipRatings(h); Object.assign(st, { growth: h.growth || 1, rating: shipRating(st, h, shipGun(h)), ratingStart: r.start, ratingMax: r.max });
     const m = h.mass || CFG.physics.mass[h.hull] || 1;           // b57: ship physics, launch acceleration = thrust / mass
     Object.assign(st, { mass: m, launch: Math.round(st.thrust * (h.sail ? h.sail.push : 1) / m) });
   }

@@ -17,11 +17,12 @@ const SHIP_PARTS = {
 		{ id: "core", name: "CORE" },
 		{ id: "wings", name: "WINGS" },
 		{ id: "engine", name: "ENGINE" },
-		{ id: "guns", name: "GUNS" }
+		{ id: "guns", name: "MOUNTS" },
+		{ id: "weapon", name: "WEAPON", art: false }   // the main gun; nothing of it shows on the ship
 	],
 
 	// The stats the PARTS page compares. low: a lower number is better; show: how it is written
-	// (percent, yesno, whole, or range = shot speed x life, in pixels; none: a plain number).
+	// (percent, yesno, whole, or with the main gun worked in: gap, speed, and range = shot speed x life, in pixels; none: a plain number).
 	stats: {
 		thrust: { name: "THRUST" },
 		topSpeed: { name: "TOP SPEED" },
@@ -31,8 +32,9 @@ const SHIP_PARTS = {
 		fuel: { name: "FUEL" },
 		fuelRegen: { name: "REFILL" },
 		hitRadius: { name: "HITBOX", low: true },
-		fireGap: { name: "FIRE GAP", low: true },
+		fireGap: { name: "FIRE GAP", low: true, show: "gap" },
 		shots: { name: "SHOTS", show: "whole" },
+		shotSpeed: { name: "SHOT SPEED", show: "speed" },
 		shotLife: { name: "RANGE", show: "range" },
 		chainChance: { name: "CHAIN", show: "percent" },
 		charges: { name: "CHARGES", show: "whole" },
@@ -44,9 +46,12 @@ const SHIP_PARTS = {
 	// THE PARTS, by slot, the standard one first. Every pilot owns the standard parts.
 	//   boons   the change from the standard part at level 1, in boon levels (data/config.js, section 5). The ship's own boons
 	//           there are what the five standard parts add up to at level 1.
-	//   grow    boon levels added by each level after the first
+	//   grow    boon levels added by each level after the first; without it the part has no levels
 	//   plain, fine  its art, laid over the ship from row "at" (0 = the top): plain on the 11 x 11 sprite, which also sets the
 	//           hitbox, engines and guns; fine on the 33 x 33 one. Standard parts have none: they are cut from the ship's own sprite.
+	//   weapon  a main gun (an id in weapons, data/config.js) flown instead of the ship's own. The ship keeps its own
+	//           signature bolt, at its own speed and reach. NOVA LAUNCHER is left out: it fires nothing but signature bolts.
+	//   about   what the numbers don't show, for the page
 	//   gunAt   two guns on the wings' front edge, this many pixels out from the center line
 	//   guides  where trim and stripes go, when not where data/shipyard.js has them for this ship
 	parts: [
@@ -330,6 +335,15 @@ const SHIP_PARTS = {
 			id: "guns_wing", slot: "guns", name: "WING TWIN",
 			boons: { range: 15, rapid: -5 }, grow: { range: 2 },
 			gunAt: 3
-		}
+		},
+		{ id: "weapon_autocannon", slot: "weapon", name: "AUTOCANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
+		{ id: "weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "VERY FAST, SHORT REACH" },
+		{ id: "weapon_twin", slot: "weapon", name: "TWIN LASER", weapon: "twin", about: "+1 DAMAGE UP CLOSE" },
+		{ id: "weapon_accelerator", slot: "weapon", name: "ACCELERATOR", weapon: "accelerator", about: "PIERCES ONE TARGET, SEEKS" },
+		{ id: "weapon_repeater", slot: "weapon", name: "REPEATER", weapon: "repeater", about: "SLOW SHOTS, +1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
+		{ id: "weapon_mining", slot: "weapon", name: "MINING LASER", weapon: "mining", about: "CRUMBLES METEORS, MORE IRIDIUM FROM COMETS, SEEKS" },
+		{ id: "weapon_hunter", slot: "weapon", name: "HUNTER CANNON", weapon: "hunter", about: "LIGHT AND QUICK" },
+		{ id: "weapon_nova", slot: "weapon", name: "NOVA CANNON", weapon: "nova", about: "PIERCES ONE TARGET, CRUMBLES METEORS, SEEKS" },
+		{ id: "weapon_blaster", slot: "weapon", name: "BLASTER", weapon: "blaster", about: "PLAIN AND FAST" }
 	]
 };

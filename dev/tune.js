@@ -226,7 +226,7 @@ const tuneGameUpdate = update;
 update = function (dt) {
   tuneGameUpdate(dt);
   if (state !== "play" || !runSt) return;
-  const h = hullNow(), w = gunWeapon(), id = tuneId(w);
+  const h = hullNow(), w = tuneGunOf(h), id = tuneId(w);
   if (!tuned.ships[h.id] && !tuned.weapons[id]) return;
   statFlag("tune");
   runSt.m.tune = Object.assign(tuneDiff(h), Object.fromEntries(Object.entries(tuneDiff(w)).map(([k, d]) => ["weapons." + id + "." + k, d])));
@@ -235,7 +235,7 @@ update = function (dt) {
 // ----- the tab: a ship's pages, its weapon's pages (tuneInGun), or a list to choose from (tuneList) -----
 let tuneShipId = "", tunePage = 0, tuneGunPage = 0, tuneInGun = false, tuneList = null, tuneSure = "", tuneSureT = 0, tuneHold = null;
 const tuneShip = () => SHIPS.find(h => h.id === tuneShipId) || hullNow();
-const tuneGunOf = h => WEAPONS[h.weapon] || WEAPONS.blaster;
+const tuneGunOf = h => { const w = shipGun(h); return tuneIsGun(w) ? w : Object.getPrototypeOf(w); };        // a fitted gun (game/parts.js): its own entry
 const tuneIt = () => tuneInGun ? tuneGunOf(tuneShip()) : tuneShip();
 const tuneRows = it => tuneInGun ? tuneGunRows(it, TUNE_GUN_PAGES[tuneGunPage]) : TUNE_PAGES[tunePage].vals;
 const TUNE_ROW_Y = i => 76 + i * 17, TUNE_ORANGE = "#ffb43a";
