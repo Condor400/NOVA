@@ -125,6 +125,9 @@ function splashAt(x, y, r, skip, T) {
     killEnemy(e, true);
   }
 }
+// KINETIC PLATING: does meteor i break on the ship and its orbiters without harm? The two smallest sizes do
+const platingBreaks = i => S().plating > 0 && (rocks[i].size === 1 || rocks[i].size === SMALL);
+function platingHit(x, y) { explode(x, y, "#ffd23a", 5, 45); explode(x, y, "#ffffff", 3, 30); }
 function collide() {
   // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
   // (checked in small steps so fast shots never skip)
@@ -221,7 +224,7 @@ function collide() {
   if (!novaShield()) for (let k = orbiters.length - 1; k >= 0; k--) {
     const p = orbPos(k);
     const i = hitRock(p.x, p.y, ORB.hit.rock);
-    if (i >= 0) { statBy = "orb"; scoreBreak(i, 0, 0); statBy = ""; loseOrbiter(k, p, "meteor"); continue; }
+    if (i >= 0) { const hold = platingBreaks(i); statBy = "orb"; scoreBreak(i, 0, 0); statBy = ""; if (hold) platingHit(p.x, p.y); else loseOrbiter(k, p, "meteor"); continue; }
     const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < ORB.hit.shot);
     if (s) { s.life = 0; loseOrbiter(k, p, "shot"); continue; }
     const f = flitters.find(f => flitHit(f, p.x, p.y, ORB.hit.flitter));
@@ -236,16 +239,19 @@ function collide() {
   // ship vs meteors, raider, Flitters, raider shots
   const i = hitRock(ship.x, ship.y, shipR() - 1);
   if (i >= 0) {
-    const sz = rocks[i].size;
-    if ((sz === 1 || sz === SMALL) && st.ramCooldown > 0 && ironTimer <= 0) {      // Kinetic plating recharges during combat
-      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = PLR.platingInvulnSecs; scoreBreak(i, ship.vx, ship.vy); statPower("kinetic plating"); statSaved("plating", ROCK_NAMES[sz] + " meteor");
-      popup(ship.x, ship.y - 10, "KINETIC PLATING"); return;
-    }
-    scoreBreak(i, ship.vx, ship.vy); return hurt(ROCK_NAMES[sz] + " meteor");
+    const sz = rocks[i].size, hold = platingBreaks(i);
+    scoreBreak(i, ship.vx, ship.vy);
+    if (!hold) return hurt(ROCK_NAMES[sz] + " meteor");
+    platingHit(ship.x, ship.y); statPower("kinetic plating"); statSaved("plating", ROCK_NAMES[sz] + " meteor");
   }
   const sr = shipR();
   const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
-  if (e) { killEnemy(e, true); if (!raiderDef(e.kind).harmless) return hurt(e.kind); }   // a Spindle pylon just pops
+  if (e) {
+    const ram = !e.elite && hyperRam();
+    killEnemy(e, true);
+    if (ram) { platingHit(ship.x, ship.y); statPower("hyper ram"); statSaved("plating", e.kind); }
+    else if (!raiderDef(e.kind).harmless) return hurt(e.kind);
+  }   // a Spindle pylon just pops
   const reach = boss && boss.entered && (BOSS_AI[boss.kind] || {}).touch;
   if (reach && reach(boss, sr)) return hurt(boss.kind);
   if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr + CFG.hits.bossShip)) return hurt(boss.kind);   // no ramming damage on its way in
@@ -364,8 +370,8 @@ function startGame(order = null) {
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; novaAfterimages = []; sigClear(); clearing = false; paused = false;
   fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1; sigStreak = 0;
-  cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
-  ironTimer = 0; lastLightTimer = 0;
+  cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
+  lastLightTimer = 0;
   abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
   paths = null; slide = null; endEvent(); starReset();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; curText = "";

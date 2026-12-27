@@ -128,7 +128,7 @@ function sectorWon() {
 // the next wave starts. fresh: a new field (a new area), else the meteors left over stay
 function nextSector(fresh) {
   clearing = false; wave++; prWaveReached(wave); expeditionReached(wave); statWave(wave);
-  achStat.thrust = 0; waveLost = false; ironUsed = false;
+  achStat.thrust = 0; waveLost = false;
   if (wave >= 10) unlock("wave10");
   if (wave >= 20) unlock("wave20");
   spriteCache.size > 3000 && spriteCache.clear(); spawnWave(!!fresh);

@@ -287,6 +287,22 @@ function prDrawCards() {
   prBox(PR_REROLL.x, PR_REROLL.y, PR_REROLL.w, PR_REROLL.h, prRun.rerolls > 0 ? "#22222e" : "#111116", prRun.rerolls > 0 ? "#8888aa" : "#333333");
   text("REROLL  X" + prRun.rerolls, W / 2, PR_REROLL.y + 6, prRun.rerolls > 0 ? "#ffffff" : "#666666", 1, "center");
 }
+// ---------- a ship's permanent upgrade (CFG.shipUpgrades), on its INFO page ----------
+const shipUpgrade = h => upgradesFor(h)[0] || null;
+// "owned", "buy" (open, not bought), "ship" (you don't have the ship) or "mastery"
+function upgradeState(h) {
+  const u = shipUpgrade(h);
+  return !u ? "" : ownedUpgrades(h).includes(u.id) ? "owned" : !shipOwned(h.id) ? "ship" : masteryLv(h.id) >= u.mastery ? "buy" : "mastery";
+}
+function upgradeBuy(h) {
+  const u = shipUpgrade(h), st = upgradeState(h), no = st === "ship" ? "BUILD " + h.name + " FIRST" : st === "mastery" ? h.name + " MASTERY IS " + masteryLv(h.id) + " OF " + u.mastery : "";
+  if (st === "owned" || !u) return;
+  if (no) { prSay(no); beep(160, 0.1); return; }
+  if (!canPay({ gems: u.price, from: "vault" })) { prSay("NEEDS " + u.price + " " + CURRENCY + " IN THE VAULT"); beep(160, 0.1); return; }
+  prShop.up[h.id] = [...(prShop.up[h.id] || []), u.id];
+  pay({ gems: u.price, from: "vault" }, u.id);        // saves both
+  statsDirty(); prSay(u.name + " FITTED TO " + h.name, "", 3); beep(988, 0.08); beep(1318, 0.12); beep(1760, 0.14);
+}
 // call at the end of the game's draw()
 function prDraw(ready) {
   if (state === "play" || state === "dying") prDrawLv();
@@ -312,6 +328,7 @@ const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(i / 2) * HG_PIT
 const HG_BACK = { x: 6, y: 226, w: 64, h: 18 }, HG_GO = { x: 170, y: 226, w: 64, h: 18 }, HG_ACT = { x: 74, y: 226, w: 92, h: 18 };
 const HG_LORE = { x: 186, y: 204, w: 48, h: 11 };          // LORE / FLEET toggle, right of the GUN line
 const HG_PANEL = { x: 6, y: 29, w: 228, h: 172 };          // the LORE page covers the frame cards
+const HG_UP = { x: 10, y: 163, w: 220, h: 24 };           // its permanent upgrade, on the LORE page
 const HG_PREV = { x: 186, y: 33, w: 20, h: 18 }, HG_NEXT = { x: 210, y: 33, w: 20, h: 18 };
 const PR_T_HANG = { x: 54, y: 138, w: 132, h: 15 };
 const HG_YARD = { x: 58, y: 0, w: 66, h: 28 };           // the SHIPYARD tab; its tap area reaches past the drawn tab
@@ -369,6 +386,7 @@ function hangarTap(q) {
     if (!hangLore) hangSel = hangarShown();
     hangLore = !hangLore; hangBp = false; prMsgT = 0; beep(hangLore ? 880 : 660); return true;
   }
+  if (hangLore && prIn(q, HG_UP)) { upgradeBuy(SHIPS[hangarShown()]); return true; }
   if (hangLore || hangBp) {                                  // < > page through the fleet's stories / blueprints
     if (prIn(q, HG_PREV)) { hangarSelect((hangSel + SHIPS.length - 1) % SHIPS.length); return true; }
     if (prIn(q, HG_NEXT)) { hangarSelect((hangSel + 1) % SHIPS.length); return true; }
@@ -438,7 +456,8 @@ function drawHangar(p) {
   }
   const hs = SHIPS[hangarShown()];
   prBox(HG_LORE.x, HG_LORE.y, HG_LORE.w, HG_LORE.h, hangLore ? "#102a36" : "#0b1422", hangLore ? "#52e6ff" : "#527087");
-  text(hangLore ? "FLEET" : "LORE", HG_LORE.x + HG_LORE.w / 2, HG_LORE.y + 3, hangLore ? "#62eaff" : "#ffffff", 1, "center");
+  const upNow = !hangLore && hs && upgradeState(hs) === "buy";      // its upgrade can be bought
+  text(hangLore ? "FLEET" : upNow ? "UPGRADE" : "INFO", HG_LORE.x + HG_LORE.w / 2, HG_LORE.y + 3, hangLore ? "#62eaff" : upNow ? "#ffd23a" : "#ffffff", 1, "center");
   if (prMsgT > 0) text(prMsg, W / 2, 247, "#62eaff", 1, "center");
   else if (hs) text(hangarStatLine(hs), W / 2, 247, "#8ea9c4", 1, "center");
   prBox(HG_BACK.x, HG_BACK.y, HG_BACK.w, HG_BACK.h, "#0b1422", "#527087");
@@ -474,8 +493,16 @@ function drawHangarLore(p, h) {
   ctx.fillStyle = "#29445a"; ctx.fillRect(b.x + 4, b.y + 57, b.w - 8, 1);
   let y = b.y + 63;
   for (const l of wrapText([(CFG.shipLore || {})[h.id] || "NO RECORDS ON FILE."], 54)) {
-    if (y > b.y + b.h - 16) break;              // the abilities line sits under the story
+    if (y > HG_UP.y - 7) break;                 // the upgrade and the abilities line sit under the story
     text(l, b.x + 6, y, "#cccccc"); y += 7;
+  }
+  const u = shipUpgrade(h), us = upgradeState(h);
+  if (u) {
+    const live = us === "buy", x = HG_UP.x + HG_UP.w - 66;
+    prBox(HG_UP.x, HG_UP.y, HG_UP.w, HG_UP.h, "#0c1a28", live ? "#ffd23a" : us === "owned" ? "#5dff8a" : "#29445a");
+    text(u.name, HG_UP.x + 5, HG_UP.y + 6, us === "mastery" || us === "ship" ? "#aab8ca" : "#ffffff"); text(u.desc, HG_UP.x + 5, HG_UP.y + 14, "#8ea9c4");
+    if (live) prBox(x, HG_UP.y + 3, 63, 18, "#102a36", prBankN >= u.price ? "#52e6ff" : "#444455");
+    text(live ? "BUY " + u.price : us === "owned" ? "FITTED" : "MASTERY " + u.mastery, x + 31, HG_UP.y + 10, live ? PROG.curCol : us === "owned" ? "#5dff8a" : "#6b7280", 1, "center");
   }
   text(abilityLine(h) + (shipWingman(h) ? " / " + shipWingman(h).name : ""), b.x + 6, b.y + b.h - 8, "#ffd27a");
   text((SHIPS.indexOf(h) + 1) + "/" + SHIPS.length, b.x + b.w - 5, b.y + b.h - 8, "#527087", 1, "right");

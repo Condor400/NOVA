@@ -92,6 +92,7 @@ function pilotXP(n) {
     const pk = masteryPerk(lv);
     pilotToast({ kind: "mastery", text: hullNow().name + " MASTERY " + lv, sub: pk ? pk.text : "", col: PLAYER_COL });
     if (pk) pilot.news++;
+    for (const u of upgradesFor(hullNow())) if (u.mastery === lv) pilotToast({ kind: "unlock", text: u.name, sub: u.price + " " + CURRENCY + " IN THE HANGAR", col: "#ffd23a" });
     statsDirty(); beep(1180, 0.1);
   }
   pilotRankCheck();
@@ -442,6 +443,7 @@ function drawPilotUnlocks() {
   text("EVERY SHIP LEVELS", 124, 62 + MAST.perks.length * 8, "#9a98b8");
   text("ON ITS OWN: FLY IT", 124, 70 + MAST.perks.length * 8, "#9a98b8");
   text("TO EARN ITS PERKS", 124, 78 + MAST.perks.length * 8, "#9a98b8");
+  upgradesFor(h).forEach(u => { text("AT " + u.mastery + " IT CAN BUY", 124, 94 + MAST.perks.length * 8, "#9a98b8"); text(u.name, 124, 102 + MAST.perks.length * 8, lv >= u.mastery ? "#ffd23a" : "#ffffff"); })
 }
 
 pilotLoad();

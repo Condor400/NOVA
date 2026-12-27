@@ -671,6 +671,7 @@ for (const s of seekers) {
     if (small < 1) { ctx.save(); ctx.translate(ship.x * (1 - small), (ship.y + TOP) * (1 - small)); ctx.scale(small, small); }
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
     if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p);
+    if (hyperRam()) { glowBall(ship.x, ship.y, shipR() + 9, "#ffb43a", 1.6); pixRing(ship.x, ship.y, shipR() + 3, Math.floor(time * 10) % 2 ? "#ffffff" : "#ffd23a", 20, 1, time * 6); }   // hyper ram: safe to hit aliens
     if (!blink) drawWrapped(shipSprite(p, ship.a, null, null, true), ship.x, ship.y);
     if (!blink && boltReady(gunWeapon()) && !gunWeapon().charged.only && Math.floor(time * 8) % 2) {   // an armed signature bolt glows on its wing: it goes with the next round
       const q = wingAt(ship, wingSide);

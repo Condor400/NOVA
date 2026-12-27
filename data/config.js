@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 153,
+	balance: 154,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -74,7 +74,7 @@ const NOVA_CONFIG = {
 		// defense
 		shield: { base: 0, min: 0 }, // > 0: a shield takes the first hit each wave, and is back up after a respawn
 		extraLives: { base: 0, min: 0, round: "round" }, // spare ships on top of economy.startLives
-		ramCooldown: { base: 0, min: 0 }, // > 0: ram small/medium meteors safely, every N s
+		plating: { base: 0, min: 0 }, // > 0: KINETIC PLATING, small and medium meteors break on the hull and on orbiters
 		lastLight: { base: 0, min: 0 }, // > 0: negate one hit every N seconds
 		// drones
 		orbiterGap: { base: 0.85, min: 0.2 }, // seconds between orbiter shots
@@ -1426,23 +1426,24 @@ const NOVA_CONFIG = {
 
 	// ===================================================================
 	// 6. SHIP UPGRADES: permanent, owned per ship
-	// There is no screen to unlock or buy them yet, so nobody owns one.
+	// Each ship has one. It is bought on the ship's page in the Hangar, once its mastery is high enough.
 	//   ships   ids of the ships that can have it (shipIds, section 12)
 	//   hulls   or whole hull classes: "light", "standard", "heavy"
-	//           (neither = no ship can have it yet)
-	//   unlock  what opens it, null = not decided
-	//   price   what it costs, null = not for sale
+	//           (with both, either one is enough)
+	//   mastery the ship's mastery level that opens it
+	//   price   vault iridium
 	//   mods    what it does to the ship's stats, like boons
-	// LAST LIGHT and KINETIC PLATING: their timers start ready.
+	// LAST LIGHT starts ready. KINETIC PLATING is always on; at hyper speed (player.hyperRam, section 8) off a black
+	// hole's slingshot it breaks regular aliens too. Elites, mini bosses and bosses still hurt.
 	// ===================================================================
 	shipUpgrades: [{
 			id: "reserve",
 			name: "RESERVE FRAME",
 			desc: "+1 SPARE SHIP",
 			icon: "heart",
-			ships: [],
-			unlock: null,
-			price: null,
+			ships: ["hull_glider"], // Wraith
+			mastery: 10,
+			price: 30,
 			mods: { extraLives: { add: 1 } }
 		},
 		{
@@ -1451,19 +1452,20 @@ const NOVA_CONFIG = {
 			desc: "NEGATE ONE HIT EVERY 120 SECONDS",
 			icon: "heart",
 			ships: ["hull_sparrow", "hull_arrow", "hull_wisp", "hull_harbinger"], // Sparrow, Nova Prime, Pulse, Harbinger
-			unlock: null,
-			price: null,
+			mastery: 10,
+			price: 20,
 			mods: { lastLight: { add: 120 } }
 		},
 		{
 			id: "plating",
 			name: "KINETIC PLATING",
-			desc: "RAM SMALL/MID ROCKS EVERY 12 SECONDS",
+			desc: "SMALL AND MEDIUM METEORS BREAK ON YOU",
 			icon: "shield",
-			hulls: ["heavy"],
-			unlock: null,
-			price: null,
-			mods: { ramCooldown: { add: 12 } }
+			ships: ["hull_dart"], // Comet
+			hulls: ["heavy"], // Aegis, Starforge
+			mastery: 10,
+			price: 15,
+			mods: { plating: { add: 1 } }
 		},
 	],
 
@@ -1585,7 +1587,7 @@ const NOVA_CONFIG = {
 		// seconds you can't be hit after something saves you from a hit
 		shieldInvulnSecs: 1, // a shield took it (ship shield, Barrier Plate, shield orbiter)
 		lastLightInvulnSecs: 1.5, // LAST LIGHT cancelled it
-		platingInvulnSecs: 0.8, // KINETIC PLATING rammed a meteor
+		hyperRam: 1.15, // KINETIC PLATING breaks aliens above this x top speed, reached off a black hole's slingshot
 		deathSecs: 1.6, // after your ship blows up, before the next one (or game over)
 		gameOverSecs: 1.5, // the game over screen ignores taps this long
 		waveClearSecs: 2, // the pause after a wave is won
