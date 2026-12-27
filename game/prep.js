@@ -107,8 +107,8 @@ function drawPrep(p) {
   prBox(5, 8, 230, 18, "#081522", "#2b7892");
   text("LAUNCH BAY: " + h.name, 12, 15, "#62eaff");
   prCurIcon(222, 12); text("VAULT " + prBankN, 218, 15, PROG.curCol, 1, "right");
-  text("PICK ONE ABILITY FOR THIS RUN", 9, 31, "#62eaff");
   const ids = abilityChoices(h), show = abilityById(ids.includes(prepShow) ? prepShow : pick);
+  text(ids.length > 1 ? "PICK ONE ABILITY FOR THIS RUN" : "THIS SHIP'S ABILITY", 9, 31, "#62eaff");
   ids.forEach((id, i) => {
     const b = LB_CARD(i, ids.length), a = abilityById(id), on = id === pick, open = abilityOpen(id);
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : open ? "#0b1422" : "#0c0c12", on ? "#52e6ff" : a.id === show.id ? "#8ea9c4" : open ? "#29445a" : "#2a2a36");

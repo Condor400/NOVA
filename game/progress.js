@@ -101,14 +101,15 @@ function prUnlocks() {
 }
 const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // what the game reads
-// the two abilities a ship can fly with (ships[].abilities in data/config.js)
+// the abilities a ship can swap in (ships[].abilities in data/config.js), and the one it has from the start
 const shipAbilityIds = h => ((h || {}).abilities || []).filter(id => ABILITIES.some(a => a.id === id)).slice(0, 2);
+const abilityStarter = h => (h || {}).starter || CFG.loadout.starter;
 const abilityById = id => ABILITIES.find(a => a.id === id) || { id, name: String(id).toUpperCase(), label: String(id).toUpperCase() };
-// what ship h can fly with: the starter ability, then its own two, each open from its Pilot Rank on
-const abilityChoices = h => [...new Set([CFG.loadout.starter, ...shipAbilityIds(h)])];
+// what ship h can fly with: its starter, then the ones its Pilot Rank opens
+const abilityChoices = h => [...new Set([abilityStarter(h), ...shipAbilityIds(h)])];
 const abilityOpen = id => prRank() >= (abilityById(id).rank | 0);
 // the one picked for ship h in the LAUNCH BAY (the starter until you pick), and the one this run flies with
-const abilityPick = h => { const id = prShop.ab[h.id]; return abilityChoices(h).includes(id) && abilityOpen(id) ? id : CFG.loadout.starter; };
+const abilityPick = h => { const id = prShop.ab[h.id]; return abilityChoices(h).includes(id) && abilityOpen(id) ? id : abilityStarter(h); };
 const runAbility = () => { const h = hullNow(); return state !== "title" && abilityChoices(h).includes(prRun.ab) ? prRun.ab : abilityPick(h); };
 // the ship's ally (ships[].wingman), called with its own button
 const shipWingman = h => ABILITIES.find(a => a.id === (h || {}).wingman && a.type === "wing") || null;
@@ -408,7 +409,7 @@ function drawHangar(p) {
     text(h.name, bx, b.y + Y[0], "#ffffff");
     text(h.cls + " FRAME", bx, b.y + Y[1], HG_CLS_COL[h.cls] || "#9a98b8");
     if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + Y[1], masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
-    text(shipAbilityIds(h).map(id => abilityById(id).label).join("+").slice(0, 13), bx, b.y + Y[2], "#ffd27a");   // the two abilities it can fly with
+    text(abilityChoices(h).map(id => abilityById(id).label).join("+").slice(0, 16), bx, b.y + Y[2], "#ffd27a");   // the abilities it can fly with
     text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", bx, b.y + Y[3], hangarGrowCol(h), 1);
     const st = shipState(h.id), tk = salv.track === h.id;
     text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : st === "ready" ? "READY TO BUILD" : (tk ? "TRACKED " : "PARTS ") + partsOf(h.id).length + "/" + blueprint(h.id).length,
@@ -474,7 +475,7 @@ function drawHangarLore(p, h) {
     if (y > b.y + b.h - 16) break;              // the abilities line sits under the story
     text(l, b.x + 6, y, "#cccccc"); y += 7;
   }
-  text(shipAbilityIds(h).map(id => abilityById(id).name).join(" + ") + (shipWingman(h) ? " / " + shipWingman(h).name : ""), b.x + 6, b.y + b.h - 8, "#ffd27a");
+  text(abilityChoices(h).map(id => abilityById(id).name).join(" + ") + (shipWingman(h) ? " / " + shipWingman(h).name : ""), b.x + 6, b.y + b.h - 8, "#ffd27a");
   text((SHIPS.indexOf(h) + 1) + "/" + SHIPS.length, b.x + b.w - 5, b.y + b.h - 8, "#527087", 1, "right");
 }
 

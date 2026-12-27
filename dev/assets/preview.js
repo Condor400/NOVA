@@ -74,7 +74,7 @@
       if (!A) { post("error", "No ability '" + m.id + "' in the game" + (m.patches && m.patches.length ? "" : " (a new file needs its id set)")); return; }
       on = true; hold();
       const h = hullNow();
-      h.abilities = [A.id];
+      h.starter = A.id; h.abilities = [];
       nova = null; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; miniNovas = []; customFx = []; customCd = {};
       warpRequest = false; abUses = 9; useWait = 0; prRun.ab = A.id; ship.inv = 0;
       const before = abUses;
