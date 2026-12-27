@@ -1290,6 +1290,7 @@ const EV_TYPES = {
     },
     // b64: bigger (E.size), throbs on the heartbeat, and in its quiet last moment it shrinks
     starR(v, E) {
+      if (v.force != null) return v.force;           // the collapse scene sets it (game/star.js)
       const k = this.grown(v), Z = v.size;
       let R = Z[0] + Z[1] * k + Math.sin(time * (2 + 12 * k)) * (1 + 3 * k) + v.thump * 6;
       if (v.ph === "fuse" && E.quiet && v.left < E.quiet) R *= 0.55 + 0.45 * Math.max(0, v.left / E.quiet);
@@ -1378,7 +1379,7 @@ const EV_TYPES = {
     sky(v, E) { for (const s of this.suns(v)) this.skySun(s, E); },
     back(v, E) {
       for (const s of this.suns(v).sort((a, b) => a.near - b.near)) this.backSun(s, E);   // the near star passes in front
-      if (v.stage.merged) this.plate(v.fade, 86, 15);
+      if (v.stage.merged) { if (v.force == null) this.plate(v.fade, 86, 15); }
       else if (v.twin) this.plate(v.fade * Math.max(...this.suns(v).map(s => s.y > 90 ? 0 : clamp((150 - Math.abs(s.x - FW / 2)) / 40, 0, 1))), 60, 8);
     },
     // a star behind the sector's name and the boss's hull bar: a dark plate so they read

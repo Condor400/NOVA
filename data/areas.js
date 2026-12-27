@@ -240,7 +240,10 @@ const AREAS = {
   //   event: its next star only glows far off. Sector k of an act uses entry k of the event's `stages`.
   // roomy: the events a random encounter (wormholes) may share a sector with. Never the pulsar or the black hole
   // pay: what clearing the last sector of an act pays (points, before the sector multiplier)
-  // arrive: s each arrival scene takes (leap: the burst of light after a boss that opens the next act), fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
+  // arrive: s each arrival scene takes (collapse: the merged star goes supernova once the Spindle is down; leap: the burst of light after any other boss that opens an act), fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
+  // collapse: the supernova, a harmless scene. As shares of its time: sink = the star has come down into view, dark = it has fallen in
+  //   on itself, flash = the light breaks out. r = px it has shrunk to before it falls in, fade: s the blast takes to clear over the new field.
+  //   Its remnant hangs in the sky of the act's opening wave: size = how far it reaches (x the field's short side), spread = s it takes to get there
   // loot: while iridium or crates are still on the field the scene waits, up to maxSecs; it goes settleSecs after the
   //   last piece is picked up. Nothing can hit you meanwhile, and anything left is swept up.
   star: {
@@ -248,7 +251,8 @@ const AREAS = {
     acts: [[1, 4, "supernova", "kilonova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
     roomy: ["supernova", "kilonova"],
     pay: { points: 2500 },
-    arrive: { supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
+    arrive: { supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4, collapse: 4 }, fade: 1.1, bossSecs: 0.7,
+    collapse: { sink: 0.5, dark: 0.72, flash: 0.88, r: 78, fade: 2.4, size: 0.42, spread: 6 },
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
@@ -348,7 +352,7 @@ const AREAS = {
       // GRAZE: fly within w px of a live beam's edge without touching it and your abilities charge:
       // `charge` kill-charges every `every` s of grazing, at most `most` times a burn
       graze: { w: 9, every: 0.35, charge: 1, most: 5 },
-      lore: "WHAT THE TWO SUNS LEFT BEHIND: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BEAMS WIND INTO SPIRALS, AND ITS FIELD THROWS SHIPS CLEAR OF THEM." },
+      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BEAMS WIND INTO SPIRALS, AND ITS FIELD THROWS SHIPS CLEAR OF THEM." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
