@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 170,
+	balance: 171,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1443,7 +1443,7 @@ const NOVA_CONFIG = {
 			sound: "overdrive",
 			stat: "overdrive",
 			secs: 20,
-			gapMul: 0.65,
+			gapMul: 0.8,
 			extraShots: 6
 		},
 	],
@@ -1845,7 +1845,7 @@ const NOVA_CONFIG = {
 		},
 		overdrive: {
 			desc: "A SIGNATURE BOLT WITH EVERY SHOT, FASTER",
-			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES MUCH FASTER."
+			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES A LITTLE FASTER."
 		},
 	},
 
