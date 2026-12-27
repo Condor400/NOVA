@@ -12,7 +12,7 @@ let depotShop = [0, 0];        // items bought at the last stop: [the wave befor
 let depotTimed = {};           // items that work for some waves: { give: the last wave it works in }
 let depot = null;              // the station, during a depot stop: { x, y, t, back, offer: the PARTS BROKER's row or null, px, py }
 let depotOpen = false, depotSel = -1, depotMsg = "", depotMsgT = 0;
-let depotTab = 0;              // 0 TRADE, 1 INTEL (the next boss, its counter item, contracts)
+let depotTab = 0;              // 0 TRADE, 1 INTEL (the next boss, its counter item, contracts), 2 GEAR (parts, abilities and weapons)
 let depotIntel = null;         // the boss kind whose counter item you bought (used up when that boss dies)
 let depotJob = null;           // the contract you took: { id, n, done }, paid at the next depot
 
@@ -20,7 +20,9 @@ function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depo
 // is an item with waves (give: "streak" or "ally") working now? Its item, or null
 const depotTimedOn = give => depotTimed[give] >= wave ? DEPOT.items.find(it => it.give === give) || null : null;
 // what is on sale at this stop (no STREAK LOCK for a gun without signature bolts)
-const depotServices = () => DEPOT.items.filter(it => it.sold !== false && (it.exit !== false || !isExit(wave)) && (it.give !== "streak" || sigGun()));
+const depotServices = () => DEPOT.items.filter(it => it.sold !== false && !it.gear && (it.exit !== false || !isExit(wave)) && (it.give !== "streak" || sigGun()));
+// and on its GEAR page (empty: this stop has no such page)
+const depotGear = () => DEPOT.items.filter(it => it.gear && it.wave === wave);
 function gemGot(src) { earn(1, src || "other"); }   // src: what dropped it (run stats). earn() is in game/economy.js
 
 // ---------- the depot stop ----------
@@ -78,7 +80,7 @@ const depotName = it => it.give === "use" && slotAbility(0) ? "+1 " + slotAbilit
 const depotDesc = it => it.give === "use" ? "ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap() : it.desc;
 // why an item can't be bought right now ("" if it can)
 function depotBlock(it) {
-  if ((runBuffs[it.id] | 0) >= it.max) return "MAXED";
+  if ((runBuffs[it.id] | 0) >= it.max) return it.max === 1 ? "BOUGHT" : "MAXED";
   if (it.give === "life" && lives >= MAX_LIVES) return "SHIPS FULL";
   if (it.give === "use" && abUses >= useCap()) return "USES FULL";
   if (it.waves && depotTimed[it.give] > wave) return "FITTED";
@@ -196,26 +198,38 @@ function jobTake(k) {
 function nextDepot() { for (let w = wave + 1; w < LAST_SECTOR; w++) if (depotDue(w)) return w; return 0; }
 const jobLine = () => { const J = depotJob && JOB[depotJob.id]; return J ? "JOB: " + J.desc + (depotJob.done ? " DONE" : " " + depotJob.n + "/" + J.need) : ""; };
 
-// ---------- the trade screen (240 x 256): tabs TRADE and INTEL ----------
-// depotSel: 0.. a service row, 100 the PARTS BROKER (TRADE); 200 the counter item, 300 + k a contract (INTEL); -1 nothing
-const DP_TAB = [{ x: 6, y: 30, w: 112, h: 14 }, { x: 122, y: 30, w: 112, h: 14 }];
+// ---------- the trade screen (240 x 256): tabs TRADE, GEAR and INTEL ----------
+// depotSel: 0.. a service row, 100 the PARTS BROKER (TRADE); 200 the counter item, 300 + k a contract (INTEL); 400 + i a GEAR row; -1 nothing
+// the tabs shown at this stop, left to right: { t: its depotTab, label, x, y, w, h }
+function depotTabs() {
+  const L = [[0, "TRADE"], [1, "INTEL AND JOBS"]];
+  if (depotGear().length) L.splice(1, 0, [2, "GEAR"]);
+  const w = Math.floor((228 - 4 * (L.length - 1)) / L.length);
+  return L.map(([t, label], i) => ({ t, label, x: 6 + i * (w + 4), y: 30, w, h: 14 }));
+}
 const DP_ROW = i => ({ x: 6, y: 58 + i * 23, w: 228, h: 21 });
 const DP_BROKER = { x: 6, y: 166, w: 228, h: 21 };
 const DP_TAKE5 = { x: 142, y: 123, w: 42, h: 20 }, DP_TAKEALL = { x: 187, y: 123, w: 44, h: 20 };   // WITHDRAW, where the bank is
 const DP_INTEL = { x: 6, y: 88, w: 228, h: 18 }, DP_JOB = k => ({ x: 6, y: 140 + k * 20, w: 228, h: 18 });
 const DP_BANK5 = { x: 140, y: 10, w: 40, h: 16 }, DP_BANKALL = { x: 182, y: 10, w: 51, h: 16 };   // in the title bar
 const DP_LEAVE = { x: 6, y: 230, w: 100, h: 18 }, DP_BUY = { x: 134, y: 230, w: 100, h: 18 };
-const depotPick = () => { const sv = depotServices(); return depotSel >= 200 ? null : depotSel === 100 ? depot.offer : sv[depotSel] ? { item: sv[depotSel] } : null; };
+const depotPick = () => { const sv = depotServices(), gr = depotGear(); return depotSel >= 400 ? (gr[depotSel - 400] ? { item: gr[depotSel - 400] } : null) : depotSel >= 200 ? null : depotSel === 100 ? depot.offer : sv[depotSel] ? { item: sv[depotSel] } : null; };
 function depotTap(q) {
   if (exitOpen) { exitTap(q); return; }
   if (prIn(q, DP_LEAVE)) { if (isExit(wave)) { exitOpen = true; beep(660); } else depotLeave(); return; }   // after the expedition: GO HOME or a mission (game/expedition.js)
   if (canBank() && prIn(q, DP_BANK5)) { depotBank(5); return; }
   if (canBank() && prIn(q, DP_BANKALL)) { depotBank(gemPurse); return; }
-  for (let t = 0; t < 2; t++) if (prIn(q, DP_TAB[t])) { if (depotTab !== t) { depotTab = t; depotSel = -1; depotMsgT = 0; beep(660); } return; }
+  for (const b of depotTabs()) if (prIn(q, b)) { if (depotTab !== b.t) { depotTab = b.t; depotSel = -1; depotMsgT = 0; beep(660); } return; }
   if (depotTab === 1) {                              // INTEL: the counter item and the contracts
     if (prIn(q, DP_BUY)) { if (depotSel === 200) intelBuy(); else if (depotSel >= 300) jobTake(depotSel - 300); return; }
     if (prIn(q, DP_INTEL) && INTEL[intelKind()]) { depotSel = 200; depotMsgT = 0; beep(660); return; }
     for (let k = 0; k < (depot.jobs || []).length; k++) if (prIn(q, DP_JOB(k))) { depotSel = 300 + k; depotMsgT = 0; beep(660); return; }
+    return;
+  }
+  if (depotTab === 2) {                              // GEAR
+    const p = depotPick();
+    if (p && prIn(q, DP_BUY)) { depotBuy(p.item); return; }
+    depotGear().forEach((it, i) => { if (prIn(q, DP_ROW(i))) { depotSel = 400 + i; depotMsgT = 0; beep(660); } });
     return;
   }
   if (canBank() && prIn(q, DP_TAKE5)) { depotTake(5); return; }
@@ -231,7 +245,7 @@ function drawDepotItem(it, b, sel) {
   prBox(b.x, b.y, b.w, b.h, sel ? "#0d2c2a" : "#10161a", sel ? "#6ffff0" : "#2a3a40");
   text(depotName(it), b.x + 5, b.y + 5, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
   text(depotDesc(it), b.x + 5, b.y + 13, "#8ab8b4");
-  text(why === "MAXED" ? "MAX" : depotCost(it) + " " + CURRENCY, b.x + b.w - 4, b.y + 5, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
+  text(why === "MAXED" ? "MAX" : why === "BOUGHT" ? why : depotCost(it) + " " + CURRENCY, b.x + b.w - 4, b.y + 5, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
   if (it.give === "life") for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 13, 4, 3); }
 }
 function drawDepotButton(b, label, on, col, fill) {
@@ -254,18 +268,30 @@ function drawDepotScreen() {
   }
   // the tabs; INTEL blinks while this stop's contracts wait for you to take one
   const jobsNew = (depot.jobs || []).length && depot.taken < 0;
-  ["TRADE", "INTEL AND JOBS"].forEach((l, t) => {
-    const b = DP_TAB[t], on = depotTab === t;
+  depotTabs().forEach(b => {
+    const t = b.t, on = depotTab === t;
     prBox(b.x, b.y, b.w, b.h, on ? "#0d2c2a" : "#0a1214", on ? "#6ffff0" : "#2a3a40");
-    text(l, b.x + b.w / 2, b.y + 5, on ? "#ffffff" : "#8ab8b4", 1, "center");
+    text(b.label, b.x + b.w / 2, b.y + 5, on ? "#ffffff" : "#8ab8b4", 1, "center");
     if (t === 1 && jobsNew && !on && Math.floor(time * 3) % 2) { ctx.fillStyle = "#ffd23a"; ctx.fillRect(b.x + b.w - 8, b.y + 5, 3, 3); }
   });
-  if (depotTab === 1) drawDepotIntel(); else drawDepotTrade();
+  if (depotTab === 1) drawDepotIntel(); else if (depotTab === 2) drawDepotGear(); else drawDepotTrade();
   drawDepotButton(DP_LEAVE, "LEAVE", true, "#ffffff", "#12121a");
 }
-function drawDepotTrade() {
+function drawDepotLeft() {
   const left = depotLimit() - depotBought();
   text("ITEMS: " + left + " OF " + depotLimit() + " LEFT HERE", 8, 48, left ? "#ffffff" : "#ff9a3a");
+}
+// GEAR: ship parts, abilities and weapons
+function drawDepotGear() {
+  drawDepotLeft();
+  const L = depotGear(), p = depotPick();
+  L.forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === 400 + i));
+  if (L.some(it => !it.give)) text("BLANKS ARE TEST ITEMS: THEY COST " + CURRENCY + " BUT DO NOTHING", W / 2, 203, "#ff9a3a", 1, "center");
+  text(depotMsgT > 0 ? depotMsg : p ? depotDesc(p.item) : "SELECT AN ITEM, THEN BUY IT", W / 2, 219, depotMsgT > 0 ? "#6ffff0" : "#8ab8b4", 1, "center");
+  if (p) { const why = depotBlock(p.item); drawDepotButton(DP_BUY, why || "BUY FOR " + depotCost(p.item), !why, "#b8ff6a", "#1a2a10"); }
+}
+function drawDepotTrade() {
+  drawDepotLeft();
   text("VAULT " + prBankN, 232, 48, "#b8ff6a", 1, "right");
   depotServices().forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === i));
   if (canBank()) {
