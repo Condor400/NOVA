@@ -64,6 +64,7 @@ const TUNE_GUN_SETS = [
     tuneGunVal("spread", "spread", 0.05, 0, 3, 0, w => "FAN OF " + Math.round((w.spread || 0) * 180 / Math.PI) + " DEGREES"),
     tuneGunVal("alternate", "alternate", 1, 0, 8, 0, "PX LEFT, RIGHT IN TURN"),
     tuneGunVal("pierceHits", "pierce hits", 1, 0, 20, 0, "KILLS IT FLIES THROUGH"),
+    tuneGunVal("splash", "splash", 1, 0, 100, 0, "PX BLAST RADIUS"),
   ]],
   ["TRAITS", false, [
     tuneGunOn("seek", "homing", 0, "SHOTS TURN TO ENEMIES"),

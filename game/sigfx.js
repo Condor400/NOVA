@@ -1,5 +1,5 @@
 "use strict";
-/* NOVA: signature shot effects
+/* NOVA: signature shot effects, and the NOVA CANNON round's burst
    Trails and impact explosions for the guns' signature shots (weapons[].charged.fx names a
    block in CFG.sigFx). The Nova Bolt's own star look stays in game/draw.js; here it only gets
    its impact. Everything is visual: hits, splash and damage stay in game/combat.js. */
@@ -284,6 +284,20 @@ const SIG_FX = {
       for (let i = 0; i < B.feathers; i++) {                   // off both wings, swept back
         const ang = a + (i % 2 ? 1 : -1) * rnd(0.9, 2.3), v = rnd(B.speed * 0.4, B.speed);
         sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.6, B.life), ramp: B.ramp, drag: B.drag, streak: 0.04, add: 1, top: 1 });
+      }
+    },
+  },
+
+  // NOVA CANNON's normal round: a quick violet pop, a ring that shows the splash reach, and globs of plasma that keep
+  // some of the round's way
+  novaPlasma: {
+    boom(s, x, y, B) {
+      const { a } = sigDir(s), R = (s.c || s.w || {}).splash || B.ringR;
+      sigShape("flash", x, y, B.flashSecs, { r: 2, ramp: B.ramp });
+      sigShape("ring", x, y, B.ringSecs, { r0: 2, r1: R, ramp: B.ramp, n: 18 });
+      for (let i = 0; i < B.globs; i++) {
+        const ang = i % 2 ? a + rnd(-0.8, 0.8) : rnd(0, Math.PI * 2), v = rnd(B.speed * 0.4, B.speed);
+        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.6, B.life), ramp: B.ramp, drag: B.drag, size: i < 2 ? 2 : 1, add: 1, top: 1 });
       }
     },
   },

@@ -109,15 +109,17 @@ function gunBonus(W, flew, heavy) {
   if (!W) return 0;
   return (W.closeDmg && flew < W.closeSecs ? W.closeDmg : 0) + (W.heavyDmg && heavy ? W.heavyDmg : 0);
 }
+// what a shot splashes with: its signature bolt's numbers, or for a normal round its gun's (NOVA CANNON). null: no splash
+const shotSplash = (W, T) => { const B = T || W; return B && B.splash ? B : null; };
 // a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): small meteors
-// within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look
-function splashAt(x, y, r, skip, T) {
+// within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look; spare: a Set of meteors it leaves alone
+function splashAt(x, y, r, skip, T, spare) {
   const fx = T && T.fx || "flakShell";
-  if (fx !== "flakShell") { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
-  else if (!sigOn("flakShell")) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
+  if (fx !== "flakShell" && !(fx === "novaPlasma" && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
+  else if (!sigOn(fx)) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
   for (let i = rocks.length - 1; i >= 0; i--) {
     const k = rocks[i];
-    if (k && k.size === SMALL && !k.iron && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0);
+    if (k && k.size === SMALL && !k.iron && !(spare && spare.has(k)) && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0);
   }
   for (const e of raiders.slice()) {
     if (e === skip || !raiderSafe(e) || wdist(x, y, e.x, e.y) >= r + enemyRadius(e)) continue;
@@ -137,7 +139,7 @@ function collide() {
     statBy = s.g ? (s.c ? "sig" : "gun") : s.sp ? "spark" : s.o && !s.wm ? "orb" : "";   // run stats: whose shot it is ("": the ability in s.use)
     abCtx = s.use || null;                             // an ability bolt (s.use): its kills count for that use's medals
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
-    const W = s.w, T = s.c;   // T: a signature shot's own numbers (weapons[].charged)              // W: the main gun's traits
+    const W = s.w, T = s.c, B = shotSplash(W, T);   // T: a signature shot's own numbers (weapons[].charged)              // W: the main gun's traits
     if (i >= 0 && rocks[i].meal) { mawFeed(rocks[i], s); s.life = 0; continue; }   // b23: the Maw's meal: shots drive it into the mouth
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
@@ -147,7 +149,7 @@ function collide() {
       const crum = T && T.crumble != null ? T.crumble : W && W.crumble;
       if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0);   // MINING LASER: a piece crumbles too
       if (s.burst) sigBoom(s);   // signature shot impact: its own explosion (game/sigfx.js)
-      if (T && T.splash) { splashAt(s.x, s.y, T.splash, null, T); if (!(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
+      if (B) { splashAt(s.x, s.y, B.splash, null, B, T ? null : new Set(rocks.slice(Math.max(0, n0)))); if (T && !(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
       if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
@@ -158,8 +160,8 @@ function collide() {
       const flew = s.l0 ? s.l0 - s.life : 0;
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
       if (s.burst) sigBoom(s);  // signature shot impact
-      if (T && T.splash) {                             // splash; b54: a piercing shot that kills flies on
-        splashAt(s.x, s.y, T.splash, e, T);
+      if (B) {                             // splash; b54: a piercing shot that kills flies on
+        splashAt(s.x, s.y, B.splash, e, B);
         if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
         if (s.pr > 0) s.pr--; else s.life = 0;
         killEnemy(e, true); continue;
@@ -173,7 +175,7 @@ function collide() {
     if (alphaShot(s, W, T)) continue;            // b65/b70: the alpha (game/alphas.js); b87: ability bolts hit the Gyre
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, null, T); s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (B) splashAt(s.x, s.y, B.splash, null, B); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
     if (c) { killComet(c, true, true, (T && T.gemBonus) || (W && W.gemBonus) || 0);   // MINING LASER and its CORE DRILL: more iridium
