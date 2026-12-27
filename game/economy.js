@@ -24,7 +24,7 @@ function econEvent(type, data) { for (const f of econListeners) { try { f(type, 
 // ---------- the wallet ----------
 const purseGems = () => gemPurse;
 const vaultGems = () => prBankN;
-function econRunStart() { haulGems = 0; gemFlow = [0, 0, 0, 0]; pursePart = []; crateLog = []; }
+function econRunStart() { haulGems = 0; gemDrawn = [0, 0]; gemFlow = [0, 0, 0, 0]; pursePart = []; crateLog = []; }
 // iridium paid out: to the purse (at risk, the default) or straight into the vault (rank-ups, challenges)
 function earn(n, src, to = "purse") {
   n = Math.floor(n);
@@ -49,26 +49,30 @@ function pay(price, what) {
   econEvent("spend", { n, from: price.from, what });
   return true;
 }
-// a launch takes n vault iridium along: into the purse, at risk
+// a launch, or the depot with the bank, takes n vault iridium along: into the purse, at risk
+let gemDrawn = [0, 0];              // withdrawn after a wave and still aboard: [the wave, how much]
+const drawnHere = () => gemDrawn[0] === wave ? gemDrawn[1] : 0;
 function withdraw(n) {
   n = Math.min(Math.floor(n), prBankN);
   if (!(n > 0)) return 0;
   prBankN -= n; gemPurse += n; prSave();
+  if (canBank()) gemDrawn = [wave, drawnHere() + n];
   econEvent("withdraw", { n });
   return n;
 }
 // what winning the game adds: the iridium picked up on the way that you still carry, CFG.expedition.haul - 1 times over
 const haulExtra = () => Math.floor(Math.min(gemPurse, haulGems) * (EXPED.haul - 1));
-// what banking n purse iridium would put in the vault
-const bankValue = n => Math.floor(Math.max(0, n) * (1 + S().bankBonus) + 1e-6);
+// what banking n purse iridium would put in the vault. What you withdrew at this same stop goes back without a bonus
+const bankValue = n => { const back = clamp(n, 0, drawnHere()); return back + Math.floor(Math.max(0, n - back) * (1 + S().bankBonus) + 1e-6); };
 // BANK: purse -> vault, with extra iridium on top. Returns the iridium added to the vault.
 function bank(n, extra = 0) {
   n = Math.min(Math.floor(n), gemPurse);
   if (pursePart.length) bankParts();            // b41: every BANK also banks all the parts you carry
   if (n <= 0) return 0;
-  const got = bankValue(n + extra);
+  const got = bankValue(n + extra), back = Math.min(n, drawnHere());
   gemPurse -= n; prBankN += got; gemFlow[2] += got;
-  prSave(); statCoins(got);
+  if (back) gemDrawn = [wave, drawnHere() - back];
+  prSave(); statCoins(got - back);
   econEvent("bank", { n, got });
   return got;
 }
@@ -104,6 +108,7 @@ const VENDORS = {
       ...depotServices().map(it => ({ id: it.id, label: it.name, desc: it.desc, price: { gems: depotCost(it), from: "purse" }, why: depotBlock(it), buy: () => depotBuy(it) })),
       ...[depot && depot.offer].filter(Boolean).map(o => ({ id: "broker." + o.part.ship + "." + o.part.part, label: brokerName(o), desc: "PARTS BROKER", price: { gems: brokerCost(), from: "purse" }, why: brokerBlock(o), buy: () => depotBroker(o) })),
       { id: "bank", label: "BANK ALL", desc: "PURSE TO VAULT", price: { gems: 0, from: "purse" }, why: !canBank() ? "NO BANK HERE" : gemPurse > 0 || pursePart.length ? "" : "NOTHING TO BANK", buy: () => depotBank(gemPurse) },
+      { id: "withdraw", label: "WITHDRAW", desc: "VAULT TO PURSE", price: { gems: 0, from: "vault" }, why: depotTakeMost() ? "" : canBank() ? "NOTHING TO TAKE" : "NO BANK HERE", buy: () => depotTake(LOAD.withdraw) },
     ],
   },
 };

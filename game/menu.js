@@ -17,7 +17,7 @@ const MENU = {
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, ss: lost ? 0 : sigStreak };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
-      purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, plate: depotPlate, star: starSave(),
+      purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dr: gemDrawn, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the depot's contract and counter item
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run stats
@@ -46,7 +46,9 @@ const MENU = {
     setRoute(wave);
     starLoad(s.star);                                // the corner star: its corner, how big the black hole is
     gemPurse = Math.max(0, s.purse | 0); haulGems = Math.max(0, s.hg | 0); depotShop = Array.isArray(s.shop) ? [s.shop[0] | 0, s.shop[1] | 0] : [0, 0];
-    pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : []; depotPlate = !!s.plate;
+    pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : [];
+    gemDrawn = Array.isArray(s.dr) ? [s.dr[0] | 0, Math.max(0, s.dr[1] | 0)] : [0, 0];
+    depotTimed = {}; for (const it of DEPOT.items) if (it.waves && s.timed && s.timed[it.give] > 0) depotTimed[it.give] = Math.min(s.timed[it.give] | 0, wave + it.waves);
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
     const [lg, ld] = Array.isArray(s.leg) ? s.leg : [];
     legends = {}; for (const k in lg || {}) if (LEGEND[k]) legends[k] = clamp(lg[k] | 0, 0, AREAS.legendary.max);
@@ -63,7 +65,6 @@ const MENU = {
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));
     if (s.between) {                                 // saved after the wave was won: wait at its gate again
       raidersLeft = 0; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; endEvent();   // its event is over too
-      depotPlate = !!s.plate;                        // a BARRIER PLATE is for the next sector, not this one
       clearing = true; clearTimer = 0.6; bannerTimer = 0;
       if (Array.isArray(s.bn)) { bonusAt = s.bn[0] | 0; }
     }
@@ -170,7 +171,7 @@ const MENU = {
       "#ELITE ALIENS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", an alien sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Drones, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP . Hive Lanes and ELITE GUARD heat bring more of them.",
       "#SUPPLY DEPOTS",
-      "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. Extra ships and ability uses are limited to " + CFG.loadout.perShop + " in all at a stop, and to " + CFG.loadout.perExit + " after SECTOR 15. DRONE REFIT and BARRIER PLATE have no such limit, but the depot after SECTOR 15 does not sell them. Only the depot after SECTOR 15 has a bank. LEAVE takes you on to the next wave.",
+      "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. You can buy " + CFG.loadout.perShop + " items at a stop, but only " + CFG.loadout.perExit + " after SECTOR 15. The other two also sell STREAK LOCK, which keeps your SIGNATURE streak when a fast meteor gets away, and ALLY OVERHAUL, which recharges your ally twice as fast. Both last 5 waves. Only the depot after SECTOR 15 has a bank, where you can also WITHDRAW until you carry " + CFG.loadout.withdraw + ". LEAVE takes you on to the next wave.",
       "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot fits its reward for free. The last depot has none.",
       "#CODEX",
       "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",

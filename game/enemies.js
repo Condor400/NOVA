@@ -79,7 +79,6 @@ function spawnWave(fresh) {
   for (let i = bigsOnField(); i < n; i++) edgeRock(bigSize(i), i < nIron && i < n - nG, (MET.spawn || {}).field);
   raidersLeft = waveRaiders(wave); stackT = 0; rockTimer = MET.refill; formWave = rollFormationWave();
   enemyTimer = Math.min(enemyDelay(), RAID.firstDelayMax); planComet(); guardUp = state !== "title" && shipShieldReady(); guardSrc = "ship";
-  if (depotPlate && state !== "title") { guardUp = true; guardSrc = "plate"; depotPlate = false; }   // a BARRIER PLATE from a Supply Depot
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   bannerText = "WAVE " + wave; bannerText2 = raidersLeft ? (formWave ? "FORMATIONS! " : "") + "DOWN " + raidersLeft + " ALIENS" : ""; bannerTimer = 1.6;
