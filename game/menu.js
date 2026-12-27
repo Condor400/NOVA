@@ -575,6 +575,15 @@ function drawAchPage(col) {
 const SET_ROWS = [
   { key: "trim", title: "TRIM COLOR", opts: ["auto"].concat(Object.keys(CAB_TRIMS)) },
 ];
+// ART STYLE: FINE is set as the page loads (engine/screen.js), so a change reloads it; a run in progress comes back with RESUME
+if (Math.round(CFG.graphics.finePixels) > 1) SET_ROWS.push({ key: "art", title: "ART STYLE", opts: ["FINE", "CLASSIC"],
+  get: () => FINE > 1 ? "FINE" : "CLASSIC",
+  set: o => {
+    if (o === (FINE > 1 ? "FINE" : "CLASSIC")) return;
+    try { localStorage.setItem(ART_KEY, o.toLowerCase()); } catch (e) { return; }
+    const q = location.search.replace(/([?&])fine=[^&]*&?/, "$1").replace(/[?&]$/, "");      // ?fine= in the address would win over the choice
+    if (q !== location.search) location.replace(location.pathname + q); else location.reload();
+  } });
 // DEVELOPER MENU: NOVA.html reads it as it loads, so a change reloads the page (a run in progress comes back
 // with RESUME). NOVA-dev.html always has the tools, so it has no switch.
 if (typeof DEV_LOG === "undefined" || novaDevMode) SET_ROWS.push({ key: "dev", title: "DEVELOPER MENU", opts: ["OFF", "ON"],

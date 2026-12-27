@@ -38,7 +38,15 @@ function pixelCss() {
 }
 // The field's canvas has FINE x FINE dots for every game pixel. Positions and sizes stay in game pixels (the
 // context is scaled), so ordinary art looks the same and only the art in FINE_SPRITES shows the extra detail.
-const FINE = /[?&]fine=1\b/.test(location.search) ? 3 : /[?&]fine=0\b/.test(location.search) ? 1 : Math.max(1, Math.round(CFG.graphics.finePixels) || 1);
+// SETTINGS, ART STYLE: CLASSIC draws the plain sprites with one dot per game pixel (kept on this device in ART_KEY).
+// Only the drawing changes. ?fine=0 or ?fine=1 in the page's address wins over the setting.
+const ART_KEY = "nova.art";
+const FINE = (() => {
+  const full = Math.max(1, Math.round(CFG.graphics.finePixels) || 1), ask = /[?&]fine=([01])\b/.exec(location.search);
+  if (ask) return ask[1] === "1" ? 3 : 1;
+  try { if (localStorage.getItem(ART_KEY) === "classic") return 1; } catch (e) {}
+  return full;
+})();
 const GAME_ID = "meteor-mayhem"; // retain the save namespace so existing progress carries forward
 const SCORE_KEY = "arcade." + GAME_ID + ".scores";
 
