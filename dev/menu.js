@@ -109,7 +109,9 @@ function devButtons() {
     // fly with every upgrade the ship can have (config.js shipUpgrades), until the game is reopened; nothing is saved
     half(163, 0, "SHIP UPGRADES: " + devOnOff(upgradeTry), () => { upgradeTry = !upgradeTry; statFlag("upgrades"); statsDirty(); }, { on: upgradeTry });
     half(163, 1, "+10 SCRAP", () => { prScrap += 10; prSave(); });
-    row(184, "UNLOCK ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
+    // every ship part at its top level, for this session; a run under way takes the change at once
+    half(184, 0, "ALL SHIP PARTS: " + devOnOff(fitTry), () => { fitTry = !fitTry; if (run) prRun.fit = fitOf(yard[FIT_SHIP]); statFlag("parts"); statsDirty(); }, { on: fitTry });
+    half(184, 1, "ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
     row(205, "CLEAR RUN STATS (HISTORY + TOTALS)", devRunsClear);
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");

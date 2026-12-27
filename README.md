@@ -11,7 +11,7 @@ A pixel-art drifting-rock space shooter for iPad.
 
 | File | What it holds |
 | --- | --- |
-| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, ship upgrades (and the old Armory ranks, off unless `armoryBonuses` is true), charms, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
+| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, ship upgrades, charms, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`, `MISSILE_ART`: every sprite (16-bit style), menu icon, ability slot and signature missile. |
 | `data/sprites-fine.js` | `FINE_SPRITES`: the same sprites with 3 x 3 dots per pixel, drawn when the field is fine (`graphics.finePixels: 3`). **ART STYLE** in the game menu's SETTINGS picks FINE or CLASSIC (kept in `localStorage` as `nova.art`; only the drawing changes; `?fine=0` or `?fine=1` in the page's address overrides it). |
@@ -35,6 +35,8 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/progress.js` | The vault, Pilot Rank, saving and the Hangar. |
 | `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the dive missions that pay Harbinger and Nova Prime parts. |
 | `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
+| `data/parts.js` | `SHIP_PARTS`: the Sparrow's parts, with their stats, levels, iridium prices and art. |
+| `game/parts.js` | Buying, leveling and fitting parts, the stats and art of a fitted ship, and the Shipyard's PARTS page. |
 | `game/shipyard.js` | The Hangar's SHIPYARD tab, and how a painted ship is drawn (`yardArt`, asked by `shipSprite`). |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul bonus, run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
@@ -92,6 +94,8 @@ DEVELOPER menu tabs:
 The title, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Hangar, tap a frame to select it, then use its own button.
 
 The Hangar's SHIPYARD tab paints the Sparrow and its allies, the Wingman and the Gunship (tap a pad to pick a ship; an ally keeps its look whichever ship it flies with, and has no stripes): 15 paint jobs, your own colors from swatches, trim (the hull is one solid color without it), and the color of its mastery stripes (one each at mastery 3, 5, 7 and 10; NOVA purple unlocks at 7 and NOVA blue at 10). It fills the whole field instead of the 240 x 256 screen, with buttons of at least 44 points, and saves each change as you make it. Paint never changes stats. To make another ship paintable, add its hull id to `ships` in `data/shipyard.js` with where its wings, trim and stripes go; the ship needs fine art.
+
+Its PARTS page fits the Sparrow with a nose, core, wings, engine and guns. The five standard parts are free and add up to the normal Sparrow; 12 others trade one stat for another. Parts and their levels (up to 5) cost iridium from the vault (`price` and `levelPrice` in `data/parts.js`), and three builds are saved. A level adds to what the part is good at and never to its downside. Tapping a part shows it on the ship with the stats before and after. Parts change the ship's shape, so also its hitbox, engines and guns. A run keeps the parts it launched with, also after RESUME. The developer menu's ALL SHIP PARTS (UNLOCK tab) opens every part at its top level until the game is reopened.
 
 ## Orbiters
 
@@ -194,7 +198,7 @@ A run record holds:
 | `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
 | `wn` | The sectors whose finale was won, such as `[15, 30]`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab), or `tune` for a tuned ship (the changes are in `m.tune`: { value: [config.js, tuned] }). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), old Armory ranks that count `ar` (empty while `armoryBonuses` is off), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault iridium before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas or pilot data change). |
+| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), ship parts `pt` [[part id, level], ...] (Sparrow only), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault iridium before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas, pilot or ship part data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |

@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 138,
+	balance: 139,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -33,7 +33,7 @@ const NOVA_CONFIG = {
 	     3. Weapons          weapons, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
 	     4. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     5. Boons            boons
-	     6. Upgrades         shipUpgrades, armoryBonuses, upgrades, growth
+	     6. Upgrades         shipUpgrades, growth
 	     7. Charms           charms
 	     8. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
 	     9. Flight, player   controls, physics, player, hits, speedBonus, charge
@@ -118,7 +118,7 @@ const NOVA_CONFIG = {
 	//   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
 	//             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
 	//             Each does its own job; there are no pair bonuses.
-	//   growth    x how much this ship gains from mastery perks (and Armory ranks, if on),
+	//   growth    x how much this ship gains from mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
 	//   wingman   its ally, on a third button with its own timer: the id of a type wing entry in section 4.
@@ -142,7 +142,7 @@ const NOVA_CONFIG = {
 	// Exact numbers for each are in section 5.
 	// ===================================================================
 	ships: [
-		// SPARROW: the starter
+		// SPARROW: the starter. Its boons are what its five standard parts add up to at level 1 (data/parts.js)
 		{
 			name: "SPARROW",
 			cost: 0,
@@ -1406,25 +1406,8 @@ const NOVA_CONFIG = {
 		},
 	],
 
-	// ARMORY RANKS: bonuses bought in the old Armory, which is closed. armoryBonuses: true makes
-	// the ranks a player bought count again (on every ship), false flies ships without them.
-	// mods are per rank, like boons.
-	armoryBonuses: false,
-	upgrades: [
-		{ id: "life", name: "RESERVE FRAME", max: 1, mods: { extraLives: { add: 1 } } },
-		{ id: "coil", name: "OVERDRIVE COILS", max: 15, mods: { fireGap: { pct: -0.005 } } },
-		{ id: "thrust", name: "ION THRUSTERS", max: 15, mods: { thrust: { pct: 0.005 }, topSpeed: { pct: 0.005 } } },
-		{ id: "fuel", name: "FUEL CELLS", max: 15, mods: { fuel: { pct: 0.005 }, fuelRegen: { pct: 0.005 } } },
-		{ id: "core", name: "NOVA REACTOR", max: 5, mods: { chargeNeed: { add: -3 } } },
-		{ id: "focus", name: "RESONANCE ARRAY", max: 5, mods: { chargeNeed: { pct: -0.015 }, abilityPower: { add: 0.5 } } },
-		{ id: "bay", name: "DRONE ARRAY", max: 15, mods: { orbiterGap: { pct: -0.005 } } },
-		{ id: "gyro", name: "VECTOR GYROS", max: 15, mods: { turnRate: { pct: 0.005 } } },
-		{ id: "aim", name: "TARGETING ARRAY", max: 15, mods: { orbiterRange: { pct: 0.005 } } },
-		{ id: "interest", name: "VAULT INTEREST", max: 10, mods: { bankBonus: { add: 0.01 } } },
-	],
-
-	// GROWTH: a ship's growth (ships[].growth) multiplies what its mastery perks and
-	// Armory ranks (if on) give, but only on these stats (flight and main gun). Shields, spare
+	// GROWTH: a ship's growth (ships[].growth) multiplies what its mastery
+	// perks give, but only on these stats (flight and main gun). Shields, spare
 	// ships, orbiters, charge and salvage are never scaled.
 	// cap: the most those scaled bonuses can add up to per stat (pct).
 	// rating: the stats the Hangar's FLIGHT+GUN rating averages (vs a plain base ship
