@@ -395,7 +395,8 @@ function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = PLR.deathSecs; respawnWait = 0;
   waveLost = true; cleanRun = 0; medalShipLost(); if (sigStreak) statStreak(3); sigStreak = 0;
-  lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; customFx = []; evBoosts = {}; clearB83(); statsDirty();
+  drive = null; evBoosts = {}; statsDirty();
+  if (lives <= 1) { lance = null; nova = null; seekers = []; miniNovas = []; arcField = null; arcFxs = []; customFx = []; clearB83(); }   // with ships left, allies and abilities stay out (updateDying)
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
   blast(ship.x, ship.y, 14, [PLAYER_COL, pal().pl, VIOLET], 3);

@@ -419,7 +419,7 @@ function lanceStrike() {
 }
 function updateLance(dt) {
   if (!lance) return;
-  if (!ship || !ship.alive) { lance = null; return; }
+  if (!ship || !ship.alive) return;
   const A = lance.A;
   lance.x = ship.x; lance.y = ship.y;                // it fires from the nose wherever you fly
   if (!lanceLive(lance.tgt) || wdist(ship.x, ship.y, lance.tgt.x, lance.tgt.y) > A.range) lance.tgt = lanceTarget(A);
@@ -491,7 +491,7 @@ function updateArcField(dt) {
   if (arcFxs.length) arcFxs = arcFxs.filter(f => f.t > 0);
   const F = arcField;
   if (!F) return;
-  if (!ship || !ship.alive) { arcField = null; return; }
+  if (!ship || !ship.alive) return;
   const A = F.A;
   let zapped = 0;
   for (const q of eshots) if (q.life > 0 && wdist(ship.x, ship.y, q.x, q.y) < A.radius) {
@@ -817,10 +817,19 @@ function wingTouch(w, A) {
 // ---------- THE WINGMAN BUTTON ----------
 // Every ship flies with one ally (runAlly in game/progress.js). It is ready when a run starts; once it has left or been
 // shot down, its recharge timer runs while sectors are being flown (not at the gates, a depot or in a
-// boss wave). In boss waves it can't be called (CFG.wingmanRules.bossWaves).
+// boss wave). In boss waves it can't be called (CFG.wingmanRules.bossWaves). One still out when a wave is won stays with you,
+// its clock stopped, and flies through the wormhole into the next wave with the time it has left; it leaves for a boss or a depot.
 let allyTimer = 0, allyOut = null, allyUsed = 1;   // s until it can be called; the ally out now; the share of its time it used
 function allyReset() { allyTimer = 0; allyOut = null; allyUsed = 1; }
 const allyLocked = () => !CFG.wingmanRules.bossWaves && state !== "title" && (!!boss || bossSector());
+// the share of its time an ally has used if it left now
+const allyShare = w => 1 - clamp(w.t / w.A.secs, 0, 1);
+// s the ally button would need if the run stopped now, for the save
+function allyWait() {
+  if (!allyOut) return allyTimer;
+  const w = wingmen.find(w => w.base === allyOut && !w.gone && w.ph !== "out");
+  return (allyTuned(allyOut).recharge || 0) * (w ? allyShare(w) : allyUsed);
+}
 function updateAlly(dt) {
   if (allyOut) {
     if (wingLive(allyOut)) return;
@@ -835,16 +844,16 @@ function updateAlly(dt) {
 }
 function updateWingmen(dt) {
   if (!wingmen.length) return;
-  const live = ship && ship.alive && state === "play" && !paths && !slide && !depot && !allyLocked();
+  const live = ship && fieldLive() && !(paths && paths.autoDepot) && !slide && !depot && !allyLocked();
   for (const w of wingmen) {
     if (w.gone) { w.outT -= dt; continue; }
     const A = w.A;
-    if (w.ph === "hunt") w.t -= dt;
+    if (w.ph === "hunt" && !clearing) w.t -= dt;     // its clock stops between waves
     if (w.inv > 0) w.inv -= dt;
     if (w.flash > 0) w.flash -= dt;
     if (A.shieldRegen && w.sh < (A.shield | 0) && (w.shT -= dt) <= 0) { w.sh++; w.shT = A.shieldRegen; explode(w.x, w.y, "#bff4ff", 8, 25); }   // b93: its shield comes back
     if (!live || w.t <= 0) {
-      if (w.base === allyOut && w.ph !== "out") allyUsed = 1 - clamp(w.t / A.secs, 0, 1);   // sent home early: a shorter recharge
+      if (w.base === allyOut && w.ph !== "out") allyUsed = allyShare(w);   // sent home early: a shorter recharge
       wingLeave(w);
     }
     // b87: it flies like your ship: a nose that turns at most A.turn rad/s toward where it wants to go (the
@@ -882,11 +891,37 @@ function updateWingmen(dt) {
   }
   wingmen = wingmen.filter(w => !w.gone || w.outT > 0);
 }
+// through the wormhole with you (game/wormhole.js). wingBoard: the trip starts, only those still with you come along
+function wingBoard() {
+  wingmen = wingmen.filter(w => !w.gone && w.ph !== "out");
+  for (const w of wingmen) { w.sx = w.x; w.sy = w.y; w.ph = "hunt"; w.tgt = null; w.brk = 0; }
+}
+// one frame of the trip: into the mouth behind you, then out of the far one at your side. done: the wave starts
+function wingTrip(done) {
+  const s = slide, H = s.hole, k = holeIn();
+  for (const w of wingmen) {
+    if (k < 1) {
+      const a = Math.atan2(w.sy - H.y, w.sx - H.x) + H.dir * k * k * 5, d = Math.hypot(w.sx - H.x, w.sy - H.y) * (1 - k) * (1 - k);
+      const x = H.x + Math.cos(a) * d, y = H.y + Math.sin(a) * d;
+      if (Math.hypot(x - w.x, y - w.y) > 0.05) w.a = Math.atan2(x - w.x, -(y - w.y));
+      w.x = x; w.y = y;
+      continue;
+    }
+    const q = holeOut(), e = 1 - (1 - q) * (1 - q), off = w.side * (w.A.r + 14), back = w.A.r + 10;
+    w.x = H.x2 + (s.ex - s.dx * back - s.dy * off - H.x2) * e; w.y = H.y2 + (s.ey - s.dy * back + s.dx * off - H.y2) * e; w.a = Math.atan2(s.dx, -s.dy);
+    if (done) { w.x = wrapX(w.x); w.y = wrapY(w.y); w.vx = s.dx * 30; w.vy = s.dy * 30; w.inv = Math.max(w.inv, AREAS.safeSecs); w.ease = 0; }
+  }
+}
 function drawWingmen(p) {
+  const small = holeScale();                         // on their way through a wormhole
   for (const w of wingmen) {
     if (w.gone || (w.inv > 0 && Math.floor(time * 14) % 2)) continue;
-    if (w.ph === "hunt" && w.t < 1.5 && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.6;   // about to leave: it blinks
+    if (w.ph === "hunt" && w.t < 1.5 && !clearing && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.6;   // about to leave: it blinks
     const img = w.A.sprite ? shipSprite(p, w.a, null, w.A.sprite, true) : shipSprite(p, w.a, w.A.ship, null, true);   // b91: or a fleet ship's own frame
+    if (small < 1) {
+      ctx.save(); ctx.translate(w.x, w.y + TOP); ctx.scale(small, small); ctx.translate(-w.x, -w.y - TOP); drawCentered(img, w.x, w.y); ctx.restore();
+      ctx.globalAlpha = 1; continue;
+    }
     if (w.ph === "hunt") drawWrapped(img, w.x, w.y);
     else drawCentered(img, w.x, w.y);   // half off the edge: no wrap
     ctx.globalAlpha = 1;
@@ -934,7 +969,7 @@ function decoyPop() {
 function updateDecoy(dt) {
   const D = decoy;
   if (!D) return;
-  if (!ship || !ship.alive || state !== "play" || paths || slide) { decoy = null; return; }
+  if (!ship || !fieldLive() || paths || slide) { decoy = null; return; }
   D.t -= dt;
   if (D.flash > 0) D.flash -= dt;
   const k = Math.exp(-D.A.drag * dt);
@@ -988,7 +1023,7 @@ function updateStasis(dt) {
   const F = stasis;
   if (!F) return;
   F.t -= dt; F.age += dt;
-  if (F.t <= 0 || state !== "play" || paths || slide) {
+  if (F.t <= 0 || !fieldLive() || paths || slide) {
     stasisRelease();
     if (F.t <= 0 && F.A.shatter) {                   // time runs out: the ice shatters outward from the middle
       startMiniNova({ id: F.A.id, radius: F.R, col: "#bfe8ff", ...F.A.shatter }, F.x, F.y); addShake(2);
@@ -1046,7 +1081,7 @@ function useOverdrive(A) {
 }
 function updateOverdrive(dt) {
   if (!abOver) return;
-  if (!ship || !ship.alive) { abOver = null; return; }
+  if (!ship || !ship.alive) return;
   abOver.t -= dt;
   if (Math.random() < dt * 45) particles.push({ x: ship.x + rnd(-4, 4), y: ship.y + rnd(-4, 4), vx: rnd(-25, 25) - ship.vx * 0.2, vy: rnd(-25, 25) - ship.vy * 0.2, life: rnd(0.2, 0.5), color: pickN(["#ffffff", "#ffd23a", "#ff6a10"]) });   // embers
   if (abOver.t <= 0) abOver = null;
@@ -1063,6 +1098,12 @@ function drawOverdrive() {
     for (let q = 0; q < n; q++) { ctx.fillStyle = q ? "#ff8a1a" : "#ffe066"; pip(wrapX(ship.x + Math.cos(a) * (12 + q * 1.6)), wrapY(ship.y + Math.sin(a) * (12 + q * 1.6)) + TOP, 1); }
   }
 }
+// Between two ships (state "dying"): allies, and abilities that are out on the field, carry on. Those that work from the
+// ship (Photon Lance, Arc Discharge, Overdrive, custom ones) wait with the time they have left for the next ship.
+function updateDying(dt) {
+  updateNova(dt); updateSeekers(dt); updateDecoy(dt); updateWingmen(dt); updateStasis(dt);
+}
+const fieldLive = () => state === "play" || state === "dying";
 // everything above, drawn over the field (game/draw.js)
 function drawB83(p) { drawStasis(p); drawDecoy(p); drawWingmen(p); drawOverdrive(); }
 function clearB83() { wingmen = []; decoy = null; decoySave = null; abOver = null; stasisRelease(); }

@@ -36,6 +36,7 @@ const holeIris = () => { const k = clamp((holeIn() - 0.35) / 0.65, 0, 1); return
 function updateHole(dt) {
   const s = slide, H = s.hole, k = holeIn();
   updateParticles(dt);
+  wingTrip(holeOut() >= 1);                       // your ally comes along (game/abilities.js)
   if (k < 1) {
     const a = Math.atan2(s.sy - H.y, s.sx - H.x) + H.dir * k * k * 5, d = Math.hypot(s.sx - H.x, s.sy - H.y) * (1 - k) * (1 - k);
     const x = H.x + Math.cos(a) * d, y = H.y + Math.sin(a) * d;
