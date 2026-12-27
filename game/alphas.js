@@ -53,6 +53,8 @@ function planAlpha() {
   const d = isBigElite(alphaQ[0]) ? BIG.delay : ALPHA.delay;
   alphaT = rnd(d[0], d[1]);
 }
+// can a shot hit it right now? (not before it is in the field, once it flees, or while the Stalker is cloaked)
+const alphaSolid = g => g.in && (g.kind !== "stalker" || stalkerSolid(g));
 const isBigElite = kind => !!BIG && BIG.kinds.includes(kind);
 const alphaBusy = () => !!alpha || alphaT > 0;
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
