@@ -39,6 +39,7 @@ const SALVAGE = {
     derelict:  { name: "DERELICTS",   ship: "hull_hauler",  crates: 1 },      // its first SCRAP container
     // clear: drops when the last sector of the event's act is cleared (AREAS.star)
     pulsar:    { name: "PULSARS",     ship: "hull_wisp",    chance: 0.5, clear: true },
+    kilonova:  { name: "KILONOVAS",   ship: "hull_wisp",    chance: 0.5, clear: true },
     supernova: { name: "THE DYING STAR", ship: "hull_wisp",    chance: 0.5, clear: true },
   },
 

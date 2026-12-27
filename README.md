@@ -46,6 +46,8 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They join the sectors in `ENEMY_DATA.alphas.schedule`. A mini boss flees at half its hull (`flee`: the Gyre jumps to warp, the Stalker cloaks and vanishes) and returns in its next sector (`retreat`); both fly at once from dive 2. Tuning in `ENEMY_DATA.alphas`. |
 | `game/expedition.js` | The 15-sector expedition, the 5-sector dives below it and their missions for Harbinger and Nova Prime parts: wins, the GO HOME or DIVE DEEPER page and the victory screen. Lengths and rules are `expedition` in `data/config.js`; the missions are `missions` in `data/salvage.js`. |
 | `game/bonus.js` | The bonus wave after every dive's boss: a derelict or a convoy, and the dive's legendary drop (`bonus` and `legendary` in `data/areas.js`). |
+| `game/kilonova.js` | The KILONOVA, the first act's event on dives (`EV_TYPES.kilonova`): two neutron stars, the ripples you can ride and the merger. Tuning is `events.kilonova` in `data/areas.js`. |
+| `game/tidal.js` | The TIDAL DISRUPTION (`TIDAL`), the black hole's act on dives: a captured neutron star, its plasma ribbon and the jets it feeds. Tuning is `dive` in the stages of `events.blackhole`, and `tidal` beside them, in `data/areas.js`. |
 | `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring in the bosses and the next act. |
 | `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the purse, the station, the trade screen and run-long buffs. |
 | `game/paths.js` | The route: which wave is where (`routeAt`), the gates, the slide into the next wave, `SEC()` multipliers. |

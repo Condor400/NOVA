@@ -661,6 +661,7 @@ function wingAvoid(w, A) {
       const R = v.h * V.hole + m, dx = wdx(w.x - v.x), dy = wdy(w.y - v.y), d = Math.hypot(dx, dy) || 0.01;
       if (d < R) { const f = (1 - d / R) * 3; ax += dx / d * f; ay += dy / d * f; }
       dodge(v.x, v.y, 0, 0, v.h + 2, 2);
+      if (v.tide && !v.tide.gone) dodge(v.tide.x, v.tide.y, v.tide.vx, v.tide.vy, 8, 2);
     } else if (v.id === "pulsar") {
       dodge(v.x, v.y, 0, 0, E.coreR + 2, 2);
       if (v.ph === "warn" || v.ph === "on") {
@@ -687,6 +688,8 @@ function wingAvoid(w, A) {
       }
     } else if (v.id === "wormholes" && v.ph !== "gone") {
       for (const P of v.P) dodge(P.x, P.y, P.vx, P.vy, E.r + 4, 2.5);
+    } else if (v.id === "kilonova") {
+      if (!v.stage.remnant) for (const s of v.s) dodge(s.x, s.y, s.vx, s.vy, E.coreR + 3, 2);
     } else if (v.id === "supernova") {
       for (const s of v.T.suns(v)) if (s.ph === "fuse") dodge(s.x, s.y, 0, 0, v.T.starR(s, E) + 4, 2);
     } else if (v.id === "derelict" && v.x != null) box(EV_TYPES.derelict.hull(v), v.vx || 0);

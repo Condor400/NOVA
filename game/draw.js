@@ -325,12 +325,13 @@ function drawLayer(starList, rockList, p, ox, oy) {
     if (ox >= FW || ox <= -FW || oy >= PH || oy <= -PH) return;
     ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip(); ctx.translate(ox, oy);
   }
-  const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length, bent = !moved && bend;   // b47: stars near a Nova Bolt bend round it
+  const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length, rip = !moved && !slide && evt && evt.T.nudge && evDrawOk() && evt.rings.length, bent = !moved && bend;   // rip: a ripple in space moves the stars. b47: stars near a Nova Bolt bend round it
   let L = null, col, sx, sy;
   for (const s of starList) {
     if (s.L !== L) { L = s.L; col = mixHex(starCol, "#000000", L.dim); sx = sky.x * L.drift; sy = sky.y * L.drift; }   // the next layer (game/fx.js)
     if (Math.sin(time * 2 + s.tw) <= -0.6) continue;
-    const x = skyAt(s.x - sx, FW), y = skyAt(s.y - sy, PH);
+    let x = skyAt(s.x - sx, FW), y = skyAt(s.y - sy, PH);
+    if (rip) { const q = evt.T.nudge(evt, x, y); if (q) { x += q.x; y += q.y; } }
     if (lens) { drawLensed(x, y, s.b ? "#ffffff" : col, 1); continue; }
     ctx.fillStyle = s.b ? "#ffffff" : col;
     if (bent && bendDot(x + 0.5, y + 0.5, 1, s.b)) continue;
