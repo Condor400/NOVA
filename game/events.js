@@ -1266,12 +1266,31 @@ const EV_TYPES = {
       const hold = S2.some(s => s.ph === "blast" || s.left <= E.warn) || !!w && !!w.stage.blast;   // no new flares round a superflare, or between the two
       for (const s of S2) this.step(s, E, dt, live, hold);
       if (w && live && v.ph === "blast" && v.R > v.far) this.arm(w, E.twinFuse);   // the first front has left the field: the second star is next
+      if (live && v.last) this.cover(v, E, dt);
       if (w && v.last) {                             // a ship launched since the first star's countdown gets time to find cover (twinWait)
         if (!ship || !ship.alive) v.flown = 0; else if (v.flown != null) v.flown += dt;
         const wait = v.flown == null ? 0 : E.twinWait - v.flown;
         if (live && w.stage.blast && w.ph === "fuse" && w.left < wait) { w.left = wait; w.fuse = Math.max(w.fuse, wait); }
       }
       for (const s of S2) if (s.ph === "blast" && s.R > s.far) { s.ph = "fuse"; s.left = Infinity; s.stage = { grow: s.stage.grow, orbit: s.stage.orbit }; s.locked = []; }   // spent: it burns on
+    },
+    // LATE METEORS (E.cover): from the last seconds before the first superflare until the second one blows, big and XL meteors keep
+    // drifting in from the top and bottom, headed for the middle of the field, so there is a shadow left to hide in
+    cover(v, E, dt) {
+      const C = E.cover, w = v.twin;
+      const secs = v.ph === "blast" ? (v.far - v.R) / E.speed + E.twinFuse : v.stage.blast ? v.left : w.ph === "fuse" && w.stage.blast ? w.left : 0;   // s to the next superflare
+      if (secs < C.stop || secs > C.from) return;
+      v.coverT = (v.coverT || 0) - dt;
+      if (v.coverT > 0 || bigsOnField() >= Math.round(rockTarget() * C.keep) || rocks.length >= rockTarget() * MET.maxPieces) return;
+      v.coverT = C.every;
+      const lane = MET.spawn.laneClear;
+      let x, y, tries = 0;
+      do { x = rnd(lane, FW - lane); y = Math.random() < 0.5 ? 0 : PH; }
+      while (tries++ < 30 && (ship && wdist(x, y, ship.x, ship.y) < MET.shipClear + ROCK_SIZES[XL] / 2 || this.suns(v).some(s => Math.hypot(x - s.x, y - s.y) < this.starR(s, E) + ROCK_SIZES[XL] / 2)));
+      const dx = FW * rnd(0.3, 0.7) - x, dy = PH * rnd(0.35, 0.6) - y, d = Math.hypot(dx, dy) || 1, sp = clamp(d / secs, C.speed[0], C.speed[1]);
+      const r = makeRock(Math.random() < C.xl ? XL : 0, x, y);
+      r.vx = dx / d * sp; r.vy = dy / d * sp;
+      rocks.push(r);
     },
     step(v, E, dt, live, hold) {
       if (v.ph === "fuse") {
