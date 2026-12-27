@@ -71,7 +71,7 @@ const clockText = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).pad
 
 let homeRun = null;          // the victory screen's numbers, after GO HOME; null on any other game over
 let exitOpen = false;        // the depot's GO HOME / DIVE DEEPER page is up
-function expeditionStart() { homeRun = null; exitOpen = false; diveMission = null; }
+function expeditionStart() { homeRun = null; exitOpen = false; diveMission = null; legends = {}; legendDive = 0; }
 
 // ---------- the pilot's record, by ship: { n: wins, best: fastest first win in s (0 = none), deep: deepest sector } ----------
 const winsOf = id => pilot.wins[id] || { n: 0, best: 0, deep: 0 };

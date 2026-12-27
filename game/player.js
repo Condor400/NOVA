@@ -267,10 +267,10 @@ function wingAt(s, side) {
 }
 let gunVolley = 0;                                                    // numbers each trigger pull; its rounds carry it (s.vol)
 let gunSide = 1, gunMuzzle = 0, wingTimer = 0, wingSide = -1;         // wingTimer: seconds until the next signature bolt is armed; wingSide: the wing it leaves
-// true when the next round takes a signature bolt with it: once it has re-armed, or always in a weapon cache (b38) or OVERDRIVE
-const boltReady = w => !!(w && w.charged) && (overdrive > 0 || !!abOver || wingTimer <= 0);
+// true when the next round takes a signature bolt with it: once it has re-armed, or always in OVERDRIVE
+const boltReady = w => !!(w && w.charged) && (!!abOver || wingTimer <= 0);
 // charged.rearm is for the base fire gap: whatever makes the ship fire faster re-arms its bolts faster too
-const rearmSecs = C => (C.rearm || 0) * S().fireGap / STAT_DEFS.fireGap.base;
+const rearmSecs = C => (C.rearm || 0) * S().boltRearm * S().fireGap / STAT_DEFS.fireGap.base;
 // b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
 function edgeSecs(x, y, vx, vy) {
   const tx = vx > 0 ? (FW - x) / vx : vx < 0 ? -x / vx : Infinity, ty = vy > 0 ? (PH - y) / vy : vy < 0 ? -y / vy : Infinity;
@@ -286,7 +286,7 @@ function gunShot(w, C, x, y, a) {
   const vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd, nv = C && C.name === "NOVA BOLT";
   const life = shotLifeFor(C, st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), x, y, vx, vy);
   shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
-    dmg: st.damage + (C ? C.dmg | 0 : 0), nc: w.chargesAbility === false || !!abOver, g: 1,
+    dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), nc: w.chargesAbility === false || !!abOver, g: 1,
     pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: C ? C.burst : null, vol: gunVolley,
     nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
 }

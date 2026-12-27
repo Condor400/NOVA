@@ -83,15 +83,16 @@ function spriteHitRadius(ship) {
   }
   return r * d.fromSprite;
 }
-// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, owned: [ship upgrade ids], charms: [ids], mastery: lv, buffs }
-// shipBuild(ship) gives the lasting part of it. Armory ranks and mastery perks go into their own pile first: the ship's growth
-// (ships[].growth) scales the growth stats in it, capped by CFG.growth.cap.
+// permanent upgrades a ship can own (CFG.shipUpgrades), and shipBuild: the lasting part of what computeStats takes
 const SHIP_UPGRADES = CFG.shipUpgrades;
 const upgradesFor = h => SHIP_UPGRADES.filter(u => (u.ships || []).includes(h.id) || (u.hulls || []).includes(h.hull));   // the ones this ship can have
 let upgradeTry = false;            // developer menu: fly with every upgrade the ship can have (never saved)
 const ownedUpgrades = h => upgradesFor(h).filter(u => upgradeTry || (prShop.up[h.id] || []).includes(u.id)).map(u => u.id);
 const armoryRanks = () => CFG.armoryBonuses ? prShop.r : {};
 const shipBuild = h => ({ ship: h, upgrades: armoryRanks(), owned: ownedUpgrades(h), mastery: masteryLv(h.id) });
+// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, owned: [ship upgrade ids], charms: [ids], mastery: lv, buffs, boosts, legends: {id: n} }
+// Armory ranks and mastery perks go into their own pile first: the ship's growth
+// (ships[].growth) scales the growth stats in it, capped by CFG.growth.cap.
 const GROWTH = CFG.growth || { stats: [], cap: {} }, GROW_STAT = new Set(GROWTH.stats);
 function computeStats(o) {
   const acc = {}, grow = {};
@@ -120,6 +121,7 @@ function computeStats(o) {
   for (const id of o.charms || []) if (CHARM[id]) addMods(acc, CHARM[id].mods, 1, "charm " + id);
   const CT = AREAS.events.derelict.cacheTypes || {};
   for (const id in o.boosts || {}) if (CT[id] && CT[id].mods) addMods(acc, CT[id].mods, 1, "cache " + id);   // b56: derelict upgrade caches
+  for (const id in o.legends || {}) if (LEGEND[id]) addMods(acc, LEGEND[id].mods, o.legends[id], "legendary " + id);
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
@@ -156,6 +158,9 @@ function shipRatings(ship) {
 // the stats of the ship you fly right now, worked out once a frame (statsDirty() forces it sooner)
 let statCache = null, statFrame = -1, frameNo = 0;
 let evBoosts = {};          // b56: timed upgrade caches from a derelict, { id: { t: s left, max } } (game/events.js)
+// the run's LEGENDARY drops (AREAS.legendary, found in game/events.js): { type: how many }, and the last dive that gave one
+const LEGEND = AREAS.legendary.types;
+let legends = {}, legendDive = 0;
 function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
@@ -163,7 +168,7 @@ function S() {
 }
 // what S() works the stats out from; buffs = depot items (the depot's before/after line passes one more)
 const statOpts = buffs => Object.assign(shipBuild(hullNow()), { runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-  charms: prRun.charms, buffs, boosts: state === "title" ? null : evBoosts });
+  charms: prRun.charms, buffs, boosts: state === "title" ? null : evBoosts, legends: state === "title" ? null : legends });
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own plus this run's cards
 const bl = id => ((hullNow().boons || {})[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);
