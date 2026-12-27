@@ -123,6 +123,8 @@ const NOVA_CONFIG = {
 	//   abilities the ones it can swap in once your Pilot Rank opens them (section 4). Only the
 	//             SPARROW has any: every other ship flies with its starter
 	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 4.
+	//   allies    more allies it can fly with instead, picked in the LAUNCH BAY: { id, ship: the ship you must have built,
+	//             price: vault iridium that unlocks it, once, in the SHIPYARD }
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
@@ -152,6 +154,7 @@ const NOVA_CONFIG = {
 			weapon: "autocannon",
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
+			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
 			boons: {},
 			sprite: "ship_sparrowFleet",
 			orbiters: ["shield1"]
@@ -239,7 +242,7 @@ const NOVA_CONFIG = {
 			cls: "FLAGSHIP",
 			weapon: "nova",
 			starter: "nova",
-			wingman: "gunship",
+			wingman: "wingPulse",
 			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
 			sprite: "ship_arrow",
 			orbiters: ["shield2", "shield2"]

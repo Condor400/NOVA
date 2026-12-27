@@ -56,7 +56,7 @@ function abSized(A) {
 // (its config entry); the shared update and draw code reads the numbers off A.
 // Button 0 is the run's ability, button 1 the ship's ally.
 const ALLY_SLOT = 1;                               // the ship's wingman or gunship (see THE WINGMAN BUTTON)
-const slotAbility = i => i === ALLY_SLOT ? shipWingman(hullNow()) : ABILITIES.find(a => a.id === runAbility()) || null;
+const slotAbility = i => i === ALLY_SLOT ? runAlly() : ABILITIES.find(a => a.id === runAbility()) || null;
 // an ability can't fire again while its own effect is still out
 const abilityBusy = A => A.type === "custom" ? customFx.some(f => f.A === A) : A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
   A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : A.type === "wing" ? wingLive(A) : A.type === "decoy" ? !!decoy :
@@ -816,7 +816,7 @@ function wingTouch(w, A) {
   }
 }
 // ---------- THE WINGMAN BUTTON ----------
-// Every ship has one ally (ships[].wingman). It is ready when a run starts; once it has left or been
+// Every ship flies with one ally (runAlly in game/progress.js). It is ready when a run starts; once it has left or been
 // shot down, its recharge timer runs while sectors are being flown (not at the gates, a depot or in a
 // boss wave). In boss waves it can't be called (CFG.wingmanRules.bossWaves).
 let allyTimer = 0, allyOut = null, allyUsed = 1;   // s until it can be called; the ally out now; the share of its time it used
