@@ -89,7 +89,7 @@ DEVELOPER menu tabs:
 
 The title, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Hangar, tap a frame to select it, then use its own button.
 
-The Hangar's SHIPYARD tab paints the Sparrow: 15 paint jobs, your own colors from swatches, trim (the hull is one solid color without it), and the color of its mastery stripes (one each at mastery 3, 5, 7 and 10). It fills the whole field instead of the 240 x 256 screen, with buttons of at least 44 points, and saves each change as you make it. Paint never changes stats. To make another ship paintable, add its hull id to `ships` in `data/shipyard.js` with where its wings, trim and stripes go; the ship needs fine art.
+The Hangar's SHIPYARD tab paints the Sparrow: 15 paint jobs, your own colors from swatches, trim (the hull is one solid color without it), and the color of its mastery stripes (one each at mastery 3, 5, 7 and 10; NOVA purple unlocks at 7 and NOVA blue at 10). It fills the whole field instead of the 240 x 256 screen, with buttons of at least 44 points, and saves each change as you make it. Paint never changes stats. To make another ship paintable, add its hull id to `ships` in `data/shipyard.js` with where its wings, trim and stripes go; the ship needs fine art.
 
 ## Orbiters
 
