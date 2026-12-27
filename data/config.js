@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 143,
+	balance: 144,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -142,7 +142,7 @@ const NOVA_CONFIG = {
 	// Exact numbers for each are in section 5.
 	// ===================================================================
 	ships: [
-		// SPARROW: the starter. Its boons are what its five standard parts add up to at level 1 (data/parts.js)
+		// SPARROW: the starter. It has no boons of its own: its parts add them (data/parts.js)
 		{
 			name: "SPARROW",
 			cost: 0,
@@ -151,7 +151,7 @@ const NOVA_CONFIG = {
 			weapon: "autocannon",
 			abilities: ["warp", "stasis"],
 			wingman: "wing",
-			boons: { engine: 14, velocity: 16, gyro: 15, brake: 15, rapid: 3, range: 30, barrel: 2, shield: 1 },
+			boons: {},
 			sprite: "ship_sparrowFleet",
 			orbiters: ["shield1"]
 		},
