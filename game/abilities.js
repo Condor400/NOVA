@@ -661,6 +661,7 @@ function wingAvoid(w, A) {
       const R = v.h * V.hole + m, dx = wdx(w.x - v.x), dy = wdy(w.y - v.y), d = Math.hypot(dx, dy) || 0.01;
       if (d < R) { const f = (1 - d / R) * 3; ax += dx / d * f; ay += dy / d * f; }
       dodge(v.x, v.y, 0, 0, v.h + 2, 2);
+      if (v.tide && !v.tide.gone) dodge(v.tide.x, v.tide.y, v.tide.vx, v.tide.vy, 8, 2);
     } else if (v.id === "pulsar") {
       dodge(v.x, v.y, 0, 0, E.coreR + 2, 2);
       if (v.ph === "warn" || v.ph === "on") {

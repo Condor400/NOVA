@@ -41,9 +41,9 @@ const AREAS = {
     { area: "field", heat: [] },
     // ACT III
     { name: "THE DARK", area: "calm", heat: [], depot: true, dive: ["hot", "flock"] },
-    { name: "BLACK HOLE", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
-    { name: "FEEDING HOLE", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
-    { name: "QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
+    { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
+    { name: "FEEDING HOLE", diveName: "TIDAL DISRUPTION", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
+    { name: "QUASAR", diveName: "FED QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
     { area: "field", heat: [] },
   ],
   // the three acts, `route.length / 3` waves each. palette: the sky and meteor colors, by name (data/palette.js)
@@ -269,8 +269,19 @@ const AREAS = {
     // reach = the share of growRMax it can reach, glow = how bright it is at least,
     // sling = its own numbers over the slingshot's below (the quasar throws you hard enough to outrun the Gyre)
     blackhole: { spot: [0.5, 96], launch: 0.22,
-      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2 }, { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25 }, { size: 16, max: 24, reach: 1, glow: 1, jets: true,
+      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2, dive: { star: { orbit: [125, 78], secs: 9 } } },
+        { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25, dive: { star: { orbit: [118, 74], secs: 9, ribbon: true } } },
+        { size: 16, max: 24, reach: 1, glow: 1, jets: true, dive: { star: { orbit: [112, 72], secs: 12, ribbon: true, laps: 5 } },
         sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, near: 1.5, nearPx: 22, outPull: 0.1, drag: 0.35, decay: 50 } }],
+      // THE TIDAL DISRUPTION (dives only, game/tidal.js): a neutron star in orbit round the hole. dive.star in a stage: orbit = [px wide, px high]
+      // (from the middle), secs = s a lap, ribbon = the hole is pulling plasma off it, laps = every lap charges the next jets, and after this many it falls in.
+      // first: s the star is harmless and has no ribbon   growSecs: s the ribbon takes to reach the hole   wind: radians it winds round on its way in
+      // w: px across. Star and ribbon cost a shield or a ship; the ribbon kills aliens and burns small meteors (your kills)
+      // graze: like the pulsar's beams, at most `most` charges a lap   fed: x the jets' width and burn time after a lap; last: x again for the final one
+      // fallSecs: s it takes to fall in   meal: meal points the hole gets for it
+      tidal: { first: 2.5, coreR: 5, fling: 130, growSecs: 3.5, wind: 3.6, w: 7, graze: { w: 9, every: 0.35, charge: 1, most: 5 },
+        fed: { w: 1.6, on: 1.4, last: 1.5 }, fallSecs: 2.2, meal: 12,
+        lore: "A NEUTRON STAR THAT CAME TOO CLOSE. THE SIDE NEAR THE HOLE FALLS HARDER THAN THE FAR SIDE, SO IT IS PULLED OUT INTO A RIBBON OF BURNING PLASMA. EVERY LAP FEEDS THE JETS. THE RIBBON SWEEPS THE SLINGSHOT LANE, SO TIME YOUR PASS." },
       // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
       // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
       // They cost a ship or a shield, kill aliens (your kills) and burn small meteors; bigger ones are shoved along at push px/s/s
