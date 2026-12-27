@@ -417,7 +417,7 @@ function drawHangar(p) {
   // the selected (or active) frame's gun and orbiters: they come with the frame
   const hi = SHIPS[hangarShown()];
   if (hi) {
-    const w = WEAPONS[hi.weapon] || WEAPONS.blaster, orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
+    const w = shipGun(hi), orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
     text("GUN " + w.name, 8, 207, "#aab8ca");
     if (shipWingman(hi)) text(shipWingman(hi).name, HG_LORE.x - 6, 207, "#aab8ca", 1, "right");   // the ally that flies with it
     text("DRONES", 8, 217, "#aab8ca");

@@ -41,7 +41,7 @@ const speedMul = () => { const v = shipSpeed() / S().topSpeed, b = CFG.speedBonu
 // so Nova Reactor, Resonance Array and mastery help a Warp button as much as a charge button
 const warpGap = () => (ABILITIES.find(a => a.type === "warp") || { cooldown: 15 }).cooldown * S().chargeNeed / CFG.stats.chargeNeed.base;
 const runScore = () => Math.max(0, score - prRun.bonus);   // raiders sharpen with this run's points, not the warp bonus
-const gunWeapon = () => WEAPONS[hullNow().weapon] || WEAPONS.blaster;
+const gunWeapon = () => shipGun(hullNow());
 const canAct = () => state === "play" && ship && ship.alive && ship.warping <= 0 && !paused && !clearing && !prChoice && !paths && !slide;
 
 function makeStars() {

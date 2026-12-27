@@ -39,7 +39,7 @@ function shipSoundName(slot, hull, fallback) {
   let own = null;
   if (hull) {
     if (hull.sounds && hull.sounds[slot]) own = hull.sounds[slot];
-    else if (slot === "fire") { const w = CFG.weapons[hull.weapon]; own = w && w.sound; }
+    else if (slot === "fire") { const w = typeof shipGun === "function" ? shipGun(hull) : CFG.weapons[hull.weapon]; own = w && w.sound; }
     else own = (HULL_SOUNDS[hull.hull] || {})[slot];
   }
   return own || fallback || SHIP_SOUND_DEFAULTS[slot] || null;

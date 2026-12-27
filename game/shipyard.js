@@ -117,7 +117,7 @@ function yardArt(id, fine) {
   const d = yard[id];
   if (!d) return null;
   const n = yardStripes(id), fit = d.builds ? shipFit({ id }) : null;
-  if (!n && (!fit || FIT_SLOTS.every(s => FIT_PART[fit[s][0]].standard)) && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === yardStock(id)[s.id])) return null;
+  if (!n && (!fit || fitPlain(fit)) && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === yardStock(id)[s.id])) return null;
   return yardArtOf(id, d, n, fine, fit || undefined);
 }
 
@@ -139,7 +139,7 @@ function yardSelect(id) {
   if (!yardTabs(id).includes(yardTab)) yardTab = "PAINT";     // allies have no parts and no stripes
   yardFindFamily();
 }
-function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
+function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; partPage = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
 function yardChange(fn) {
   const d = yard[yardSel], was = yardCopy(d);
   fn(d);
@@ -293,14 +293,19 @@ function drawYard(p) {
     const fs = textWidth(b.label, ts) <= r.w - 6 ? ts : 1, col = b.off ? "#8090a4" : b.on || b.go ? "#62eaff" : "#ffffff";
     const low = b.sub ? 5 * fs + 3 : 0, room = r.h - 5 * fs - 8 - low;      // above the label; low: the line under it
     if (b.off) ctx.globalAlpha = 0.35;               // not earned yet
-    if (b.pic) {
+    if (b.gun) {                                     // its shot, flying up
+      const k = Math.max(1, Math.floor(Math.min(room / 16, r.w / 14)));
+      ctx.save(); ctx.translate(cx, r.y + 3 + room * 0.38); ctx.scale(k, k);
+      drawShot({ x: 0, y: -TOP, vx: 0, vy: -100, look: b.gun.look, life: 1, l0: 1 }, p);
+      ctx.restore();
+    } else if (b.pic) {
       const img = yardPic(yardSel, b.pic, "", b.fit), px = img.width / (FINE > 1 ? 3 : 1), s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / px * 3) / 3) * px;
       ctx.drawImage(img, snap(cx - s / 2), snap(r.y + 3 + (room - s) / 2), s, s);
     } else if (b.chip) { ctx.fillStyle = b.chip; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, Math.max(4, room - 2)); }
     ctx.globalAlpha = 1;
     if (b.sub) {
-      text(b.sub, cx, r.y + r.h - 5 * fs - 3, b.sub === "FITTED" ? "#5dff8a" : b.pips ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
-      for (let i = 0; i < FIT_MAX; i++) { ctx.fillStyle = i < b.pips ? "#ffd23a" : "#29445a"; ctx.fillRect(r.x + 3, r.y + 3 + (FIT_MAX - 1 - i) * 3 * fs, 2 * fs, 2 * fs); }   // its level
+      text(b.sub, cx, r.y + r.h - 5 * fs - 3, b.sub === "FITTED" ? "#5dff8a" : b.owned ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
+      if (b.pips !== undefined) for (let i = 0; i < FIT_MAX; i++) { ctx.fillStyle = i < b.pips ? "#ffd23a" : "#29445a"; ctx.fillRect(r.x + 3, r.y + 3 + (FIT_MAX - 1 - i) * 3 * fs, 2 * fs, 2 * fs); }   // its level
     }
     text(b.label, cx, b.pic || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
   }
