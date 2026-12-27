@@ -112,8 +112,8 @@ function devButtons() {
     // every ship part at its top level, for this session; a run under way takes the change at once
     half(184, 0, "ALL SHIP PARTS: " + devOnOff(fitTry), () => { fitTry = !fitTry; if (run) prRun.fit = yardFit(prRun.s2); statFlag("parts"); statsDirty(); }, { on: fitTry });
     half(184, 1, "ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
-    // every ally in ships[].allies can be picked, without building or paying (this session)
-    half(205, 0, "GUNSHIP ALLY: " + devOnOff(allyTry), () => { allyTry = !allyTry; statFlag("allies"); }, { on: allyTry });
+    // every ally in ships[].allies can be picked, at its top rank and with every bolt, without building or paying (this session)
+    half(205, 0, "ALLIES MAXED: " + devOnOff(allyTry), () => { allyTry = !allyTry; statFlag("allies"); }, { on: allyTry });
     half(205, 1, "CLEAR ALL RUN STATS", devRunsClear);
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");

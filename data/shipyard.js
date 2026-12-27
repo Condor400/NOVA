@@ -27,17 +27,19 @@ const SHIPYARD = {
 		ship_wingman: {
 			ally: true, name: "WINGMAN",
 			stock: { hull: "#8fd4a4", glow: "#2ab86a", trim: "#5dff8a", glass: "#1f6a46", engine: "#ffb04a" }, stockJob: "ESCORT",
-			edge: [[5, 12], [12, 18], [16, 23]], wing: [6, 16], tip: 12, tail: 24
+			edge: [[5, 12], [12, 18], [16, 23]], wing: [6, 16], tip: 12, tail: 24,
+			wingStripes: [3, 8], noseStripe: [7, 3], tailStripe: [22, 4]
 		},
 		ship_gunship: {
 			ally: true, name: "GUNSHIP",
-			edge: [[8, 20], [15, 23], [25, 34]], wing: [10, 25], tip: 19, tail: 38
+			edge: [[8, 20], [15, 23], [25, 34]], wing: [10, 25], tip: 19, tail: 38,
+			wingStripes: [4, 9], noseStripe: [5, 3], tailStripe: [39, 7]
 		}
 	},
 
-	// the mastery levels that each add a stripe
+	// the mastery levels that each add a stripe (an ally gets one with each of its ranks, data/allies.js)
 	stripesAt: [3, 5, 7, 10],
-	stripeColors: [                 // lowest to highest; mastery: the ship mastery level that unlocks it (none: always open)
+	stripeColors: [                 // lowest to highest; mastery: the ship mastery level that unlocks it (none: always open); on an ally, the rank with that stripe
 		{ id: "bronze", name: "BRONZE", color: "#d08a4a" },
 		{ id: "silver", name: "SILVER", color: "#c8d4e4" },
 		{ id: "gold", name: "GOLD", color: "#ffd23a" },

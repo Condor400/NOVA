@@ -131,7 +131,7 @@ function splashAt(x, y, r, skip, T, spare) {
 // magShoves: what is still sliding from one, { o, vx, vy, t, T }
 let magRings = [], magShoves = [];
 function startMagRing(x, y, R, skip, T) {
-  magRings.push({ x, y, R, r: 0, T, skip, hit: new Set() });
+  magRings.push({ x, y, R, r: 0, T, skip, use: abCtx, hit: new Set() });     // use: the ally whose bolt it was, so its kills are the ally's
   playSound(T.ring.sound);
 }
 function magShove(o, m) {
@@ -146,7 +146,7 @@ function magShove(o, m) {
 function updateMagRings(dt) {
   for (const m of magRings) {
     m.r = Math.min(m.R, m.r + m.R / m.T.ring.secs * dt);
-    statBy = "sig";
+    statBy = m.use ? "" : "sig"; abCtx = m.use;
     for (const k of rocks.slice()) {
       const i = rocks.indexOf(k);
       if (i < 0 || k.meal || m.hit.has(k) || wdist(m.x, m.y, k.x, k.y) - (k.size === SMALL ? 0 : ROCK_SIZES[k.size] / 2) >= m.r) continue;
@@ -160,7 +160,7 @@ function updateMagRings(dt) {
       if (e !== m.skip) e.flash = 0.1;
       if (!e.relay && !e.pylon && !e.escort) magShove(e, m);
     }
-    statBy = "";
+    statBy = ""; abCtx = null;
   }
   magRings = magRings.filter(m => m.r < m.R);
   for (const q of magShoves) {

@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 175,
+	balance: 176,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -693,7 +693,7 @@ const NOVA_CONFIG = {
 		},
 	},
 
-	// SIGNATURE BOLTS NO SHIP CARRIES: an ally's sigBolt names one (section 5), for its look, sound, trail and impact.
+	// SIGNATURE BOLTS NO SHIP CARRIES: an ally's bolt names one (data/allies.js), for its look, sound, trail and impact.
 	// Its speed, range, damage and splash are the ally's own sig numbers
 	bolts: {
 		// GUNSHIP: a fat steel shell that bursts in a fireball
@@ -1133,7 +1133,7 @@ const NOVA_CONFIG = {
 		//   guns       one shot every gap s along the nose (within cone rad) at the nearest alien within range px
 		//              (a meteor about to hit them first, else any meteor in range when no alien is near),
 		//              weapon power x dmg a shot; look; pierce: hits a normal shot goes through
-		//   sig        every Nth shot is the signature bolt of ship (or sigShip): +dmg, pierce hits, speedMul,
+		//   sig        every Nth shot is the signature bolt of ship: +dmg, pierce hits, speedMul,
 		//              lifeMul, splash (px of blast round what it hits)
 		//              guns: muzzles px left (-) and right of the nose, fired in turn (left out: from the nose);
 		//              gunSound: a name from sounds.js (left out: the small drone shot), gunVol: x its loudness
@@ -1141,7 +1141,7 @@ const NOVA_CONFIG = {
 		//   engines    exhausts px left (-) and right of the middle (left out: one)
 		//   hp         hull hits; shield = hits its shield takes first (a ring round it); shieldRegen = s without
 		//              a hit before one shield hit comes back (0 / left out: it never does)
-		// Supply Depot upgrades (AREAS.depot.items, wing:) change these per run.
+		// The WINGMAN and the GUNSHIP have ranks that improve these, and signature bolts to buy: data/allies.js.
 		{
 			id: "wing",
 			type: "wing",
@@ -1159,7 +1159,6 @@ const NOVA_CONFIG = {
 			enterTurn: 0.4,
 			enterEase: 1.5,
 			leaveMul: 1.5,
-			sigShip: "hull_sparrow", // whose signature bolt (Skylark) they fire once WINGMAN ARMS gives them one
 			speed: 130,
 			follow: 0.8,
 			accel: 260,
@@ -1303,9 +1302,7 @@ const NOVA_CONFIG = {
 			engines: [-2.3, 0, 2.3],
 			hp: 4,
 			shield: 2,
-			r: 7,
-			sigBolt: "flakShell",
-			sig: { every: 4, dmg: 1, pierce: 0, speedMul: 1, lifeMul: 1.2, splash: 24 }
+			r: 7
 		},
 
 		{
@@ -1886,7 +1883,7 @@ const NOVA_CONFIG = {
 	abilityText: {
 		wing: {
 			desc: "AN ESCORT FIGHTER FLIES IN AND HUNTS ALIENS",
-			help: "A SPARROW FIGHTER FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN, MAKING ATTACK RUNS LIKE A PILOT AND BLASTING METEORS IN ITS WAY, AND STEERS CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. WITH NO ALIENS LEFT IT PATROLS AROUND YOU. WHEN ITS TIME IS UP IT FLIES OFF THE SCREEN. IT HAS A SHIELD AND CAN TAKE TWO HITS."
+			help: "A SPARROW FIGHTER FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN, MAKING ATTACK RUNS LIKE A PILOT AND BLASTING METEORS IN ITS WAY, AND STEERS CLEAR OF METEORS, THE BOSS AND SPACE HAZARDS. WITH NO ALIENS LEFT IT PATROLS AROUND YOU. WHEN ITS TIME IS UP IT FLIES OFF THE SCREEN. IT HAS A SHIELD AND CAN TAKE TWO HITS. BUY IT A SIGNATURE BOLT IN THE SHIPYARD."
 		},
 		wingPrime: {
 			desc: "A NOVA PRIME FLIES IN AND HUNTS ALIENS",
@@ -1898,7 +1895,7 @@ const NOVA_CONFIG = {
 		},
 		gunship: {
 			desc: "A HEAVY GUNSHIP LUMBERS IN AND POUNDS ALIENS",
-			help: "A HEAVY GUNSHIP, AN AEGIS BUILT ONE SIZE UP, FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS SLOW TO TURN AND SLOW TO MOVE, BUT ITS TWIN CANNONS HIT TWICE AS HARD AS A WINGMAN'S GUNS AND EVERY FOURTH SHOT IS A FLAK SHELL THAT BLASTS EVERYTHING AROUND ITS TARGET. ITS SHIELDS AND ARMOR TAKE SIX HITS. IT FLIES OFF WHEN ITS TIME IS UP."
+			help: "A HEAVY GUNSHIP, AN AEGIS BUILT ONE SIZE UP, FLIES IN FROM THE EDGE OF THE SCREEN NEAREST YOU AND HUNTS ALIENS ON ITS OWN. IT IS SLOW TO TURN AND SLOW TO MOVE, BUT ITS TWIN CANNONS HIT TWICE AS HARD AS A WINGMAN'S GUNS AND EVERY FOURTH SHOT IS A SIGNATURE BOLT: A FLAK SHELL THAT BLASTS EVERYTHING AROUND ITS TARGET, OR ONE YOU BUY IN THE SHIPYARD. ITS SHIELDS AND ARMOR TAKE SIX HITS. IT FLIES OFF WHEN ITS TIME IS UP."
 		},
 		nova: {
 			desc: "PULLS EVERYTHING IN, THEN BLASTS IT AWAY",

@@ -1,7 +1,8 @@
 "use strict";
 /* NOVA: the Shipyard
    The Hangar's SHIPYARD tab: parts for the Sparrow and the Condor (game/parts.js), paint and trim for
-   the ships in SHIPYARD.ships (data/shipyard.js), and mastery stripes for yours. It uses the whole field, not the 240 x 256
+   the ships in SHIPYARD.ships (data/shipyard.js), and stripes for mastery or an ally's rank.
+   An ally's BOLTS, RANK and SHAPE pages are in game/allies.js. It uses the whole field, not the 240 x 256
    screen, so its buttons are at least 44 css px on every device. Changes are
    saved as you make them. shipSprite() (engine/render.js) asks yardArt() how a
    ship looks; hitbox, engines and guns come from its normal sprite (shipRows()). */
@@ -12,9 +13,10 @@ const YARD_ALLIES = Object.keys(SHIPYARD.ships).filter(id => SHIPYARD.ships[id].
 const yardStock = id => SHIPYARD.ships[id].stock || SHIPYARD.jobs[0].paint;      // a ship's normal colors
 const yardSprite = id => SHIPYARD.ships[id].ally ? id : SHIPS.find(h => h.id === id).sprite;
 let yard = {};                                       // { id: { paint, trim, ink } }, and for a ship with parts its builds [{ slot: part id }] and which one is picked (build)
-const yardCopy = d => ({ paint: { ...d.paint }, trim: d.trim, ink: d.ink, ...(d.builds && { builds: d.builds.map(b => ({ ...b })), build: d.build }) });
-const yardNew = id => yardCopy({ paint: yardStock(id), trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart, ...(FIT_SHIPS.includes(id) && { builds: Array.from({ length: SHIP_PARTS.builds }, () => buildNew(id)), build: 0 }) });
-const yardInkOpen = (id, c) => masteryLv(id) >= (c.mastery || 1);      // is this stripe color earned?
+const yardCopy = d => ({ paint: { ...d.paint }, trim: d.trim, ink: d.ink, ...(d.shape && { shape: d.shape }), ...(d.builds && { builds: d.builds.map(b => ({ ...b })), build: d.build }) });
+const yardNew = id => yardCopy({ paint: yardStock(id), trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart, ...(allyShapes(id).length && { shape: allyShapes(id)[0].id }), ...(FIT_SHIPS.includes(id) && { builds: Array.from({ length: SHIP_PARTS.builds }, () => buildNew(id)), build: 0 }) });
+const yardInkOpen = (id, c) => !c.mastery || (SHIPYARD.ships[id].ally ? yardStripes(id) >= yardInkRank(c) : masteryLv(id) >= c.mastery);      // is this stripe color earned?
+const yardInkRank = c => SHIPYARD.stripesAt.filter(n => n <= c.mastery).length;          // the ally rank that earns it
 function yardLoad() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(YARD_KEY) || "null"); } catch (e) {}
@@ -26,13 +28,14 @@ function yardLoad() {
     for (const q of SHIPYARD.slots) if (v.paint && /^#[0-9a-f]{6}$/.test(v.paint[q.id])) d.paint[q.id] = v.paint[q.id];
     if (SHIPYARD.trims.some(t => t.id === v.trim)) d.trim = v.trim;
     if (SHIPYARD.stripeColors.some(t => t.id === v.ink && yardInkOpen(id, t))) d.ink = v.ink;
+    if (d.shape && allyShapes(id).some(t => t.id === v.shape)) d.shape = v.shape;
     if (d.builds) { d.builds = d.builds.map((b, i) => buildClean(Array.isArray(v.builds) && v.builds[i], id)); d.build = clamp(v.build | 0, 0, d.builds.length - 1); }
   }
 }
 function yardSave() { try { saveItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels })); } catch (e) {} }
 
 // ---------- a design's art ----------
-const yardStripes = id => { if (SHIPYARD.ships[id].ally) return 0; const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
+const yardStripes = id => { if (SHIPYARD.ships[id].ally) return allyRank(allyOfSprite(id).id); const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
 const yardSlotKeys = { hull: "123456789", glow: "cCd", glass: "ef", trim: "vVwbx", engine: "oOpq" };         // fine art's letters
 const yardPlainKeys = { hull: "AMDK", glow: "Cc", glass: "G", trim: "Bb", engine: "E" };                     // the normal sprite's
 // a stripe color too close to the hull's or the trim's to show on the wings: the wing stripes then get a dark line on both sides
@@ -103,7 +106,7 @@ function yardColors(id, d, fine) {
 }
 // { key, rows, colors } of a design with this many stripes, on the parts of `fit` (default: the design's own); kept, so painting happens only when something changes
 const yardArts = new Map();
-function yardArtOf(id, d, stripes, fine, fit = d.builds ? fitOf(d) : null) {
+function yardArtOf(id, d, stripes, fine, fit = d.builds ? fitOf(d) : shapeFit(id, d)) {
   const key = (fine ? "F" : "N") + id + SHIPYARD.slots.map(s => d.paint[s.id]).join("") + d.trim + (stripes ? d.ink + stripes : "") + (fit ? fitKey(fit) : "");
   let a = yardArts.get(key);
   if (!a) {
@@ -117,13 +120,13 @@ function yardArtOf(id, d, stripes, fine, fit = d.builds ? fitOf(d) : null) {
 function yardArt(id, fine) {
   const d = yard[id];
   if (!d) return null;
-  const n = yardStripes(id), fit = d.builds ? shipFit({ id }) : null;
-  if (!n && (!fit || fitPlain(fit)) && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === yardStock(id)[s.id])) return null;
+  const n = yardStripes(id), fit = d.builds ? shipFit({ id }) : shapeFit(id, d);
+  if (!n && (!fit || d.builds && fitPlain(fit)) && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === yardStock(id)[s.id])) return null;
   return yardArtOf(id, d, n, fine, fit || undefined);
 }
 
 // ---------- the page ----------
-const YARD_TABS = ["PARTS", "PAINT", "COLORS", "TRIM", "STRIPES"], yardTabs = id => SHIPYARD.ships[id].ally ? ["PAINT", "COLORS", "TRIM"] : YARD_TABS;
+const YARD_TABS = ["PARTS", "PAINT", "COLORS", "TRIM", "STRIPES", "ALLY"], yardTabs = id => SHIPYARD.ships[id].ally ? ["BOLTS", "RANK", "PAINT", "COLORS", "TRIM", ...(allyShapes(id).length ? ["SHAPE"] : [])] : YARD_TABS;
 let yardSel = yardShip, yardAlly = YARD_ALLIES[0];   // the ship being painted, and the ally on the second pad
 let yardOpen = false, yardTab = "PARTS", yardSlot = 0, yardFamily = 0;
 const yardUndo = [];
@@ -138,7 +141,8 @@ function yardSelect(id) {
   yardSel = id;
   if (SHIPYARD.ships[id].ally) yardAlly = id;
   else if (id !== yardShip) { yardShip = id; partPick = ""; partPage = 0; yardAlly = shipWingman(SHIPS.find(h => h.id === id)).sprite; }
-  if (!yardTabs(id).includes(yardTab)) yardTab = "PAINT";     // allies have no parts and no stripes
+  boltSel = "";
+  if (!yardTabs(id).includes(yardTab)) yardTab = SHIPYARD.ships[id].ally ? "BOLTS" : "PAINT";
   yardFindFamily();
 }
 // opens on the ship you fly, or on the one last seen here
@@ -176,7 +180,7 @@ function yardNameY(L) {                             // over the bay door, or und
 // every button on the page: { r: where, act: what a tap does, ... how it is drawn }. Drawing and taps share this list.
 function yardButtons(L) {
   const out = [], d = yard[yardSel], n = yardStripes(yardSel), tabs = yardTabs(yardSel), add = (r, act, o) => out.push({ r, act, ...o });
-  tabs.forEach((t, i) => add(yardCell(L.tabs, tabs.length, 1, i, L.g), () => { yardTab = t; if (t === "COLORS") yardFindFamily(); beep(660); }, { label: t, on: yardTab === t }));
+  tabs.forEach((t, i) => add(yardCell(L.tabs, tabs.length, 1, i, L.g), () => { if (t === "ALLY") yardSelect(yardAlly); else yardTab = t; if (t === "COLORS") yardFindFamily(); beep(660); }, { label: t, on: yardTab === t }));
   if (yardTab === "PARTS") partsButtons(L, add);
   if (yardTab === "PAINT") yardJobs(yardSel).forEach((j, i) => add(yardCell(L.body, L.wide ? 3 : 5, L.wide ? 5 : 3, i, L.g),
     () => { yardChange(q => { q.paint = { ...j.paint }; }); beep(988); },
@@ -190,16 +194,19 @@ function yardButtons(L) {
   }
   if (yardTab === "TRIM") SHIPYARD.trims.forEach((t, i) => add(yardCell(L.body, L.wide ? 2 : 5, L.wide ? 3 : 1, i, L.g),
     () => { yardChange(q => { q.trim = t.id; }); beep(988); }, { label: t.name, pic: { ...d, trim: t.id }, on: d.trim === t.id }));
-  if (yardTab === "STRIPES") {
+  if (yardTab === "BOLTS") boltButtons(L, add, yardSel);
+  if (yardTab === "SHAPE") allyShapes(yardSel).forEach((s, i) => add(yardCell(L.body, 3, 2, i, L.g),
+    () => { yardChange(q => { q.shape = s.id; }); beep(988); }, { label: s.name, pic: { ...d, shape: s.id }, on: d.shape === s.id }));
+  if (yardTab === "STRIPES" || yardTab === "RANK") {
     const h = Math.round(L.body.h / 3), b = { ...L.body, y: L.body.y + h, h: L.body.h - h };
     SHIPYARD.stripeColors.forEach((c, i) => add(yardCell(b, L.wide ? 2 : 3, L.wide ? 3 : 2, i, L.g),
-      () => { if (!yardInkOpen(yardShip, c)) { beep(160, 0.1); return; } yardChange(q => { q.ink = c.id; }); beep(988); },
-      { label: yardInkOpen(yardShip, c) ? c.name : "MASTERY " + c.mastery, off: !yardInkOpen(yardShip, c), chip: c.color, on: d.ink === c.id, pic: n ? { ...d, ink: c.id } : null }));
+      () => { if (!yardInkOpen(yardSel, c)) { beep(160, 0.1); return; } yardChange(q => { q.ink = c.id; }); beep(988); },
+      { label: yardInkOpen(yardSel, c) ? c.name : yardTab === "RANK" ? "RANK " + yardInkRank(c) : "MASTERY " + c.mastery, off: !yardInkOpen(yardSel, c), chip: c.color, on: d.ink === c.id, pic: n ? { ...d, ink: c.id } : null }));
   }
   const flying = prShop.s2 === yardShip, F = i => yardCell(L.foot, 4, 1, i, L.g);
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
   add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); partPick = ""; statsDirty(); beep(440); }, { label: "UNDO", off: !yardUndo.length });
-  add(F(2), () => { beep(1180); startTestFlight(SHIPS.find(h => h.id === yardShip), yardTab === "PARTS" ? fitWith(fitOf(yard[yardShip]), partShown()) : null); }, { label: "TEST" });   // with the part tapped, bought or not
+  add(F(2), () => { beep(1180); startTestFlight(SHIPS.find(h => h.id === yardShip), yardTab === "PARTS" ? fitWith(fitOf(yard[yardShip]), partShown()) : null, yardSel === yardShip ? null : yardTestAlly()); }, { label: "TEST" });   // with the part or the bolt tapped, bought or not
   const mine = SHIPS.find(h => h.id === yardShip), locked = !shipOwned(yardShip), no = frameBlock(mine);
   add(F(3), () => {
     if (flying) { openPrep(); return; }
@@ -303,7 +310,7 @@ function drawYard(p) {
   const ty = yardNameY(L);
   if (!parts || P.ship.y - P.r > ty + 7 * ts + 5) {     // not when a small deck's pad needs the room
     text(yardName(yardSel), D.x + 6, ty, "#ffffff", ts);
-    text(yardSel === yardShip ? "MASTERY " + masteryLv(yardShip) : "ALLY", D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
+    text(yardSel === yardShip ? "MASTERY " + masteryLv(yardShip) : "RANK " + yardStripes(yardSel), D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
   }
 
   for (const b of yardButtons(L)) {
@@ -316,8 +323,8 @@ function drawYard(p) {
     const low = b.sub ? 5 * fs + 3 : 0, room = r.h - 5 * fs - 8 - low;      // above the label; low: the line under it
     if (b.off) ctx.globalAlpha = 0.35;               // not earned yet
     if (b.gun) {                                     // its shot, flying up
-      const k = Math.max(1, Math.floor(Math.min(room / 16, r.w / 14)));
-      ctx.save(); ctx.translate(cx, r.y + 3 + room * 0.38); ctx.scale(k, k);
+      const k = Math.max(1, Math.floor(b.bolt ? Math.min(room / 26, r.w / 20) : Math.min(room / 16, r.w / 14)));      // bolt: a signature bolt, longer and with a flame
+      ctx.save(); ctx.beginPath(); ctx.rect(r.x + 1, r.y + 1, r.w - 2, room + 3); ctx.clip(); ctx.translate(cx, r.y + 3 + room * 0.38); ctx.scale(k, k);
       drawShot({ x: 0, y: -TOP, vx: 0, vy: -100, look: b.gun.look, life: 1, l0: 1 }, p);
       ctx.restore();
     } else if (b.pic) {
@@ -329,8 +336,10 @@ function drawYard(p) {
       text(b.sub, cx, r.y + r.h - 5 * fs - 3, b.sub === "FITTED" ? "#5dff8a" : b.owned ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
       if (b.pips !== undefined) for (let i = 0; i < FIT_MAX; i++) { ctx.fillStyle = i < b.pips ? "#ffd23a" : "#29445a"; ctx.fillRect(r.x + 3, r.y + 3 + (FIT_MAX - 1 - i) * 3 * fs, 2 * fs, 2 * fs); }   // its level
     }
-    text(b.label, cx, b.pic || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
+    text(b.label, cx, b.pic || b.gun || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
   }
+  if (yardTab === "BOLTS") drawBoltInfo(L, yardSel);
+  if (yardTab === "RANK") drawAllyRank(yardSel, { ...L.body, h: Math.round(L.body.h / 3) - 2 });
   if (yardTab === "STRIPES") {
     const next = SHIPYARD.stripesAt[n], cx = L.body.x + L.body.w / 2, h3 = Math.round(L.body.h / 3), y = L.body.y + Math.max(2, Math.round(h3 / 2) - 8 * ts);
     text(n + " OF " + SHIPYARD.stripesAt.length + " STRIPES", cx, y, "#ffffff", ts, "center");
