@@ -168,30 +168,37 @@ function partsButtons(L, add) {
   add(yardCell(acts, 2, 1, 1, L.g), () => partBuy(id),
     !FIT_PART[id].grow ? { label: "NO LEVELS", off: true } : lv >= FIT_MAX ? { label: "MAX LEVEL", off: true } : { label: lv ? "LEVEL UP: " + SHIP_PARTS.levelPrice : "LEVEL UP", off: !mine || !lv || !rich(SHIP_PARTS.levelPrice), go: true });
 }
-// the deck on this page: the ship's pad, and a box for the part's stats beside or under it
-function partsDeck(D) {
-  const g = 5, side = D.w > D.h, y0 = D.y + Math.round(D.h * 0.13) + 9, h = D.y + D.h - y0 - 4;
+// the deck on this page: the ship's pad, and a box for the part's stats beside or under it.
+// On a deck too low for the button that shows the other ship (yardSwap), that button goes under a smaller pad: swap is its place then.
+function partsDeck(L) {
+  const D = L.deck, b = yardSwap(L), rows = SPR[yardSprite(yardShip)].rows.length, g = 5, side = D.w > D.h, y0 = D.y + Math.round(D.h * 0.13) + 9, h = D.y + D.h - y0 - 4;
   const size = side ? Math.min(h, Math.round(D.w * 0.42)) : Math.min(D.w - 12, Math.round(h * 0.56)), r = Math.floor(size / 2);
   const ship = side ? { x: D.x + g + r, y: Math.round(y0 + h / 2) } : { x: Math.round(D.x + D.w / 2), y: y0 + r };
+  if (side && b.x + b.w + g > ship.x + r + g) {
+    const swap = { ...b, y: D.y + D.h - b.h - 2 }, r = Math.floor((swap.y - D.y - 1) / 2), x = b.x + b.w + g, y = Math.max(D.y, HUD_TAP) + 3;
+    return { r, k: Math.max(1, Math.floor((r - 2) / (rows * 0.68))), ship: { x: Math.round(b.x + b.w / 2), y: D.y + r }, swap, info: { x, y, w: D.x + D.w - x - 4, h: D.y + D.h - y - 4 } };
+  }
   const left = side ? ship.x + r + g : D.x + g, top = side ? Math.max(D.y, HUD_TAP) + 3 : y0 + 2 * r + g;
-  return { r, k: Math.max(1, Math.floor((r - 6) / (SPR[yardSprite(yardShip)].rows.length * 0.68))), ship, info: { x: left, y: top, w: D.x + D.w - left - 4, h: D.y + D.h - top - 4 } };
+  return { r, k: Math.max(1, Math.floor((r - 6) / (rows * 0.68))), ship, info: { x: left, y: top, w: D.x + D.w - left - 4, h: D.y + D.h - top - 4 } };
 }
 const partValue = (id, st, w) => {
   const show = SHIP_PARTS.stats[id].show, v = show === "gap" ? st[id] * w.gapMul : show === "speed" ? st[id] * w.speedMul : st[id];
   return show === "percent" ? Math.round(v * 100) + "%" : show === "yesno" ? (v > 0 ? "YES" : "NO") : show === "range" ? String(Math.round(st.shotSpeed * w.speedMul * v * w.lifeMul)) : show === "whole" || v >= 20 ? String(Math.round(v)) : v.toFixed(v < 1 ? 3 : 2);
 };
 // { title, note, rows: [stat, before, after, better], rating }: the part shown against what is fitted now;
-// for the fitted part, its next level against this one
+// for the fitted part, its next level against this one; at its top level there is nothing to come, so what it gives now
+// (before is null), better or worse than the standard part at level 1
 function partCompare() {
-  const h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id, up = on && lv < partMax(id);
-  const st = f => computeStats({ ...shipBuild(h), fit: f }), next = fitWith(fit, id, up ? lv + 1 : lv), was = st(fit), now = st(next), w0 = shipGun(h, fit), w1 = shipGun(h, next), rows = [];
+  const h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id, up = on && lv < partMax(id), held = on && !up;
+  const st = f => computeStats({ ...shipBuild(h), fit: f }), next = fitWith(fit, id, up ? lv + 1 : lv), from0 = held ? fitWith(fit, fitStandard(yardShip, partSlot), 1) : fit, was = st(from0), now = st(next), w0 = shipGun(h, from0), w1 = shipGun(h, next), rows = [];
   for (const s in SHIP_PARTS.stats) {
     const a = partValue(s, was, w0), b = partValue(s, now, w1);
-    if (a !== b) rows.push([SHIP_PARTS.stats[s].name, a, b, a === "YES" ? false : b === "YES" || parseFloat(b) > parseFloat(a) !== !!SHIP_PARTS.stats[s].low]);
+    const gun = held && partSlot === "weapon" && ["gap", "speed", "range"].includes(SHIP_PARTS.stats[s].show);      // a fitted gun always lists these
+    if (a !== b || gun) rows.push([SHIP_PARTS.stats[s].name, held ? null : a, b, a === b ? null : a === "YES" ? false : b === "YES" || parseFloat(b) > parseFloat(a) !== !!SHIP_PARTS.stats[s].low]);
   }
   const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);
   return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !lv ? "COSTS " + partPrice(id) + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
-    rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [shipRating(was, h, w0), shipRating(now, h, w1)] };
+    rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [held ? null : shipRating(was, h, w0), shipRating(now, h, w1)] };
 }
 function drawPartInfo(R) {
   const C = partCompare();
@@ -210,11 +217,12 @@ function drawPartInfo(R) {
   const c1 = x1 - textWidth("000%", ts), c0 = c1 - textWidth(" > 000%", ts);
   const row = (name, a, b, good) => {
     y += step;
-    text(name, x, y, "#aab8ca", ts); text(a, c0, y, "#aab8ca", ts, "right");
-    text(">", c0 + 6 * ts, y, "#527087", ts); text(b, x1, y, good === null ? "#ffffff" : good ? "#5dff8a" : "#ff7a6e", ts, "right");
+    text(name, x, y, "#aab8ca", ts);
+    if (a !== null) { text(a, c0, y, "#aab8ca", ts, "right"); text(">", c0 + 6 * ts, y, "#527087", ts); }
+    text(b, x1, y, good === null ? "#ffffff" : good ? "#5dff8a" : "#ff7a6e", ts, "right");
   };
   C.rows.forEach(r => row(...r));
-  if (!C.rows.length && !about.length) text("FITTED, AT ITS TOP LEVEL", x, y += step, "#aab8ca", ts);
+  if (!C.rows.length && !about.length) text("SAME STATS", x, y += step, "#aab8ca", ts);
   y += Math.round(step * 0.4);
-  row("RATING", String(C.rating[0]), String(C.rating[1]), C.rating[0] === C.rating[1] ? null : C.rating[1] > C.rating[0]);
+  row("RATING", C.rating[0] === null ? null : String(C.rating[0]), String(C.rating[1]), C.rating[0] === null || C.rating[0] === C.rating[1] ? null : C.rating[1] > C.rating[0]);
 }
