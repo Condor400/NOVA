@@ -703,21 +703,21 @@ const EV_TYPES = {
   pulsar: {
     start(v, E) {
       const st = v.stage = starStage("pulsar", PULSAR), dir = Math.random() < 0.5 ? -1 : 1;
-      v.at = null; this.place(v);
+      v.at = null; v.coreR = st.body || E.coreR; this.place(v);
       if (st.drift) {                                // it starts on the side your ship isn't on, and heads for the middle
         const s = ship && ship.x > FW / 2 ? 0 : 1;
         v.at = st.drift.span[s]; v.vx = s ? -st.drift.speed : st.drift.speed; this.place(v);
       }
       const G = st.pull && st.pull.reach; v.reach = G ? clamp(evShort() * G[0], G[1], G[2]) : 0;
-      // roll: the star's own turn. a, w: where its beams point and how fast they sweep. dir: which way it all turns
-      v.dir = dir; v.roll = rnd(0, Math.PI * 2); v.a = st.drift ? Math.PI / 2 + st.tilt * dir : v.roll; v.w = (st.sweep || 0) * dir; v.gap = Math.PI * 2 / Math.max(1, st.beams);   // gap: between two beams
+      // roll: the star's own turn. a, w: where its beams point and how fast they sweep (lean: the same without the sway). dir: which way it all turns
+      v.dir = dir; v.roll = rnd(0, Math.PI * 2); v.lean = v.a = st.drift ? Math.PI / 2 + st.tilt * dir : v.roll; v.w = (st.sweep || 0) * dir; v.gap = Math.PI * 2 / Math.max(1, st.beams);   // gap: between two beams
       v.grow = 0;                                    // grow: how far out the light has run since it fired
       v.ph = "off"; v.pt = PULSAR.first; v.len = []; v.end = [];
       v.beats = 0; v.flare = 0; v.surge = 0; v.graze = 0; v.grazing = 0;
       v.ring = 0;                                    // the magnetic burst's radius (0 = none)
       for (let k = 0; k < st.beams; k++) this.trace(v, k);
     },
-    place(v) { v.x = FW * (v.at == null ? PULSAR.spot[0] : v.at); v.y = PH * PULSAR.spot[1]; },   // every frame: the field can change size
+    place(v) { v.x = FW * (v.at == null ? PULSAR.spot[0] : v.at); const b = v.stage && v.stage.drift && v.stage.drift.bob; v.y = PH * PULSAR.spot[1] + (b ? b[0] * Math.sin(v.t / b[1] * Math.PI * 2) : 0); },   // every frame: the field can change size
     // stage.drift: it crosses the field and turns back short of the edges, so its wall never closes a side off
     drift(v, D, dt) {
       const to = v.at < D.span[0] ? 1 : v.at > D.span[1] ? -1 : Math.sign(v.to || v.vx);
@@ -725,6 +725,7 @@ const EV_TYPES = {
     },
     // ---- the shape of a beam: r px out it lies curl x r radians behind its root, so a sweeping beam is a spiral, and
     // stage.wave runs out along it like a whip. stage.arms gives every beam a shape of its own ----
+    bent(v, k) { return !!(this.arm(v, k).curl || v.stage.wave); },
     arm(v, k) { return v.stage.arms ? v.stage.arms[k] : v.stage; },
     half(v, k) { return (this.arm(v, k).beamW || v.E.beamW) / 2; },
     angle(v, k, r) {
@@ -762,11 +763,11 @@ const EV_TYPES = {
       if (v.stage.burst) { v.ring = 1; sfx.cometBlast(); addShake(1.5); }
     },
     fire(v) { v.ph = "on"; v.pt = v.stage.on; v.surge = 1; v.grow = 0; v.grazes = 0; sfx.pulsarBeam(); },
-    trace(v, k) {                                    // beam k: how far out it runs, to past the corners or to the first big/medium meteor
+    trace(v, k) {                                    // beam k: how far out it runs, to its length or past the corners, or to the first big/medium meteor
       const A = this.arm(v, k);
-      let L = (Math.hypot(FW, PH) / 2 + 10) * (A.len || 1), hit = null;
+      let L = v.at != null ? Math.hypot(FW, PH) : (Math.hypot(FW, PH) / 2 + 10) * (A.len || 1), hit = null;
       if (v.ph === "on") L = Math.min(L, v.grow);
-      if (!A.curl) { const an = this.angle(v, k, 0); L = Math.min(L, rayEdge(v.x, v.y, Math.cos(an), Math.sin(an))); }
+      if (!this.bent(v, k)) { const an = this.angle(v, k, 0); L = Math.min(L, rayEdge(v.x, v.y, Math.cos(an), Math.sin(an))); }
       for (const o of rocks) {
         if (o.size === SMALL) continue;
         const rad = ROCK_SIZES[o.size] / 2 - 1, q = this.near(v, k, o.x, o.y);
@@ -788,7 +789,7 @@ const EV_TYPES = {
       for (const [list, k] of [[rocks, P.rock], [gems, P.gem]]) for (const o of list) {
         const g = at(o.x, o.y);
         if (!g.f || o.crate) continue;
-        const out = g.d < 26 ? -2 : 1;               // nothing piles up on the star: it swings on past
+        const out = g.d < v.coreR + 21 ? -2 : 1;               // nothing piles up on the star: it swings on past
         o.vx += (g.ux * out + g.uy * sw) * k * g.f * dt; o.vy += (g.uy * out - g.ux * sw) * k * g.f * dt;
         const sp = Math.hypot(o.vx, o.vy); if (sp > 80) { o.vx *= 80 / sp; o.vy *= 80 / sp; }
       }
@@ -798,7 +799,7 @@ const EV_TYPES = {
         const s0 = Math.hypot(q.vx, q.vy) || 1;
         q.vx += g.ux * P.shots * g.f * dt; q.vy += g.uy * P.shots * g.f * dt;
         const s1 = Math.hypot(q.vx, q.vy) || 1; q.vx *= s0 / s1; q.vy *= s0 / s1;
-        if (g.d < E.coreR) q.life = 0;
+        if (g.d < v.coreR) q.life = 0;
       }
     },
     // MAGNETIC PUSH (stage.push): your ship is shoved straight off the nearest beam, burning or about to, harder the closer
@@ -841,7 +842,7 @@ const EV_TYPES = {
       if (v.stage.burst) this.bursts(v, v.stage.burst, dt);
       if (live && v.stage.push && v.ph !== "off" && shipFree()) this.repel(v, v.stage.push, dt);
       const kick = v.ph === "warn" ? 1 + 0.6 * v.flare : 1;   // a kick of spin on every beat of the spin-up
-      v.roll += v.stage.spin * v.dir * dt * kick; v.a += v.w * dt * kick;
+      v.roll += v.stage.spin * v.dir * dt * kick; v.lean += v.w * dt * kick; const S = v.stage.sway; v.a = v.lean + (S ? S[0] * Math.sin(v.t / S[1] * Math.PI * 2) : 0);
       if (v.ph === "on") v.grow += PULSAR.light * dt;
       v.pt -= dt;
       v.flare = Math.max(0, v.flare - dt * 2.5); v.surge = Math.max(0, v.surge - dt * 3);
@@ -876,7 +877,7 @@ const EV_TYPES = {
         if (shipFree()) {
           const edge = shipR() - 1;
           if (on(ship.x, ship.y, edge)) evHurt("pulsar beam");
-          else if (live && E.graze) { const q = on(ship.x, ship.y, edge + E.graze.w); if (q && q.r > E.coreR + 4) grazed = true; }   // b64 GRAZE: close, not touching
+          else if (live && E.graze) { const q = on(ship.x, ship.y, edge + E.graze.w); if (q && q.r > v.coreR + 4) grazed = true; }   // b64 GRAZE: close, not touching
         }
       }
       // b64 GRAZE: riding the edge of a live beam charges your abilities
@@ -887,17 +888,17 @@ const EV_TYPES = {
         while (v.graze >= G.every) { v.graze -= G.every; v.grazes++; chargeSlot1(G.charge); }
         if (!v.grazed) { v.grazed = true; popup(ship.x, ship.y - 10, "GRAZE: CHARGING"); }
       } else v.grazing = Math.max(0, v.grazing - dt);
-      if (live && v.t > PULSAR.first && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < E.coreR + shipR()) {
+      if (live && v.t > PULSAR.first && shipFree() && wdist(ship.x, ship.y, v.x, v.y) < v.coreR + shipR()) {
         evHurt("pulsar");
         if (ship.alive) {                            // it throws you clear, so its pull can't hold you on it
-          const a = Math.atan2(ship.y - v.y, ship.x - v.x), d = E.coreR + shipR() + 2;
+          const a = Math.atan2(ship.y - v.y, ship.x - v.x), d = v.coreR + shipR() + 2;
           ship.x = v.x + Math.cos(a) * d; ship.y = v.y + Math.sin(a) * d; ship.vx = Math.cos(a) * PULSAR.fling; ship.vy = Math.sin(a) * PULSAR.fling;
         }
       }
     },
     // the outline of beam k from r0 to r1 px out, turned by da radians
     trail(v, k, r0, r1, da, first) {
-      const step = this.arm(v, k).curl ? Math.max(6, Math.abs(r1 - r0) / 50) : Math.abs(r1 - r0) || 1, n = Math.max(1, Math.ceil(Math.abs(r1 - r0) / step));
+      const step = this.bent(v, k) ? Math.max(6, Math.abs(r1 - r0) / 50) : Math.abs(r1 - r0) || 1, n = Math.max(1, Math.ceil(Math.abs(r1 - r0) / step));
       for (let i = 0; i <= n; i++) {
         const r = r0 + (r1 - r0) * i / n, an = this.angle(v, k, r) + da, x = v.x + Math.cos(an) * r, y = v.y + Math.sin(an) * r + TOP;
         if (first && !i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -907,10 +908,10 @@ const EV_TYPES = {
     sky(v) {
       const P = v.stage.pull;
       ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = v.stage.colors[0];
-      const lit = v.ph === "on" ? 0.09 : v.ph === "warn" ? 0.05 : 0.025;
-      for (let k = 0; k < v.stage.beams; k++) for (const s of v.w ? [0.1, 0.22, 0.38] : [0.02, 0.035]) {
+      const fan = v.w && !v.stage.drift, lit = v.ph === "on" ? 0.09 : v.ph === "warn" ? 0.05 : 0.025;
+      for (let k = 0; k < v.stage.beams; k++) for (const s of fan ? [0.1, 0.22, 0.38] : [0.02, 0.035]) {
         ctx.globalAlpha = v.fade * lit;
-        ctx.beginPath(); this.trail(v, k, 0, v.len[k], v.w ? 0 : s, true); this.trail(v, k, v.len[k], 0, -v.dir * s * (v.w ? 1 : v.dir), false); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); this.trail(v, k, 0, v.len[k], fan ? 0 : s, true); this.trail(v, k, v.len[k], 0, fan ? -v.dir * s : -s, false); ctx.closePath(); ctx.fill();
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       if (P) evGlow(v.x, v.y + TOP, v.reach * 0.75, [[0, rgba(v.stage.colors[1], 0.26)], [0.4, rgba(v.stage.colors[0], 0.12)], [1, rgba(v.stage.colors[0], 0)]], v.fade);
@@ -918,22 +919,8 @@ const EV_TYPES = {
     back(v, E) {
       const a = v.fade, main = v.stage.colors[1];
       if (v.stage.field) MAGNETAR.drawField(v);
-      if (v.stage.pull) {                            // three arms of dust, falling in and wound round by its spin
-        const R = v.reach * 0.62;
-        ctx.fillStyle = ctx.strokeStyle = main; ctx.lineCap = "round";
-        const arm = (i, r) => v.roll * 0.35 + i * Math.PI * 2 / 3 - v.dir * 2.6 * Math.log(r / 6);
-        for (let i = 0; i < 3; i++) for (let j = 0; j < 6; j++) {          // each arm: a ribbon that thins and fades outward
-          ctx.globalAlpha = a * 0.34 * (1 - j / 6); ctx.lineWidth = 3.4 - j * 0.4; ctx.beginPath();
-          for (let n = 0; n <= 6; n++) { const r = 6 * Math.pow(R / 6, (j + n / 6) / 6), an = arm(i, r); ctx.lineTo(v.x + Math.cos(an) * r, v.y + Math.sin(an) * r + TOP); }
-          ctx.stroke();
-        }
-        for (let i = 0; i < 3; i++) for (let j = 0; j < 26; j++) {
-          const k = ((j - time * 5) / 26 % 1 + 1) % 1, r = 6 + k * R;      // each speck runs down its arm
-          ctx.globalAlpha = a * 0.75 * Math.sin(Math.PI * Math.min(1, (1 - k) * 1.1)) * (1 - 0.4 * k);
-          const an = arm(i, r);
-          pip(v.x + Math.cos(an) * r, v.y + Math.sin(an) * r + TOP, r < 40 ? 1.4 : 1);
-        }
-      }
+      if (v.stage.pull) STARFX.inflow(v.x, v.y, a, STARFX.HUES.neutron, v.coreR + 2, v.reach * 0.72, v.roll * 0.3, v.dir);
+      if (v.stage.body) return;                      // the plain neutron star: front() draws the rest
       ctx.globalAlpha = 1;
       // its magnetic field: two loops pulsing out of the star
       const pulse = (time * 1.6) % 1;
@@ -957,18 +944,19 @@ const EV_TYPES = {
       ctx.lineWidth = W + 1; ctx.strokeStyle = pale; ctx.globalAlpha = a * 0.7; ctx.stroke();
       ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
-    // a beam that holds still: two strands of light wound round a hot core, turning with the star (twist: { len: px a
+    // a beam of the drifting wall: two strands of light wound round a hot core, turning with the star (twist: { len: px a
     // turn, rate: turns a second }). The half of each turn behind the core is drawn first, and dimmer
     drawTwist(v, T, k, L, a) {
-      const [deep, main, pale] = v.stage.colors, an = this.angle(v, k, 0), dx = Math.cos(an), dy = Math.sin(an), y0 = v.y + TOP, hot = v.surge, W = this.half(v, k);
-      const ex = v.x + dx * L, ey = y0 + dy * L, A = W - 0.5, turn = Math.PI * 2;
-      ctx.globalCompositeOperation = "lighter";
-      evLine(v.x, y0, ex, ey, W * 2 + 4 + 3 * hot, deep, a * (0.22 + 0.14 * hot));
+      const [deep, main, pale] = v.stage.colors, y0 = v.y + TOP, hot = v.surge, W = this.half(v, k), A = W - 0.5, turn = Math.PI * 2, P = [];
+      for (let r = 2; r <= L; r += 3) { const an = this.angle(v, k, r); P.push([r, Math.cos(an), Math.sin(an)]); }
+      const core = (w, col, al) => { ctx.beginPath(); this.trail(v, k, 0, L, 0, true); ctx.lineWidth = w; ctx.strokeStyle = col; ctx.globalAlpha = a * al; ctx.stroke(); };
+      ctx.globalCompositeOperation = "lighter"; ctx.lineCap = ctx.lineJoin = "round";
+      core(W * 2 + 4 + 3 * hot, deep, 0.22 + 0.14 * hot);
       const strands = (front, w, col, al) => {
         ctx.beginPath();
         for (const s of [0, Math.PI]) {
           let pen = false;
-          for (let r = 2; r <= L; r += 3) {
+          for (const [r, dx, dy] of P) {
             const q = (r / T.len - time * T.rate) * turn + s;
             if (Math.cos(q) * v.dir >= 0 !== front) { pen = false; continue; }
             const o = Math.sin(q) * Math.min(A, r * 0.4), x = v.x + dx * r - dy * o, y = y0 + dy * r + dx * o;
@@ -979,7 +967,7 @@ const EV_TYPES = {
         ctx.lineWidth = w; ctx.strokeStyle = col; ctx.globalAlpha = a * al; ctx.stroke();
       };
       strands(false, 1.6, main, 0.45);
-      evLine(v.x, y0, ex, ey, 2.4 + 2 * hot, main, a * 0.55); evLine(v.x, y0, ex, ey, 1.2, "#ffffff", a * 0.9);
+      core(2.4 + 2 * hot, main, 0.55); core(1.2, "#ffffff", 0.9);
       strands(true, 3.4, main, 0.5); strands(true, 1.4, pale, 1);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
@@ -1028,6 +1016,7 @@ const EV_TYPES = {
       }
       // grazing: a thin bright ring round your ship while the beam charges you
       if (v.grazing > 0 && ship && ship.alive) { ctx.globalAlpha = Math.min(1, v.grazing / 0.15); pixRing(ship.x, ship.y, 8, Math.floor(time * 20) % 2 ? "#ffffff" : "#7fe8ff", 12, 1, -time * 8); ctx.globalAlpha = 1; }
+      if (v.stage.body) { STARFX.neutron(v.x, v.y, a, v.stage.body, { roll: v.roll, dir: v.dir, heat: beat }); return; }
       // the star: a hot white core in a halo that beats like a heart
       evGlow(x, y, 18 + beat * 6, [[0, rgba(pale, 0.85)], [0.25, rgba(main, 0.45)], [1, rgba(deep, 0)]], a, true);
       ctx.globalAlpha = a;
