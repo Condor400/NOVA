@@ -109,8 +109,8 @@ function drawGlows(p) {
   for (const s of seekers) if (!(s.wait > 0)) glowAt(s.x, s.y, 7, p.gem, G * 0.7);
   for (const s of eshots) glowAt(s.x, s.y, 7 + (s.big || 0) * 3, s.barb ? (ENEMY_COL[s.col] || ENEMY_COL.boss)[0] : raiderCol(s.k), G * 0.8);
   if (ship && ship.alive && state === "play" && ship.warping <= 0) {
-    if (ship.thrust > 0) glowAt(ship.x - Math.sin(ship.a) * 9, ship.y + Math.cos(ship.a) * 9, 13, PLAYER_COL, G * (0.3 + 0.5 * ship.thrust));
-    orbiters.forEach((o, i) => { const q = orbPos(i); glowAt(q.x, q.y, 6, PLAYER_COL, G * 0.4); });
+    if (ship.thrust > 0) glowAt(ship.x - Math.sin(ship.a) * 9, ship.y + Math.cos(ship.a) * 9, 13, PLAYER_COL, G * (0.3 + 0.5 * ship.thrust) * holeScale());
+    orbiters.forEach((o, i) => { const q = orbPos(i); glowAt(q.x, q.y, 6, PLAYER_COL, G * 0.4 * holeScale()); });
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
 }
@@ -181,6 +181,7 @@ function drawNebula(list, p, ox, oy, a = 1) {
 // the sector change: the old clouds melt into the new ones while both glide along with the slide, more
 // slowly than the meteors since they are far away. No seam: each covers the whole field
 function drawNebulaSlide() {
+  if (slide.hole) { holeSplit(() => drawNebula(slide.old.stars, slide.old.pal, 0, 0), () => drawNebula(stars, pal(), 0, 0)); return; }
   const e = slideEase(), s = slide, x = -s.dx * FW * GFX.nebulaSlide, y = -s.dy * PH * GFX.nebulaSlide;
   drawNebula(s.old.stars, s.old.pal, x * e, y * e);
   drawNebula(stars, pal(), x * (e - 1), y * (e - 1), e);

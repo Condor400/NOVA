@@ -19,7 +19,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/enemies.js` | `ENEMY_DATA`: the Vetch alien castes (ids still `manta`, `needle` ...; each with a `move` steering profile), elite affixes, the bosses (Harrow, Maw, Spindle) and their lore, comets, larvae (`flitters`), orbiters. |
 | `data/levels.js` | `LEVELS`: the meteor field and raider waves. |
 | `data/pilot.js` | `PILOT`: medals and their tiers, rank names and rewards, challenges, ship mastery. |
-| `data/areas.js` | `AREAS`: the route (`route`: each wave's area, heat and gate), the three acts, the areas, heat modifiers and sector events. |
+| `data/areas.js` | `AREAS`: the route (`route`: each wave's area, heat and way in), the three acts, the areas, heat modifiers and sector events. |
 | `shared/arcade.css` | Page styles shared by every Retro Arcade game. |
 | `shared/pixels.js` | Pixel drawing: the 3x5 font, color mixing, dithering, pixel lines and frames. |
 | `shared/audio.js` | Web Audio blips: `tone`, `noise`, `playNotes`, mute. |
@@ -54,7 +54,8 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/tidal.js` | The TIDAL DISRUPTION (`TIDAL`), the black hole's act on dives: a captured neutron star, its plasma ribbon and the jets it feeds. Tuning is `dive` in the stages of `events.blackhole`, and `tidal` beside them, in `data/areas.js`. |
 | `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring in the bosses and the next act. |
 | `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the purse, the station, the trade screen and run-long buffs. |
-| `game/paths.js` | The route: which wave is where (`routeAt`), the gates, the slide into the next wave, `SEC()` multipliers. |
+| `game/paths.js` | The route: which wave is where (`routeAt`), the way out after a wave, the slide to a depot, `SEC()` multipliers. |
+| `game/wormhole.js` | The wormhole between waves (tuning: `AREAS.mouth`): its look, its pull and the trip through it. The linked pair inside a wave uses the same look. |
 | `game/draw.js` | Everything drawn on the game screen. |
 | `game/menu.js` | The game menu: achievements, settings, controls, How to Play. Other scripts add pages to `MENU_VIEWS`. |
 | `game/profile.js` | PROFILE in the game menu: pilot ID card, service record, and BACK UP / RESTORE / ERASE for the save. Progress = every `arcade.<id>.*` key except the pad layout and one-time refund flags, so new saves are covered automatically. |
@@ -124,7 +125,7 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 
 - **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. The stick has no frame: it rests in the middle of its area and follows your thumb. While you drag, it shows the anchor ring, your thumb and the direction. The throttle (THR) and speedometer (SPD, with the speed bonus such as X1.5 and your speed in px/s under it) sit on the left of the stick.
 - **FIRE:** hold it.
-- **Ability buttons:** the ship's own two abilities (`abilities` on each ship in `data/config.js`, shown in the Hangar); there is no picker. Each button keeps its own charges from breaking things, except PHASE WARP, which jumps beside an enemy, lands with a mini nova and recharges on its own timer. The third button, farther out, calls the ship's ally (`wingman` on each ship): ready at the start of a run, then on a timer (`recharge` on its entry in `abilities`) that starts when the ally has gone and waits at the gates and in boss waves, where the button is locked (`wingmanRules`). The ship can't be hit while a Nova Pulse is out.
+- **Ability buttons:** the ship's own two abilities (`abilities` on each ship in `data/config.js`, shown in the Hangar); there is no picker. Each button keeps its own charges from breaking things, except PHASE WARP, which jumps beside an enemy, lands with a mini nova and recharges on its own timer. The third button, farther out, calls the ship's ally (`wingman` on each ship): ready at the start of a run, then on a timer (`recharge` on its entry in `abilities`) that starts when the ally has gone and waits between waves and in boss waves, where the button is locked (`wingmanRules`). The ship can't be hit while a Nova Pulse is out.
 - Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.
 
 ## How ship stats work
@@ -208,7 +209,7 @@ A run record holds:
 | `pu` | Power-ups and saves: abilities, iridium (`gem`), orbiter blocks, Bulwark shield, Last Light, Kinetic Plating. |
 | `sf`, `sh` | Main-gun shots fired and shots that hit. |
 | `gd`, `gx` | Iridium dropped and pieces that faded uncollected (collected = `pu.gem`). |
-| `pt` | Gates flown through: [wave, area, heat, gate side, the gates offered (one since the fixed route)]. |
+| `pt` | Wormholes flown through between waves: [wave, area, heat, side, the ones offered (one since the fixed route)]. |
 | `dp` | Depot buys: [item, iridium cost, wave]. |
 | `dvis` | Supply Depot stops . |
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |

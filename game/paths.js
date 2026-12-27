@@ -1,14 +1,14 @@
 "use strict";
 /* NOVA: the route
    Every wave has a set place and heat (AREAS.route in data/areas.js), five waves to an act.
-   After a cleared wave one gate unlocks on the LEFT, RIGHT or TOP edge. Fly into it: the old sector
-   slides out, the new one slides in, and the next wave starts there. SEC() is what the game reads.
-   A wave without a gate comes on its own: a boss, or an act's opening wave (game/star.js). */
+   After a cleared wave a WORMHOLE opens near the LEFT, RIGHT or TOP edge (the row's `gate`; its look and the trip through
+   it are in game/wormhole.js). Fly into it and the next wave starts on the other side. SEC() is what the game reads.
+   A wave without one comes on its own: a boss, or an act's opening wave (game/star.js). */
 
 const AREA = Object.fromEntries(AREAS.types.map(a => [a.id, a]));
 const HEAT = Object.fromEntries(AREAS.heat.map(h => [h.id, h]));
 let area = AREA[AREAS.start] || AREAS.types[0], areaHeat = [];   // the sector you are in
-let paths = null;                    // the open gate: { t, gates: [it], crumble, autoDepot }
+let paths = null;                    // the way out is open: { t, gates: [it], crumble, autoDepot }
 let slide = null;                    // the sector change in progress
 let sector = null;                   // the area and heat folded into one set of multipliers
 let diveMission = null;              // the dive mission you are on: { ship, at: the sector it was taken after, M: its row in SALVAGE.missions } (game/expedition.js)
@@ -61,7 +61,7 @@ function heatOk(h) {
   return true;
 }
 const routeRow = w => AREAS.route[(starPos(w) - 1) % AREAS.route.length];
-// wave w on the route: { side: its gate, area, heat, mods }. Dives add heat from the row's `dive` list
+// wave w on the route: { side: where its wormhole opens, area, heat, mods }. Dives add heat from the row's `dive` list
 function routeAt(w) {
   const row = routeRow(w), heat = row.heat.map(id => HEAT[id]).filter(heatOk);
   let more = isBossWave(w) ? 0 : diveRules(w).moreHeat;
@@ -75,29 +75,22 @@ function routeAt(w) {
 }
 function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => h.id)); }
 
-// ---------- the gates ----------
-// gate geometry in field px: the strip along its edge
-function gateRect(side) {
-  const G = AREAS.gate, s = G.span;
-  const cy = Math.round(PH * G.sideY);
-  if (side === "bottom") { const B = G.bottom; return { x: FW / 2 - B.span / 2, y: PH - B.reach, w: B.span, h: B.reach }; }
-  if (side === "left") return { x: 0, y: cy - s / 2, w: G.reach, h: s };
-  if (side === "right") return { x: FW - G.reach, y: cy - s / 2, w: G.reach, h: s };
-  return { x: FW / 2 - s / 2, y: 0, w: s, h: G.reach };
-}
+// ---------- the way out ----------
+// the strip along the bottom edge that takes you to a depot at once
+function lootGateRect() { const B = AREAS.gate.bottom; return { x: FW / 2 - B.span / 2, y: PH - B.reach, w: B.span, h: B.reach }; }
 const GATE_DIR = { left: [-1, 0], top: [0, -1], right: [1, 0], bottom: [0, 1] };
 const DEPOT_AREA = AREAS.types.find(a => a.depot);
 // does the Supply Depot come after wave w? At the end of the expedition and of every dive, and where the route puts it
 const depotDue = w => !!DEPOT_AREA && w > 0 && (isExit(w) || w <= EXPED.sectors && !!routeRow(w).depot);
-// the wave is won: unlock the next wave's gate, or (autoDepot) fly down to the depot first
+// the wave is won: open the wormhole to the next wave, or (autoDepot) fly down to the depot first
 function openPaths() {
   const auto = depotDue(wave);
   paths = { t: 0, gates: [routeAt(wave + 1)], crumble: AREAS.crumbleAfter, gap: AREAS.crumbleSecs / Math.max(1, rocks.length), autoDepot: auto };
   shots = []; eshots = [];
   if (!auto) gateSound(); else { beep(660, 0.1); beep(990, 0.12); }
 }
-function gateSound() { if (routeRow(wave + 1).alert) sfx.pulsarWarn(); else { beep(660, 0.1); beep(990, 0.12); } }
-// while the gate is open: leftover meteors crumble, then fly into it
+function gateSound() { if (routeRow(wave + 1).alert) sfx.pulsarWarn(); else sfx.portal(); }
+// while it is open: leftover meteors crumble, then fly into it
 function updatePaths(dt) {
   const P = paths;
   P.t += dt;
@@ -109,11 +102,7 @@ function updatePaths(dt) {
   }
   if (P.t < AREAS.gate.openSecs || !ship || !ship.alive || ship.warping > 0) return;
   if (P.autoDepot) { if (depotDiveNow(P, dt)) takeDepotGate(); return; }             // down to the depot (once the loot is in)
-  for (const g of P.gates) {
-    const r = gateRect(g.side), [dx, dy] = GATE_DIR[g.side];
-    const heading = ship.vx * dx + ship.vy * dy > 0;         // flying out through it, not drifting past
-    if (heading && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y && ship.y <= r.y + r.h) { takePath(g); return; }
-  }
+  for (const g of P.gates) if (P.t >= MOUTH.openSecs && mouthPull(g, dt)) { takePath(g, true); return; }      // game/wormhole.js
 }
 // is it time to dive to the depot? Not while iridium or crates are still on the field (up to
 // depot.loot.maxSecs), unless the ship dives through the bottom gate to go now
@@ -126,7 +115,7 @@ function depotDiveNow(P, dt) {
   if (P.t - AREAS.gate.openSecs < AREAS.depot.aheadSecs) return false;   // "SUPPLY DEPOT AHEAD" shows first
   if (!lootLeft()) return P.lootIdle >= L.settleSecs || !P.looted;       // no loot at all: off at once, as before
   if (lootSecsLeft(P) <= 0) return true;
-  const r = gateRect("bottom");
+  const r = lootGateRect();
   return ship.vy >= AREAS.gate.bottom.minSpeed && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y;
 }
 // leaving a sector: what is still on the field comes aboard. tell: a toast for ship parts, since the next
@@ -161,7 +150,7 @@ function takeDepotGate() {
   bannerTimer = 0;
   shipSfx("boost");
 }
-// leaving the depot: slide back up to where you were, the next gate open. An act's opening wave has no gate: straight into it
+// leaving the depot: slide back up to where you were, the wormhole to the next wave open. An act's opening wave has none: straight into it
 function returnFromDepot() {
   const g = routeAt(wave + 1);
   if (!g.side) { takePath({ ...g, side: "top" }); return; }
@@ -171,12 +160,12 @@ function returnFromDepot() {
   makeStars();
   ship.vx = ship.vy = 0; ship.a = 0; ship.thrust = 1;
   slide = { t: 0, dx: 0, dy: -1, old, sx, sy, ex: clamp(sx, E, FW - E), ey: PH - E,
-    back: { t: AREAS.gate.openSecs, gates: [g], crumble: 0, gap: 1 } };   // the gate is already open; no second depot stop
+    back: { t: AREAS.gate.openSecs, gates: [g], crumble: 0, gap: 1 } };   // no second depot stop
   bannerTimer = 0;
   shipSfx("boost");
 }
-// into the next wave: start the slide
-function takePath(g) {
+// into the next wave: start the slide. hole: through its wormhole
+function takePath(g, hole) {
   const [dx, dy] = GATE_DIR[g.side], E = AREAS.enterPx;
   endEvent();
   sweepLoot(true);
@@ -185,8 +174,8 @@ function takePath(g) {
   // the ship comes in from the opposite edge of the new sector
   const ex = dx < 0 ? FW - E : dx > 0 ? E : clamp(sx, E, FW - E);
   // from below into a black hole's sector: it sits there, so the ship flies on past it to the launch spot
-  const next = starAct(wave + 1), hole = next && next.event === "blackhole";
-  const ey = dy < 0 ? (hole ? launchSpot("blackhole").y : PH - E) : clamp(sy, E, PH - E);
+  const next = starAct(wave + 1), deep = next && next.event === "blackhole";
+  const ey = dy < 0 ? (deep ? launchSpot("blackhole").y : PH - E) : clamp(sy, E, PH - E);
   setArea(g.area.id, g.heat.map(h => h.id)); codexSee("area." + g.area.id);
   statPath(g, paths && paths.gates, g.side);
   statPick("path", g.area.name + (g.heat.length ? " +" + g.heat.map(h => h.name).join("+") : ""));
@@ -195,17 +184,21 @@ function takePath(g) {
   ship.x = ex; ship.y = ey;                                  // so the new field keeps clear of where the ship arrives
   makeStars();
   nextSector(true);
-  ship.x = sx; ship.y = sy; ship.vx = ship.vy = 0; ship.a = Math.atan2(dx, -dy); ship.thrust = 1;
+  ship.x = sx; ship.y = sy; ship.vx = ship.vy = 0; ship.thrust = 1; bannerTimer = 0;
+  if (hole) { slide = holeSlide(g, old, sx, sy, ex, ey, dx, dy); sfx.portal(); return; }
+  ship.a = Math.atan2(dx, -dy);
   slide = { t: 0, dx, dy, old, sx, sy, ex, ey };
-  bannerTimer = 0;
   shipSfx("boost");
 }
 const slideEase = () => { const k = clamp(slide.t / AREAS.slideSecs, 0, 1); return k * k * (3 - 2 * k); };
 function updateSlide(dt) {
-  slide.t += dt;
-  const e = slideEase();
-  ship.x = slide.sx + (slide.ex - slide.sx) * e; ship.y = slide.sy + (slide.ey - slide.sy) * e; ship.thrust = 1;
-  if (slide.t < AREAS.slideSecs) return;
+  slide.t += dt; ship.thrust = 1;
+  if (slide.hole) { if (!updateHole(dt)) return; }
+  else {
+    const e = slideEase();
+    ship.x = slide.sx + (slide.ex - slide.sx) * e; ship.y = slide.sy + (slide.ey - slide.sy) * e;
+    if (slide.t < AREAS.slideSecs) return;
+  }
   const s = slide; slide = null;
   ship.x = s.ex; ship.y = s.ey; ship.vx = s.dx * 30; ship.vy = s.dy * 30; ship.thrust = 0;
   ship.inv = Math.max(ship.inv, AREAS.safeSecs);
@@ -234,12 +227,6 @@ function routeBanner() {
 }
 
 // ---------- drawing ----------
-// the edges with a gate that isn't open: shut ones still to come in this act, dark ones already flown
-function shutGates() {
-  const open = paths.gates.map(g => g.side), out = [], k0 = wave + 1 - actStep(wave + 1);
-  for (let w = k0; w < k0 + EXPED.sectors / AREAS.acts.length; w++) { const side = routeRow(w).gate; if (side && !open.includes(side)) out.push({ side, w, done: w <= wave }); }
-  return out;
-}
 const HEAT_COL = "#ff8a3a", EVENT_COL = AREAS.eventCol || "#d58cff";
 // a heat pip: a flame, or for a sector event (b38) a twinkling 3 x 3 star
 function drawHeatPip(x, y, h) {
@@ -254,55 +241,10 @@ function drawFlame(x, y, col) {                          // a 3 x 4 heat pip
   ctx.fillStyle = col;
   ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y + 1, 3, 2); ctx.fillRect(x + 1, y + 3, 1, 1);
 }
-function drawGates() {
-  const P = paths, G = AREAS.gate, open = clamp(P.t / G.openSecs, 0, 1), pulse = Math.floor(time * 6) % 2;
-  for (const g of shutGates()) {                            // a dim bar with its wave and a word
-    const r = gateRect(g.side), vert = g.side !== "top", al = vert ? g.side : "center", col = g.done ? "#2e3440" : "#59616f";
-    ctx.globalAlpha = open; ctx.fillStyle = col;
-    if (vert) ctx.fillRect(g.side === "left" ? 0 : FW - 2, r.y + TOP, 2, r.h); else ctx.fillRect(r.x, TOP, r.w, 2);
-    const lx = g.side === "left" ? 7 : g.side === "right" ? FW - 7 : FW / 2, ly = (vert ? Math.round(r.y + r.h / 2) - 6 : 14) + TOP;
-    text("WAVE " + g.w, lx, ly, col, 1, al); text(g.done ? "CLEARED" : "LOCKED", lx, ly + 7, col, 1, al);
-    ctx.globalAlpha = 1;
-  }
-  for (const g of P.gates) {
-    const r = gateRect(g.side), col = g.area.col, vert = g.side !== "top";
-    // the gate: a bright strip along the edge that grows from its middle, with chevrons pointing out
-    const len = Math.round((vert ? r.h : r.w) * open), mid = vert ? r.y + r.h / 2 : r.x + r.w / 2;
-    const a0 = Math.round(mid - len / 2);
-    for (let k = 0; k < len; k++) {
-      const on = (k + Math.floor(time * 20)) % 6 < 3;
-      ctx.fillStyle = on ? "#ffffff" : col;
-      if (vert) ctx.fillRect(g.side === "left" ? 0 : FW - 2, a0 + k + TOP, 2, 1);
-      else ctx.fillRect(a0 + k, TOP, 1, 2);
-    }
-    ctx.globalAlpha = 0.25 + 0.15 * pulse; ctx.fillStyle = col;
-    if (vert) ctx.fillRect(g.side === "left" ? 2 : FW - 2 - G.reach, a0 + TOP, G.reach, len);
-    else ctx.fillRect(a0, TOP + 2, len, G.reach);
-    ctx.globalAlpha = 1;
-    if (open < 1) continue;
-    const [dx, dy] = GATE_DIR[g.side];
-    for (let c = 0; c < 3; c++) {                           // chevrons
-      const d = 10 + c * 4 - (Math.floor(time * 8) % 4), cx = vert ? (g.side === "left" ? d : FW - d) : FW / 2, cy = vert ? r.y + r.h / 2 : d;
-      ctx.fillStyle = c === 0 ? "#ffffff" : col;
-      if (FINE > 1) fineChevron(cx, cy + TOP, dx, dy, 2.4);
-      else for (let k = -2; k <= 2; k++) pip((cx + (vert ? -dx * Math.abs(k) : k)), (cy + (vert ? k : -dy * Math.abs(k))) + TOP, 1);
-    }
-    // the label: the wave's name, its area, multiplier and heat
-    const al = vert ? g.side : "center", lx = g.side === "left" ? 26 : g.side === "right" ? FW - 26 : FW / 2;
-    let ly = (vert ? Math.round(r.y + r.h / 2) - 22 : 26) + TOP;
-    const line = (t, c) => { text(t, lx, ly, c, 1, al); ly += 8; };
-    line("WAVE " + (wave + 1), "#ffffff"); line(rowName(wave + 1) || g.area.name, EVENT_COL); line(g.area.name, col);
-    const mt = "SCORE " + mulText(g.mods.score), pw = g.heat.length * 5, tw = mt.length * 4;
-    const x0 = al === "left" ? lx : al === "right" ? lx - tw - pw - (pw ? 2 : 0) : Math.round(lx - (tw + pw + (pw ? 2 : 0)) / 2);
-    text(mt, x0, ly, "#ffffff");
-    for (let k = 0; k < g.heat.length; k++) drawHeatPip(x0 + tw + 2 + k * 5, ly, g.heat[k]);
-    ly += 8;
-    if (g.heat.length) for (const h of g.heat) line(h.name, HEAT_COL); else line(g.area.desc, "#9a98b8");
-  }
-}
+function drawGates() { for (const g of paths.gates) drawExitMouth(g, clamp(paths.t / MOUTH.openSecs, 0, 1)); }      // game/wormhole.js
 // before a depot, while loot is on the field: the bottom gate to skip the wait, with the time left draining from it
 function drawLootGate(P) {
-  const B = AREAS.gate.bottom, r = gateRect("bottom"), col = DEPOT_AREA.col, yb = TOP + PH;
+  const B = AREAS.gate.bottom, r = lootGateRect(), col = DEPOT_AREA.col, yb = TOP + PH;
   const k = clamp(lootSecsLeft(P) / AREAS.depot.loot.maxSecs, 0, 1);
   const len = Math.round(r.w * k), a0 = Math.round(FW / 2 - len / 2);
   ctx.fillStyle = "#3c5a5a"; ctx.fillRect(r.x, yb - 2, r.w, 2);
@@ -317,6 +259,7 @@ function drawLootGate(P) {
 }
 // the sector change: the old sector slides out as the new one slides in
 function drawSlideLayers(drawLayer) {
+  if (slide.hole) { drawHoleTrip(drawLayer); return; }
   const e = slideEase(), s = slide;
   drawLayer(s.old.stars, s.old.rocks, s.old.pal, Math.round(-s.dx * e * FW), Math.round(-s.dy * e * PH));
   drawLayer(stars, rocks, pal(), Math.round(s.dx * (1 - e) * FW), Math.round(s.dy * (1 - e) * PH));

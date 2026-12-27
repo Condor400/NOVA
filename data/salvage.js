@@ -102,7 +102,7 @@ const SALVAGE = {
   //   noOrbiters ...), plus:
   //   comets, xl   more comets / XL meteors in each sector
   //   atOnce       more aliens on screen at once
-  //   encounter    this encounter turns up in every sector but the boss's: "wormholes"
+  //   encounter    this encounter turns up in every sector but the boss's, a pulsar's and a black hole's: "wormholes"
   //   bonusWave    what the bonus wave after the boss holds: "derelict" or "convoy" (none: they take turns)
   //   boss         the boss that ends the dive (none: the one whose turn it is)
   missions: {
@@ -110,7 +110,7 @@ const SALVAGE = {
       { part: "hull",   name: "GHOST SHIPS",    desc: "FAR MORE LARVAE. A DERELICT AFTER THE BOSS", bonus: 0.2, bonusWave: "derelict", flitters: 2 },
       { part: "engine", name: "DARK RUN",       desc: "FAST METEORS, AND MORE OF THEM", bonus: 0.2, rockSpeed: 1.35, rocks: 1.2 },
       { part: "relay",  name: "JAM THE SIGNAL", desc: "BIGGER WAVES THAT COME FASTER", bonus: 0.25, raiders: 1.2, raiderDelay: 0.75 },
-      { part: "vanes",  name: "THIN SPACE",     desc: "WORMHOLES IN EVERY SECTOR, AND FASTER SHOTS", bonus: 0.25, encounter: "wormholes", shotSpeed: 1.2 },
+      { part: "vanes",  name: "THIN SPACE",     desc: "WORMHOLES IN CALMER SPACE, AND FASTER SHOTS", bonus: 0.25, encounter: "wormholes", shotSpeed: 1.2 },
       { part: "gun",    name: "HUNT THE PACK",  desc: "THREE TIMES THE ELITES", bonus: 0.3, elites: 3 },
       { part: "core",   name: "CUT OUT ITS HEART", desc: "ONE MORE ALIEN AT ONCE. ENDS ON THE HARROW", bonus: 0.35, atOnce: 1, boss: "harrow" } ] },
     hull_arrow: { after: 20, list: [

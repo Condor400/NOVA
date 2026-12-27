@@ -8,6 +8,7 @@ const STARFX = {
     blue: ["#f2f8ff", "#a8d4ff", "#5a9cff", "#2a3cd8"],
     violet: ["#faf2ff", "#d0b4ff", "#9a6cff", "#4a20c0"],
     gold: ["#fff6d8", "#ffd98a", "#ff9a3a", "#c0301a"],
+    rose: ["#fff0ea", "#ffc08a", "#ff5a8c", "#8a0a5a"],
   },
   hash(n) { const z = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return z - Math.floor(z); },
   ramp: (cols, k) => cols[Math.max(0, Math.min(cols.length - 1, Math.floor(k * cols.length)))],
