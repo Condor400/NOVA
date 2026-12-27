@@ -11,6 +11,8 @@
 //   Scriptable/NOVA/data, shared, engine, game   as for NOVA.js
 // Each launch writes NOVA/NOVA-dev.html: NOVA.html with the dev/ scripts added.
 // Don't edit that file (it is rebuilt every time); edit NOVA.html and dev/.
+// This launcher has its own save (arcade.meteor-mayhem-dev.*), so nothing done here changes
+// your real career or the Home Screen widget. The first launch copies your career into it.
 const fm = FileManager.iCloud();
 const dir = fm.joinPath(fm.documentsDirectory(), "NOVA");
 const path = fm.joinPath(dir, "NOVA.html");
@@ -44,6 +46,27 @@ async function downloadAll(folder) {
 }
 await downloadAll(dir);
 
+// Runs in the page before the game loads: switch to the dev save, and fill it the first time.
+// The run history and a game in progress stay with the real save.
+function devSave() {
+  window.NOVA_DEV_SAVE = true;                       // read by engine/screen.js
+  const REAL = "arcade.meteor-mayhem.", DEV = "arcade.meteor-mayhem-dev.", DONE = "nova.dev.savecopied";
+  try {
+    if (!localStorage.getItem(DONE)) {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      for (const k of keys) {
+        const name = k.indexOf(REAL) === 0 ? k.slice(REAL.length) : "";
+        if (name && name !== "runs" && name !== "save") localStorage.setItem(DEV + name, localStorage.getItem(k));
+      }
+      localStorage.setItem(DONE, "1");
+    }
+    // both saves share the device's storage, so dev keeps a shorter run history
+    const runs = JSON.parse(localStorage.getItem(DEV + "runs") || "[]");
+    if (Array.isArray(runs) && runs.length > 100) localStorage.setItem(DEV + "runs", JSON.stringify(runs.slice(0, 100)));
+  } catch (e) { console.error("dev save: " + e); }
+}
+
 // Build NOVA-dev.html: dev/log.js at the top of <head> (so it catches errors in
 // the game's files as they load), every other dev/*.js at the end of <body>
 // in name order (after the game has started; they hook into it).
@@ -61,6 +84,7 @@ if (fm.isDirectory(customDir)) {
   if (custom.length) rest += "\n" + custom.map(n => '<script src="custom/abilities/' + n + '"></script>').join("\n");
 }
 html = html.replace(/<\/body>/i, "<!-- developer tools (added by NOVA-dev.js) -->\n" + rest + "\n</body>");
+html = html.replace(/<head>/i, () => "<head>\n<script>(" + devSave.toString() + ")();</script>");
 html = html.replace(/<title>[^<]*<\/title>/i, "<title>NOVA DEV</title>");
 fm.writeString(devPath, html);
 
