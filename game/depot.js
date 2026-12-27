@@ -19,8 +19,8 @@ let depotJob = null;           // the contract you took: { id, n, done }, paid a
 function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depotPlate = false; depot = null; depotOpen = false; depotTab = 0; depotIntel = null; depotJob = null; }
 // does this ship have what an item needs? (needs: "orbiters")
 const depotFits = x => x.needs !== "orbiters" || shipOrbiters().length > 0;
-// the services on sale for this ship (no DRONE REFIT on a ship without orbiters)
-const depotServices = () => DEPOT.items.filter(depotFits);
+// the services on sale for this ship at this stop (no DRONE REFIT on a ship without orbiters)
+const depotServices = () => DEPOT.items.filter(it => depotFits(it) && (it.exit !== false || !isExit(wave)));
 function gemGot() { earn(1, "pickup"); }   // game/economy.js (the HOARD medal is checked there)
 
 // ---------- the depot stop ----------
@@ -30,7 +30,7 @@ function openDepotSector(back) {
   // b33: lower down the field, so you fly down to it, and it docks the moment the slide ends (it used to
   // wait 0.6 s more, and a fast ship could pass through it before it was live)
   const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
-  const br = Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;     // about one stop in three (data/salvage.js broker)
+  const br = !isExit(wave) && Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;     // about one stop in three (data/salvage.js broker)
   depot = { x: FW / 2, y, t: 0, cool: 0, back: !!back, offer: br ? { part: br } : null, px: null, py: null };
   jobSettle(); depot.jobs = isLastDepot(wave) ? [] : jobOffer(); depot.taken = -1; depotTab = 0;
   clearing = true; clearTimer = 0; curText = "";
