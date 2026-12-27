@@ -9,7 +9,7 @@
      - a round FIRE button: hold it to fire. A touch anywhere else on its
        half of the screen fires too, so it never needs aiming.
      - small round ability BUTTONS (up to 3) around FIRE: two in an arc, the
-       third farther out, between them.
+       third farther out, between them. One can be set well apart from FIRE (far).
    Everything sits small and faint in the two bottom corners, to keep the
    field clear, in landscape and portrait alike. The layout is worked out
    again whenever the screen turns or resizes.
@@ -19,6 +19,8 @@
    A game calls touchInit(cfg) once, with:
      id          its save id (the stick side is saved per game)
      buttons     how many ability buttons (0-3)
+     far         optional: the ability button (0-2) set well above FIRE, so a thumb on
+                 FIRE can't tap it by accident; the others stay close, beside FIRE
      ability(i)  null, or { label, icon: [pixel rows], ready, count, charge 0-1, locked }
                  (the label only shows when there is no icon;
                  locked: it can't be used for now, drawn struck through)
@@ -167,6 +169,7 @@ function touchAbility(i) { try { const a = touch.cfg.ability(i); return a && typ
 const PAD_FIRE_R = 68;                                      // css px: FIRE's drawn radius
 const PAD_SLOT_R = 32;                                      // css px: an ability button's drawn radius
 const PAD_SLOT_HIT = 8;                                     // css px of extra hit area around an ability button
+const PAD_FAR_GAP = 76;                                     // css px between FIRE and the button set apart from it (cfg.far); the others leave 12
 const PAD_BTN_ALPHA = 0.6;                                  // how solid FIRE and the ability buttons are drawn (1 = full, lower = more see-through)
 function touchLayout() {
   if (!touch.cfg) return;
@@ -188,9 +191,12 @@ function touchLayout() {
   const fr = Math.round(PAD_FIRE_R * k), sr = Math.round(PAD_SLOT_R * k), fcx = right - fr - 6, fcy = bottom - fr - 6;
   const fireBtn = { cx: fcx, cy: fcy, r: fr };
   const dist = fr + sr + Math.round(12 * k), slots = [], slotBtns = [];
+  const far = Number.isInteger(touch.cfg.far) && touch.cfg.far < n ? touch.cfg.far : -1;
   for (let i = 0; i < n; i++) {
-    const a = Math.PI * (n === 1 ? 1.25 : [1.17, 1.5, 1.335][i]);   // ~210 deg (up-left of FIRE), 270 deg (above it), then halfway between
-    const d = i === 2 ? dist + Math.round(48 * k) : dist;           // the third sits farther out, clear of the other two
+    let a = Math.PI * (n === 1 ? 1.25 : [1.17, 1.5, 1.335][i]);     // ~210 deg (up-left of FIRE), 270 deg (above it), then halfway between
+    let d = i === 2 ? dist + Math.round(48 * k) : dist;             // the third sits farther out, clear of the other two
+    if (i === far) { a = Math.PI * 1.5; d = fr + sr + Math.round(PAD_FAR_GAP * k); }   // set apart, straight above FIRE
+    else if (far >= 0) { a = Math.PI * [1.17, 1.4][i > far ? i - 1 : i]; d = dist; }   // the rest, close beside FIRE
     const cx = Math.round(fcx + Math.cos(a) * d), cy = Math.round(fcy + Math.sin(a) * d);
     slotBtns.push({ cx, cy, r: sr });
     const h = sr + PAD_SLOT_HIT;
@@ -321,7 +327,7 @@ function touchDraw() {
   drawIcon(g, CAB_FIRE_ICON, Math.round(fb.x - 6), Math.round(fb.y - 6), 1, hue);
   g.globalAlpha = 1;
 
-  // ---- ability buttons: small rounds in an arc around FIRE ----
+  // ---- ability buttons: small rounds around FIRE ----
   R.slotBtns.forEach((b, i) => {
     const r = C(b), a = slots[i], ready = !!a && a.ready !== false;
     g.globalAlpha = PAD_BTN_ALPHA * (ready ? 0.14 : 0.05); touchDisc(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
