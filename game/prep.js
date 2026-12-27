@@ -1,13 +1,18 @@
 "use strict";
 /* NOVA: the LAUNCH BAY
    The screen between LAUNCH and the first wave. You pick the one ability you fly with, withdraw iridium from the
-   vault and buy your first items. What you withdraw and don't spend rides along in the purse, and is lost with it.
+   vault and buy your first items. Its INTEL AND JOBS page shows the bosses on the way to the first depot, with a
+   counter item for each, and offers contracts (game/depot.js); neither counts toward the item limit. What you withdraw and don't spend rides along in the purse, and is lost with it.
    Prices and limits: CFG.loadout and abilities[].price in data/config.js. startGame(order) applies the order. */
 
 const LOAD = CFG.loadout;
 let prepOpen = false;
 let prepShow = "";                 // the ability whose text is shown ("": the one you picked)
-let prep = { lives: 0, uses: 0, take: 0 };   // extra ships and ability uses in the order, iridium withdrawn
+// extra ships and ability uses in the order, iridium withdrawn, boss kinds with a counter item, the job's id
+const prepNew = () => ({ lives: 0, uses: 0, take: 0, intel: [], job: "" });
+let prep = prepNew();
+let prepTab = 0;                   // 0 the loadout, 1 INTEL AND JOBS
+let prepJobs = null;               // the contracts on offer: the same ones until you launch
 
 // ---------- prices, shared with the Supply Depot ----------
 // n: how many extra ships this run has already bought
@@ -18,7 +23,7 @@ const usePrice = A => (A && A.price) || LOAD.usePrice;
 const prepShip = () => SHIPS.find(h => h.id === prShop.s2) || SHIPS[0];
 const prepAbility = () => abilityById(abilityPick(prepShip()));
 const prepStats = () => computeStats(shipBuild(prepShip()));
-const prepCost = (o = prep) => { let c = o.uses * usePrice(prepAbility()); for (let k = 0; k < o.lives; k++) c += lifePrice(k); return c; };
+const prepCost = (o = prep) => { let c = o.uses * usePrice(prepAbility()) + o.intel.length * INTEL.cost; for (let k = 0; k < o.lives; k++) c += lifePrice(k); return c; };
 const prepMost = () => Math.min(LOAD.withdraw, prBankN);
 // why an order can't be placed ("" if it can)
 function prepBlock(o) {
@@ -30,17 +35,28 @@ function prepBlock(o) {
   return "";
 }
 function openPrep() {
-  prep = { lives: 0, uses: 0, take: 0 };
+  prep = prepNew(); prepTab = 0; prepJobs = prepJobs || jobOffer();
   prepOpen = true; prepShow = ""; prMsgT = 0; beep(880);
 }
+// the sector this launch starts at, the first depot after it, and the boss sectors on the way there
+function prepFrom() { const w = prShop.warp > 0 ? PROG.warp[prShop.warp - 1] : null; return w && prWarpOpen(w) ? w.wave : 1; }
+const prepDepot = () => nextDepot(prepFrom() - 1);
+const prepBosses = () => { const L = []; for (let w = prepFrom(); w <= prepDepot(); w++) if (isBossWave(w)) L.push(w); return L.slice(0, 2); };
+// change the order; the withdrawal grows to cover it, and what was withdrawn on top of it stays
+function prepSet(o) { const spare = prep.take - prepCost(); prep = o; prep.take = Math.min(prepMost(), prepCost() + spare); prMsgT = 0; }
+// put a boss's counter item in the order, or take it out
+function prepIntel(k) {
+  const add = !prep.intel.includes(k), o = { ...prep, intel: add ? prep.intel.concat(k) : prep.intel.filter(i => i !== k) }, why = add ? prepBlock(o) : "";
+  if (why) { prSay(why); beep(160, 0.1); return; }
+  prepSet(o); beep(add ? 988 : 520, 0.06);
+}
+function prepJob(id) { const add = prep.job !== id; prep = { ...prep, job: add ? id : "" }; prMsgT = 0; beep(add ? 988 : 520, 0.06); }
 // put n more of an item in the order (or take it out); the withdrawal grows to cover it
 function prepAdd(what, n) {
   const o = { ...prep, [what]: Math.max(0, prep[what] + n) }, why = n > 0 ? prepBlock(o) : "";
   if (why) { prSay(why); beep(160, 0.1); return; }
   if (o[what] === prep[what]) return;
-  const spare = prep.take - prepCost();
-  prep = o; prep.take = Math.min(prepMost(), prepCost() + spare);
-  prMsgT = 0; beep(n > 0 ? 988 : 520, 0.06);
+  prepSet(o); beep(n > 0 ? 988 : 520, 0.06);
 }
 function prepTake(n) {
   const t = clamp(prep.take + n, prepCost(), prepMost());
@@ -57,7 +73,7 @@ function prepPick(id) {
   prMsgT = 0;
   if (abilityPick(h) === id) return;
   prShop.ab[h.id] = id; prSave();
-  prep = { lives: prep.lives, uses: 0, take: 0 };      // the other ability has its own price
+  prep = { ...prep, uses: 0, take: 0 };      // the other ability has its own price
   prep.take = prepCost(); beep(1180);
 }
 
@@ -81,7 +97,9 @@ function prepPay(o) {
   for (let k = 0; k < o.lives; k++) { pay({ gems: lifePrice(k), from: "purse" }, "repair"); statDepot("repair", lifePrice(k)); }
   const A = slotAbility(0);
   for (let k = 0; k < o.uses; k++) { pay({ gems: usePrice(A), from: "purse" }, "charge"); statDepot("charge", usePrice(A)); statAbility(0, 2); statInto("au", "launch", 1); }
-  if (o.lives || o.uses) pilotEvent("spend", prepCost(o));
+  for (const k of o.intel) intelPay(k);
+  if (JOB[o.job]) jobStart(JOB[o.job]);
+  if (o.lives || o.uses || o.intel.length) pilotEvent("spend", prepCost(o));
 }
 
 // ---------- the screen (240 x 256) ----------
@@ -94,12 +112,20 @@ const LB_CARD = (i, n) => {
 const prepCards = h => abilityChoices(h).length + (allyChoices(h).length > 1 ? 1 : 0);
 const LB_ROW = i => ({ x: 8, y: 113 + i * 29, w: 224, h: 26 });
 const LB_LESS = i => ({ x: 130, y: LB_ROW(i).y + 1, w: 36, h: 24 }), LB_MORE = i => ({ x: 194, y: LB_ROW(i).y + 1, w: 36, h: 24 });
-const LB_BACK = { x: 8, y: 226, w: 50, h: 22 }, LB_TEST = { x: 62, y: 226, w: 66, h: 22 }, LB_GO = { x: 132, y: 226, w: 100, h: 22 };
+const LB_BACK = { x: 8, y: 226, w: 34, h: 22 }, LB_TEST = { x: 45, y: 226, w: 50, h: 22 }, LB_INTEL = { x: 98, y: 226, w: 62, h: 22 }, LB_GO = { x: 163, y: 226, w: 69, h: 22 };
+// the INTEL AND JOBS page: boss i's block and its counter item, contract k
+const LB_BOSS = i => ({ x: 8, y: 30 + i * 49, w: 224, h: 46 }), LB_COUNTER = i => ({ x: 8, y: LB_BOSS(i).y + 25, w: 224, h: 19 }), LB_JOB = k => ({ x: 8, y: 154 + k * 22, w: 224, h: 19 });
 const LB_ITEMS = ["lives", "uses"];
 function prepTap(q) {
-  if (prIn(q, LB_BACK)) { prepOpen = false; beep(660); return; }
-  if (prIn(q, LB_TEST)) { beep(1180); startTestFlight(prepShip()); return; }
-  if (prIn(q, LB_GO)) { const o = { ...prep }; prepOpen = hangarOpen = yardOpen = pilotOpen = false; startGame(o); return; }
+  if (prIn(q, LB_BACK)) { if (prepTab) prepTab = 0; else prepOpen = false; prMsgT = 0; beep(660); return; }
+  if (!prepTab && prIn(q, LB_INTEL)) { prepTab = 1; prMsgT = 0; beep(660); return; }
+  if (!prepTab && prIn(q, LB_TEST)) { beep(1180); startTestFlight(prepShip()); return; }
+  if (prIn(q, LB_GO)) { const o = { ...prep }; prepJobs = null; prepOpen = hangarOpen = yardOpen = pilotOpen = false; startGame(o); return; }
+  if (prepTab) {
+    prepBosses().forEach((w, i) => { if (INTEL[bossKind(w)] && prIn(q, LB_COUNTER(i))) prepIntel(bossKind(w)); });
+    prepJobs.forEach((J, k) => { if (prIn(q, LB_JOB(k))) prepJob(J.id); });
+    return;
+  }
   const ids = abilityChoices(prepShip()), n = prepCards(prepShip());
   ids.forEach((id, i) => { if (prIn(q, LB_CARD(i, n))) prepPick(id); });
   if (n > ids.length && prIn(q, LB_CARD(ids.length, n))) prepAlly();
@@ -116,12 +142,48 @@ function drawPrepRow(i, name, sub, n, less, more, col) {
   }
   text(String(n), 180, b.y + 8, col, 2, "center");
 }
+// the bosses up to the first depot, each with its counter item; who else comes; the contracts
+function drawPrepIntel() {
+  const cost = prepCost();
+  prepBosses().forEach((w, i) => {
+    const k = bossKind(w), D = bossDef({ kind: k }), I = INTEL[k], col = (ENEMY_COL[k] || ENEMY_COL.boss)[0], y = LB_BOSS(i).y;
+    text(D.name, 9, y, col); text("WAVE " + w, 231, y, "#8ab8b4", 1, "right");
+    if (!I) return;
+    I.hint.forEach((l, j) => text(l, 9, y + 9 + j * 7, "#b8c8cc"));
+    const b = LB_COUNTER(i), on = prep.intel.includes(k);
+    prBox(b.x, b.y, b.w, b.h, on ? "#1a2a10" : "#18100f", on ? "#b8ff6a" : col);
+    prIcon("eye", b.x + 7, b.y + 9, on ? "#b8ff6a" : col);
+    text(I.name, b.x + 15, b.y + 4, "#ffffff"); text(I.desc, b.x + 15, b.y + 11, "#d8b0a8");
+    text(on ? "ADDED" : INTEL.cost + " " + CURRENCY, b.x + b.w - 4, b.y + 4, on ? "#b8ff6a" : col, 1, "right");
+  });
+  const also = {};
+  for (let w = prepFrom(); w <= prepDepot(); w++) for (const k of alphaKinds(w)) (also[k] = also[k] || []).push(w);
+  text("ALSO: " + Object.keys(also).map(k => (ALPHA[k].short || ALPHA[k].name.replace(/^THE /, "")) + " " + also[k].join(" AND ")).join(", "), 9, 130, "#ff9a3a");
+  text("CONTRACTS", 9, 144, "#ffd23a"); text("PAID AT THE DEPOT AFTER WAVE " + prepDepot(), 231, 144, "#8a7a50", 1, "right");
+  prepJobs.forEach((J, k) => {
+    const b = LB_JOB(k), on = prep.job === J.id;
+    prBox(b.x, b.y, b.w, b.h, on ? "#2a2410" : "#17140c", on ? "#b8ff6a" : "#4a4020");
+    text(J.name, b.x + 5, b.y + 4, "#ffffff"); text(J.desc, b.x + 5, b.y + 11, "#c8b080");
+    text(on ? "TAKEN" : jobPays(J), b.x + b.w - 4, b.y + 4, on ? "#b8ff6a" : "#ffd23a", 1, "right");
+  });
+  text("TAP A COUNTER ITEM OR ONE JOB TO TAKE IT ALONG", W / 2, 202, "#8ab8b4", 1, "center");
+  text(prMsgT > 0 ? prMsg : cost ? "THIS LAUNCH COSTS " + cost + " " + CURRENCY : "THIS LAUNCH COSTS NOTHING", W / 2, 213, prMsgT > 0 ? "#ffb43a" : "#ffffff", 1, "center");
+}
+// the bottom row, on both pages
+function drawPrepButtons() {
+  const B = [[LB_BACK, "BACK"]];
+  if (!prepTab) B.push([LB_TEST, "TEST FLIGHT"], [LB_INTEL, "INTEL AND JOBS"]);
+  for (const [b, l] of B) { prBox(b.x, b.y, b.w, b.h, "#0b1422", "#527087"); text(l, b.x + b.w / 2, b.y + 9, "#ffffff", 1, "center"); }
+  if (!prepTab && !prep.job && Math.floor(time * 3) % 2) { ctx.fillStyle = "#ffd23a"; ctx.fillRect(LB_INTEL.x + LB_INTEL.w - 6, LB_INTEL.y + 3, 3, 3); }   // a job is still open
+  prBox(LB_GO.x, LB_GO.y, LB_GO.w, LB_GO.h, "#102a36", "#52e6ff"); text("LAUNCH", LB_GO.x + LB_GO.w / 2, LB_GO.y + 6, "#62eaff", 2, "center");
+}
 function drawPrep(p) {
   const h = prepShip(), pick = abilityPick(h), A = prepAbility(), cost = prepCost(), left = prep.take - cost;
   ctx.fillStyle = "rgba(3,7,18,0.98)"; ctx.fillRect(2, 8, W - 4, 246);
   prBox(5, 8, 230, 18, "#081522", "#2b7892");
   text("LAUNCH BAY: " + h.name, 12, 15, "#62eaff");
   prCurIcon(222, 12); text("VAULT " + prBankN, 218, 15, PROG.curCol, 1, "right");
+  if (prepTab) { drawPrepIntel(); drawPrepButtons(); return; }
   const ids = abilityChoices(h), cards = prepCards(h), show = abilityById(ids.includes(prepShow) ? prepShow : pick);
   text(ids.length > 1 ? "PICK ONE ABILITY FOR THIS RUN" : "THIS SHIP'S ABILITY", 9, 31, "#62eaff");
   ids.forEach((id, i) => {
@@ -152,7 +214,5 @@ function drawPrep(p) {
     text(prep.take ? "SPENT " + cost + ", " + left + " RIDES WITH YOU" : "THIS LAUNCH COSTS NOTHING", W / 2, 204, "#ffffff", 1, "center");
     text(left ? "WHAT YOU CARRY IS LOST IF YOU DIE" : "WITHDRAW MORE TO SPEND AT THE DEPOTS", W / 2, 213, left ? "#ff9a6a" : "#8ea9c4", 1, "center");
   }
-  prBox(LB_BACK.x, LB_BACK.y, LB_BACK.w, LB_BACK.h, "#0b1422", "#527087"); text("BACK", LB_BACK.x + LB_BACK.w / 2, LB_BACK.y + 9, "#ffffff", 1, "center");
-  prBox(LB_TEST.x, LB_TEST.y, LB_TEST.w, LB_TEST.h, "#0b1422", "#527087"); text("TEST FLIGHT", LB_TEST.x + LB_TEST.w / 2, LB_TEST.y + 9, "#ffffff", 1, "center");
-  prBox(LB_GO.x, LB_GO.y, LB_GO.w, LB_GO.h, "#102a36", "#52e6ff"); text("LAUNCH", LB_GO.x + LB_GO.w / 2, LB_GO.y + 6, "#62eaff", 2, "center");
+  drawPrepButtons();
 }

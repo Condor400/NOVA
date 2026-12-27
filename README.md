@@ -37,7 +37,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
 | `data/parts.js` | `SHIP_PARTS`: the Sparrow's parts, with their stats, levels, iridium prices and art. |
 | `game/parts.js` | Buying, leveling and fitting parts, the stats and art of a fitted ship, and the Shipyard's PARTS page. |
-| `game/prep.js` | The LAUNCH BAY before every run: pick the ability, withdraw vault iridium, buy extra ships and ability uses. |
+| `game/prep.js` | The LAUNCH BAY before every run: pick the ability, withdraw vault iridium, buy extra ships and ability uses, and on its INTEL AND JOBS page counter items for the first bosses and a contract. |
 | `game/milestones.js` | The progress log: when each part, mastery level, rank, ship part and ship was gained, against waves flown (see Run stats). |
 | `game/testflight.js` | The TEST FLIGHT from the Shipyard or the LAUNCH BAY (`CFG.testFlight`): a real flight in which nothing counts or is saved. |
 | `game/shipyard.js` | The Hangar's SHIPYARD tab, and how a painted ship is drawn (`yardArt`, asked by `shipSprite`). |
@@ -232,7 +232,7 @@ A run record holds:
 | `co` | v 5: ability cores: [picked up, paid by contracts, wasted with no room]. |
 | `sg` | v 5: the signature streak: [[seconds of fight at step 0, 1, ... 5], fast meteors shot, ones that got away, streaks lost with a ship, seconds under STREAK LOCK]. |
 | `al` | v 5: the ally: [waves cleared after calling it in them, seconds it was out, times it was shot down]. Which ally is `m.ab[1]`, its calls are `ab[1][0]`, its kills and damage `by["ab <ally id>"]`. Totals for each ally are in the lifetime record's `ally`. |
-| `jb` | v 5: depot contracts: [id, wave taken, done, needed, paid 1/0]. |
+| `jb` | v 5: depot contracts: [id, wave taken (1: in the LAUNCH BAY), done, needed, paid 1/0]. |
 | `dg` | v 5, from balance 167: ship parts bought at depots: [item, wave bought after, 1 kept / 0 lost]. A part is kept once sector 15 (bought after 10) or 30 (after 25) is beaten. |
 | `xb`, `mx` | v 5: XP by source (`kill`, `medal`, `challenge`), and the ship's mastery at the end [level, XP]. |
 

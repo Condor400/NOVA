@@ -14,10 +14,10 @@ let depotParts = [];           // ship parts bought this run: [[item id, the wav
 let depot = null;              // the station, during a depot stop: { x, y, t, back, offer: the PARTS BROKER's row or null, px, py }
 let depotOpen = false, depotSel = -1, depotMsg = "", depotMsgT = 0;
 let depotTab = 0;              // 0 TRADE, 1 INTEL (the next boss, its counter item, contracts), 2 GEAR (parts, abilities and weapons)
-let depotIntel = null;         // the boss kind whose counter item you bought (used up when that boss dies)
+let depotIntel = [];           // the boss kinds whose counter item you bought, here or in the LAUNCH BAY (each is used up when that boss dies)
 let depotJob = null;           // the contract you took: { id, n, done }, paid at the next depot
 
-function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depotTimed = {}; depotParts = []; depot = null; depotOpen = false; depotTab = 0; depotIntel = null; depotJob = null; }
+function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depotTimed = {}; depotParts = []; depot = null; depotOpen = false; depotTab = 0; depotIntel = []; depotJob = null; }
 // is an item with waves (give: "streak" or "ally") working now? Its item, or null
 const depotTimedOn = give => depotTimed[give] >= wave ? DEPOT.items.find(it => it.give === give) || null : null;
 // what is on sale at this stop (no STREAK LOCK for a gun without signature bolts)
@@ -154,20 +154,24 @@ const INTEL = DEPOT.intel || {};
 const nextBossWave = () => (Math.floor(wave / BOSS.every) + 1) * BOSS.every;
 const intelKind = () => bossKind(nextBossWave());
 // the counter item bought for this boss kind (spawnBoss reads it), or null
-const intelFor = kind => depotIntel === kind && INTEL[kind] ? INTEL[kind] : null;
-function intelUsed(kind) { if (depotIntel === kind) depotIntel = null; }
+const intelFor = kind => depotIntel.includes(kind) && INTEL[kind] ? INTEL[kind] : null;
+function intelUsed(kind) { depotIntel = depotIntel.filter(k => k !== kind); }
 function intelBlock() {
   const k = intelKind(), I = INTEL[k];
   if (!I) return "NONE";
-  if (depotIntel === k) return "READY";
+  if (depotIntel.includes(k)) return "READY";
   if (gemPurse < INTEL.cost) return "NEED " + INTEL.cost + " " + CURRENCY;
   return "";
+}
+// the counter item for boss kind k, paid from the purse
+function intelPay(k) {
+  pay({ gems: INTEL.cost, from: "purse" }, "intel." + k); depotIntel.push(k);
+  statPick("depot", INTEL[k].name); statDepot("intel." + k, INTEL.cost);
 }
 function intelBuy() {
   const why = intelBlock(), k = intelKind();
   if (why) { depotSay(why === "READY" ? "ALREADY LOADED FOR THIS FIGHT" : why); beep(160, 0.1); return; }
-  pay({ gems: INTEL.cost, from: "purse" }, "intel." + k); depotIntel = k;
-  statPick("depot", INTEL[k].name); statDepot("intel." + k, INTEL.cost); pilotEvent("spend", INTEL.cost);
+  intelPay(k); pilotEvent("spend", INTEL.cost);
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }
   depotSay(INTEL[k].name + " LOADED FOR " + bossDef({ kind: k }).short); beep(988, 0.08); beep(1318, 0.12);
 }
@@ -200,15 +204,16 @@ function jobSettle() {
   for (const id of J.pays) depotGive(DEPOT_ITEM[id]);
   statAdd("contract " + j.id, 1); statJobAt(j.n, true);
 }
+function jobStart(J) { depotJob = { id: J.id, n: 0, done: false }; statJob(J.id, J.need); }
 function jobTake(k) {
   const J = depot.jobs[k];
   if (!J) return;
   if (depot.taken === k) { depotSay("ALREADY TAKEN"); beep(160, 0.1); return; }
-  depotJob = { id: J.id, n: 0, done: false }; depot.taken = k; statJob(J.id, J.need);
+  jobStart(J); depot.taken = k;
   depotSay("JOB TAKEN: PAID AT THE NEXT DEPOT"); beep(880, 0.06); beep(1175, 0.08);
 }
-// the sector the next depot comes after
-function nextDepot() { for (let w = wave + 1; w < LAST_SECTOR; w++) if (depotDue(w)) return w; return 0; }
+// the sector the next depot after sector `from` comes after
+function nextDepot(from = wave) { for (let w = from + 1; w < LAST_SECTOR; w++) if (depotDue(w)) return w; return 0; }
 const jobLine = () => { const J = depotJob && JOB[depotJob.id]; return J ? "JOB: " + J.desc + (depotJob.done ? " DONE" : " " + depotJob.n + "/" + J.need) : ""; };
 
 // ---------- the trade screen (240 x 256): tabs TRADE, GEAR and INTEL ----------
