@@ -6,6 +6,7 @@
 
 const LOAD = CFG.loadout;
 let prepOpen = false;
+let prepShow = "";                 // the ability whose text is shown ("": the one you picked)
 let prep = { lives: 0, uses: 0, take: 0 };   // extra ships and ability uses in the order, iridium withdrawn
 
 // ---------- prices, shared with the Supply Depot ----------
@@ -30,7 +31,7 @@ function prepBlock(o) {
 }
 function openPrep() {
   prep = { lives: 0, uses: 0, take: 0 };
-  prepOpen = true; prMsgT = 0; beep(880);
+  prepOpen = true; prepShow = ""; prMsgT = 0; beep(880);
 }
 // put n more of an item in the order (or take it out); the withdrawal grows to cover it
 function prepAdd(what, n) {
@@ -50,7 +51,10 @@ function prepTake(n) {
   prep.take = t; prMsgT = 0; beep(n > 0 ? 880 : 520, 0.05);
 }
 function prepPick(id) {
+  prepShow = id;
+  if (!abilityOpen(id)) { prSay(abilityById(id).name + " OPENS AT PILOT RANK " + abilityById(id).rank + ". YOU ARE " + prRank()); beep(160, 0.1); return; }
   const h = prepShip();
+  prMsgT = 0;
   if (abilityPick(h) === id) return;
   prShop.ab[h.id] = id; prSave();
   prep = { lives: prep.lives, uses: 0, take: 0 };      // the other ability has its own price
@@ -74,7 +78,7 @@ function prepPay(o) {
 }
 
 // ---------- the screen (240 x 256) ----------
-const LB_CARD = i => ({ x: 8 + i * 114, y: 40, w: 110, h: 58 });
+const LB_CARD = (i, n) => { const w = Math.floor((228 - 4 * n) / n); return { x: 8 + i * (w + 4), y: 40, w, h: 32 }; };
 const LB_ROW = i => ({ x: 8, y: 113 + i * 29, w: 224, h: 26 });
 const LB_LESS = i => ({ x: 130, y: LB_ROW(i).y + 1, w: 36, h: 24 }), LB_MORE = i => ({ x: 194, y: LB_ROW(i).y + 1, w: 36, h: 24 });
 const LB_BACK = { x: 8, y: 226, w: 74, h: 22 }, LB_GO = { x: 88, y: 226, w: 144, h: 22 };
@@ -82,7 +86,8 @@ const LB_ITEMS = ["lives", "uses"];
 function prepTap(q) {
   if (prIn(q, LB_BACK)) { prepOpen = false; beep(660); return; }
   if (prIn(q, LB_GO)) { const o = { ...prep }; prepOpen = hangarOpen = yardOpen = pilotOpen = false; startGame(o); return; }
-  shipAbilityIds(prepShip()).forEach((id, i) => { if (prIn(q, LB_CARD(i))) prepPick(id); });
+  const ids = abilityChoices(prepShip());
+  ids.forEach((id, i) => { if (prIn(q, LB_CARD(i, ids.length))) prepPick(id); });
   LB_ITEMS.forEach((k, i) => { if (prIn(q, LB_LESS(i))) prepAdd(k, -1); else if (prIn(q, LB_MORE(i))) prepAdd(k, 1); });
   if (prIn(q, LB_LESS(2))) prepTake(-1); else if (prIn(q, LB_MORE(2))) prepTake(1);
 }
@@ -103,14 +108,16 @@ function drawPrep(p) {
   text("LAUNCH BAY: " + h.name, 12, 15, "#62eaff");
   prCurIcon(222, 12); text("VAULT " + prBankN, 218, 15, PROG.curCol, 1, "right");
   text("PICK ONE ABILITY FOR THIS RUN", 9, 31, "#62eaff");
-  shipAbilityIds(h).forEach((id, i) => {
-    const b = LB_CARD(i), a = abilityById(id), on = id === pick;
-    prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1422", on ? "#52e6ff" : "#29445a");
-    prIcon(a.icon, b.x + 9, b.y + 9, on ? "#ffd27a" : "#6b7a90");
-    text(a.name, b.x + 18, b.y + 6, on ? "#ffffff" : "#9aa4b0");
-    wrapText([abilityText(a).desc], 25).slice(0, 4).forEach((l, k) => text(l, b.x + 5, b.y + 18 + k * 7, on ? "#cfe0ee" : "#8290a0"));
-    text(usePrice(a) + " A USE", b.x + 5, b.y + 49, PROG.curCol); if (on) text("PICKED", b.x + b.w - 5, b.y + 49, "#62eaff", 1, "right");
+  const ids = abilityChoices(h), show = abilityById(ids.includes(prepShow) ? prepShow : pick);
+  ids.forEach((id, i) => {
+    const b = LB_CARD(i, ids.length), a = abilityById(id), on = id === pick, open = abilityOpen(id);
+    prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : open ? "#0b1422" : "#0c0c12", on ? "#52e6ff" : a.id === show.id ? "#8ea9c4" : open ? "#29445a" : "#2a2a36");
+    prIcon(a.icon, b.x + 8, b.y + 9, on ? "#ffd27a" : open ? "#8290a0" : "#444455");
+    text(a.name, b.x + 16, b.y + 7, on ? "#ffffff" : open ? "#b8c4d0" : "#666677");
+    text(open ? usePrice(a) + " A USE" : "RANK " + a.rank, b.x + 5, b.y + 22, open ? PROG.curCol : "#a58cff");
+    if (on) text("PICKED", b.x + b.w - 4, b.y + 22, "#62eaff", 1, "right");
   });
+  wrapText([abilityText(show).desc], 55).slice(0, 3).forEach((l, k) => text(l, 9, 77 + k * 8, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
   text("BUY BEFORE YOU LAUNCH", 9, 104, "#62eaff");
   text(prep.lives + prep.uses + " OF " + LOAD.perShop + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
   const can = k => !prepBlock({ ...prep, [k]: prep[k] + 1 });
