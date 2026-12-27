@@ -23,7 +23,7 @@ const SALVAGE = {
   assemble: { FLEET: 7, PROTOTYPE: 14, FLAGSHIP: 24 },                   // vault iridium to finish a frame
   // b42: the depot PARTS BROKER. About one stop in three, a row in the stock sells a missing
   // hull or engine (never a gun or signature part) for the tracked frame, else another
-  // unbuilt one, for purse iridium. Banked on the spot: it can't be lost. Once per stop.
+  // unbuilt one, for purse iridium. It is yours once the next finale (sector 15 or 30) is won. Once per stop.
   broker: { chance: 0.34, gems: 5 },
   crateLife: 45,          // seconds a crate floats before it is gone
 

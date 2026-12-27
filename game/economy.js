@@ -130,7 +130,7 @@ onEcon((type, d) => {
   else if (type === "lose") g[3] += d.n;
   else if (type === "withdraw") g[4] = (g[4] | 0) + d.n;
 });
-onEcon(type => { if (runSt && (type === "bankParts" || type === "crate")) runSt.cr = crateLog.map(r => r.slice(0, 4)); });
+onEcon(type => { if (runSt && (type === "bankParts" || type === "crate" || type === "broker")) runSt.cr = crateLog.map(r => r.slice(0, 4)); });
 
 // ---------- salvage (b41): ships rebuilt from named parts (data/salvage.js) ----------
 // Banked parts per ship: salv.parts[shipId] = [partId...]; the tracked blueprint: salv.track.
@@ -230,7 +230,7 @@ function bankParts() {
 // b42: the depot PARTS BROKER: a missing hull or engine, for the tracked frame if it needs one,
 // else any unbuilt frame. Returns { ship, part } or null when nothing qualifies.
 function brokerRoll() {
-  const need = id => blueprint(id).filter(p => p.src === "any" && !hasPart(id, p.id));
+  const need = id => blueprint(id).filter(p => p.src === "any" && !hasPart(id, p.id) && !brokerHeld(id, p.id));
   const open = poolShips().filter(id => need(id).length);
   if (!open.length) return null;
   const ship = salv.track && open.includes(salv.track) ? salv.track : pickOne(open);
@@ -239,21 +239,34 @@ function brokerRoll() {
 const brokerCost = () => SALVAGE.broker.gems | 0;
 const brokerName = o => { const P = salvPart(o.part.ship, o.part.part), H = SHIPS.find(h => h.id === o.part.ship); return (P ? P.name : o.part.part) + (H ? " (" + H.name + ")" : ""); };
 function brokerBlock(o) {
-  if (o.bought) return "BOUGHT";
+  if (o.bought || brokerHeld(o.part.ship, o.part.part)) return "BOUGHT";
   if (shipOwned(o.part.ship) || hasPart(o.part.ship, o.part.part)) return "HAVE IT";
   if (gemPurse < brokerCost()) return "NEED " + brokerCost() + " " + CURRENCY;
   return "";
 }
-// bought parts skip the purse: straight onto the blueprint
+// a bought part waits in depotParts (game/depot.js) as "broker.ship.part" until the next finale is won
+const brokerId = (ship, part) => "broker." + ship + "." + part;
+const brokerHeld = (ship, part) => depotParts.some(r => !r[2] && r[0] === brokerId(ship, part));
+// that id back to { ship, part }, or null
+function brokerPart(id) { const [b, ship, part] = String(id).split("."); return b === "broker" && salvPart(ship, part) ? { ship, part } : null; }
 function brokerBuy(o) {
   const why = brokerBlock(o);
   if (why) return why;
   const { ship, part } = o.part;
-  if (!pay({ gems: brokerCost(), from: "purse" }, "broker." + ship + "." + part)) return "NEED " + brokerCost() + " " + CURRENCY;
-  (salv.parts[ship] = salv.parts[ship] || []).push(part); o.bought = true;
-  crateLog.push(["broker", ship, part, 1]);
-  salvSave(); econEvent("broker", { ship, part });
+  if (!pay({ gems: brokerCost(), from: "purse" }, brokerId(ship, part))) return "NEED " + brokerCost() + " " + CURRENCY;
+  o.bought = true; depotParts.push([brokerId(ship, part), wave, 0]); statDepotParts();
+  crateLog.push(["broker", ship, part, 0]); econEvent("crate", { ship, part, src: "broker" });
   return "";
+}
+// the finale is won: onto the blueprint, or into scrap if it got there another way
+function brokerKeep({ ship, part }) {
+  const kept = !shipOwned(ship) && !hasPart(ship, part);
+  if (kept) { (salv.parts[ship] = salv.parts[ship] || []).push(part); salvSave(); }
+  else { prScrap += SALVAGE.scrap[salvPart(ship, part).src] | 0; prSave(); }
+  let L = crateLog.find(r => r[0] === "broker" && r[1] === ship && r[2] === part && r[3] === 0);
+  if (!L) crateLog.push(L = ["broker", ship, part, 0]);
+  L[3] = kept ? 1 : 2; L.done = 1;
+  if (kept) econEvent("broker", { ship, part }); else econEvent("crate", { ship, part, src: "broker" });
 }
 // game over / quit: the parts in the purse are lost too. Returns how many.
 function loseParts() { const n = pursePart.length; pursePart = []; return n; }

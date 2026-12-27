@@ -49,7 +49,7 @@ const MENU = {
     pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : [];
     gemDrawn = Array.isArray(s.dr) ? [s.dr[0] | 0, Math.max(0, s.dr[1] | 0)] : [0, 0];
     depotTimed = {}; for (const it of DEPOT.items) if (it.waves && s.timed && s.timed[it.give] > 0) depotTimed[it.give] = Math.min(s.timed[it.give] | 0, wave + it.waves);
-    depotParts = Array.isArray(s.dpt) ? s.dpt.filter(r => Array.isArray(r) && (DEPOT_ITEM[r[0]] || {}).part).map(r => [r[0], r[1] | 0, r[2] ? 1 : 0]) : [];
+    depotParts = Array.isArray(s.dpt) ? s.dpt.filter(r => Array.isArray(r) && ((DEPOT_ITEM[r[0]] || {}).part || brokerPart(r[0]))).map(r => [r[0], r[1] | 0, r[2] ? 1 : 0]) : [];
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
     const [lg, ld] = Array.isArray(s.leg) ? s.leg : [];
     legends = {}; for (const k in lg || {}) if (LEGEND[k]) legends[k] = clamp(lg[k] | 0, 0, AREAS.legendary.max);
@@ -79,7 +79,7 @@ const MENU = {
       "The only bank before the end is the depot after SECTOR " + EXPED.sectors + ". From there on, what you pick up counts X" + EXPED.haul + " if you beat SECTOR " + LAST_SECTOR + ", and beating it banks everything you carry.",
       "The purse pays for extra ships, ability uses and repairs at the depots. The vault pays for new frames in the HANGAR. Pilot Ranks and challenges pay straight into the vault.",
       "#SHIPS",
-      "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault iridium can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse iridium, banked on the spot. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: they are won two at a time on MISSIONS, sectors 16 to 30.",
+      "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault iridium can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse iridium, yours once you beat SECTOR " + EXPED.sectors + ", or SECTOR " + LAST_SECTOR + " if you bought it after that. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: they are won two at a time on MISSIONS, sectors 16 to 30.",
       "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and its own ability.",
       "#PILOT RANK",
       "Every piece you break fills your Pilot Rank, which never goes down. It unlocks abilities and warp starts.",
@@ -311,7 +311,7 @@ function menuResume() {
     earnedThisGame = Array.isArray(r.earned) ? r.earned : [];
     achStat = r.stat && typeof r.stat === "object" ? r.stat : {};
     runSt = r.run && typeof r.run === "object" && (r.run.v >= 1 && r.run.v <= STAT_V) ? statNorm(r.run) : null;
-    if (runSt) { statAdd("resume"); if (wave > runSt.r) statWave(wave); }   // an older save that jumped a wave: keep the wave log in step
+    if (runSt) { crateLog = (runSt.cr || []).map(r => r.slice()); statAdd("resume"); if (wave > runSt.r) statWave(wave); }   // an older save that jumped a wave: keep the wave log in step
     if (score > hi) hi = score;
     paused = false;
   }
