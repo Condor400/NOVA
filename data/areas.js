@@ -13,14 +13,14 @@ const AREAS = {
   start: "field",                    // the title screen's area
 
   // ===================================================================
-  // THE ROUTE: one row per wave of the expedition, in order. A dive goes through the same rows again, 5 at a time.
+  // THE ROUTE: one row per wave of the expedition, in order. A mission goes through the same rows again.
   //   name:  the wave's name, at its wormhole and on its banner (none on a boss's row: the boss is announced instead)
   //   area:  one of `types` below   heat: ids of the `heat` list below. One your ship lacks the part for
   //          (NO SHIELD on a ship without one) is left out
   //   gate:  where the wormhole to it opens: "left", "right" or "top". With no gate the wave starts by itself:
   //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
-  //   depot: true = the SUPPLY DEPOT comes after this wave (on the first expedition; every boss from the
-  //          last one of the expedition on has one after it anyway)
+  //   depot: true = the SUPPLY DEPOT comes after this wave, on the expedition and on a mission
+  //          (the last wave of the expedition always has one)
   //   alert: two lines shown while the wormhole to this wave is open
   //   diveName: its name on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
@@ -34,13 +34,13 @@ const AREAS = {
     { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
     { area: "field", heat: [] },
     // ACT II
-    { name: "THE CALM", area: "calm", heat: [], depot: true, dive: ["swift", "hot"] },
+    { name: "THE CALM", area: "calm", heat: [], dive: ["swift", "hot"] },
     { name: "NEUTRON STAR", diveName: "MAGNETIC FIELD", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: ["ANOMALY DETECTED", "SOMETHING SMALL AND VERY HEAVY"] },
     { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
     { name: "MAGNETAR", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["dense", "hot"], gate: "top", dive: ["elite"] },
-    { area: "field", heat: [] },
+    { area: "field", heat: [], depot: true },
     // ACT III
-    { name: "THE DARK", area: "calm", heat: [], depot: true, dive: ["hot", "flock"] },
+    { name: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"] },
     { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
     { name: "FEEDING HOLE", diveName: "TIDAL DISRUPTION", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
     { name: "QUASAR", diveName: "FED QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
@@ -103,62 +103,27 @@ const AREAS = {
   // ===================================================================
   // SUPPLY DEPOT: a calm stop (no wave) where you trade iridium for help.
   // It comes after the waves marked depot: true in `route`, and after the
-  // last boss of the expedition and of every dive. LEAVE DEPOT brings you
-  // back up to the next wave's wormhole, or straight into the next dive.
+  // last boss of the expedition, where you can bank and choose a mission.
+  // LEAVE DEPOT brings you back up to the next wave.
   // Iridium you collect is counted on the HUD and carried between stops.
-  //   SERVICES (items with give: life, use, orbiters, shield) are always on sale. Extra ships and ability
+  //   items: what is on sale. give: life, use, orbiters or shield   max: buys per run
+  //   cost: iridium; each buy of the same item costs costStep more (0.5 = +50%). Extra ships and ability
   //   uses have no cost here: their prices and the limit at each stop are CFG.loadout and abilities[].price
-  //   (DRONE REFIT only on ships with orbiters).
-  //   STOCK: stockOffer rows picked each stop from the stat items (mods) not yet
-  //   maxed and the charms you haven't fitted, so every stop is a choice.
-  //   b36 (Connor: better depot item selection): the stock fits your ship and run:
-  //   - needs: "orbiters" = only on ships with orbiters
-  //   - charms only show while you have a free charm slot, at most stockCharms of them,
-  //     and the rest are items (so a stop is never all charms you can't fit)
-  //   - things you saw last stop are less likely again (repeatWeight)
-  //   - RESTOCK rerolls the stock for restockCost iridium, +restockStep each time at one stop
-  //   cost: iridium; each buy of the same item costs costStep more (0.5 = +50%)
-  //   max: buys per run   mods: stat mods for the rest of the run, per buy.
-  //   b34 (Connor): a percentage item adds only 5-10% in total at its max.
+  //   needs: "orbiters" = only on ships with orbiters
   // ===================================================================
   depot: {
     costStep: 0.5,
-    stockOffer: 4,     // random STOCK rows each stop (stat items + charms)
-    stockCharms: 2,    // at most this many of them are charms
-    repeatWeight: 0.35,   // x the odds of something offered at the last stop (or before a RESTOCK)
-    restockCost: 1, restockStep: 1,
     aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the wave is won) before the dive
     // the station: stationR px, sitting stationY of the way down the field,
     // clear of where the ship comes in, and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,
     items: [
-      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", max: 3, give: "life" },
+      { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", max: 6, give: "life" },
       { id: "charge", name: "ABILITY USE", desc: "ONE MORE USE OF YOUR ABILITY", max: 99, give: "use" },
       { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 1, max: 9, give: "orbiters", needs: "orbiters" },
       { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 1, max: 9, give: "shield" },
-      // 5% / 7.5% / 10% in total.
-      { id: "cycler", name: "RAPID CYCLER", desc: "-2.5% FIRE GAP FOR THIS RUN", cost: 2, max: 2, mods: { fireGap: { pct: -0.025 } } },
-      { id: "tune", name: "THRUSTER TUNE", desc: "+2.5% THRUST AND TOP SPEED, THIS RUN", cost: 1, max: 3, mods: { thrust: { pct: 0.025 }, topSpeed: { pct: 0.025 } } },
-      { id: "fuelcell", name: "FUEL CELL", desc: "+5% FUEL TANK AND REFILL, THIS RUN", cost: 1, max: 2, mods: { fuel: { pct: 0.05 }, fuelRegen: { pct: 0.05 } } },
-      // b37 (Connor): SALVAGE MAGNET removed, the GRAVITY WELL charm already pulls iridium
-      // b36: more kinds of stock, so stops differ (same 5% caps)
-      { id: "capacitor", name: "SURGE CAPACITOR", desc: "ABILITY 5% BIGGER AND LONGER, THIS RUN", cost: 1, max: 2, mods: { surge: { pct: 0.05 } } },
-      { id: "barrel", name: "LONG BARREL", desc: "+2.5% GUN RANGE, THIS RUN", cost: 1, max: 2, mods: { shotLife: { pct: 0.025 } } },
-      { id: "dronetune", name: "DRONE TUNE", desc: "ORBITERS +2.5% RANGE AND FIRE RATE, THIS RUN", cost: 1, max: 2, needs: "orbiters",
-        mods: { orbiterGap: { pct: -0.025 }, orbiterRange: { pct: 0.025 } } },
-      // b94 (Connor: upgrades for the wingmen themselves): only on ships with a wingman (needs: "wingmen").
-      // wing: what each buy adds to every wingman you call later this run
-      //   secs: s longer on screen   shield: + shield hits   sigEvery: signature bolt that many shots sooner
-      //   (never more often than every sigMin-th shot); wingmen with no bolt (Sparrows) get sigNew on the first buy
-      { id: "wingtime", name: "WINGMAN FUEL", desc: "WINGMAN OR GUNSHIP STAYS 2 S LONGER, THIS RUN", cost: 1, max: 2, needs: "wingmen", wing: { secs: 2 } },
-      { id: "wingarms", name: "WINGMAN ARMS", desc: "WINGMAN OR GUNSHIP FIRES ITS BIG BOLT MORE OFTEN", cost: 2, max: 2, needs: "wingmen",
-        wing: { sigEvery: -1, sigMin: 2, sigNew: { every: 5, dmg: 1, pierce: 0, speedMul: 1.15, lifeMul: 1 } } },
-      { id: "wingshield", name: "WINGMAN SHIELD", desc: "+1 SHIELD HIT ON WINGMAN OR GUNSHIP, THIS RUN", cost: 1, max: 2, needs: "wingmen", wing: { shield: 1 } },
     ],
-    // CHARMS (CFG.charms) share the STOCK rows (none you already have); you fit up to your
-    // charm slots (Pilot Rank), and each costs charmStep iridium more than the last
-    charmStep: 1,
-    // Dec 21 2026 (Connor): the INTEL page names the next boss and sells one counter item for that fight
+    // the INTEL page names the next boss and sells one counter item for that fight
     // (cost: purse iridium, one per fight; it is used up when that boss dies). hint = what to do in the fight.
     //   spindle pods: each dash drops this many spore pods fewer (so fewer shots overload it)
     //   maw chokeMul: x how long each choke lasts (stunned, weak point open)
@@ -172,7 +137,7 @@ const AREAS = {
       harrow: { name: "NODE JAMMER", desc: "ONE NERVE NODE STAYS HOME, TWICE", jam: 2,
         hint: ["SHOOT ITS NERVE NODES TO OPEN ITS SHIELD.", "ITS DRONES ALL FIRE AT ONCE AFTER A RED RING."] },
     },
-    // CONTRACTS: each stop offers jobOffer of these; take one (free) and finish it before the next depot,
+    // CONTRACTS: each stop with a depot after it offers jobOffer of these; take one (free) and finish it before the next depot,
     // which fits its reward for free. pays = ids of `items` above with give. ev = the pilotEvent it counts (game/pilot.js), need = how many.
     jobOffer: 2,
     jobs: [
@@ -182,8 +147,6 @@ const AREAS = {
       { id: "gems", name: "PROSPECTOR", desc: `PICK UP 8 ${CURRENCY}`, ev: "gem", need: 8, pays: ["plate"] },
       { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 3 COMETS", ev: "comet", need: 3, pays: ["plate"] },
     ],
-    // short names for the before/after line of a stat item (else the stat's own label)
-    statNames: { fuelRegen: "REFILL", surge: "ABILITY SIZE", orbiterGap: "DRONE GAP", orbiterRange: "DRONE RANGE", shotLife: "RANGE" },
   },
 
   // ===================================================================
@@ -214,7 +177,7 @@ const AREAS = {
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
     // RANDOM ENCOUNTERS (random: true): only on dives, on calm waves (21, 26) and under a star with room for them (star.roomy). How often:
     // encounter and calmEncounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
-    // bonusWave: true = only in the bonus wave after a dive's boss (AREAS.bonus)
+    // bonusWave: true = only in a bonus wave (AREAS.bonus)
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0, bonusWave: true },
     { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0, bonusWave: true },
@@ -247,8 +210,8 @@ const AREAS = {
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
-  // BONUS WAVES: one after every dive's boss, before the depot. No wave number, no star, no boss.
-  //   order: they take turns, dive by dive (a dive mission can ask for one: `bonusWave` in data/salvage.js)
+  // BONUS WAVES: one after every boss of a mission but the last. No wave number, no star, no boss.
+  //   order: they take turns, boss by boss (a mission can ask for one: `bonusWave` in data/salvage.js)
   //   types: name   area: its sector   rocks: x the meteors of a normal wave   raiders: x its aliens
   // It ends when a derelict's containers are all open (or it has drifted off) or a convoy is across, and the aliens are beaten.
   bonus: {
@@ -258,7 +221,7 @@ const AREAS = {
       convoy:   { name: "CONVOY AMBUSH", area: "calm", rocks: 0.4, raiders: 0.55 },
     },
   },
-  // LEGENDARY DROPS: one per dive, in its bonus wave. A derelict carries it in a glowing gold container, a convoy you get
+  // LEGENDARY DROPS: one in every bonus wave. A derelict carries it in a glowing gold container, a convoy you get
   // across hands it over.
   // It lasts for the rest of the run. The game picks one of the types at random; max: how many of a type a run can stack.
   legendary: {
@@ -423,7 +386,7 @@ const AREAS = {
     derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
       arrive: [2, 3], warnSecs: 3,
       // what its containers hold. cargo: points   salvage: a ship part (data/salvage.js)   drones: a larva swarm
-      // cache: an upgrade cache (below); the first one is the dive's LEGENDARY while it is still out there
+      // cache: an upgrade cache (below); the first one is the bonus wave's LEGENDARY
       crates: ["cargo", "cargo", "cargo", "drones", "drones", "drones", "salvage", "cache", "cache"],
       crateCols: ["#d0802c", "#2c9fd0", "#c84040", "#b8c0cc", "#4caf5c"], droneCol: "#9a4ae8",
       cargo: 250, drones: 4, bump: 0.45,
@@ -440,7 +403,7 @@ const AREAS = {
       },
       lore: "A FLEET FREIGHTER LOST WITH ALL HANDS, STILL CARRYING ITS LAST LOAD. SALVAGERS SAY ONE GOLD CONTAINER IS WORTH THE TRIP, AND THAT SOME OF THEM HOLD THE THINGS THAT KILLED THE CREW." },
     // a friendly hauler crosses under attack: raiders shoot at it (aimShare of their aimed shots),
-    // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for points and the dive's legendary drop.
+    // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for points and the bonus wave's legendary drop.
     //   drops: every [min, max] s (first after `first` s), up to `most` times, it throws out a SUPPLY POD you fly into. kinds = the
     //   derelict's cacheTypes ids by weight. life: s before it fades.
     convoy: { speed: 15, w: 40, h: 14, hp: 24, arrive: [2, 3], warnSecs: 3, aimShare: 0.5,

@@ -8,7 +8,7 @@
      sprites.js   every sprite, menu icon, ability slot art and missile art
      sounds.js    the sound FX library (ships pick their sounds by name)
 
-   HOW MODIFIERS STACK (boons, upgrades, charms, weapon rank)
+   HOW MODIFIERS STACK (boons, upgrades, weapon rank)
    A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
        add  adds a flat amount       (shots: { add: 1 } = +1 shot per level)
        pct  adds a percent of base   (fireGap: { pct: -0.01 } = 1% faster per level)
@@ -17,7 +17,7 @@
    the stat's min/max and rounded if the stat says so.
    pct stacks additively (3 x +10% = +30%), so stacking stays predictable.
 
-   Keep ids stable once released: saves refer to ship, upgrade, charm and
+   Keep ids stable once released: saves refer to ship, upgrade and
    ability ids.
    ===================================================================== */
 // the currency's name, everywhere the game shows it (code and saves still call it "gems" inside)
@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 145,
+	balance: 146,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -34,13 +34,12 @@ const NOVA_CONFIG = {
 	     4. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     5. Boons            boons
 	     6. Upgrades         shipUpgrades, growth
-	     7. Charms           charms
-	     8. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
-	     9. Flight, player   controls, physics, player, hits, speedBonus
-	    10. Expedition       expedition, pulsar
-	    11. Economy          economy, rarity
-	    12. Achievements     achievements, achievementGoals
-	    13. Text, ship ids   shipLines, abilityText, shipIds, shipLore
+	     7. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
+	     8. Flight, player   controls, physics, player, hits, speedBonus
+	     9. Expedition       expedition, pulsar
+	    10. Economy          economy, rarity
+	    11. Achievements     achievements, achievementGoals
+	    12. Text, ship ids   shipLines, abilityText, shipIds, shipLore
 	*/
 
 	// ===================================================================
@@ -96,7 +95,7 @@ const NOVA_CONFIG = {
 		needleBonus: { base: 0, min: 0 }, // extra points for a Needle
 		shatterShards: { base: 0, min: 0, round: "round" }, // seeking sparks from each small meteor you break
 		raiderDelay: { base: 1, min: 0.2 }, // multiplier on the time between raider arrivals
-		bankBonus: { base: 0, min: 0 }, // extra iridium when you bank at a depot (0.1 = +10%; Vault Interest)
+		bankBonus: { base: 0, min: 0 }, // extra iridium when you bank at a depot (0.1 = +10%)
 	},
 
 	// FUEL: throttle above `cruise` burns the tank (stats fuel and fuelRegen);
@@ -114,7 +113,7 @@ const NOVA_CONFIG = {
 	// The first ship is the free starter; the others are rebuilt from salvaged
 	// parts (blueprints in data/salvage.js). A ship is: its sprite (in
 	// sprites.js), which weapon it fires, its boons
-	// { boonId: level } and its orbiters. Its id and hull class are in shipIds (section 13), by name.
+	// { boonId: level } and its orbiters. Its id and hull class are in shipIds (section 12), by name.
 	//   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
 	//             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
 	//             Each does its own job; there are no pair bonuses.
@@ -122,7 +121,7 @@ const NOVA_CONFIG = {
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   abilities [button 1, button 2]: the ship's two ability ids (section 4).
 	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 4.
-	// Its one-line summary is in shipLines and its story in shipLore (section 13), by ship id.
+	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
 	// shedding speed above top still use the drag stat, so a low glideDrag glides longer with the same launch.
@@ -218,7 +217,7 @@ const NOVA_CONFIG = {
 			orbiters: ["breaker2", "breaker2", "shield2"]
 		},
 
-		// HARBINGER: a prototype. Its parts are dive missions (data/salvage.js).
+		// HARBINGER: a prototype. Its parts are won on missions (data/salvage.js).
 		{
 			name: "HARBINGER",
 			growth: 1.1,
@@ -893,7 +892,7 @@ const NOVA_CONFIG = {
 		ore: { style: "ore", head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
 	},
 
-	// fixed projectiles used by charms and abilities
+	// fixed projectiles used by boons and abilities
 	orbiterShot: { look: "drone", lifePad: 0.1 }, // life = range / speed + lifePad
 	shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
 
@@ -918,7 +917,7 @@ const NOVA_CONFIG = {
 	// ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
 	// price: iridium for one use. surge: which of its numbers the surge stat multiplies.
 	// icon: menu icon (ICONS); its touchpad art is ABILITY_ART[id] in sprites.js.
-	// sound: a name from sounds.js. Its desc and help are in abilityText (section 13).
+	// sound: a name from sounds.js. Its desc and help are in abilityText (section 12).
 	// ===================================================================
 	// wingmanRules: bossWaves: can wingmen and gunships fly in boss waves? false = the button is locked until the
 	// boss's wave is over, the recharge timer waits, and an ally still out when the wave starts flies off.
@@ -928,10 +927,11 @@ const NOVA_CONFIG = {
 	//   freeUses    ability uses every run starts with
 	//   useGap      s after firing before it can fire again
 	//   withdraw    the most vault iridium one launch can take along
-	//   perShop     extra ships + ability uses you can buy before a launch, and again at each depot
+	//   perShop     extra ships + ability uses you can buy before a launch, and again at a depot
+	//   perExit     the same at the depot before a mission
 	//   lifePrices  the run's first, second and third extra ship
 	//   usePrice    a use of an ability without a price of its own (custom ones)
-	loadout: { freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, lifePrices: [3, 4, 5], usePrice: 5 },
+	loadout: { freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, perExit: 5, lifePrices: [3, 4, 5], usePrice: 5 },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
 		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
@@ -1393,7 +1393,7 @@ const NOVA_CONFIG = {
 	// ===================================================================
 	// 6. SHIP UPGRADES: permanent, owned per ship
 	// There is no screen to unlock or buy them yet, so nobody owns one.
-	//   ships   ids of the ships that can have it (shipIds, section 13)
+	//   ships   ids of the ships that can have it (shipIds, section 12)
 	//   hulls   or whole hull classes: "light", "standard", "heavy"
 	//           (neither = no ship can have it yet)
 	//   unlock  what opens it, null = not decided
@@ -1455,51 +1455,7 @@ const NOVA_CONFIG = {
 	},
 
 	// ===================================================================
-	// 7. CHARMS: equippable modifiers
-	// Bought with iridium at the Supply Depot, for one run. Each depot stop
-	// offers a few at random (AREAS.depot.charmOffer); you can fit as many as your
-	// Pilot Rank gives slots (economy.socketRanks), and each one costs more than the last.
-	//   gems: price in iridium (+ AREAS.depot.charmStep per charm already fitted this run)
-	// ===================================================================
-	charms: [{
-			id: "magnet",
-			name: "GRAVITY WELL",
-			gems: 1,
-			icon: "gem",
-			desc: `PULLS ${CURRENCY} TO YOU; IT LASTS 30 SECONDS LONGER`,
-			mods: { gemLife: { add: 30 }, gemPickup: { add: 3 }, gemPull: { add: 220 }, gemPullCap: { pct: 0.5 } }
-		},
-		{
-			id: "hop",
-			name: `${CURRENCY} SYNCHRONIZER`,
-			gems: 1,
-			needs: "orbiters",
-			icon: "nova",
-			desc: `ONE ${CURRENCY} BRINGS BACK EVERY LOST ORBITER`,
-			mods: { gemOrbiter: { add: 3 }, gemPull: { pct: 0.16 }, gemPullCap: { pct: 0.17 } }
-		},
-		// attack and breaker orbiters get the range and fire rate, shield orbiters the shorter cooldown
-		{
-			id: "bait",
-			name: "SENTINEL LINK",
-			gems: 2,
-			needs: "orbiters",
-			icon: "orbit",
-			desc: "ORBITERS +10% RANGE/RATE; SHIELD CD -10%",
-			mods: { orbiterGap: { pct: -0.10 }, orbiterRange: { pct: 0.10 }, orbiterCooldown: { pct: -0.10 } }
-		},
-		{
-			id: "shatter",
-			name: "FRACTURE ROUNDS",
-			gems: 2,
-			icon: "spark",
-			desc: "SMALL METEORS RELEASE 2 SEEKING SHARDS",
-			mods: { shatterShards: { add: 2 } }
-		},
-	],
-
-	// ===================================================================
-	// 8. DEVICE SCALING
+	// 7. DEVICE SCALING
 	// pixelScale is the one number to change for size on screen.
 	// The size of ONE game pixel, in screen points (css px). Lower = smaller
 	// sprites and a bigger field; higher = bigger sprites and a smaller
@@ -1549,7 +1505,7 @@ const NOVA_CONFIG = {
 	},
 
 	// ===================================================================
-	// 9. FLIGHT AND PLAYER
+	// 8. FLIGHT AND PLAYER
 	// ===================================================================
 	controls: {
 		stickTurnRatio: 6 / 4.3, // the stick turns the ship this many times its turnRate stat
@@ -1621,13 +1577,15 @@ const NOVA_CONFIG = {
 	],
 
 	// ===================================================================
-	// 10. EXPEDITION: sectors, deeper dives and the pulsar
+	// 9. EXPEDITION: sectors, missions and the pulsar
 	// ===================================================================
 	// a run is an expedition of this many sectors: beating the boss of the last one is a win, and the depot after it
-	// offers GO HOME or DIVE DEEPER. Keep it a multiple of the boss cycle, so it ends on the Harrow.
-	// dive: a dive's length in sectors (one boss each). The depot after every dive offers the same choice again, and
-	// each dive can be a mission for a ship part (missions in data/salvage.js).
-	// depths: the extra rules of the first expedition, of the next `sectors` sectors, and so on (the last row covers everything deeper).
+	// offers GO HOME or a MISSION. Keep it a multiple of the boss cycle, so it ends on the Harrow.
+	// dive: how many more sectors a mission lasts. Beating the boss of its last one completes the game: the run ends there
+	//   and everything is banked. The missions and the ship parts they pay: data/salvage.js.
+	// haul: iridium picked up on a mission counts this many times when it is banked at the end of it
+	// homeSecs: s between the last boss going down and the victory screen
+	// depths: the extra rules of the first expedition, then of the mission (a row past those is only reached from the developer menu).
 	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
 	//   moreHeat   heat modifiers added to every wave but the boss's, from its row's `dive` list (AREAS.route)
 	//   encounter  chance of a random encounter (wormholes) on a wave with a star that leaves room for one (AREAS.star.roomy)
@@ -1636,7 +1594,9 @@ const NOVA_CONFIG = {
 	//   pair       true: both mini bosses lead the wave, the second one pairSecs after the first
 	expedition: {
 		sectors: 15,
-		dive: 5,
+		dive: 15,
+		haul: 2,
+		homeSecs: 3.5,
 		pairSecs: 4,
 		depths: [
 			{ atOnce: 0, moreHeat: 0, encounter: 0, calmEncounter: 0, escort: 0, pair: false },
@@ -1714,21 +1674,17 @@ const NOVA_CONFIG = {
 	},
 
 	// ===================================================================
-	// 11. ECONOMY: currency, Pilot Rank and card rarity
+	// 10. ECONOMY: currency, Pilot Rank and card rarity
 	// ===================================================================
 	economy: {
 		// Iridium is the one currency (its name: CURRENCY at the top of this file). What you pick up sits in your PURSE and is lost at game over or if you
 		// quit; BANK it at a Supply Depot to move it to the VAULT, which is safe and pays the Hangar.
-		// HAUL: each depot you leave without banking adds haulStep to the next bank's multiplier, up to haulMax.
+		// Only the depot after sector 15 has a bank, and beating the last boss of a mission banks it all.
 		currency: CURRENCY,
 		rankName: "PILOT RANK",
 		unit: "SECTOR",
-		haulStep: 0.25,
-		haulMax: 2,
 		rankBase: 200,
 		rankStep: 150, // Pilot Rank r needs rankBase + rankStep x r XP
-		charmRank: 4,
-		socketRanks: [4, 12, 20], // charm slots for a run: 1 at rank 4, 2 at 12, 3 at 20
 		levelUpBoonCards: false, // true: run XP levels offer boon cards again (stack on the ship's boons)
 		rerolls: 1,
 		warp: [{ wave: 6, rank: 4, best: 10, bonus: 5000 }, { wave: 11, rank: 15, best: 15, bonus: 15000 }, { wave: 16, rank: 20, best: 20, bonus: 30000 }],
@@ -1737,7 +1693,7 @@ const NOVA_CONFIG = {
 	rarity: [{ name: "COMMON", col: "#9a9aa8", w: 60 }, { name: "RARE", col: "#3fa8d8", w: 30 }, { name: "EPIC", col: "#c86cff", w: 14 }],
 
 	// ===================================================================
-	// 12. ACHIEVEMENTS
+	// 11. ACHIEVEMENTS
 	// score: unlocks at that score; the rest are earned
 	// by the game code under the same id. achievementGoals tunes the counted ones.
 	// ===================================================================
@@ -1760,7 +1716,7 @@ const NOVA_CONFIG = {
 	achievementGoals: { gems: 10, warps: 10, novaPieces: 10, slideSecs: 1, slideCount: 6 },
 
 	// ===================================================================
-	// 13. TEXT AND SHIP IDS
+	// 12. TEXT AND SHIP IDS
 	// One string each, CAPS; the pixel font has A-Z 0-9 - . , ! ' : ? ( ) / + %.
 	// ===================================================================
 	// shipLines: one line for the Hangar and the LORE page (ids from shipIds)

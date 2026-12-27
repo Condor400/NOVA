@@ -11,7 +11,7 @@ A pixel-art drifting-rock space shooter for iPad.
 
 | File | What it holds |
 | --- | --- |
-| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, ship upgrades, charms, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
+| `data/config.js` | `NOVA_CONFIG`, in this order: balance tag, stats and fuel, ships, weapons, abilities, boons, ship upgrades, device scaling (**`pixelScale`**, the size on screen), flight and player, expedition, economy, achievements; at the bottom the texts by id and `shipIds` (each ship's id and hull class). |
 | `data/palette.js` | `PALETTE`: colors, sector palettes and the ship color letters. |
 | `data/sprites.js` | `SPRITES`, `ICONS`, `ABILITY_ART`, `MISSILE_ART`: every sprite (16-bit style), menu icon, ability slot and signature missile. |
 | `data/sprites-fine.js` | `FINE_SPRITES`: the same sprites with 3 x 3 dots per pixel, drawn when the field is fine (`graphics.finePixels: 3`). **ART STYLE** in the game menu's SETTINGS picks FINE or CLASSIC (kept in `localStorage` as `nova.art`; only the drawing changes; `?fine=0` or `?fine=1` in the page's address overrides it). |
@@ -33,13 +33,13 @@ A pixel-art drifting-rock space shooter for iPad.
 | `engine/input.js` | Connects the controller to NOVA, and handles every other tap. |
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
 | `game/progress.js` | The vault, Pilot Rank, saving and the Hangar. |
-| `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the dive missions that pay Harbinger and Nova Prime parts. |
+| `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the missions that pay Harbinger and Nova Prime parts. |
 | `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
 | `data/parts.js` | `SHIP_PARTS`: the Sparrow's parts, with their stats, levels, iridium prices and art. |
 | `game/parts.js` | Buying, leveling and fitting parts, the stats and art of a fitted ship, and the Shipyard's PARTS page. |
 | `game/prep.js` | The LAUNCH BAY before every run: pick the ability, withdraw vault iridium, buy extra ships and ability uses. |
 | `game/shipyard.js` | The Hangar's SHIPYARD tab, and how a painted ship is drawn (`yardArt`, asked by `shipSprite`). |
-| `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul bonus, run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
+| `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul (iridium that counts double when the game is won), run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
 | `game/abilities.js` | The ability button, the wingman button, and orbiters (classes, stats, powers). |
@@ -48,15 +48,15 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Hunter Bolt, Skylark, Nova Bolt impact), tuned in `CFG.sigFx`. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
 | `game/bosses.js` | The Maw (meal, choke, aimed barb streams, spit-back) and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |
-| `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They join the sectors in `ENEMY_DATA.alphas.schedule`. A mini boss flees at half its hull (`flee`: the Gyre jumps to warp, the Stalker cloaks and vanishes) and returns in its next sector (`retreat`); both fly at once from dive 2. Tuning in `ENEMY_DATA.alphas`. |
-| `game/expedition.js` | The 15-sector expedition, the 5-sector dives below it and their missions for Harbinger and Nova Prime parts: wins, the GO HOME or DIVE DEEPER page and the victory screen. Lengths and rules are `expedition` in `data/config.js`; the missions are `missions` in `data/salvage.js`. |
+| `game/alphas.js` | The alpha mini bosses (`ALPHA_TYPES`: the Gyre, the Brood Matron, the Siege Beetle). They join the sectors in `ENEMY_DATA.alphas.schedule`. A mini boss flees at half its hull (`flee`: the Gyre jumps to warp, the Stalker cloaks and vanishes) and returns in its next sector (`retreat`); both fly at once in a depth with `pair`. Tuning in `ENEMY_DATA.alphas`. |
+| `game/expedition.js` | The 15-sector expedition and the 15-sector missions after it for Harbinger and Nova Prime parts, which end the game at sector 30: wins, the GO HOME or MISSION page and the victory screen. Lengths and rules are `expedition` in `data/config.js`; the missions are `missions` in `data/salvage.js`. |
 | `game/starfx.js` | How the dive acts are drawn (`STARFX`): neutron stars, disks, wakes, ripples, the merger's fire, field lines and lightning, in the style of the dying suns and the black hole. Looks only, no rules. |
 | `game/magnetar.js` | The neutron star's magnetic extras (`MAGNETAR`): shots that curve and flip (wave 22), lightning tethers (wave 24) and the cracking crust before a burst. Tuning is `dive` in the stages of `CFG.pulsar`. |
-| `game/bonus.js` | The bonus wave after every dive's boss: a derelict or a convoy, and the dive's legendary drop (`bonus` and `legendary` in `data/areas.js`). |
+| `game/bonus.js` | The bonus wave after the bosses of sectors 20 and 25: a derelict or a convoy, and its legendary drop (`bonus` and `legendary` in `data/areas.js`). |
 | `game/kilonova.js` | The KILONOVA, the first act's event on dives (`EV_TYPES.kilonova`): two neutron stars, the ripples you can ride and the merger. Tuning is `events.kilonova` in `data/areas.js`. |
 | `game/tidal.js` | The TIDAL DISRUPTION (`TIDAL`), the black hole's act on dives: a captured neutron star, its plasma ribbon and the jets it feeds. Tuning is `dive` in the stages of `events.blackhole`, and `tidal` beside them, in `data/areas.js`. |
 | `game/star.js` | The corner star: which event each sector gets (`star` in `data/areas.js`), and the scenes that bring in the bosses and the next act. |
-| `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the purse, the station, the trade screen and run-long buffs. |
+| `game/depot.js` | Supply Depot (a stop between waves, see `depotDue` in `game/paths.js`): the purse, the station, the trade screen, contracts and the counter item. |
 | `game/paths.js` | The route: which wave is where (`routeAt`), the way out after a wave, the slide to a depot, `SEC()` multipliers. |
 | `game/wormhole.js` | The wormhole between waves (tuning: `AREAS.mouth`): its look, its pull and the trip through it. The linked pair inside a wave uses the same look. |
 | `game/draw.js` | Everything drawn on the game screen. |
@@ -139,7 +139,7 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 A ship's final stats are worked out like this:
 
 ```
-base (stats) → the ship's boons → mastery perks → the ship's own upgrades (`shipUpgrades`) → charms fitted at the Supply Depot this run
+base (stats) → the ship's boons → mastery perks → the ship's own upgrades (`shipUpgrades`)
 ```
 
 Every modifier has the same shape, `{ statName: { add, pct, mul } }`, and the values are **per level**:
@@ -184,7 +184,7 @@ Any library name or `SOUND_EVENTS` name works as `sfx.<name>()` in the game code
 
 If a config entry names a boon, stat, weapon, sound, sprite or color that doesn't exist, the game logs a `NOVA config:` warning in the console and skips it, so you can spot typos.
 
-Keep the ids of ships, upgrades, charms and abilities stable once they are released, because saves refer to them.
+Keep the ids of ships, upgrades and abilities stable once they are released, because saves refer to them.
 
 ## Run stats (for balancing)
 
@@ -200,7 +200,7 @@ A run record holds:
 | `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
 | `wn` | The sectors whose finale was won, such as `[15, 30]`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab), or `tune` for a tuned ship (the changes are in `m.tune`: { value: [config.js, tuned] }). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [the ability, the ally] (three before balance 145), charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), ship parts `pt` [[part id, level], ...] (Sparrow only), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault iridium before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas, pilot or ship part data change). |
+| `m` | The loadout: `ship`, abilities `ab` [the ability, the ally] (three before balance 145), charms `ch` (only before balance 146), ship parts `pt` [[part id, level], ...] (Sparrow only), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault iridium before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas, pilot or ship part data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |
@@ -221,9 +221,9 @@ A run record holds:
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Iridium banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
-| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42), "mission" = won on a dive mission. |
-| `mi` | Dive missions taken: [ship id, part id, the sector it was taken after, 1 won / 0 not]. |
-| `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit, withdrawn from the vault at launch]. |
+| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42), "mission" = won on a mission. |
+| `mi` | Missions taken: [ship id, part ids joined by + (one part before balance 146), the sector it was taken after, 1 won / 0 not]. |
+| `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after bonuses, lost at game over or quit, withdrawn from the vault at launch]. |
 
 
 ## Asset viewer

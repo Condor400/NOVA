@@ -8,7 +8,6 @@
 const PROG = {
   cur: ECO.currency, curIcon: "gem", curCol: "#6ffff0", rankName: ECO.rankName, unit: ECO.unit,
   lvAt: null, lvCol: VIOLET, goY: 126,
-  charms: CFG.charms,
   get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
   warp: ECO.warp,                              // warp start: needs this Pilot Rank and a best wave this high
 };
@@ -17,19 +16,18 @@ const PROG = {
 // b40: gems are the currency. They are earned in play into the run's purse and only
 // kept once banked at a Supply Depot (game/economy.js); the vault buys
 // Hangar frames.
-// Every kill's XP also fills a permanent rank, which unlocks charms, more
-// charm sockets and warp starts. Abilities come with the ship. In a run, XP levels give
+// Every kill's XP also fills a permanent rank, which unlocks warp
+// starts. Abilities come with the ship. In a run, XP levels give
 // boon cards when ECO.levelUpBoonCards is on. Saves: arcade.<id>.vault / .shop / .rank
 // (the old .bank key held Nova Shards: it is no longer read, no conversion).
 const PR_RANK_BASE = ECO.rankBase, PR_RANK_STEP = ECO.rankStep;   // rank r needs BASE + STEP x r XP
-const PR_CHARM_RANK = ECO.charmRank, PR_SOCKET_RANKS = ECO.socketRanks;
 const PR_BANK_KEY = "arcade." + GAME_ID + ".vault", PR_SHOP_KEY = "arcade." + GAME_ID + ".shop", PR_RANK_KEY = "arcade." + GAME_ID + ".rank";
 const PR_RARITY = CFG.rarity;
 if (typeof FONT === "object") {                       // two glyphs the font lacks
   FONT["%"] = FONT["%"] || "101001010100101";
   FONT[">"] = FONT[">"] || "100010001010100";
 }
-// 7x7 icons for tracks, charms, boons and the currency (ICONS in data/sprites.js)
+// 7x7 icons for boons and the currency (ICONS in data/sprites.js)
 const PR_ICONS = ICONS;
 function prIcon(name, cx, cy, col, sc = 1) {          // draw an icon centred on (cx, cy)
   const rows = PR_ICONS[name] || PR_ICONS.star;
@@ -63,13 +61,11 @@ const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y 
 let prBankN = 0, prScrap = 0, prShop = null, prRankXP = 0, prBest = 0;   // prScrap: salvage scrap (b41)
 function prLoad() {
   try { const v = JSON.parse(localStorage.getItem(PR_BANK_KEY) || "{}"), n = v && Number(v.gems); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; prScrap = Math.max(0, (v && v.scrap) | 0); } catch (e) { prBankN = 0; prScrap = 0; }
-  prShop = { own: [], eq: [], up: {}, ab: {}, s2: SHIPS[0].id, warp: 0 };   // up: { ship id: [ship upgrade ids] }, ab: { ship id: ability id picked in the LAUNCH BAY }
+  prShop = { own: [], up: {}, ab: {}, s2: SHIPS[0].id, warp: 0 };   // up: { ship id: [ship upgrade ids] }, ab: { ship id: ability id picked in the LAUNCH BAY }
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
     if (s && typeof s === "object") {
-      const ids = PROG.charms.map(c => c.id);
-      if (Array.isArray(s.own)) prShop.own = s.own.filter(id => ids.includes(id) || SHIP_IDS.includes(id));   // charms and Hangar ships
-      if (Array.isArray(s.eq)) prShop.eq = s.eq.filter(id => ids.includes(id) && prShop.own.includes(id)).slice(0, 6);
+      if (Array.isArray(s.own)) prShop.own = s.own.filter(id => SHIP_IDS.includes(id));
       for (const h of SHIPS) {
         const a = s.up && s.up[h.id], had = Array.isArray(a) ? upgradesFor(h).map(u => u.id).filter(id => a.includes(id)) : [];
         if (had.length) prShop.up[h.id] = had;
@@ -98,14 +94,11 @@ function prRankInfo(xp = prRankXP) {                  // { rank, into, need }
 }
 const prRank = () => prRankInfo().rank;
 function prUnlocks() {
-  const u = [{ rank: PR_CHARM_RANK, text: "DEPOT CHARMS: 1 SLOT" }];
-  PROG.warp.forEach(w => u.push({ rank: w.rank, text: "WARP START: " + startName(w.wave) }));
-  PR_SOCKET_RANKS.slice(1).forEach((rank, i) => u.push({ rank, text: "DEPOT CHARM SLOT " + (i + 2) }));
+  const u = PROG.warp.map(w => ({ rank: w.rank, text: "WARP START: " + startName(w.wave) }));
   return u.sort((a, b) => a.rank - b.rank);
 }
 const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // what the game reads
-const ch = id => prRun.charms.includes(id);                   // charm equipped for this run
 // the two abilities a ship can fly with (ships[].abilities in data/config.js)
 const shipAbilityIds = h => ((h || {}).abilities || []).filter(id => ABILITIES.some(a => a.id === id)).slice(0, 2);
 const abilityById = id => ABILITIES.find(a => a.id === id) || { id, name: String(id).toUpperCase(), label: String(id).toUpperCase() };
@@ -114,15 +107,14 @@ const abilityPick = h => { const ids = shipAbilityIds(h), id = prShop.ab[h.id]; 
 const runAbility = () => { const h = hullNow(); return state !== "title" && shipAbilityIds(h).includes(prRun.ab) ? prRun.ab : abilityPick(h); };
 // the ship's ally (ships[].wingman), called with its own button
 const shipWingman = h => ABILITIES.find(a => a.id === (h || {}).wingman && a.type === "wing") || null;
-const prSockets = () => PR_SOCKET_RANKS.filter(r => prRank() >= r).length;
 
 // ----- this run -----
-let prRun = { boons: {}, charms: [], s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
+let prRun = { boons: {}, s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
 let prChoice = null, prMsg = "", prMsg2 = "", prMsgT = 0, prResuming = false, prLastGain = 0;
 const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 // call from startGame (after the game has reset itself). Returns the warp entry, or null.
 function prStart() {
-  prRun = { boons: {}, charms: [], s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
+  prRun = { boons: {}, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
   prRun.fit = fitOf(yard[FIT_SHIP]);
   prRun.ab = abilityPick(SHIPS.find(h => h.id === prRun.s2));
@@ -152,7 +144,6 @@ const lostText = () => [prLastGain > 0 ? prLastGain + " " + CURRENCY : "", lostP
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
   return ["ABILITY " + nm(ABILITIES, runAbility()), ...[shipWingman(hullNow())].filter(Boolean).map(A => "ALLY " + A.name), "SHIP " + nm(SHIPS, prRun.s2),
-    ...prRun.charms.map(id => "CHARM " + nm(PROG.charms, id)),
     ...Object.values(shipFit(hullNow()) || {}).map(([id, lv]) => "PART " + fitName(FIT_PART[id]) + " " + lv),
     ...ownedUpgrades(hullNow()).map(id => "UPGRADE " + nm(SHIP_UPGRADES, id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
@@ -162,7 +153,7 @@ function prStatMeta(warp) {
   const st = S(), stats = {};
   for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
   let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
-  return { ship: prRun.s2, ab: [runAbility() || "", (shipWingman(hullNow()) || { id: "" }).id], ch: prRun.charms.slice(), pt: Object.values(shipFit(hullNow()) || {}), up: ownedUpgrades(hullNow()),
+  return { ship: prRun.s2, ab: [runAbility() || "", (shipWingman(hullNow()) || { id: "" }).id], pt: Object.values(shipFit(hullNow()) || {}), up: ownedUpgrades(hullNow()),
     rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats, scr: statScreen() };
 }
 // between waves: true while boon cards are open (the game waits)
@@ -212,11 +203,10 @@ function prUpdate(dt) {
   if (prRun.lvFlash > 0) prRun.lvFlash -= dt;
 }
 // mid-run save and resume
-const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls, pt: prRun.fit, ab: prRun.ab });
+const prSaveRun = () => ({ b: prRun.boons, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls, pt: prRun.fit, ab: prRun.ab });
 function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
   if (d.b && typeof d.b === "object") for (const b of PROG.boons) if (d.b[b.id]) prRun.boons[b.id] = Math.max(0, d.b[b.id] | 0);
-  if (Array.isArray(d.c)) prRun.charms = d.c.filter(id => PROG.charms.some(c => c.id === id)).slice(0, PR_SOCKET_RANKS.length);
   if (shipOwned(d.s2)) prRun.s2 = d.s2;
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
@@ -238,8 +228,8 @@ function prCycleWarp() {
   const w = PROG.warp[prShop.warp - 1];
   prSay(w ? "START AT " + startName(w.wave) : "START AT " + PROG.unit + " 1", w ? "+" + w.bonus + " POINTS AND A BOON CARD" : "");
 }
-// where a run starts, by name: a start on the first sector of a dive is that dive
-const startName = w => isDiveStart(w) ? "DIVE " + diveOf(w) : PROG.unit + " " + w;
+// where a run starts, by name
+const startName = w => PROG.unit + " " + w;
 const prWarpLabel = () => { const w = prShop.warp > 0 && prWarpOpen(PROG.warp[prShop.warp - 1]) ? PROG.warp[prShop.warp - 1] : null; return startName(w ? w.wave : 1); };
 // taps on the game screen. Returns true when the progress screens used it.
 function prTap(q, ready) {
@@ -327,7 +317,7 @@ function hangarActLabel() {
   if (!h) return "";
   if (shipOwned(h.id)) return prShop.s2 === h.id ? "ACTIVE" : "EQUIP";
   if (!hangBp) return "BLUEPRINT";
-  return shipState(h.id) === "ready" ? "ASSEMBLE " + assembleCost(h.id) : missionsOf(h.id) ? "DIVE MISSIONS" : salv.track === h.id ? "TRACKED" : "TRACK";
+  return shipState(h.id) === "ready" ? "ASSEMBLE " + assembleCost(h.id) : missionsOf(h.id) ? "MISSIONS" : salv.track === h.id ? "TRACKED" : "TRACK";
 }
 // the selected frame's own button: fly it, or (blueprint page) assemble or track it
 function hangarPick(i) {
@@ -342,7 +332,7 @@ function hangarPick(i) {
       prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " ASSEMBLED", "IT JOINS THE FLEET. NOW ACTIVE.", 3);
       return;
     }
-    if (missionsOf(h.id)) { prSay("TAKE A MISSION AT THE DEPOT", "FROM SECTOR " + missionsOf(h.id).after + ", BEFORE YOU DIVE", 3); beep(660); return; }
+    if (missionsOf(h.id)) { prSay("WIN A MISSION FOR ITS PARTS", "PICK ONE AT THE DEPOT AFTER SECTOR " + EXPED.sectors, 3); beep(660); return; }
     const t = track(h.id);
     prSay(t ? "TRACKING " + h.name : "NOT TRACKING", t ? "HALF OF ALL HULL AND ENGINE PARTS GO TO IT" : "PARTS GO TO ANY FRAME", 3); beep(t ? 988 : 660);
     return;
@@ -518,5 +508,5 @@ function drawHangarBlueprint(p, h) {
     text("FAB " + c.scrap + " SCRAP", HG_FAB_S.x + HG_FAB_S.w / 2, HG_FAB_S.y + 5, okS ? "#ffd23a" : "#777777", 1, "center");
     prBox(HG_FAB_G.x, HG_FAB_G.y, HG_FAB_G.w, HG_FAB_G.h, okG ? "#0d2c2a" : "#111116", okG ? "#6ffff0" : "#444455");
     text("FAB " + c.gems + " " + CURRENCY, HG_FAB_G.x + HG_FAB_G.w / 2, HG_FAB_G.y + 5, okG ? "#6ffff0" : "#777777", 1, "center");
-  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " " + CURRENCY + " FROM THE VAULT" : missionsOf(h.id) ? "EACH PART IS THE PRIZE OF ONE DIVE MISSION" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
+  } else if (!own) text(st === "ready" ? "ASSEMBLY FEE " + assembleCost(h.id) + " " + CURRENCY + " FROM THE VAULT" : missionsOf(h.id) ? "EACH MISSION, SECTORS 16 TO 30, WINS 2 PARTS" : "PICK A MISSING PART TO FABRICATE IT", W / 2, 187, "#8ea9c4", 1, "center");
 }

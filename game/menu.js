@@ -17,8 +17,8 @@ const MENU = {
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       uses: abUses, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, pr: prSaveRun(),
-      purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), haul: haulStops, buffs: runBuffs, plate: depotPlate, star: starSave(),
-      job: depotJob, intel: depotIntel, hold: depotHold, mis: missionSave(), leg: [legends, legendDive], bn: [bonusAt, bonusPick] };   // Dec 21 2026: the depot's contract, counter item and HOLD
+      purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, plate: depotPlate, star: starSave(),
+      job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the depot's contract and counter item
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run stats
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; s.iron = false; }
@@ -44,16 +44,16 @@ const MENU = {
     missionLoad(s.mis);
     setRoute(wave);
     starLoad(s.star);                                // the corner star: its corner, how big the black hole is
-    gemPurse = Math.max(0, s.purse | 0); haulStops = clamp(s.haul | 0, 0, 20);
+    gemPurse = Math.max(0, s.purse | 0); haulGems = Math.max(0, s.hg | 0); depotShop = Array.isArray(s.shop) ? [s.shop[0] | 0, s.shop[1] | 0] : [0, 0];
     pursePart = Array.isArray(s.pp) ? s.pp.filter(r => Array.isArray(r) && salvPart(r[0], r[1])).slice(0, 40) : []; depotPlate = !!s.plate;
     runBuffs = {}; if (s.buffs && typeof s.buffs === "object") for (const k in s.buffs) if (DEPOT_ITEM[k]) runBuffs[k] = clamp(s.buffs[k] | 0, 0, DEPOT_ITEM[k].max);
     const [lg, ld] = Array.isArray(s.leg) ? s.leg : [];
     legends = {}; for (const k in lg || {}) if (LEGEND[k]) legends[k] = clamp(lg[k] | 0, 0, AREAS.legendary.max);
-    legendDive = Math.max(0, ld | 0);
+    legendAt = Math.max(0, ld | 0);
     const sj = s.job, J = sj && JOB[sj.id];
     depotJob = J ? { id: sj.id, n: clamp(sj.n | 0, 0, J.need), done: !!sj.done } : null;
     depotIntel = INTEL[s.intel] && s.intel !== "cost" ? s.intel : null;
-    depotHold = typeof s.hold === "string" ? s.hold : null;
+    if (Array.isArray(s.won) && Array.isArray(s.won[1])) { missionWon = String(s.won[0] || ""); missionParts = s.won[1].map(String); }
     statsDirty();
     Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // clear of a pulsar or a black hole
     spawnWave();
@@ -64,7 +64,7 @@ const MENU = {
       raidersLeft = 0; boss = null; bossT = 0; flitQ = 0; cometDue = false; cometLeft = 0; endEvent();   // its event is over too
       depotPlate = !!s.plate;                        // a BARRIER PLATE is for the next sector, not this one
       clearing = true; clearTimer = 0.6; bannerTimer = 0;
-      if (Array.isArray(s.bn)) { bonusAt = s.bn[0] | 0; bonusPick = AREAS.bonus.types[s.bn[1]] ? s.bn[1] : ""; }
+      if (Array.isArray(s.bn)) { bonusAt = s.bn[0] | 0; }
     }
   },
   saveLine: s => "WAVE " + s.wave + "   SCORE " + String(s.score).padStart(6, "0"),
@@ -72,15 +72,14 @@ const MENU = {
     { title: CURRENCY + " AND RANK", text: [
       "#" + CURRENCY,
       CURRENCY + " is NOVA's only currency, and it is rare. Only FAST METEORS, mini bosses, big elites and bosses carry it. What you pick up goes into your PURSE, counted at the top left. It floats for " + CFG.stats.gemLife.base + " seconds, and once a wave is won all the loot left on the field flies to your ship.",
-      "The purse is at risk: GAME OVER or quitting loses all of it. BANK it at a SUPPLY DEPOT to move it into your VAULT, where it is safe for good.",
-      "HAUL BONUS: every depot you leave without banking adds 25% to your next bank, up to double. Banking any amount resets it, so bank early to play safe or hold out for a bigger haul.",
-      "The purse pays for depot services, stock and charms. The vault pays for new frames in the HANGAR. Pilot Ranks and challenges pay straight into the vault.",
-      "#SHIPS AND CHARMS",
-      "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK at a depot. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault iridium can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse iridium, banked on the spot. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: each one is won on its own DIVE MISSION, past sector 15.",
+      "The purse is at risk: GAME OVER or quitting loses all of it. BANK it at the depot after sector 15, or win the game, to move it into your VAULT, where it is safe for good.",
+      "The only bank before the end is the depot after SECTOR " + EXPED.sectors + ". From there on, what you pick up counts X" + EXPED.haul + " if you beat SECTOR " + LAST_SECTOR + ", and beating it banks everything you carry.",
+      "The purse pays for extra ships, ability uses and repairs at the depots. The vault pays for new frames in the HANGAR. Pilot Ranks and challenges pay straight into the vault.",
+      "#SHIPS",
+      "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault iridium can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse iridium, banked on the spot. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: they are won two at a time on MISSIONS, sectors 16 to 30.",
       "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and a choice of two abilities.",
-      "CHARMS are sold at the SUPPLY DEPOT during a mission. They turn up at random in each stop's stock, and a charm lasts the rest of that mission. Each one costs more than the last. Your Pilot Rank sets how many you can fit: one slot at rank 4, two at rank 12, three at rank 20.",
       "#PILOT RANK",
-      "Every piece you break fills your Pilot Rank, which never goes down. It unlocks depot charm slots (up to three) and warp starts.",
+      "Every piece you break fills your Pilot Rank, which never goes down. It unlocks warp starts.",
       "WARP START begins a game at wave 6, 11 or 16 with bonus points. Each needs its rank and a best wave that high.",
       "Ranks have names, from CADET to FLEET ADMIRAL, and each new rank pays " + CURRENCY + " into your vault. Open PILOT on the title screen to see your rank, challenges, ship mastery and medals.",
       "#MEDALS",
@@ -110,20 +109,20 @@ const MENU = {
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#THE ROUTE",
       "An expedition is three ACTS of five waves. Clear a wave and a WORMHOLE opens: on the LEFT to the second wave, on the RIGHT to the third, at the TOP to the fourth. Fly into it to come out in the next sector. It draws you in when you are close, and nothing can hit you while it is open. After the fourth wave the boss comes to you, and beating it blows you into the next act.",
-      "The first wave of acts II and III is a calm one, and the SUPPLY DEPOT comes right after it. Shop there, then LEAVE DEPOT brings you back up to the wormhole. There is another depot after the last boss, and one after the boss of every dive.",
+      "The first wave of acts II and III is a calm one. SUPPLY DEPOTS come after the bosses of SECTORS 10, 15 and 25. Shop there, then LEAVE takes you into the next act.",
       "#THE EXPEDITION",
-      "An expedition is " + EXPED.sectors + " sectors long and ends on THE HARROW. Beat it and the run is a win. At the depot after it, LEAVE lets you GO HOME, which banks everything you carry and ends the run, or DIVE DEEPER for " + EXPED.dive + " more sectors and one more boss. The depot after every dive asks again. If you die on a dive you keep the win but lose what you haven't banked. Dives have harder rules: more aliens on screen, more HEAT in every wave, linked WORMHOLES in some waves, mini bosses that bring an elite escort (and hunt in pairs from sector " + (EXPED.sectors * 2 + 1) + "), and new moves from THE SPINDLE and THE MAW.",
-      "#DIVE MISSIONS",
-      "Every part of HARBINGER and NOVA PRIME is the prize of its own mission. When you dive, take the next mission of either ship: its extra rule holds for the whole dive, and beating the boss at the end puts the part straight on the blueprint, safe for good. HARBINGER missions start at the sector " + SALVAGE.missions.hull_harbinger.after + " depot, NOVA PRIME missions at sector " + SALVAGE.missions.hull_arrow.after + ". You can also dive without one.",
+      "The game is " + LAST_SECTOR + " sectors long. The first " + EXPED.sectors + " are the expedition, which ends on THE HARROW. Beat it and the run is a win. At the depot after it you GO HOME, which banks everything you carry and ends the run, or take a MISSION for sectors " + (EXPED.sectors + 1) + " to " + LAST_SECTOR + ". There is no way home until the end. If you die on it you keep the win but lose what you haven't banked. Beat SECTOR " + LAST_SECTOR + " and the game is complete. Those sectors have harder rules: more aliens on screen, more HEAT in every wave, linked WORMHOLES in some waves, mini bosses that bring an elite escort, and new moves from THE SPINDLE and THE MAW. After the bosses of sectors 20 and 25 comes a BONUS WAVE with a LEGENDARY upgrade in it.",
+      "#MISSIONS",
+      "HARBINGER and NOVA PRIME have three missions each, and every mission wins two of their parts. At the depot after SECTOR " + EXPED.sectors + ", take the next one of either ship: its extra rules hold for all " + EXPED.dive + " sectors, and beating the last boss puts the parts straight on the blueprint, safe for good. You can also fly on without a mission.",
       "Each wormhole shows the wave behind it, its area (OPEN FIELD, ORE BELT, HIVE LANE, COMET STORM, VOID RIFT, QUIET SPACE) and its score multiplier. Orange HEAT modifiers make the wave harder and raise the multiplier.",
       "#THE DYING STARS",
       "One star follows your whole expedition. SECTORS 1 TO 4: a star close to its end. From sector 2 it has a partner, and the two circle the whole field on opposite sides, faster each sector, and both throw FLARES: get out of the burning wedge, or behind a big meteor. A flare takes your shield, or shoves you and burns off fuel if you have none up. In sector 4 the first star counts down to a SUPERFLARE: clear the sector first, or be in a big meteor's shadow when it blows (COVERED shows under your ship), because the blast destroys your ship whatever shields you have. Flying off the edge to get behind the blast burns you too. Then the second star blows from the other side, so get round your meteor. When the sector is won the stars collide, THE SPINDLE comes out of the blast, and the one big star left keeps throwing flares while you fight it. They can't hurt or stun the boss. Beat THE SPINDLE and that star collapses and goes SUPERNOVA, too far off to hurt you. SECTOR 6 is quiet, under the glowing cloud it leaves. SECTORS 7 TO 9: what is left is a tiny, very heavy star in the middle. First a NEUTRON STAR: no beams, but it pulls at you, swirls you round with its spin, and your shots bend round it. Then a PULSAR: it drifts across the field, and its two twisting beams make a leaning, swaying wall that cuts the field in two and slowly turns. Cross while the wall is out, or fly off an edge to come out on its other side. Dashed lines show where the beams will fire. Then a MAGNETAR: three short spiral arms, no two alike, that sweep round it. Its field pushes you off them, faster than your engine can, so fly with the push. A closing ring warns of the MAGNETIC BURST that throws you ahead of the beams. Duck behind a big meteor, let the beams kill for you (they pay points), and fly close along a beam to GRAZE it and charge your abilities. SECTORS 12 TO 14: a BLACK HOLE that grows from sector to sector and pulls harder as it feeds. Stay off its horizon, sling round it for speed and lead aliens into it. In sector 14 it is a QUASAR: two JETS swing toward you, and a dashed line shows where they will burn. Get off that line. It also throws you harder: the closer you pass, the faster you leave, fast enough to outrun a Gyre.",
       "No wormhole leads to a boss: the star changes, and the boss comes out of it. The last sector before each boss pays bonus points.",
       "#BONUS WAVES",
-      "Beat the boss at the end of a dive and a BONUS WAVE follows, before the depot: no star, no boss, and a derelict or a convoy, in turn. CONVOY AMBUSH: keep a friendly hauler alive until it crosses (or you beat every alien) for points, and for a ship part if it gets there undamaged. It throws out a supply pod or two on the way. Your own shots scrape it a little, so watch your aim. DERELICT FREIGHTER: shoot its containers open for points, a ship part and UPGRADE CACHES (heavy rounds, long scope, afterburner, a shield cell or a power cell). PURPLE containers hold hostile drones, every time.",
+      "Beat the boss of SECTOR 20 or 25 and a BONUS WAVE follows: no star, no boss, and a derelict or a convoy, in turn. CONVOY AMBUSH: keep a friendly hauler alive until it crosses (or you beat every alien) for points, and for a ship part if it gets there undamaged. It throws out a supply pod or two on the way. Your own shots scrape it a little, so watch your aim. DERELICT FREIGHTER: shoot its containers open for points, a ship part and UPGRADE CACHES (heavy rounds, long scope, afterburner, a shield cell or a power cell). PURPLE containers hold hostile drones, every time.",
       "LEGENDARY DROPS: each bonus wave has one, and it lasts for the rest of the run. It is in the glowing GOLD container of a derelict, or a convoy hands it over when it gets across safely. It is a STARFORGED CYCLER (your gun fires faster) or a SIGNATURE CORE (signature bolts are ready sooner and hit harder).",
       "#WORMHOLES",
-      "On a dive a pair of linked WORMHOLES can turn up on the calm waves and round the merging stars, never near a pulsar or a black hole. It opens, closes and opens again somewhere else: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
+      "Past sector 15 a pair of linked WORMHOLES can turn up on the calm waves and round the merging stars, never near a pulsar or a black hole. It opens, closes and opens again somewhere else: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
       "#EARN YOUR POWER",
       "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with " + CURRENCY + ".",
       "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",
@@ -165,8 +164,8 @@ const MENU = {
       "#ELITE ALIENS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", an alien sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Drones, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP . Hive Lanes and ELITE GUARD heat bring more of them.",
       "#SUPPLY DEPOTS",
-      "What you collect is counted at the top left and kept for the next SUPPLY DEPOT. A depot comes after the calm first wave of acts II and III, after the last boss, and after the boss of every dive: a calm stop with a station. Fly into the station to spend it. SERVICES (spare ship, overcharge, drone refit, barrier plate) are always on sale; the STOCK below is 4 upgrades and charms picked for your ship that change every stop and last the rest of the run (charms only while you have a free charm slot). RESTOCK swaps the stock for a little " + CURRENCY + ". HOLD keeps one stock row for the next stop. Select a stat upgrade to see your stat before and after. LEAVE DEPOT takes you on to the next gate.",
-      "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot fits its reward for free.",
+      "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. Extra ships and ability uses are limited to " + CFG.loadout.perShop + " in all at a stop, and to " + CFG.loadout.perExit + " after SECTOR 15, so you can stock up for a mission. DRONE REFIT and BARRIER PLATE have no such limit. Only the depot after SECTOR 15 has a bank. LEAVE takes you on to the next wave.",
+      "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot fits its reward for free. The last depot has none.",
       "#CODEX",
       "The PILOT page on the title screen has a CODEX with the story of every boss, elite and area you have met.",
     ] },

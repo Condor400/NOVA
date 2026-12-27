@@ -32,7 +32,6 @@ const NOVA_ACH = CFG.achievementGoals.novaPieces;
 // ---------- content tables ----------
 const SHIPS = CFG.ships;
 const BOONS = CFG.boons, BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
-const CHARM = Object.fromEntries(CFG.charms.map(c => [c.id, c]));
 const WEAPONS = CFG.weapons, LOOKS = CFG.looks;
 const ABILITIES = CFG.abilities;
 const shipLine = h => (CFG.shipLines || {})[h.id] || "";           // a ship's one-line summary
@@ -56,7 +55,7 @@ function hullNow() {
 // ---------- SHIP STATS ----------
 // A ship's stats = CFG.stats base values, modified by (in this order):
 //   its boons (with its parts' boons, and boon cards picked this run, if enabled; a negative level is a penalty),
-//   mastery perks, its ship upgrades, depot items and charms.
+//   mastery perks, its ship upgrades, upgrade caches and legendary drops.
 // Every modifier is { stat: { add, pct, mul } } per level:
 //   final = (base + sum add) x (1 + sum pct) x product mul, clamped and rounded.
 const STAT_DEFS = CFG.stats, STAT_IDS = Object.keys(STAT_DEFS);
@@ -89,7 +88,7 @@ const upgradesFor = h => SHIP_UPGRADES.filter(u => (u.ships || []).includes(h.id
 let upgradeTry = false;            // developer menu: fly with every upgrade the ship can have (never saved)
 const ownedUpgrades = h => upgradesFor(h).filter(u => upgradeTry || (prShop.up[h.id] || []).includes(u.id)).map(u => u.id);
 const shipBuild = h => ({ ship: h, fit: shipFit(h), owned: ownedUpgrades(h), mastery: masteryLv(h.id) });
-// o: { ship, fit: its parts (game/parts.js), runBoons: {id: lv}, owned: [ship upgrade ids], charms: [ids], mastery: lv, buffs, boosts, legends: {id: n} }
+// o: { ship, fit: its parts (game/parts.js), runBoons: {id: lv}, owned: [ship upgrade ids], mastery: lv, boosts, legends: {id: n} }
 // Mastery perks go into their own pile first: the ship's growth (ships[].growth)
 // scales the growth stats in it, capped by CFG.growth.cap.
 const GROWTH = CFG.growth || { stats: [], cap: {} }, GROW_STAT = new Set(GROWTH.stats);
@@ -101,7 +100,6 @@ function computeStats(o) {
   for (const [id, lv] of Object.entries(boons)) if (BOON[id]) addMods(acc, BOON[id].mods, Math.min(lv, BOON[id].max || lv), "boon " + id);
   for (const [id, lv] of Object.entries(o.runBoons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, lv, "boon " + id);
   if (o.mastery > 1) masteryMods(grow, o.mastery);                // ship mastery perks (game/pilot.js)
-  if (o.buffs) depotMods(acc, o.buffs);                           // Supply Depot items bought this run (game/depot.js)
   const g = ship.growth || 1;
   for (const id of STAT_IDS) {
     const a = acc[id], u = grow[id];
@@ -113,7 +111,6 @@ function computeStats(o) {
     a.mul *= u.mul;
   }
   for (const u of SHIP_UPGRADES) if ((o.owned || []).includes(u.id)) addMods(acc, u.mods, 1, "ship upgrade " + u.id);
-  for (const id of o.charms || []) if (CHARM[id]) addMods(acc, CHARM[id].mods, 1, "charm " + id);
   const CT = AREAS.events.derelict.cacheTypes || {};
   for (const id in o.boosts || {}) if (CT[id] && CT[id].mods) addMods(acc, CT[id].mods, 1, "cache " + id);   // b56: derelict upgrade caches
   for (const id in o.legends || {}) if (LEGEND[id]) addMods(acc, LEGEND[id].mods, o.legends[id], "legendary " + id);
@@ -153,17 +150,17 @@ function shipRatings(ship) {
 // the stats of the ship you fly right now, worked out once a frame (statsDirty() forces it sooner)
 let statCache = null, statFrame = -1, frameNo = 0;
 let evBoosts = {};          // b56: timed upgrade caches from a derelict, { id: { t: s left, max } } (game/events.js)
-// the run's LEGENDARY drops (AREAS.legendary, found in game/events.js): { type: how many }, and the last dive that gave one
+// the run's LEGENDARY drops (AREAS.legendary, found in game/events.js): { type: how many }, and the boss wave the last one came after
 const LEGEND = AREAS.legendary.types;
-let legends = {}, legendDive = 0;
+let legends = {}, legendAt = 0;
 function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
-  return statCache = computeStats(statOpts(state === "title" ? null : runBuffs));
+  return statCache = computeStats(statOpts());
 }
-// what S() works the stats out from; buffs = depot items (the depot's before/after line passes one more)
-const statOpts = buffs => Object.assign(shipBuild(hullNow()), { runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-  charms: prRun.charms, buffs, boosts: state === "title" ? null : evBoosts, legends: state === "title" ? null : legends });
+// what S() works the stats out from
+const statOpts = () => Object.assign(shipBuild(hullNow()), { runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
+  boosts: state === "title" ? null : evBoosts, legends: state === "title" ? null : legends });
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own and its parts', plus this run's cards
 const bl = id => ((hullNow().boons || {})[id] | 0) + (fitBoons(shipFit(hullNow()))[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);
@@ -227,7 +224,7 @@ let playStart = Date.now();                 // local run timing only
 // b40: gm = iridium [earned into the purse, spent from the purse, banked into the vault (after haul
 // and Vault Interest), lost at game over/quit]; c = iridium banked (it held Nova Shards before b40).
 // b41: cr = salvage crates picked up [source, shipId, partId, 0 lost / 1 kept / 2 scrap].
-// mi = dive missions taken [shipId, partId, the sector it was taken after, 1 won / 0 not].
+// mi = missions taken [shipId, partIds joined by +, the sector it was taken after, 1 won / 0 not].
 // v 4: who does the work and how you fly.
 //   by   {source: [aliens, larvae, meteors, boss damage, mini boss damage]}. Sources: "gun" (main gun
 //        rounds), "sig" (signature bolts), "ab <ability id>", "orb", "spark" (Fracture Rounds), "ram",

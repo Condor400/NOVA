@@ -557,31 +557,11 @@ function updateDrive(dt) {
 // w.ph: "in" (flying onto the screen, no wrap), "hunt", "out" (flying off it, no wrap)
 let wingmen = [];
 const wingLive = A => wingmen.some(w => !w.gone && w.ph !== "out" && (!A || w.base === A));
-// b94 (Connor): WINGMAN upgrades bought at the Supply Depot this run (AREAS.depot.items with wing:) change
-// the wingmen of every later cast: secs (s longer), shield (+hits), sigEvery (signature bolt that many
-// shots sooner, not below sigMin; a wingman without one gets sigNew on the first buy)
-function wingBoost(A) {
-  if (typeof runBuffs === "undefined" || typeof DEPOT === "undefined") return A;
-  let B = null;
-  for (const it of DEPOT.items) {
-    const n = runBuffs[it.id] | 0, U = it.wing;
-    if (!U || !n) continue;
-    B = B || { ...A, sig: A.sig ? { ...A.sig } : null };
-    if (U.secs) B.secs += U.secs * n;
-    if (U.shield) B.shield = (B.shield | 0) + U.shield * n;
-    if (U.sigEvery) {
-      let k = n;
-      if (!B.sig && U.sigNew) { B.sig = { ...U.sigNew }; k--; }
-      if (B.sig) B.sig.every = Math.max(U.sigMin || 2, B.sig.every + U.sigEvery * k);
-    }
-  }
-  return B || A;
-}
 const wingOnScreen = (w, pad = 0) => w.x > -pad && w.x < FW + pad && w.y > -pad && w.y < PH + pad;
 function useWing(A) {
   if (!ship || paths || slide || depot) return false;   // not while the gates are open: nothing is spent
   wingmen = wingmen.filter(w => !w.gone);
-  const base = A; A = wingBoost(A);
+  const base = A;
   // the edge nearest you: they arrive where you are
   const edges = [["left", ship.x], ["right", FW - ship.x], ["top", ship.y], ["bottom", PH - ship.y]].sort((p, q) => p[1] - q[1]);
   const edge = edges[0][0], use = medalAbUse(A), sp = (A.speed + S().topSpeed * A.follow) * A.enterMul;
