@@ -90,7 +90,7 @@ function expeditionReached(w) { const r = winRow(prRun.s2); if (w > r.deep) r.de
 // a boss went down: was it the end of the expedition or of the game?
 function expeditionBoss() {
   if (!isFinale(wave)) return;
-  finaleBoss(); missionBoss(); menuWriteSave();
+  finaleBoss(); missionBoss(); depotPartsKeep(); menuWriteSave();
 }
 // each finale counts once a run, also after a RESUME
 function finaleBoss() {

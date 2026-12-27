@@ -254,6 +254,7 @@ let playStart = Date.now();                 // local run timing only
 //   sg   signature streak [[secs of fight at step 0, 1, ...], fast meteors shot, got away, streaks lost with a ship, secs under STREAK LOCK]
 //   al   the ally [waves cleared after calling it in them, secs it was out, times it was shot down]
 //   jb   depot contracts [id, wave taken, done, needed, paid 1/0]
+//   dg   ship parts bought at depots [item, wave bought after, 1 kept / 0 lost]
 //   xb   XP by source {kill, medal, challenge}; mx: the ship's mastery at the end [level, XP]
 //   waves rows end with the iridium aboard when the wave ended
 // The progress log (parts, mastery, ranks, ships against waves flown) is in game/milestones.js.
@@ -287,7 +288,7 @@ function statNorm(r) {
     m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {},
     by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0, mi: [],
-    gi: {}, vi: {}, au: {}, co: [0, 0, 0], sg: [[], 0, 0, 0, 0], al: [0, 0, 0], ac: 0, jb: [], xb: {} };   // ac: the ally was called this wave
+    gi: {}, vi: {}, au: {}, co: [0, 0, 0], sg: [[], 0, 0, 0, 0], al: [0, 0, 0], ac: 0, jb: [], dg: [], xb: {} };   // ac: the ally was called this wave
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
   return r;
@@ -479,6 +480,7 @@ function statDepotVisit() { if (runSt) runSt.dvis++; }
 // fuel: burned (secs of full throttle), secs flown with a dry tank, and whether the tank just ran dry
 function statFuel(burn, drySecs, ranDry) { if (runSt) { runSt.fu[0] += burn; runSt.fu[1] += drySecs; if (ranDry) runSt.fu[2]++; } }
 function statDepot(id, cost) { if (runSt && runSt.dp.length < 200) runSt.dp.push([id, cost | 0, runSt.r]); }
+function statDepotParts() { if (runSt) runSt.dg = depotParts.map(r => r.slice()); }
 function statFlag(name) { if (runSt) runSt.dv[name] = 1; }
 // keep the run list, dropping the oldest runs if the device runs out of room
 function statSaveRuns(a) {
@@ -512,7 +514,7 @@ function statsEnd(finalScore, end, was) {
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
     ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, by: statRound(r.by), du: r.du, gs: r.gs, sv: r.sv, as: r.as, wn: r.wn, mi: r.mi, gm: (r.gm || [0, 0, 0, 0, 0]).slice(0, 5), cr: (r.cr || []).slice(0, 60),
     gi: r.gi, vi: r.vi, vb: prBankN, au: r.au, ul: was ? was.uses | 0 : abUses, co: r.co, sg: [Array.from(r.sg[0], v => Math.round(v || 0)), ...r.sg.slice(1, 4), Math.round(r.sg[4])],
-    al: [r.al[0], Math.round(r.al[1]), r.al[2]], jb: r.jb, xb: statRound(r.xb), mx };
+    al: [r.al[0], Math.round(r.al[1]), r.al[2]], jb: r.jb, dg: r.dg, xb: statRound(r.xb), mx };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
     if (!Array.isArray(a)) a = [];
