@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 176,
+	balance: 177,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -599,7 +599,7 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// CONDOR: heavy rounds that crack meteors apart, and a FLAK SHELL from the wings that bursts on impact
+		// CONDOR: heavy rounds that crack meteors apart, and a THUNDERBIRD: a great bird of golden light that turns toward its target and bursts
 		siege: {
 			name: "SIEGE CANNON",
 			look: "slug",
@@ -614,20 +614,20 @@ const NOVA_CONFIG = {
 			heavyDmg: 1,
 			crumble: 0.25,
 			charged: {
-				name: "FLAK SHELL",
-				look: "shell",
-				sound: "flakShell",
-				flySound: "flyFlakShell",
-				fx: "flakShell",
-				burst: "#ff7a2a",
+				name: "THUNDERBIRD",
+				look: "thunderbird",
+				sound: "thunderbird",
+				flySound: "flyThunderbird",
+				fx: "thunderbird",
+				burst: "#ffc24a",
 				rearm: 2.1,
-				speedMul: 0.8,
-				lifeMul: 1.3,
+				speedMul: 0.9,
+				lifeMul: 1.15,
 				dmg: 1,
 				pad: 1,
 				toEdge: true,
 				splash: 20,
-				seek: { range: 130, turn: 1.6 }
+				seek: { range: 140, turn: 1.6 }
 			}
 		},
 
@@ -830,7 +830,7 @@ const NOVA_CONFIG = {
 				ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"]
 			}
 		},
-		// GUNSHIP AND CONDOR FLAK SHELL: a thick column of smoke, lit orange at the motor, and sparks; a fireball, a shock ring out to the splash
+		// GUNSHIP FLAK SHELL: a thick column of smoke, lit orange at the motor, and sparks; a fireball, a shock ring out to the splash
 		// reach (charged.splash), shrapnel and hanging smoke
 		flakShell: {
 			on: true,
@@ -969,6 +969,41 @@ const NOVA_CONFIG = {
 				ringRamp: ["#ffffff", "#5dffb8", "#1c90c8"]
 			}
 		},
+		// CONDOR THUNDERBIRD: two broad streams off its wingtips that swell and close with the wing beat (amp = px each side,
+		// flap = how much of that the beat takes, wave = px per beat, back = px behind its middle, veil = how thick the
+		// light between them is, sparks = how often one falls off a wingtip); a hit spreads great wings of light out to the
+		// splash's reach, with slow feathers. ringR = the blast's ring, px
+		thunderbird: {
+			on: true,
+			trail: {
+				on: true,
+				gap: 0.016,
+				step: 1,
+				amp: 7,
+				flap: 0.45,
+				wave: 62,
+				back: 3,
+				drift: 4,
+				life: 0.48,
+				veil: 0.55,
+				sparks: 0.35,
+				ramp: ["#fff6c8", "#ffd860", "#ffae30", "#ff7038", "#d83a68", "#8a2c98", "#40206a"]
+			},
+			boom: {
+				on: true,
+				wingSecs: 0.7,
+				wingR: 24,
+				flashSecs: 0.14,
+				ringSecs: 0.35,
+				ringR: 20,
+				feathers: 18,
+				speed: 85,
+				drag: 2.6,
+				life: 1,
+				ramp: ["#ffffff", "#fff0b0", "#ffc24a", "#ff7a38", "#c83a78", "#5a2888"],
+				ringRamp: ["#ffffff", "#ffc24a", "#c83a78"]
+			}
+		},
 		// NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
 		// falls in for an instant, then a white flash and two rings (cyan inside violet) with sparks
 		novaBolt: {
@@ -1024,6 +1059,7 @@ const NOVA_CONFIG = {
 		novaBolt: { style: "nova", core: "#ffffff", mid: "#7fe8ff", glow: "#a070ff", trail: "#6a4cff" },
 		novaPlasma: { style: "glob", head: "#fff0ff", mid: "#cf7aff", trail: "#7a28e0" }, // NOVA CANNON: a fat drop of violet plasma
 		skylark: { style: "bird", head: "#ffffff", wing: "#a8ffdc", tip: "#5dffb8", glow: "#22d8b0" }, // SPARROW: a bird of green light
+		thunderbird: { style: "raptor", head: "#ffffff", wing: "#ffe48a", tip: "#ffae30", glow: "#ff7038" }, // CONDOR: a great bird of golden light
 		magnetar: { style: "magnetar", core: "#ffffff", mid: "#f0c8ff", rim: "#c060ff", loop: "#e09aff", glow: "#7a28e0" }, // AEGIS: a small magnetar inside its turning field
 		// missile = the pixel art in MISSILE_ART (sprites.js, by look name) with a burning motor. fps: how fast its
 		// drawings play. flame = the motor's colors from hot to cool, flameLen px long and flameW px wide on each side.
@@ -1957,7 +1993,7 @@ const NOVA_CONFIG = {
 		hull_sparrow: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE, AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY, AND A SKYLARK BOLT UNDER EACH WING. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT.",
 
 		// CONDOR
-		hull_condor: "WHEN THE LAST AEGIS LEFT THE YARD, ITS BUILDERS ASKED WHAT A SPARROW WOULD BE IF IT NEVER HAD TO DODGE. THE CONDOR IS THE ANSWER: AEGIS PLATE ON A FRAME WITH OPEN MOUNTS, SO A PILOT CAN SWAP ITS NOSE, CORE, WINGS AND ENGINES AS FREELY AS A SPARROW'S. IT IS SLOW TO START AND SLOW TO TURN. ITS SIEGE CANNON CRACKS ROCK, ITS FLAK SHELLS CLEAR WHAT IS LEFT, AND NO TWO IN THE FLEET LOOK ALIKE.",
+		hull_condor: "WHEN THE LAST AEGIS LEFT THE YARD, ITS BUILDERS ASKED WHAT A SPARROW WOULD BE IF IT NEVER HAD TO DODGE. THE CONDOR IS THE ANSWER: AEGIS PLATE ON A FRAME WITH OPEN MOUNTS, SO A PILOT CAN SWAP ITS NOSE, CORE, WINGS AND ENGINES AS FREELY AS A SPARROW'S. IT IS SLOW TO START AND SLOW TO TURN. ITS SIEGE CANNON CRACKS ROCK, ITS THUNDERBIRDS CLEAR WHAT IS LEFT, AND NO TWO IN THE FLEET LOOK ALIKE.",
 
 		// COMET
 		hull_dart: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT.",

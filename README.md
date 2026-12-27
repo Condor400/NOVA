@@ -49,7 +49,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/abilities.js` | The ability button, the wingman button, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, iridium, collisions, scoring, effects, life and death. |
 | `game/fx.js` | Explosions, screen shake, glow and the sky (star layers, nebulas), tuned in `CFG.graphics`. |
-| `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Hunter Bolt, Skylark, Nova Bolt impact), tuned in `CFG.sigFx`. |
+| `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Hunter Bolt, Skylark, Thunderbird, Nova Bolt impact), tuned in `CFG.sigFx`. |
 | `game/pilot.js` | Medals, named ranks, challenges, ship mastery and the PILOT page. |
 | `game/codex.js` | The CODEX pages (game menu and PILOT page) and when each entry opens. Its texts are `lore`, `weak` (how to beat it) and `deep` in `data/enemies.js`, and `lore` in `data/areas.js`. When a fight changes, update its `weak` lines. |
 | `game/bosses.js` | The Maw (meal, choke, aimed barb streams, spit-back) and the bonded Spindle (`BOSS_AI` entries: angled and chained dashes, spore pods, its slipstream); the Harrow is in `game/enemies.js`. |

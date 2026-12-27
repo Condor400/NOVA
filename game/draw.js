@@ -73,6 +73,20 @@ const SHOT_STYLES = {
     for (const d of [-1, 1]) for (let w = 5; w >= 1; w--) { dot(-w * sweep, d * w, w > 2 ? tip : wing); if (w < 3) dot(-w * sweep - 1, d * w, tip); if (w === 1) dot(-2, d, tip); }
     for (let k = -3; k <= 2; k++) dot(k, 0, k < -1 ? wing : head);
   },
+  // THUNDERBIRD (Condor): a great bird of light: broad wings that beat slowly, with spread feathers at the tips
+  raptor(s, x, y, L, p) {
+    const len = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / len, dy = s.vy / len, px = -dy, py = dx;
+    const sweep = 0.32 + 0.26 * Math.sin(time * 12 + (s.l0 || 0) * 40);
+    const dot = (f, w, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + dx * f + px * w), Math.round(y + dy * f + py * w), 1, 1); };
+    ctx.globalAlpha = 0.22; ctx.fillStyle = colorOf(L.glow, p); ctx.fillRect(x - 5, y - 3, 11, 7); ctx.fillRect(x - 3, y - 5, 7, 11); ctx.globalAlpha = 1;
+    const wing = colorOf(L.wing, p), tip = colorOf(L.tip, p), head = colorOf(L.head, p);
+    for (const d of [-1, 1]) for (let w = 9; w >= 1; w--) {
+      const f = 1.5 - w * sweep;
+      dot(f, d * w, w < 4 ? head : wing);
+      if (w < 7) { dot(f - 1, d * w, wing); dot(f - 2, d * w, tip); } else if (w % 2) dot(f - 2, d * w, tip);
+    }
+    for (let k = -5; k <= 4; k++) { dot(k, 0, k < -2 ? wing : head); if (k < -3) { dot(k, 1, tip); dot(k, -1, tip); } }
+  },
   // MAGNETAR (Aegis): a small magnetar, the loops of its field turning round it
   magnetar(s, x, y, L, p) {
     const rot = time * 7 + (s.l0 || 0) * 40;
