@@ -115,6 +115,7 @@ const AREAS = {
   //   exit: false = not sold at the depot before a mission (nor is the parts broker there)
   //   sold: false = never on sale, only a contract's pay
   //   gear: true = on the GEAR page instead of TRADE, wave: only at the depot after this wave (6 rows fit on the page)
+  //     part: true = a ship part: yours once you beat the next finale (sector 15 or 30), lost if the run ends before it
   //     Items with no give are BLANKS: they can be bought and cost iridium, but do nothing yet
   // ===================================================================
   depot: {
@@ -128,14 +129,14 @@ const AREAS = {
       { id: "streak", name: "STREAK LOCK", desc: "FOR 5 WAVES A MISSED METEOR CAN'T LOWER YOUR STREAK", cost: 4, max: 9, give: "streak", waves: 5, exit: false },
       { id: "ally", name: "ALLY OVERHAUL", desc: "FOR 5 WAVES YOUR ALLY RECHARGES TWICE AS FAST", cost: 4, max: 9, give: "ally", waves: 5, speed: 2, exit: false },
       { id: "core", name: "ABILITY CORE", desc: "ONE ABILITY CORE", max: 99, give: "core", sold: false },
-      { id: "blankPart1", name: "BLANK SHIP PART 1", desc: "NO EFFECT YET. A PART TO TAKE HOME", cost: 8, max: 1, gear: true, wave: 10 },
-      { id: "blankPart2", name: "BLANK SHIP PART 2", desc: "NO EFFECT YET. A BETTER PART TO TAKE HOME", cost: 14, max: 1, gear: true, wave: 10 },
+      { id: "blankPart1", name: "BLANK SHIP PART 1", desc: "NO EFFECT YET. A PART", cost: 8, max: 1, gear: true, part: true, wave: 10 },
+      { id: "blankPart2", name: "BLANK SHIP PART 2", desc: "NO EFFECT YET. BETTER PART", cost: 14, max: 1, gear: true, part: true, wave: 10 },
       { id: "blankAbility1", name: "BLANK ABILITY 1", desc: "NO EFFECT YET. AN ABILITY FOR THIS RUN", cost: 6, max: 1, gear: true, wave: 10 },
       { id: "blankAbility2", name: "BLANK ABILITY 2", desc: "NO EFFECT YET. A BETTER ABILITY FOR THIS RUN", cost: 12, max: 1, gear: true, wave: 10 },
       { id: "blankWeapon1", name: "BLANK WEAPON 1", desc: "NO EFFECT YET. A GUN FOR THIS RUN", cost: 10, max: 1, gear: true, wave: 10 },
       { id: "blankWeapon2", name: "BLANK WEAPON 2", desc: "NO EFFECT YET. A BETTER GUN FOR THIS RUN", cost: 18, max: 1, gear: true, wave: 10 },
-      { id: "blankPart3", name: "BLANK SHIP PART 3", desc: "NO EFFECT YET. A PART TO TAKE HOME", cost: 10, max: 1, gear: true, wave: 25 },
-      { id: "blankPart4", name: "BLANK SHIP PART 4", desc: "NO EFFECT YET. A BETTER PART TO TAKE HOME", cost: 18, max: 1, gear: true, wave: 25 },
+      { id: "blankPart3", name: "BLANK SHIP PART 3", desc: "NO EFFECT YET. A PART", cost: 10, max: 1, gear: true, part: true, wave: 25 },
+      { id: "blankPart4", name: "BLANK SHIP PART 4", desc: "NO EFFECT YET. BETTER PART", cost: 18, max: 1, gear: true, part: true, wave: 25 },
       { id: "blankAbility3", name: "BLANK ABILITY 3", desc: "NO EFFECT YET. AN ABILITY FOR THIS RUN", cost: 8, max: 1, gear: true, wave: 25 },
       { id: "blankAbility4", name: "BLANK ABILITY 4", desc: "NO EFFECT YET. A BETTER ABILITY FOR THIS RUN", cost: 16, max: 1, gear: true, wave: 25 },
       { id: "blankWeapon3", name: "BLANK WEAPON 3", desc: "NO EFFECT YET. A GUN FOR THIS RUN", cost: 12, max: 1, gear: true, wave: 25 },

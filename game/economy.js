@@ -79,7 +79,7 @@ function bank(n, extra = 0) {
 // game over or quit: the purse is lost. Returns how much.
 function losePurse(why) {
   const n = gemPurse;
-  lostParts = loseParts();
+  lostParts = loseParts() + depotPartsLose();
   gemPurse = 0; gemFlow[3] += n; haulGems = 0;
   if (n > 0 || lostParts) econEvent("lose", { n, why, parts: lostParts });
   return n;

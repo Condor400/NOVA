@@ -10,13 +10,14 @@ let gemPurse = 0;              // the PURSE: iridium held this run, at risk unti
 let runBuffs = {};             // depot items bought this run: { id: count }
 let depotShop = [0, 0];        // items bought at the last stop: [the wave before it, how many]
 let depotTimed = {};           // items that work for some waves: { give: the last wave it works in }
+let depotParts = [];           // ship parts bought this run: [[item id, the wave it was bought after, 1 = kept / 0 = still at risk]]
 let depot = null;              // the station, during a depot stop: { x, y, t, back, offer: the PARTS BROKER's row or null, px, py }
 let depotOpen = false, depotSel = -1, depotMsg = "", depotMsgT = 0;
 let depotTab = 0;              // 0 TRADE, 1 INTEL (the next boss, its counter item, contracts), 2 GEAR (parts, abilities and weapons)
 let depotIntel = null;         // the boss kind whose counter item you bought (used up when that boss dies)
 let depotJob = null;           // the contract you took: { id, n, done }, paid at the next depot
 
-function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depotTimed = {}; depot = null; depotOpen = false; depotTab = 0; depotIntel = null; depotJob = null; }
+function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depotTimed = {}; depotParts = []; depot = null; depotOpen = false; depotTab = 0; depotIntel = null; depotJob = null; }
 // is an item with waves (give: "streak" or "ally") working now? Its item, or null
 const depotTimedOn = give => depotTimed[give] >= wave ? DEPOT.items.find(it => it.give === give) || null : null;
 // what is on sale at this stop (no STREAK LOCK for a gun without signature bolts)
@@ -77,7 +78,8 @@ const depotLimit = () => isExit(wave) ? LOAD.perExit : LOAD.perShop;
 const depotBought = () => depotShop[0] === wave ? depotShop[1] : 0;
 const canBank = () => isExit(wave);
 const depotName = it => it.give === "use" && slotAbility(0) ? "+1 " + slotAbility(0).name : it.name;
-const depotDesc = it => it.give === "use" ? "ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap() : it.desc;
+const depotDesc = it => it.give === "use" ? "ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap() : it.part ? it.desc + ", YOURS IF YOU BEAT WAVE " + nextFinale() : it.desc;
+const nextFinale = () => (Math.floor(wave / EXPED.sectors) + 1) * EXPED.sectors;
 // why an item can't be bought right now ("" if it can)
 function depotBlock(it) {
   if ((runBuffs[it.id] | 0) >= it.max) return it.max === 1 ? "BOUGHT" : "MAXED";
@@ -95,7 +97,18 @@ function depotGive(it) {
   if (give === "use") abGive(1, "depot");
   if (give === "core") takeCore("job");
   if (it.waves) depotTimed[give] = wave + it.waves;
+  if (it.part) { depotParts.push([it.id, wave, 0]); statDepotParts(); }
 }
+// a finale is won (game/expedition.js): the parts bought on the way to it are yours. A real part's reward goes here
+function depotPartsKeep() {
+  const won = depotParts.filter(r => !r[2]);
+  if (!won.length) return;
+  for (const r of won) { r[2] = 1; econEvent("partKept", { id: r[0] }); }
+  statDepotParts();
+  pilotToast({ kind: "win", text: won.length > 1 ? won.length + " PARTS KEPT" : DEPOT_ITEM[won[0][0]].name + " KEPT", sub: "", col: "#ffd23a" });
+}
+// the run is over: how many were still at risk
+function depotPartsLose() { const n = depotParts.filter(r => !r[2]).length; depotParts = []; return n; }
 function depotBuy(it) {
   const why = depotBlock(it);
   if (why) { depotSay(why); beep(160, 0.1); return; }

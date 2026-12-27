@@ -94,14 +94,15 @@ const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2
   "gunAliens", "gunLarvae", "gunMeteors", "sigAliens", "sigLarvae", "sigMeteors", "ab1Aliens", "ab1Larvae", "ab1Meteors", "ab2Aliens", "ab2Larvae", "ab2Meteors", "wingmanAliens", "wingmanLarvae", "wingmanMeteors",
   "killsBy", "bossDamageBy", "miniBossDamageBy", "gunKillsDuring", "savedFrom", "losses", "bosses", "miniBosses", "depotItems", "wins",
   "iridiumFrom", "vaultPaid", "vaultEnd", "usesFrom", "usesLeft", "coresGot", "coresFromJobs", "coresWasted", "streakSecs", "fastMeteorsShot", "fastMeteorsMissed", "streaksLost", "streakLockSecs",
-  "allyWaves", "allySecs", "allyDown", "contracts", "missions", "xpFrom", "masteryEnd", "masteryXP"];
+  "allyWaves", "allySecs", "allyDown", "contracts", "missions", "xpFrom", "masteryEnd", "masteryXP", "depotParts"];
 // the v 5 columns (economy, uses, streak, ally); blank for older runs
 function devV5(r) {
-  if (!(r.v >= 5)) return Array(21).fill("");
+  if (!(r.v >= 5)) return Array(22).fill("");
   const list = o => Object.entries(o || {}).map(([k, v]) => k.replace(/ /g, "_") + ":" + v).join(" "), sg = r.sg || [[]];
   return [list(r.gi), list(r.vi), r.vb, list(r.au), r.ul, ...r.co, sg[0].map(v => v | 0).join("/"), ...sg.slice(1), ...r.al,
     (r.jb || []).map(j => j[0] + "@" + j[1] + ":" + (j[4] ? "paid" : j[2] + "of" + j[3])).join(" "),
-    (r.mi || []).map(a => (a[0] ? a[0] + "." + a[1] + (a[3] ? ":won" : ":not_won") : "none")).join(" "), list(r.xb), ...(r.mx || ["", ""])];
+    (r.mi || []).map(a => (a[0] ? a[0] + "." + a[1] + (a[3] ? ":won" : ":not_won") : "none")).join(" "), list(r.xb), ...(r.mx || ["", ""]),
+    (r.dg || []).map(p => p[0] + "@" + p[1] + ":" + (p[2] ? "kept" : "lost")).join(" ")];
 }
 // the v 4 columns (sources, flight, fights); blank for older runs. Lists read "name:value name:value"
 function devV4(r) {

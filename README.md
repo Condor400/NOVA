@@ -233,6 +233,7 @@ A run record holds:
 | `sg` | v 5: the signature streak: [[seconds of fight at step 0, 1, ... 5], fast meteors shot, ones that got away, streaks lost with a ship, seconds under STREAK LOCK]. |
 | `al` | v 5: the ally: [waves cleared after calling it in them, seconds it was out, times it was shot down]. Which ally is `m.ab[1]`, its calls are `ab[1][0]`, its kills and damage `by["ab <ally id>"]`. Totals for each ally are in the lifetime record's `ally`. |
 | `jb` | v 5: depot contracts: [id, wave taken, done, needed, paid 1/0]. |
+| `dg` | v 5, from balance 167: ship parts bought at depots: [item, wave bought after, 1 kept / 0 lost]. A part is kept once sector 15 (bought after 10) or 30 (after 25) is beaten. |
 | `xb`, `mx` | v 5: XP by source (`kill`, `medal`, `challenge`), and the ship's mastery at the end [level, XP]. |
 
 From v 5 a wave row ends with the iridium aboard, and a run that ends after its last wave was won (at a depot or a wormhole) counts that wave as cleared.
