@@ -22,15 +22,16 @@ const AREAS = {
   //   depot: true = the SUPPLY DEPOT comes after this wave (on the first expedition; every boss from the
   //          last one of the expedition on has one after it anyway)
   //   alert: two lines shown while this wave's gate is open
+  //   diveName: its name on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
   // ===================================================================
   heatMax: 3,
   route: [
     // ACT I
-    { name: "DYING STAR", area: "field", heat: [], dive: ["swarm", "swift"] },
-    { name: "TWO SUNS", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
-    { name: "SOLAR FLARES", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"] },
-    { name: "SUPERFLARE", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
+    { name: "DYING STAR", diveName: "NEUTRON PAIR", area: "field", heat: [], dive: ["swarm", "swift"] },
+    { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
+    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"] },
+    { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
     { area: "field", heat: [] },
     // ACT II
     { name: "THE CALM", area: "calm", heat: [], depot: true, dive: ["swift", "hot"] },
@@ -213,6 +214,7 @@ const AREAS = {
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
     // They pay nothing themselves (bonus 0): the star pays once, at the end of each act.
     { id: "ev_supernova", event: "supernova", name: "DYING STARS", bonus: 0 },
+    { id: "ev_kilonova", event: "kilonova", name: "KILONOVA", bonus: 0 },
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0 },
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
     // RANDOM ENCOUNTERS (random: true): only on dives, beside the corner star, never on a boss wave. How often:
@@ -230,7 +232,7 @@ const AREAS = {
   // THE CORNER STAR: one star follows the run: dying in a top corner (left or right, picked per run), joined by a second star
   // that circles it until the two collide, then in the
   // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js), then low in the middle as a black hole (events.blackhole.spot).
-  // acts: [first sector, last sector, event], counted from 1 again after every CFG.expedition.sectors sectors.
+  // acts: [first sector, last sector, event, its event on dives (none: the same)], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
   //   so there is no gate there (game/star.js). An act's opening wave has no
   //   event: its next star only glows far off. Sector k of an act uses entry k of the event's `stages`.
@@ -240,9 +242,9 @@ const AREAS = {
   //   last piece is picked up. Nothing can hit you meanwhile, and anything left is swept up.
   star: {
     loot: { maxSecs: 10, settleSecs: 0.8 },
-    acts: [[1, 4, "supernova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
+    acts: [[1, 4, "supernova", "kilonova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
     pay: { points: 2500 },
-    arrive: { supernova: 3.2, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
+    arrive: { supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
@@ -371,6 +373,25 @@ const AREAS = {
       // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
       quiet: 0.9,
       lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. FIRST ONE THROWS A SUPERFLARE, THEN THE OTHER. ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU." },
+    // THE KILONOVA (the dying stars' act on dives): two neutron stars circle each other in the middle of the field, tighter every sector, and
+    // send out ripples in space. In the act's last sector they merge.
+    // spot: their middle, as shares of the field   coreR: px, touching one costs a shield or a ship   first: s it is harmless for
+    // stages, by sector of the act: orbit = [how far out they circle (share of the field's short side), s a turn takes],
+    //   ripple = s between ripples, pull = px/s/s on your ship near the middle (none: 0), merge = this is the sector they merge in
+    // boss: the boss fight right after: the one star they became, high up, still sending ripples. y = px from the top edge
+    kilonova: { spot: [0.5, 0.47], coreR: 5, first: 2.5, fling: 120, launch: 0.86,
+      stages: [{ orbit: [0.27, 13], ripple: 6 }, { orbit: [0.22, 9.5], ripple: 5, pull: 45 }, { orbit: [0.17, 6.5], ripple: 4.2, pull: 65 }, { orbit: [0.16, 6], ripple: 3.8, pull: 80, merge: true }],
+      boss: { orbit: [0, 6], ripple: 6.5, remnant: true, y: 24, riseSecs: 2 },
+      pull: { reach: [0.6, 150, 280], rock: 0.4 },   // reach: [share of the field's short side, least, most px]; rock: x the ship's pull on meteors
+      // RIPPLES: a crest runs out at speed px/s. While it passes, within half px of it, it shoves your ship outward at ship px/s/s:
+      // fly along with it and it carries you longer, up to over px/s past your top speed (fading at decay px/s each second).
+      // rock: px/s a meteor gets. stars: px the stars behind it are moved. most: ripples at once. They never hurt.
+      ripple: { speed: 230, half: 16, ship: 420, over: 80, drag: 0.5, decay: 60, rock: 14, stars: 5, most: 5 },
+      // THE MERGER: a countdown (base + per raider in the wave, clamped [min, max] s). For the last warn s they fall together, the ripples come
+      // faster, down to fastest s apart, and a ring marks how far the blast is deadly: deadly x the field's short side.
+      // Then a shell of gold runs out at speed px/s. Inside the ring it costs a shield or a ship; outside it only shoves (push px/s).
+      merge: { fuse: [24, 1.6, 32, 55], warn: 7, fastest: 0.6, deadly: 0.42, speed: 260, push: 70, rock: 30, gems: 3 },
+      lore: "TWO DEAD STARS, EACH HEAVIER THAN A SUN AND SMALLER THAN A CITY, CIRCLING CLOSER WITH EVERY TURN. SPACE ITSELF RIPPLES ROUND THEM, AND A GOOD PILOT CAN RIDE THE CREST. WHEN THEY MEET, THE BLAST FORGES GOLD, PLATINUM AND IRIDIUM. BE OUTSIDE THE RING." },
     // a huge wreck drifts across. Its cargo containers break open when shot: scrap, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
     // a RANDOM ENCOUNTER on dives (never a boss wave).

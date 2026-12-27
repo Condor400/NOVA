@@ -44,7 +44,7 @@ function startEvent() {
   }
   if (h && h.random) enc = evMake(h.event, h.name);     // an older save (or the dev EVENT button) that carried a derelict or convoy
   else if (h) evt = evMake(h.event, h.name);
-  else if (starInFight(wave)) evt = evMake("supernova", "");   // the dying star keeps flaring through the boss fight (no heat row: the boss's banner and stats stay as they are)
+  else if (starInFight(wave)) evt = evMake(starInFight(wave), "");   // the dying star keeps flaring (or the kilonova's ember rippling) through the boss fight (no heat row: the boss's banner and stats stay as they are)
   if (evt && h) { codexSee("event." + h.event); statPower("event " + h.event); }
   if (!enc) enc = rollEncounter();
 }
