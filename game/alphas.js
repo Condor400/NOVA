@@ -589,7 +589,7 @@ ALPHA_TYPES.stalker = {
       if (g.cool <= 0 && d < G.range) { g.st = "tell"; g.stT = G.tell; g.left = G.rageLunges && g.rage ? G.rageLunges : 1; tellSound(); }
     } else if (g.st === "tell") {                          // decloaked: it brakes and aims (the red ring)
       g.tell = true; g.tellK = 1 - g.stT / (g.left > 0 && g.tellLen ? g.tellLen : G.tell);
-      top *= G.tellSlow; want = g.tellLen > 0 && g.stT <= G.rageLock ? g.la : bossAim(g, G.lunge, g.tellLen > 0 ? G.rageLead : G.lead);
+      top *= G.tellSlow; want = g.stT <= (g.tellLen > 0 ? G.rageLock : G.lock) ? g.la : bossAim(g, G.lunge, g.tellLen > 0 ? G.rageLead : G.lead);
       g.la = want;
       if (g.stT <= 0) {                                    // the lunge: straight down the line it aimed, a little past you
         g.st = "lunge"; g.stT = clamp((d + G.overshoot) / G.lunge, G.lungeMin, G.lungeMax);
