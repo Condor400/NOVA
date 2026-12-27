@@ -396,7 +396,7 @@ const EV_TYPES = {
       v.hMax = Math.min(st.max, E.horizonMax); v.RMax = v.R0 + E.growRMax * st.reach;
       // it keeps what it had grown to in the sector before
       const c = star.carry || { h: 0, dR: 0, ate: 0 };
-      v.h = clamp(Math.max(st.size, c.h), E.horizon, v.hMax); v.R = clamp(v.R0 + Math.max(c.dR, (v.h - E.horizon) / E.growH * E.growR), v.R0, v.RMax); v.ate = c.ate;
+      v.h = clamp(Math.max(st.size, c.h), E.horizon, v.hMax); v.R = clamp(v.R0 + Math.max(c.dR, ((st.pullAs ? st.pullAs[0] : v.h) - E.horizon) / E.growH * E.growR), v.R0, v.RMax); v.ate = c.ate;
       v.maxed = v.h >= v.hMax;
       v.tilt = rnd(-0.45, 0.45); v.gulp = 0; v.dir = Math.random() < 0.5 ? 1 : -1;
       v.jet = { ph: "off", t: E.jet.first, a: 0, len: [0, 0] };   // the quasar's two jets
@@ -405,13 +405,15 @@ const EV_TYPES = {
       if (v.stage.star) { TIDAL.start(v); codexSee("tidal"); }
       sfx.swallow();
     },
+    // the size it pulls like: its own, or its stage's pullAs, worked back from how far its reach has grown
+    pullSize(v, E) { const P = v.stage.pullAs; return P ? clamp(E.horizon + (v.R - v.R0) / E.growR * E.growH, P[0], P[1]) : v.h; },
     place(v, E) { v.x = FW * E.spot[0]; v.y = PH - E.spot[1]; },   // every frame: the field can change size
     update(v, E, dt, live) {
       this.place(v, E);
       if (v.gulp > 0) v.gulp -= dt;
       for (const m of v.motes) m.a += dt * v.dir * 5 * m.s / Math.pow(m.r, 1.5);
       // b39 (Connor): a longer reach (falloff E.falloff) and more pull as it grows
-      const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (v.h - E.horizon) * E.growPull) * (v.stage.pull || 1);
+      const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (this.pullSize(v, E) - E.horizon) * E.growPull) * (v.stage.pull || 1);
       const pull = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k : 0 }; };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
       for (const q of particles) { const g = pull(q.x, q.y); if (g.f) { q.vx += g.ux * E.particle * g.f * dt; q.vy += g.uy * E.particle * g.f * dt; if (g.d < v.h) q.life = 0; } }
@@ -546,7 +548,7 @@ const EV_TYPES = {
       tugShip(g.ux * a, g.uy * a);
       const s0 = Math.hypot(ship.vx, ship.vy);
       if (s0 > top * L.assistMin) {                // the assist: deep in the well it throws you along your heading
-        const b = L.assist * Math.pow(1 - g.d / v.R, L.assistFalloff) * dt / s0; ship.vx += ship.vx * b; ship.vy += ship.vy * b;
+        const b = (out || L.assistIn == null ? L.assist : L.assistIn) * Math.pow(1 - g.d / v.R, L.assistFalloff) * dt / s0; ship.vx += ship.vx * b; ship.vy += ship.vy * b;
       }
       // how far past top speed it can throw you: a stage's own limit opens up as you pass closer to the horizon
       const k = L.close ? clamp((L.close[1] - (g.d - v.h)) / (L.close[1] - L.close[0]), 0, 1) : 1, base = top * E.sling.max;
