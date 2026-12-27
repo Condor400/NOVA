@@ -1263,9 +1263,14 @@ const EV_TYPES = {
       if (w) { w.t = v.t; w.fade = v.fade; w.won = v.won; }
       if (v.rise) v.y = E.merged.y + v.rise * Math.pow(clamp(1 - v.t / E.merged.riseSecs, 0, 1), 2);
       if (w) this.spin(v, E, dt, live);
-      const hold = S2.some(s => s.ph === "blast" || s.left <= E.warn);   // no new flares round a superflare
+      const hold = S2.some(s => s.ph === "blast" || s.left <= E.warn) || !!w && !!w.stage.blast;   // no new flares round a superflare, or between the two
       for (const s of S2) this.step(s, E, dt, live, hold);
       if (w && live && v.ph === "blast" && v.R > v.far) this.arm(w, E.twinFuse);   // the first front has left the field: the second star is next
+      if (w && v.last) {                             // a ship launched since the first star's countdown gets time to find cover (twinWait)
+        if (!ship || !ship.alive) v.flown = 0; else if (v.flown != null) v.flown += dt;
+        const wait = v.flown == null ? 0 : E.twinWait - v.flown;
+        if (live && w.stage.blast && w.ph === "fuse" && w.left < wait) { w.left = wait; w.fuse = Math.max(w.fuse, wait); }
+      }
       for (const s of S2) if (s.ph === "blast" && s.R > s.far) { s.ph = "fuse"; s.left = Infinity; s.stage = { grow: s.stage.grow, orbit: s.stage.orbit }; s.locked = []; }   // spent: it burns on
     },
     step(v, E, dt, live, hold) {
