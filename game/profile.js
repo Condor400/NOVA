@@ -29,7 +29,7 @@ function profileKeys() {
 // load every save back into the running game (after an erase or a restore)
 function profileReload() {
   prLoad();
-  pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {}, news: 0, wins: {} };
+  pilot = { medals: {}, chal: [], mast: {}, seen: 0, codex: {}, news: 0, wins: {}, ally: {} };
   pilotLoad(); pilotSave();
   yardLoad(); salvLoad();
   scores = loadScores(); hi = scores[0] || 0; isBest = false;

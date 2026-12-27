@@ -583,6 +583,7 @@ function useWing(A) {
   if (!ship || paths || slide || depot) return false;   // not while the gates are open: nothing is spent
   wingmen = wingmen.filter(w => !w.gone);
   const base = A;
+  A = allyTuned(A);                                  // with its rank and its bolt (game/allies.js)
   // the edge nearest you: they arrive where you are
   const edges = [["left", ship.x], ["right", FW - ship.x], ["top", ship.y], ["bottom", PH - ship.y]].sort((p, q) => p[1] - q[1]);
   const edge = edges[0][0], use = medalAbUse(A), sp = (A.speed + S().topSpeed * A.follow) * A.enterMul;
@@ -761,9 +762,9 @@ function wingShoot(w, A, dt) {
   const ax = dx + (t.vx || 0) * lt, ay = dy + (t.vy || 0) * lt, want = Math.atan2(ax, -ay);
   if (Math.abs(angTo(w.a, want)) > A.cone) return;
   w.gun = A.gap * rnd(0.9, 1.1);
-  // b91: every sigEvery-th shot is its ship's signature bolt (A.ship's weapon's charged shot: its look,
-  // trail and burst), with sig.dmg more damage and sig.pierce hits through
-  const C = A.sig && A.sigBolt ? CFG.bolts[A.sigBolt] : A.sig && (A.sigShip || A.ship) ? (WEAPONS[(SHIPS.find(h => h.id === (A.sigShip || A.ship)) || {}).weapon] || {}).charged : null;
+  // every sig.every-th shot is a signature bolt with the look, sound, trail and burst of the bolt it flies with (sigBolt), or
+  // of its ship's (A.ship's weapon's charged shot), and sig's own numbers
+  const C = !A.sig ? null : A.sigBolt ? boltArt(A.sigBolt) : A.ship ? boltArt((SHIPS.find(h => h.id === A.ship) || {}).weapon) : null;
   const sig = C && (w.n = (w.n || 0) + 1) % A.sig.every === 0;
   const shoot = Math.atan2(ay, ax), nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed * (sig ? A.sig.speedMul || 1 : 1);
   const side = A.guns && !sig ? A.guns[w.mz = ((w.mz | 0) + 1) % A.guns.length] : 0, out = A.r + 1;   // which muzzle, and how far ahead of its middle
@@ -772,7 +773,7 @@ function wingShoot(w, A, dt) {
   if (!sig && A.splash) Object.assign(s0, { w: { splash: A.splash, fx: A.fx, burst: A.burst }, fx: A.fx || null, burst: A.burst || null });   // a round that bursts, like the NOVA CANNON's
   if (sig) {
     Object.assign(s0, { look: C.look || A.look, fx: C.fx || null, burst: C.burst || null, dmg: s0.dmg + (A.sig.dmg | 0), pr: A.sig.pierce | 0, pad: C.pad || 0,
-      c: A.sig.splash ? { splash: A.sig.splash, fx: C.fx, burst: C.burst } : null,   // its blast (splashAt)
+      c: A.sig.splash || A.sig.seek ? { splash: A.sig.splash, ring: A.sig.ring, seek: A.sig.seek, crumble: A.sig.crumble, fx: C.fx, burst: C.burst } : null,   // its blast (splashAt) and what else it does
       nvFx: C.name === "NOVA BOLT" ? 1 : 0, nvPhase: rnd(0, Math.PI * 2), nvEmit: 0.025 });
     playSound(C.sound, 0.6);
   } else if (A.gunSound) playSound(A.gunSound, 1, A.gunVol || 1); else sfx.orbShot();
@@ -823,7 +824,7 @@ const allyLocked = () => !CFG.wingmanRules.bossWaves && state !== "title" && (!!
 function updateAlly(dt) {
   if (allyOut) {
     if (wingLive(allyOut)) return;
-    allyTimer = (allyOut.recharge || 0) * allyUsed; allyOut = null; allyUsed = 1;
+    allyTimer = (allyTuned(allyOut).recharge || 0) * allyUsed; allyOut = null; allyUsed = 1;
   }
   if (allyTimer <= 0 || paths || slide || depot || allyLocked()) return;
   const fast = depotTimedOn("ally");                // ALLY OVERHAUL, from a depot
@@ -1073,7 +1074,7 @@ function slotInfo(i) {
   const info = { label: A.label || A.name, icon: ABILITY_ART[A.id], ready: abilityReady(i) };
   if (i === ALLY_SLOT) {
     info.locked = allyLocked();
-    info.charge = info.locked ? null : wingLive(A) ? 0 : 1 - allyTimer / (A.recharge || 1);
+    info.charge = info.locked ? null : wingLive(A) ? 0 : 1 - allyTimer / (allyTuned(A).recharge || 1);
   } else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
   else { info.count = abUses; info.pips = [abCores, coreNeed(A)]; info.charge = abUses > 0 ? 1 - useWait / CFG.loadout.useGap : null; }
   return info;
