@@ -470,8 +470,9 @@ const ENEMY_DATA = {
     fromWave: 2, speed: 155, speedPerWave: 3, speedMax: 200, warn: 1, points: 1000,
     chance: [1],                                       // odds one comes this wave, by waves since the last one (1, 2, 3...; the last entry holds from there on)
     again: { chance: 0.62, gap: [8, 16], max: 2 },     // odds of another after each one, that many seconds later; at most max more a wave (a COMET STORM sends its own number)
+    resend: [3, 5],                                    // one that smashes into a big meteor is sent again after this many seconds (not once the wave is won)
     delay: [5, 20],                                    // seconds into the wave it comes
-    gems: 1, oreGems: 2,                               // iridium it leaves when it is destroyed (always); oreGems: an ore-rich
+    gems: 1, oreGems: 2,                               // iridium it leaves when it is shot down; oreGems: an ore-rich
                                                        // one, with a glowing trail and blue sparks (odds: the gemChance stat x the area's gems)
     bossDamage: 4,                                     // hits it does to the Harrow on the way through
     smash: { rock: 3, raider: 3, flitter: 5, boss: 3 }, // px of reach it smashes through (added to each one's size)
