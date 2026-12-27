@@ -303,7 +303,7 @@ function edgeSecs(x, y, vx, vy) {
   const tx = vx > 0 ? (FW - x) / vx : vx < 0 ? -x / vx : Infinity, ty = vy > 0 ? (PH - y) / vy : vy < 0 ? -y / vy : Infinity;
   return Math.max(0, Math.min(tx, ty));
 }
-// a shot's life: a charged shot with toEdge (the Nova Bolt) always reaches the edge, then keeps what life it has left
+// a shot's life: a signature bolt with toEdge always reaches the edge, then keeps what life it has left
 function shotLifeFor(C, life, x, y, vx, vy) {
   return C && C.toEdge ? Math.max(life, edgeSecs(x, y, vx, vy)) : life;
 }
