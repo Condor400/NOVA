@@ -87,8 +87,8 @@ function update(dt) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
-      if (bonusDue()) { if (!holdForLoot(dt)) startBonus(bonusKind()); }   // a dive's boss is down: its bonus wave (game/bonus.js)
-      else if (arrivalDue()) { if (!holdForLoot(dt)) startArrival(); }   // a boss or a new act comes by itself, once the loot is in (game/star.js)
+      if (bonusDue()) startBonus(bonusKind());   // a dive's boss is down: its bonus wave (game/bonus.js)
+      else if (arrivalDue()) startArrival();   // a boss or a new act comes by itself (game/star.js)
       else openPaths();                              // the next gate, or the depot (game/paths.js)
     }
   }

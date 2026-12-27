@@ -56,17 +56,7 @@ function arrivalAfter(w) {
   return !depotDue(w) && !routeRow(w + 1).gate ? (starInFight(w) === "supernova" ? "collapse" : "leap") : null;
 }
 const arrivalDue = () => clearing && !depot && !paths && !!arrivalAfter(wave);
-// the scene waits while loot is on the field (STAR.loot): { t: s waited, idle: s since the last piece }, or null
-let starHold = null;
-const starHoldLeft = () => Math.max(0, STAR.loot.maxSecs - starHold.t);
-function holdForLoot(dt) {
-  const left = lootLeft();
-  if (!starHold) { if (!left) return false; starHold = { t: 0, idle: 0 }; }
-  starHold.t += dt; starHold.idle = left ? 0 : starHold.idle + dt;
-  return left ? starHold.t < STAR.loot.maxSecs : starHold.idle < STAR.loot.settleSecs;
-}
 function startArrival() {
-  starHold = null;
   const id = arrivalAfter(wave);
   // a run resumed after the sector was won has no event running: the scene still needs its star
   const need = id === "collapse" ? "supernova" : id;

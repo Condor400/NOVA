@@ -55,8 +55,6 @@ const AREAS = {
 
   gate: {
     openSecs: 0.6,                   // s after a won wave before the way to a depot opens
-    // the bottom gate, only while loot is on the field before a depot: dive through it at minSpeed px/s or more to go at once
-    bottom: { span: 48, reach: 10, minSpeed: 45 },
   },
   // the wormhole to the next wave: r px across its lip, its middle inset px from the LEFT or RIGHT edge and sideY of the way
   // down the field (clear of the ability buttons), or topY px down at the TOP. It opens over openSecs s, then draws your ship in
@@ -129,10 +127,6 @@ const AREAS = {
     repeatWeight: 0.35,   // x the odds of something offered at the last stop (or before a RESTOCK)
     restockCost: 1, restockStep: 1,
     aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the wave is won) before the dive
-    // Dec 21 2026 (Connor: don't miss loot after a boss): while loot is still on the field the dive
-    // waits, up to maxSecs after the gates open; it goes settleSecs after the last piece is picked up (or fades),
-    // and diving through the bottom gate (gate.bottom rect and minSpeed) goes at once. Anything left is still swept up.
-    loot: { maxSecs: 10, settleSecs: 1.2 },
     // the station: stationR px, sitting stationY of the way down the field,
     // clear of where the ship comes in, and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,
@@ -244,10 +238,7 @@ const AREAS = {
   // collapse: the supernova, a harmless scene. As shares of its time: sink = the star has come down into view, dark = it has fallen in
   //   on itself, flash = the light breaks out. r = px it has shrunk to before it falls in, fade: s the blast takes to clear over the new field.
   //   Its remnant hangs in the sky of the act's opening wave: size = how far it reaches (x the field's short side), spread = s it takes to get there
-  // loot: while iridium or crates are still on the field the scene waits, up to maxSecs; it goes settleSecs after the
-  //   last piece is picked up. Nothing can hit you meanwhile, and anything left is swept up.
   star: {
-    loot: { maxSecs: 10, settleSecs: 0.8 },
     acts: [[1, 4, "supernova", "kilonova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
     roomy: ["supernova", "kilonova"],
     pay: { points: 2500 },

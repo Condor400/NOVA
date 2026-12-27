@@ -76,8 +76,6 @@ function routeAt(w) {
 function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => h.id)); }
 
 // ---------- the way out ----------
-// the strip along the bottom edge that takes you to a depot at once
-function lootGateRect() { const B = AREAS.gate.bottom; return { x: FW / 2 - B.span / 2, y: PH - B.reach, w: B.span, h: B.reach }; }
 const GATE_DIR = { left: [-1, 0], top: [0, -1], right: [1, 0], bottom: [0, 1] };
 const DEPOT_AREA = AREAS.types.find(a => a.depot);
 // does the Supply Depot come after wave w? At the end of the expedition and of every dive, and where the route puts it
@@ -101,34 +99,21 @@ function updatePaths(dt) {
     P.crumble += P.gap;
   }
   if (P.t < AREAS.gate.openSecs || !ship || !ship.alive || ship.warping > 0) return;
-  if (P.autoDepot) { if (depotDiveNow(P, dt)) takeDepotGate(); return; }             // down to the depot (once the loot is in)
+  if (P.autoDepot) { if (P.t >= AREAS.gate.openSecs + AREAS.depot.aheadSecs) takeDepotGate(); return; }   // "SUPPLY DEPOT AHEAD" shows first
   for (const g of P.gates) if (P.t >= MOUTH.openSecs && mouthPull(g, dt)) { takePath(g, true); return; }      // game/wormhole.js
 }
-// is it time to dive to the depot? Not while iridium or crates are still on the field (up to
-// depot.loot.maxSecs), unless the ship dives through the bottom gate to go now
-const lootLeft = () => gems.length > 0;
-const lootSecsLeft = P => AREAS.depot.loot.maxSecs - (P.t - AREAS.gate.openSecs);
-const lootWait = P => P.autoDepot && lootLeft() && lootSecsLeft(P) > 0;
-function depotDiveNow(P, dt) {
-  const L = AREAS.depot.loot;
-  if (lootLeft()) { P.lootIdle = 0; P.looted = true; } else P.lootIdle = (P.lootIdle || 0) + dt;
-  if (P.t - AREAS.gate.openSecs < AREAS.depot.aheadSecs) return false;   // "SUPPLY DEPOT AHEAD" shows first
-  if (!lootLeft()) return P.lootIdle >= L.settleSecs || !P.looted;       // no loot at all: off at once, as before
-  if (lootSecsLeft(P) <= 0) return true;
-  const r = lootGateRect();
-  return ship.vy >= AREAS.gate.bottom.minSpeed && ship.x >= r.x && ship.x <= r.x + r.w && ship.y >= r.y;
+function partToast(crates) {
+  const n = crates.length, P = salvPart(crates[0].ship, crates[0].part);
+  pilotToast({ kind: "part", text: n > 1 ? n + " SHIP PARTS ABOARD" : "SHIP PART ABOARD", sub: n > 1 || !P ? "" : P.name, col: "#ffd23a" });
 }
 // leaving a sector: what is still on the field comes aboard. tell: a toast for ship parts, since the next
 // sector's banner covers their own. Returns { gems, crates }, or null if there was nothing.
 function sweepLoot(tell) {
   const parts = gems.filter(g => g.crate), n = gems.length - parts.length;
   if (!gems.length) return null;
-  for (const g of gems) collectGem(g);
+  for (const g of gems) collectGem(g, true);
   gems = [];
-  if (tell && parts.length) {
-    const P = salvPart(parts[0].crate.ship, parts[0].crate.part);
-    pilotToast({ kind: "part", text: parts.length > 1 ? parts.length + " SHIP PARTS ABOARD" : "SHIP PART ABOARD", sub: parts.length > 1 || !P ? "" : P.name, col: "#ffd23a" });
-  }
+  if (tell && parts.length) partToast(parts.map(g => g.crate));
   return { gems: n, crates: parts.length };
 }
 let depotSwept = null;                                      // what the dive swept up, for the depot's arrival banner
@@ -242,21 +227,6 @@ function drawFlame(x, y, col) {                          // a 3 x 4 heat pip
   ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y + 1, 3, 2); ctx.fillRect(x + 1, y + 3, 1, 1);
 }
 function drawGates() { for (const g of paths.gates) drawExitMouth(g, clamp(paths.t / MOUTH.openSecs, 0, 1)); }      // game/wormhole.js
-// before a depot, while loot is on the field: the bottom gate to skip the wait, with the time left draining from it
-function drawLootGate(P) {
-  const B = AREAS.gate.bottom, r = lootGateRect(), col = DEPOT_AREA.col, yb = TOP + PH;
-  const k = clamp(lootSecsLeft(P) / AREAS.depot.loot.maxSecs, 0, 1);
-  const len = Math.round(r.w * k), a0 = Math.round(FW / 2 - len / 2);
-  ctx.fillStyle = "#3c5a5a"; ctx.fillRect(r.x, yb - 2, r.w, 2);
-  for (let i = 0; i < len; i++) { ctx.fillStyle = (i + Math.floor(time * 20)) % 6 < 3 ? "#ffffff" : col; ctx.fillRect(a0 + i, yb - 2, 1, 2); }
-  ctx.globalAlpha = 0.2 + 0.1 * (Math.floor(time * 6) % 2); ctx.fillStyle = col;
-  ctx.fillRect(r.x, yb - 2 - B.reach, r.w, B.reach); ctx.globalAlpha = 1;
-  for (let c = 0; c < 3; c++) {                             // chevrons pointing down
-    const d = 10 + c * 4 - (Math.floor(time * 8) % 4), cy = yb - d;
-    ctx.fillStyle = c === 0 ? "#ffffff" : col;
-    if (FINE > 1) fineChevron(FW / 2, cy, 0, 1, 2.4); else for (let j = -2; j <= 2; j++) ctx.fillRect(Math.round(FW / 2 + j), cy - Math.abs(j), 1, 1);
-  }
-}
 // the sector change: the old sector slides out as the new one slides in
 function drawSlideLayers(drawLayer) {
   if (slide.hole) { drawHoleTrip(drawLayer); return; }

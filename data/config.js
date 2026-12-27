@@ -1313,7 +1313,8 @@ const NOVA_CONFIG = {
 	// past the hold ring. A piece a nova grabs homes in at up to speed px/s, gaining accel px/s each second.
 	// Nova Pulse's pull grabs what is within its ability's gemReach px; any blast grabs what its ring crosses.
 	// clearWait: once a wave is won, iridium and ship parts anywhere fly to your ship the same way, this many s after they appear.
-	gemHome: { speed: 260, accel: 900, clearWait: 0.6 },
+	// clearSecs: it is aboard this many s after they appear, from anywhere. Keep it under player.waveClearSecs: nothing waits for it.
+	gemHome: { speed: 260, accel: 900, clearWait: 0.6, clearSecs: 1.6 },
 
 	// ===================================================================
 	// 5. BOONS: the building blocks of every ship
