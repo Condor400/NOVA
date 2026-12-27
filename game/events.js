@@ -402,6 +402,7 @@ const EV_TYPES = {
       v.jet = { ph: "off", t: E.jet.first, a: 0, len: [0, 0] };   // the quasar's two jets
       v.motes = [];
       for (let i = 0; i < 220; i++) v.motes.push({ r: 1.3 + Math.pow(Math.random(), 1.5) * 4.6, a: rnd(0, Math.PI * 2), s: rnd(0.85, 1.15), b: Math.random() < 0.15 });
+      if (v.stage.star) { TIDAL.start(v); codexSee("tidal"); }
       sfx.swallow();
     },
     place(v, E) { v.x = FW * E.spot[0]; v.y = PH - E.spot[1]; },   // every frame: the field can change size
@@ -414,7 +415,8 @@ const EV_TYPES = {
       const pull = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k : 0 }; };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
       for (const q of particles) { const g = pull(q.x, q.y); if (g.f) { q.vx += g.ux * E.particle * g.f * dt; q.vy += g.uy * E.particle * g.f * dt; if (g.d < v.h) q.life = 0; } }
-      if (v.stage.jets) this.jets(v, E.jet, dt, live);
+      if (v.stage.star) TIDAL.update(v, E, dt, live);
+      if (v.stage.jets) this.jets(v, v.jetNow || E.jet, dt, live);
       if (!live) return;
       const eat = (x, y, col, n) => this.swallow(v, E, x, y, col, n);
       // your ship: pulled, and the horizon is a hit that throws you clear
@@ -488,6 +490,7 @@ const EV_TYPES = {
         // the jet you are nearest to comes round to you, the short way; its disk turns with it
         j.from = v.tilt; j.a = Math.atan2(ship.y - v.y, ship.x - v.x);
         const d = j.a - Math.PI / 2 - v.tilt; j.to = v.tilt + Math.atan2(Math.sin(2 * d), Math.cos(2 * d)) / 2;
+        J = v.jetNow = TIDAL.jet(v, v.E);            // stronger when a captured star has just fed it
         j.ph = "warn"; j.t = J.warn; sfx.pulsarWarn();
       }
       if (j.ph === "warn") {
@@ -673,7 +676,8 @@ const EV_TYPES = {
     },
     front(v, E) {
       const x = v.x, y = v.y + TOP, h = v.h, gl = this.glow(v, E), a = v.fade * gl, sh = h * (E.shadow || 1);
-      if (v.stage.jets) { this.drawJets(v, E.jet); evGlow(x, y, h * 4.5, [[0, "rgba(255,230,180,0.55)"], [0.45, "rgba(255,140,90,0.22)"], [1, "rgba(120,40,220,0)"]], a * (0.8 + 0.2 * hivePulse), true); }   // a quasar: its disk blazes
+      if (v.stage.star) TIDAL.draw(v, E);
+      if (v.stage.jets) { this.drawJets(v, v.jetNow || E.jet); evGlow(x, y, h * 4.5, [[0, "rgba(255,230,180,0.55)"], [0.45, "rgba(255,140,90,0.22)"], [1, "rgba(120,40,220,0)"]], a * (0.8 + 0.2 * hivePulse), true); }   // a quasar: its disk blazes
       // b63 (Connor): beyond the horizon it is completely black: a solid shadow (shadow x the horizon), drawn at
       // full strength from the start, so it blots out the stars and lensed light behind it
       ctx.globalAlpha = v.fade; ctx.fillStyle = "#000000";

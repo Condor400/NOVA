@@ -32,7 +32,8 @@ const starInFight = w => { const a = isBossWave(w) && w > 1 ? starAct(w - 1) : n
 function starStage(id, E) {
   if (E.boss && isBossWave(wave)) return E.boss;
   const a = starAct(wave), k = a && a.event === id ? a.k : E.stages.length - 1;
-  return E.stages[Math.min(k, E.stages.length - 1)];
+  const st = E.stages[Math.min(k, E.stages.length - 1)];
+  return st.dive && wave > EXPED.sectors ? { ...st, ...st.dive } : st;      // dive: what is different about it on dives
 }
 // px in from the star's corner -> a spot on the field
 const starAt = ([dx, dy]) => ({ x: star.side === "left" ? dx : FW - dx, y: dy });
