@@ -215,7 +215,7 @@ function updateShip(dt) {
     if (!useWait && abUses > 0) sfx.charged();
   }
   if (s.inv > 0) s.inv -= dt;
-  if (wingTimer > 0) wingTimer -= dt;                  // the wing racks re-arm, firing or not (b89)
+  if (wingTimer > 0) wingTimer -= dt * sigRate();      // the wing racks re-arm, firing or not, as fast as the streak lets them
   if (s.warping > 0) {
     s.warping -= dt;
     const t = s.warpTo;                                // jumping beside an enemy: land where it is now, not where it was
@@ -270,9 +270,28 @@ function wingAt(s, side) {
 }
 let gunVolley = 0;                                                    // numbers each trigger pull; its rounds carry it (s.vol)
 let gunSide = 1, gunMuzzle = 0, wingTimer = 0, wingSide = -1;         // wingTimer: seconds until the next signature bolt is armed; wingSide: the wing it leaves
-// true when the next round takes a signature bolt with it: once it has re-armed, or always in OVERDRIVE
-const boltReady = w => !!(w && w.charged) && (!!abOver || wingTimer <= 0);
-// charged.rearm is for the base fire gap: whatever makes the ship fire faster re-arms its bolts faster too
+// THE SIGNATURE STREAK (CFG.sigStreak): fast meteors destroyed in a row. No streak, no signature bolts.
+let sigStreak = 0, sigFlash = 0;                                      // sigFlash: the clock time its HUD pips blink until
+const SIG_STREAK_MAX = CFG.sigStreak.rate.length - 1;
+const sigRate = () => CFG.sigStreak.rate[sigStreak] || 0;
+const sigGun = () => { const C = gunWeapon().charged; return C && !C.only ? C : null; };   // the bolt a streak feeds; none on a gun without one, or one that fires nothing else
+function sigStreakSet(n) {
+  n = clamp(n, 0, SIG_STREAK_MAX);
+  if (n === sigStreak) return false;
+  if (!sigStreak) wingTimer = 0;                                      // the first one arms a bolt right away
+  sigStreak = n; sigFlash = time + 1;
+  return true;
+}
+function sigStreakHit() {                                             // you destroyed a fast meteor (killComet)
+  const C = sigGun();
+  if (state === "play" && sigStreakSet(sigStreak + 1) && C) popup(ship.x, ship.y - 16, sigStreak === SIG_STREAK_MAX ? "MAX STREAK" : "STREAK " + sigStreak);
+}
+function sigStreakMiss() {                                            // one got away (updateComets)
+  if (sigStreakSet(sigStreak - CFG.sigStreak.drop) && sigGun()) popup(ship.x, ship.y - 16, sigStreak ? "STREAK " + sigStreak : "STREAK LOST");
+}
+// true when the next round takes a signature bolt with it: once it has re-armed on a streak, or always in OVERDRIVE
+const boltReady = w => !!(w && w.charged) && (!!abOver || (wingTimer <= 0 && sigRate() > 0));
+// charged.rearm is for the base fire gap and a full streak: whatever makes the ship fire faster re-arms its bolts faster too
 const rearmSecs = C => (C.rearm || 0) * S().boltRearm * S().fireGap / STAT_DEFS.fireGap.base;
 // b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
 function edgeSecs(x, y, vx, vy) {
@@ -294,13 +313,13 @@ function gunShot(w, C, x, y, a) {
     nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: C && C.fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
 }
 // The gun fires its round, and if a signature bolt is armed it drops off a wing with it, left and right in turn. Bolts
-// re-arm on their own clock (charged.rearm), firing or not, so after a pause the next shot always has one (b89, Connor). Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt
+// re-arm on their own clock (charged.rearm), firing or not, so after a pause on a streak the next shot always has one. Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt
 // never holds the gun up; a pair or fan (count 2+) takes the room of one shot until its last round is gone (b96, Connor); a bolt with no room waits on its rack for the next round.
 function fire() {
   const s = ship, st = S(), w = gunWeapon(), room = st.shots + (abOver ? abOver.A.extraShots || 0 : 0);   // b83: OVERDRIVE lets a few more fly
   const C = w.charged, only = !!C && !!C.only;   // only: a gun of nothing but signature bolts (NOVA LAUNCHER)
   const flying = bolts => new Set(shots.filter(x => !x.o && !!x.c === bolts).map(x => x.vol)).size;
-  if (flying(only) >= room) return;
+  if (flying(only) >= room + (only ? 0 : w.room | 0)) return;
   fireTimer = st.fireGap * (w.gapMul || 1) * (abOver ? abOver.A.gapMul || 1 : 1);
   gunVolley++;
   const bolt = C && (only || boltReady(w)) && (only || flying(true) < room);

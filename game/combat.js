@@ -343,7 +343,7 @@ function addScore(n, src) {
 function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = PLR.deathSecs; respawnWait = 0;
-  waveLost = true; cleanRun = 0; medalShipLost();
+  waveLost = true; cleanRun = 0; medalShipLost(); sigStreak = 0;
   lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; customFx = []; evBoosts = {}; clearB83(); statsDirty();
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
@@ -363,7 +363,7 @@ function startGame(order = null) {
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; novaAfterimages = []; sigClear(); clearing = false; paused = false;
-  fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1;
+  fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1; sigStreak = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   ironTimer = 0; lastLightTimer = 0;
   abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
