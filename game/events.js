@@ -529,6 +529,7 @@ const EV_TYPES = {
         ctx.globalCompositeOperation = "lighter";
         evLine(sx, sy, ex, ey, J.w * 1.7, "#6a3cff", a * 0.25 * fl); evLine(sx, sy, ex, ey, J.w, "#b070ff", a * 0.5 * fl); evLine(sx, sy, ex, ey, J.w * 0.45, "#ffffff", a * 0.9);
         ctx.globalCompositeOperation = "source-over";
+        if (J.fed) TIDAL.drawFed(x, y, dx, dy, h, L, J.w, a);
       }
     },
     // won: hand its size on to the next sector of its act

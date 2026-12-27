@@ -85,25 +85,69 @@ const TIDAL = {
   jet(v, E) {
     const f = v.fed; v.fed = 0;
     if (!f) return E.jet;
-    const F = E.tidal.fed; return { ...E.jet, w: E.jet.w * F.w, on: E.jet.on * F.on * (f > 1 ? F.last : 1) };
+    const F = E.tidal.fed; return { ...E.jet, w: E.jet.w * F.w, on: E.jet.on * F.on * (f > 1 ? F.last : 1), fed: true };
   },
   draw(v, E) {
     const s = v.tide, T = E.tidal;
     if (!s || s.gone) return;
-    const a = v.fade;
-    if (s.P.length > 1 && s.grown > 0) {
-      ctx.globalCompositeOperation = "lighter"; ctx.lineCap = ctx.lineJoin = "round";
-      ctx.beginPath(); for (const p of s.P) ctx.lineTo(p.x, p.y + TOP);
-      const fl = 0.9 + 0.1 * Math.sin(time * 17);
-      for (const [w, col, al] of [[T.w + 9, "#c0301a", 0.22], [T.w + 2, "#ff7a2a", 0.4], [T.w * 0.5, "#ffd890", 0.8]]) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.globalAlpha = a * al * fl; ctx.stroke(); }
-      ctx.setLineDash([7, 19]); ctx.lineDashOffset = -time * 90 % 26;     // clumps running in along it
-      ctx.lineWidth = T.w * 0.75; ctx.strokeStyle = "#ffffff"; ctx.globalAlpha = a * 0.7; ctx.stroke();
-      ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-    } else if (s.out <= 0) {                         // no ribbon yet: a faint line where it will go
-      const O = v.stage.star.orbit;
-      ctx.globalAlpha = a * 0.22; ctx.strokeStyle = "#9fc4ff"; ctx.lineWidth = 1; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.ellipse(v.x, v.y + TOP, O[0], O[1], 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    const a = v.fade, O = v.stage.star.orbit, H = STARFX.HUES, on = s.P.length > 1 && s.grown > 0;
+    if (on) this.drawRibbon(v, T, a);
+    else if (s.out <= 0) {                           // no ribbon yet: a dotted line where it will go, and the first wisps coming off the star
+      ctx.fillStyle = "#9fc4ff"; ctx.globalAlpha = a * 0.3;
+      for (let i = 0; i < 90; i++) { const p = this.at(v, i / 90 * Math.PI * 2, 1); pip(p.x, p.y + TOP, 0.67); }
+      STARFX.add();
+      for (let i = 0; i < 70; i++) {
+        const k = (STARFX.hash(i) + time * 0.3) % 1, p = this.at(v, s.a - v.dir * k * 0.9, 1 - 0.28 * k * k + (STARFX.hash(i + 70) - 0.5) * 0.16 * k);
+        ctx.globalAlpha = a * (1 - k) * 0.9; ctx.fillStyle = STARFX.ramp(H.blue, k); pip(p.x, p.y + TOP, k < 0.3 ? 1.33 : 1);
+      }
+      STARFX.done();
     }
-    EV_TYPES.kilonova.star(s.x, s.y, a, ["#2a5cff", "#8fc8ff", "#eaf4ff"], 0.5 + 0.5 * s.k, time * 5 * v.dir);
+    STARFX.star(s.x, s.y, a, H.blue, 3.5 + 3 * s.k, { turn: time * 1.8 * v.dir, heat: on ? 0.4 : 0, pull: [Math.atan2(v.y - s.y, v.x - s.x), on ? 0.6 + 0.4 * (1 - s.k) : 0.25] });
     if (s.grazing > 0 && ship && ship.alive) { ctx.globalAlpha = Math.min(1, s.grazing / 0.15); pixRing(ship.x, ship.y, 8, Math.floor(time * 20) % 2 ? "#ffffff" : "#ffc861", 12, 1, -time * 8); ctx.globalAlpha = 1; }
+  },
+  // the ribbon in the colors of the hole's disk: violet and red off the star, orange, gold, white-hot at the horizon.
+  // Its glow is as wide as it burns; strands and clumps of specks run in along it, faster and faster
+  drawRibbon(v, T, a) {
+    const s = v.tide, P = s.P, n = P.length - 1, O = v.stage.star.orbit, W = T.w / 2, H = STARFX.hash;
+    const g = ctx.createRadialGradient(v.x, v.y + TOP, v.h, v.x, v.y + TOP, O[0]);
+    for (const [o, c] of [[0, "#fff6d8"], [0.18, "#ffc861"], [0.45, "#ff7a3a"], [0.75, "#d0407a"], [1, "#8a6cff"]]) g.addColorStop(o, c);
+    const at = (q, off) => {                         // a point q (0..1) along it, off px to the side
+      const f = clamp(q, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), p = P[i], r = P[i + 1], dx = r.x - p.x, dy = r.y - p.y, l = Math.hypot(dx, dy) || 1, t = f - i;
+      return [p.x + dx * t - dy / l * off, p.y + dy * t + dx / l * off + TOP];
+    };
+    STARFX.add(); ctx.strokeStyle = g;
+    ctx.beginPath(); for (const p of P) ctx.lineTo(p.x, p.y + TOP);
+    const fl = 0.9 + 0.1 * Math.sin(time * 17);
+    for (const [w, al] of [[T.w + 15, 0.05], [T.w + 11, 0.06], [T.w + 7, 0.09], [T.w + 3, 0.15], [T.w, 0.3]]) { ctx.lineWidth = w; ctx.globalAlpha = a * al * fl; ctx.stroke(); }
+    for (let k = 0; k < 3; k++) {                    // strands wound round each other
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) { const q = i / 60, p = at(q, Math.sin(q * 15 - time * 9 + k * 2.1) * W * 0.8 * Math.min(1, q * 6)); ctx.lineTo(p[0], p[1]); }
+      ctx.lineWidth = k ? 1 : 1.6; ctx.globalAlpha = a * 0.75; ctx.stroke();
+    }
+    const cols = ["#fff6d8", "#ffc861", "#ff7a3a", "#e0508a", "#a08cff"];
+    for (let i = 0; i < 300; i++) {
+      const clump = Math.floor(H(i) * 9) / 9, k = (clump + H(i + 300) * 0.075 + time * 0.3) % 1, q = Math.pow(k, 1.25), wide = (H(i + 600) - 0.5) * 2, p = at(q, wide * W * (i % 4 ? 0.95 : 1.8));
+      const d = Math.hypot(p[0] - v.x, p[1] - v.y - TOP) / O[0];
+      ctx.globalAlpha = a * (i % 4 ? 1 : 0.6); ctx.fillStyle = i % 5 ? STARFX.ramp(cols, d) : "#ffffff"; pip(p[0], p[1], i % 4 ? 1.33 : 0.67);
+    }
+    for (let i = 0; i < 50; i++) {                   // the far side of the star is let go: a faint tail drifting out
+      const k = (H(i + 40) + time * 0.25) % 1, p = this.at(v, s.a - v.dir * k * 0.8, s.k * (1 + 0.3 * k + (H(i + 90) - 0.5) * 0.12 * k));
+      ctx.globalAlpha = a * (1 - k) * 0.6; ctx.fillStyle = k < 0.3 ? "#a8d4ff" : "#6a5cff"; pip(p.x, p.y + TOP, 0.67);
+    }
+    STARFX.done();
+  },
+  // a jet the star has fed: golden strands wound round it and knots of its plasma racing out
+  drawFed(x, y, dx, dy, r0, L, w, a) {
+    STARFX.add();
+    for (const s of [0, Math.PI]) {
+      ctx.beginPath();
+      for (let r = r0; r <= L; r += 4) { const o = Math.sin(r / 13 - time * 26 + s) * Math.min(w / 2, (r - r0) * 0.4); ctx.lineTo(x + dx * r - dy * o, y + dy * r + dx * o); }
+      ctx.lineWidth = 3; ctx.strokeStyle = "#ff8a3a"; ctx.globalAlpha = a * 0.4; ctx.stroke(); ctx.lineWidth = 1.2; ctx.strokeStyle = "#ffe0a0"; ctx.globalAlpha = a; ctx.stroke();
+    }
+    for (let i = 0; i < 170; i++) {
+      const knot = Math.floor(STARFX.hash(i) * 7) / 7, k = (knot + STARFX.hash(i + 200) * 0.06 + time * 1.3) % 1, r = r0 + (L - r0) * k, o = (STARFX.hash(i + 400) - 0.5) * w * (i % 5 ? 0.9 : 1.6);
+      ctx.globalAlpha = a * (i % 5 ? 0.95 : 0.5); ctx.fillStyle = i % 3 ? "#ffd98a" : "#ffffff"; pip(x + dx * r - dy * o, y + dy * r + dx * o, i % 3 ? 1.33 : 1.67);
+    }
+    STARFX.done();
   },
 };
