@@ -36,14 +36,16 @@ const SHIPYARD = {
 		{ id: "none", name: "NO TRIM" },
 		{ id: "tips", name: "WINGTIPS" },
 		{ id: "edge", name: "EDGE" },
-		{ id: "tail", name: "TAIL" }
+		{ id: "tail", name: "TAIL" },
+		{ id: "wings", name: "WINGS" }
 	],
 
-	// The five colors of a paint job. The first job is the ship's normal look.
+	// The five colors of a paint job. The hull is one solid color; the trim color shows only with a trim.
+	// The first job is the ship's normal look.
 	slots: [
 		{ id: "hull", name: "HULL" },
 		{ id: "glow", name: "GLOW" },
-		{ id: "trim", name: "WINGS" },
+		{ id: "trim", name: "TRIM" },
 		{ id: "glass", name: "CANOPY" },
 		{ id: "engine", name: "ENGINE" }
 	],

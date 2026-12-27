@@ -29,10 +29,11 @@ function yardSave() { try { localStorage.setItem(YARD_KEY, JSON.stringify({ v: 1
 const yardStripes = id => { const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
 const yardSlotKeys = { hull: "123456789", glow: "cCd", glass: "ef", trim: "vVwbx", engine: "oOpq" };         // fine art's letters
 const yardPlainKeys = { hull: "AMDK", glow: "Cc", glass: "G", trim: "Bb", engine: "E" };                     // the normal sprite's
-// a stripe color too close to the wings' to show on them: the wing stripes then get a dark line on both sides
+// a stripe color too close to the hull's or the trim's to show on the wings: the wing stripes then get a dark line on both sides
 function yardStripeHides(d) {
-  const a = SHIPYARD.stripeColors.find(q => q.id === d.ink).color, b = d.paint.trim;
-  return [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0) < 90;
+  const a = SHIPYARD.stripeColors.find(q => q.id === d.ink).color;
+  const near = b => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0) < 90;
+  return d.trim !== "wings" && near(d.paint.hull) || d.trim !== "none" && near(d.paint.trim);
 }
 // the ship's fine rows with trim (its wing letters) and stripes (S lit, s shaded, t their dark lines) painted in
 function yardFineRows(id, trim, stripes, lined) {
@@ -46,6 +47,7 @@ function yardFineRows(id, trim, stripes, lined) {
       const to = dye[G[y][x]];
       if (!to) continue;
       if (trim === "tips" && q >= Y.tip || trim === "tail" && y >= Y.tail && q >= Y.wing[0]) G[y][x] = to;
+      else if (trim === "wings" && wing && q < Y.wing[1] && y > top && G[y][x] !== "1") G[y][x] = to;    // the wings' light outline stays
       else if (trim === "edge" && top >= 0 && y >= top && y < top + 3) G[y][x] = y === top ? "v" : to;
     }
     if (wing) for (let i = 0; i < Math.min(stripes, 2); i++) for (let y = edgeAt(q) + Y.wingStripes[i] - 1, j = -1; j < 3; j++, y++)
@@ -83,7 +85,7 @@ function yardColors(id, d, fine) {
   }
   const keys = fine ? yardSlotKeys : yardPlainKeys;
   for (const s in keys) if (p[s] !== YARD_STOCK[s]) for (const k of keys[s]) out[k] = T[k];
-  out.S = SHIPYARD.stripeColors.find(q => q.id === d.ink).color; out.s = mixHex(out.S, DK, 0.24); out.t = mixHex(p.trim, DK, 0.8);
+  out.S = SHIPYARD.stripeColors.find(q => q.id === d.ink).color; out.s = mixHex(out.S, DK, 0.24); out.t = mixHex(d.trim === "wings" ? p.trim : p.hull, DK, 0.75);
   return out;
 }
 // { key, rows, colors } of a design with this many stripes; kept, so painting happens only when something changes
@@ -155,7 +157,7 @@ function yardButtons(L) {
     SHIPYARD.swatches.forEach((f, i) => add(yardCell(row(1), 8, 1, i, 2), () => { yardFamily = i; beep(660); }, { shades: f, on: yardFamily === i }));
     SHIPYARD.swatches[yardFamily].forEach((c, i) => add(yardCell(row(2), 8, 1, i, 2), () => { yardChange(q => { q.paint[slot] = c; }); beep(988); }, { fill: c, on: d.paint[slot] === c }));
   }
-  if (yardTab === 2) SHIPYARD.trims.forEach((t, i) => add(yardCell(L.body, L.wide ? 2 : 4, L.wide ? 2 : 1, i, L.g),
+  if (yardTab === 2) SHIPYARD.trims.forEach((t, i) => add(yardCell(L.body, L.wide ? 2 : 5, L.wide ? 3 : 1, i, L.g),
     () => { yardChange(q => { q.trim = t.id; }); beep(988); }, { label: t.name, pic: { ...d, trim: t.id }, on: d.trim === t.id }));
   if (yardTab === 3) {
     const h = Math.round(L.body.h / 3), b = { ...L.body, y: L.body.y + h, h: L.body.h - h };
