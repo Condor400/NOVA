@@ -258,13 +258,14 @@ const AREAS = {
     // launch: how far down the field (0 top, 1 bottom) ships launch, and arrive from below, while it is there
     // stages, by sector of its act: size = the horizon it starts at (or bigger, if it had grown past that),
     // max = the biggest it can grow there, pull = x its pull (none: 1), jets = it is a quasar (see jet),
+    // pullAs = [start, max]: it pulls (strength and reach) like a hole this many px big, whatever size it is drawn (none: its own size),
     // reach = the share of growRMax it can reach, glow = how bright it is at least,
     // sling = its own numbers over the slingshot's below (the quasar throws you hard enough to outrun the Gyre)
     blackhole: { spot: [0.5, 96], launch: 0.22,
       stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2, dive: { star: { orbit: [125, 78], secs: 9 } } },
         { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25, dive: { star: { orbit: [118, 74], secs: 9, ribbon: true } } },
-        { size: 16, max: 24, reach: 1, glow: 1, jets: true, dive: { star: { orbit: [112, 72], secs: 12, ribbon: true, laps: 5 } },
-        sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, near: 1.5, nearPx: 22, outPull: 0.1, drag: 0.35, decay: 50 } }],
+        { size: 16, max: 24, reach: 0.75, glow: 1, pull: 1.25, pullAs: [13, 20], jets: true, dive: { star: { orbit: [112, 72], secs: 12, ribbon: true, laps: 5 } },
+        sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, assistIn: 110, outPull: 0.1, drag: 0.35, decay: 50 } }],
       // THE TIDAL DISRUPTION (dives only, game/tidal.js): a neutron star in orbit round the hole. dive.star in a stage: orbit = [px wide, px high]
       // (from the middle), secs = s a lap, ribbon = the hole is pulling plasma off it, laps = every lap charges the next jets, and after this many it falls in.
       // first: s the star is harmless and has no ribbon   growSecs: s the ribbon takes to reach the hole   wind: radians it winds round on its way in
@@ -297,6 +298,7 @@ const AREAS = {
         close: null,                               // [a, b]: max and least only count in full within a px of the horizon, and beyond b px it is this max (none: everywhere)
         near: 0, nearPx: 20,                       // extra pull on your ship right by the horizon: x (1 + near), fading over nearPx px
         assist: 110, assistFalloff: 2.5,           // px/s each second along your heading at the horizon, x (1 - d/pull radius)^assistFalloff
+        assistIn: null,                            // assist while you still head toward the hole (none: the same as assist)
         assistMin: 0.7,                            // only while you fly faster than this x top speed (no help just drifting about)
         outPull: 0.2,                              // pull on the ship while it heads away from the hole (x ship)
         drag: 0.5,                                 // x the ship's drag while it is over top speed, so the boost carries
