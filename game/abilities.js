@@ -782,7 +782,7 @@ function wingTouch(w, A) {
 // boss wave). In boss waves it can't be called (CFG.wingmanRules.bossWaves).
 let allyTimer = 0, allyOut = null, allyUsed = 1;   // s until it can be called; the ally out now; the share of its time it used
 function allyReset() { allyTimer = 0; allyOut = null; allyUsed = 1; }
-const allyLocked = () => !CFG.wingmanRules.bossWaves && state !== "title" && (!!boss || isBossWave(wave));
+const allyLocked = () => !CFG.wingmanRules.bossWaves && state !== "title" && (!!boss || bossSector());
 function updateAlly(dt) {
   if (allyOut) {
     if (wingLive(allyOut)) return;

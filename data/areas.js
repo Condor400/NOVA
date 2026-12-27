@@ -217,9 +217,10 @@ const AREAS = {
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
     // RANDOM ENCOUNTERS (random: true): only on dives, beside the corner star, never on a boss wave. How often:
     // encounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
+    // bonusWave: true = only in the bonus wave after a dive's boss (AREAS.bonus)
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
-    { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 16, weight: 3, random: true },
-    { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 16, weight: 3, random: true },
+    { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0, bonusWave: true },
+    { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0, bonusWave: true },
   ],
 
   // ===================================================================
@@ -246,8 +247,19 @@ const AREAS = {
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
-  // LEGENDARY DROPS: one per dive (CFG.expedition.dive sectors). The first derelict you meet carries it in a glowing gold
-  // container, or the first convoy you get across hands it over. Miss it and the dive's next derelict or convoy has it.
+  // BONUS WAVES: one after every dive's boss, before the depot. No wave number, no star, no boss.
+  //   order: they take turns, dive by dive (a dive mission can ask for one: `bonusWave` in data/salvage.js)
+  //   types: name   area: its sector   rocks: x the meteors of a normal wave   raiders: x its aliens
+  // It ends when a derelict's containers are all open (or it has drifted off) or a convoy is across, and the aliens are beaten.
+  bonus: {
+    order: ["derelict", "convoy"],
+    types: {
+      derelict: { name: "DERELICT FREIGHTER", area: "calm", rocks: 0.5, raiders: 0 },
+      convoy:   { name: "CONVOY AMBUSH", area: "calm", rocks: 0.4, raiders: 0.55 },
+    },
+  },
+  // LEGENDARY DROPS: one per dive, in its bonus wave. A derelict carries it in a glowing gold container, a convoy you get
+  // across hands it over.
   // It lasts for the rest of the run. The game picks one of the types at random; max: how many of a type a run can stack.
   legendary: {
     max: 3, col: "#ffd23a",
@@ -373,15 +385,15 @@ const AREAS = {
       lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. FIRST ONE THROWS A SUPERFLARE, THEN THE OTHER. ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU." },
     // a huge wreck drifts across. Its cargo containers break open when shot: scrap, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
-    // a RANDOM ENCOUNTER on dives (never a boss wave).
-    //   arrive: [min, max] s into the wave before it comes in (how often: CFG.expedition.depths).
+    // only in bonus waves (AREAS.bonus).
+    //   arrive: [min, max] s into the wave before it comes in.
     //   droneCol: Flitters only ever come out of PURPLE containers, and purple containers always hold them.
     //   caches: how many upgrade caches a wreck carries (different ones), picked by weight from CACHES below.
     derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
-      arrive: [3, 12], warnSecs: 3,
+      arrive: [2, 3], warnSecs: 3,
       // what its containers hold. cargo: points   salvage: a ship part (data/salvage.js)   drones: a larva swarm
       // cache: an upgrade cache (below); the first one is the dive's LEGENDARY while it is still out there
-      crates: ["cargo", "cargo", "cargo", "cargo", "drones", "drones", "salvage", "cache", "cache"],
+      crates: ["cargo", "cargo", "cargo", "drones", "drones", "drones", "salvage", "cache", "cache"],
       crateCols: ["#d0802c", "#2c9fd0", "#c84040", "#b8c0cc", "#4caf5c"], droneCol: "#9a4ae8",
       cargo: 250, drones: 4, bump: 0.45,
       // UPGRADE CACHES. Timed ones last secs and stack with everything else (mods = stat mods while it lasts, like
@@ -400,7 +412,7 @@ const AREAS = {
     // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for points and the dive's legendary drop.
     //   drops: every [min, max] s (first after `first` s), up to `most` times, it throws out a SUPPLY POD you fly into. kinds = the
     //   derelict's cacheTypes ids by weight. life: s before it fades.
-    convoy: { speed: 15, w: 40, h: 14, hp: 24, arrive: [3, 10], warnSecs: 3, aimShare: 0.5,
+    convoy: { speed: 15, w: 40, h: 14, hp: 24, arrive: [2, 3], warnSecs: 3, aimShare: 0.5,
       drops: { first: 6, every: [12, 18], most: 2, life: 12, speed: 22, drag: 1.2, pickR: 7,
         kinds: { barrier: 3, charge: 3, heavy: 1, scope: 1 } },
       rockDmg: [2, 1, 1, 3, 4, 5], shotDmg: 1, ramDmg: 2, cometDmg: 3,   // rockDmg by meteor size: big, medium, small, XL, HUGE, COLOSSAL

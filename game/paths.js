@@ -224,6 +224,7 @@ function updateSlide(dt) {
 }
 // a wave's banner: its name on the route, then what is dangerous about it. An act's first wave names the act
 function routeBanner() {
+  if (bonus) { bonusBanner(); return; }
   const row = routeRow(wave), act = actOf(wave), first = !actStep(wave);
   bannerText = first ? (isDiveStart(wave) ? "DIVE " + diveOf(wave) : act.name) + "  WAVE " + wave : "WAVE " + wave + "  " + (row.name || area.name);
   bannerText2 = diveMission && isDiveStart(wave) ? "MISSION: " + diveMission.M.name

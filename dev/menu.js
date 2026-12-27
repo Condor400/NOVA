@@ -67,7 +67,8 @@ function devButtons() {
     B.push({ x: 158, y: 66, w: 30, h: 17, label: "+1", act: () => { DEV.wave++; devSave(); } });
     B.push({ x: 192, y: 66, w: 30, h: 17, label: "+10", act: () => { DEV.wave += 10; devSave(); } });
     row(92, run ? "JUMP TO WAVE " + DEV.wave : "START A GAME AT WAVE " + DEV.wave, () => { devGoWave(DEV.wave); menuClose(); }, { on: true });
-    row(113, "NEXT HARROW WAVE (" + (Math.ceil((run ? wave + 1 : DEV.wave) / BOSS.every) * BOSS.every) + ")", () => {
+    half(113, 1, "BONUS WAVE", () => { devBonus(); menuClose(); }, { off: !play || !!paths || !!slide || !!depot || !!arrival });
+    half(113, 0, "NEXT BOSS (" + (Math.ceil((run ? wave + 1 : DEV.wave) / BOSS.every) * BOSS.every) + ")", () => {
       DEV.wave = Math.ceil((run ? wave + 1 : DEV.wave) / BOSS.every) * BOSS.every; devSave(); devGoWave(DEV.wave); menuClose();
     });
     row(146, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
@@ -79,7 +80,7 @@ function devButtons() {
       if (run) devGoWave(wave);
     }, { off: !run });
     // b38: try each sector event (tap for the next; restarts the wave with it; NONE clears it)
-    const evs = AREAS.heat.filter(h => h.event), cur = areaHeat.find(h => h.event);
+    const evs = AREAS.heat.filter(h => h.event && !h.bonusWave), cur = areaHeat.find(h => h.event);
     half(188, 1, "EVENT: " + (cur ? cur.short || cur.name : "NONE"), () => {
       const i = cur ? evs.indexOf(cur) : -1, nx = evs[i + 1];
       setArea(area.id, areaHeat.filter(h => !h.event).map(h => h.id).concat(nx ? [nx.id] : []));

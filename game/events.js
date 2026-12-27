@@ -20,7 +20,7 @@
    lights use the "lighter" blend so they add up like real light. */
 
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
-let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b75) a convoy. Never both in one wave
+let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: wormholes, or a bonus wave's derelict or convoy
 const PULSAR = CFG.pulsar;   // its spot, spin, beams and timing
 const EV_FADE = 1;           // s to fade out after the wave is won
 
@@ -42,7 +42,7 @@ function startEvent() {
     h = rollWaveEvent();
     if (h) { areaHeat = areaHeat.concat([h]); sector = sectorOf(area, areaHeat); if (runSt) runSt.wa = statArea(); }
   }
-  if (h && h.random) enc = evMake(h.event, h.name);     // an older save (or the dev EVENT button) that carried a derelict or convoy
+  if (h && h.random) enc = evMake(h.event, h.name);     // the dev EVENT button
   else if (h) evt = evMake(h.event, h.name);
   else if (starInFight(wave)) evt = evMake("supernova", "");   // the dying star keeps flaring through the boss fight (no heat row: the boss's banner and stats stay as they are)
   if (evt && h) { codexSee("event." + h.event); statPower("event " + h.event); }
@@ -61,14 +61,13 @@ function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.be
 // the star's last breath before a superflare: the heartbeat goes silent
 const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
 // RANDOM ENCOUNTERS: only on dives, never on a boss wave. One roll a wave (encounter in CFG.expedition.depths), then one of
-// the heat rows marked random (weight, fromWave), never the same one two waves running: a wave gets a
-// derelict or a convoy, never both. It turns up arrive[0..1] s into the wave.
-let encLast = null;
+// the heat rows marked random (weight, fromWave). One with
+// `arrive` turns up arrive[0..1] s into the wave. The derelict and the convoy only come in bonus waves (game/bonus.js).
 function rollEncounter() {
   const M = missionAt(wave);
   if (M && M.encounter) return isBossWave(wave) ? null : makeEncounter(AREAS.heat.find(x => x.event === M.encounter));   // a mission that brings its own
   if (isBossWave(wave) || Math.random() >= diveRules(wave).encounter) return null;
-  const pool = AREAS.heat.filter(x => x.event && x.random && x.event !== encLast && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
+  const pool = AREAS.heat.filter(x => x.event && x.random && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
   if (!pool.length) return null;
   return makeEncounter(weightedPick(pool, x => x.weight || 1));
 }
@@ -76,11 +75,10 @@ function makeEncounter(h) {
   if (!h) return null;
   const E = AREAS.events[h.event], v = evMake(h.event, h.name);
   if (v && E.arrive) v.wait = rnd(E.arrive[0], E.arrive[1]);
-  if (v) encLast = h.event;
   if (v && !E.arrive) { codexSee("event." + h.event); statPower("event " + h.event); }
   return v;
 }
-function endEvent() { evt = null; enc = null; evBoosts = {}; statsDirty(); }
+function endEvent() { evt = null; enc = null; bonus = null; evBoosts = {}; statsDirty(); }
 // one running event's frame; false once it has faded out (or an encounter never arrived before the wave was won)
 function tickEvent(v, dt) {
   v.t += dt;
@@ -1575,7 +1573,7 @@ const EV_TYPES = {
     crateAt(v, c) { return { x: v.x + c.ox, y: v.y + c.oy, w: 10, h: 6 }; },
     update(v, E, dt, live) {
       if (v.wait > 0) { v.wait -= dt; return; }
-      if (!v.told) {                                 // b56: it arrives (a random encounter, so say so now)
+      if (!v.told) {                                 // it arrives
         v.told = true; codexSee("event.derelict"); statPower("event derelict");
         if (live) { bannerText = "DERELICT ADRIFT"; bannerText2 = "SHOOT THE CONTAINERS OPEN"; bannerTimer = 1.8; sfx.horn(); }
       }
@@ -1748,7 +1746,7 @@ const EV_TYPES = {
       this.pods(v, E, dt);
       if (v.st === "wait") {
         if (!live) return;
-        if ((v.wait -= dt) <= 0) {                   // b75: a random encounter, so it says so as it comes in
+        if ((v.wait -= dt) <= 0) {                   // it arrives
           v.wait = 0; v.st = "run"; sfx.horn();
           codexSee("event.convoy"); statPower("event convoy");
           bannerText = "CONVOY INBOUND"; bannerText2 = "PROTECT THE HAULER"; bannerTimer = 1.8;

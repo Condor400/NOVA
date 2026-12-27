@@ -101,18 +101,19 @@ const SALVAGE = {
   //   noOrbiters ...), plus:
   //   comets, xl   more comets / XL meteors in each sector
   //   atOnce       more aliens on screen at once
-  //   encounter    this encounter turns up in every sector but the boss's: "derelict", "convoy" or "wormholes"
+  //   encounter    this encounter turns up in every sector but the boss's: "wormholes"
+  //   bonusWave    what the bonus wave after the boss holds: "derelict" or "convoy" (none: they take turns)
   //   boss         the boss that ends the dive (none: the one whose turn it is)
   missions: {
     hull_harbinger: { after: 15, list: [
-      { part: "hull",   name: "GHOST SHIPS",    desc: "A DERELICT IN EVERY SECTOR, AND MORE LARVAE", bonus: 0.2, encounter: "derelict", flitters: 1 },
+      { part: "hull",   name: "GHOST SHIPS",    desc: "FAR MORE LARVAE. A DERELICT AFTER THE BOSS", bonus: 0.2, bonusWave: "derelict", flitters: 2 },
       { part: "engine", name: "DARK RUN",       desc: "FAST METEORS, AND MORE OF THEM", bonus: 0.2, rockSpeed: 1.35, rocks: 1.2 },
       { part: "relay",  name: "JAM THE SIGNAL", desc: "BIGGER WAVES THAT COME FASTER", bonus: 0.25, raiders: 1.2, raiderDelay: 0.75 },
       { part: "vanes",  name: "THIN SPACE",     desc: "WORMHOLES IN EVERY SECTOR, AND FASTER SHOTS", bonus: 0.25, encounter: "wormholes", shotSpeed: 1.2 },
       { part: "gun",    name: "HUNT THE PACK",  desc: "THREE TIMES THE ELITES", bonus: 0.3, elites: 3 },
       { part: "core",   name: "CUT OUT ITS HEART", desc: "ONE MORE ALIEN AT ONCE. ENDS ON THE HARROW", bonus: 0.35, atOnce: 1, boss: "harrow" } ] },
     hull_arrow: { after: 20, list: [
-      { part: "hull",   name: "THE LOST CONVOY", desc: "A CONVOY IN EVERY SECTOR, UNDER BIGGER WAVES", bonus: 0.25, encounter: "convoy", raiders: 1.2 },
+      { part: "hull",   name: "THE LOST CONVOY", desc: "BIGGER WAVES. A CONVOY AFTER THE BOSS", bonus: 0.25, bonusWave: "convoy", raiders: 1.2 },
       { part: "engine", name: "COMET ROAD",      desc: "COMETS AND A GIANT METEOR IN EVERY SECTOR", bonus: 0.25, comets: 3, xl: 1 },
       { part: "beacon", name: "ANSWER THE CALL", desc: "ALIENS COME FASTER, ONE MORE AT ONCE", bonus: 0.3, raiderDelay: 0.7, atOnce: 1 },
       { part: "bridge", name: "NO REINFORCEMENTS", desc: "LOST ORBITERS STAY LOST, TWICE THE ELITES", bonus: 0.3, noOrbiters: true, elites: 2 },
