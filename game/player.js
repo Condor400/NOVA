@@ -57,7 +57,11 @@ const shipShieldReady = () => S().shield > 0 && !SEC().noShield;
 // id: the event to launch beside (the running one)
 function launchSpot(id = evt && evt.id) {
   if (id === "blackhole") return { x: FW / 2, y: PH * AREAS.events.blackhole.launch };
-  if (id === "pulsar" && evt && evt.id === id && evt.at != null) return { x: FW * (evt.at > 0.5 ? 0.25 : 0.75), y: PH / 2 };   // the roomy side of a drifting pulsar's wall
+  if (id === "pulsar" && evt && evt.id === id && evt.at != null) {     // beside a drifting pulsar: the spot farthest from its wall
+    let best = null, bd = -1;
+    for (const [fx, fy] of [[0.25, 0.5], [0.75, 0.5], [0.5, 0.2], [0.5, 0.8]]) { const x = FW * fx, y = PH * fy, d = Math.abs(evt.T.nearest(evt, x, y).d); if (d > bd) { bd = d; best = { x, y }; } }
+    return best;
+  }
   if (id === "kilonova") return { x: FW / 2, y: PH * (evt && evt.id === id && evt.stage.remnant ? 0.5 : AREAS.events.kilonova.launch) };
   const p = id === "pulsar" && wdist(FW * PULSAR.spot[0], PH * PULSAR.spot[1], FW / 2, PH / 2) < 60;
   return { x: FW / 2, y: PH * (p ? 0.78 : 0.5) };

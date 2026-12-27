@@ -161,8 +161,7 @@ function drawRemnant() {
     pip(M.x + Math.cos(an) * r * 1.25, y + TOP, i % 4 ? 1 : 1.67);
   }
   STARFX.done();
-  evGlow(M.x, M.y + TOP, 11 + hivePulse * 2, [[0, "rgba(220,240,255,0.55)"], [0.35, "rgba(110,190,255,0.22)"], [1, "rgba(30,90,255,0)"]], 0.8, true);
-  ctx.globalAlpha = 0.8; ctx.fillStyle = "#e0f2ff"; if (FINE > 1) fineDisc(M.x, M.y, 1, "#e0f2ff"); else ctx.fillRect(Math.round(M.x), Math.round(M.y) + TOP, 1, 1);
+  STARFX.neutron(M.x, M.y, 0.75, 3.2, { roll: time * PULSAR.stages[0].spin, heat: hivePulse * 0.5 });
   ctx.globalAlpha = 1; ctx.restore();
 }
 // where the two dying stars meet
@@ -270,9 +269,7 @@ function drawStarBackdrop() {
   const c = nextStarSpot(), x = Math.round(c.x), y = Math.round(c.y) + TOP;
   if (paths && !paths.autoDepot && !(Math.floor(time * 14) % 5)) evGlow(x, y, 40, [[0, "rgba(255,255,255,0.5)"], [0.3, "rgba(150,160,255,0.25)"], [1, "rgba(60,60,255,0)"]], 0.8, true);
   if (nx[2] === "pulsar") {
-    evGlow(x, y, 16 + hivePulse * 4, [[0, "rgba(220,250,255,0.6)"], [0.4, "rgba(110,210,255,0.25)"], [1, "rgba(30,90,255,0)"]], 0.8 * a, true);
-    if (a < 1) return;
-    ctx.fillStyle = "#ffffff"; if (FINE > 1) fineDisc(x, y - TOP, 1.3, "#ffffff"); else ctx.fillRect(x - 1, y - 1, 2, 2);
+    STARFX.neutron(x, y - TOP, 0.75 * a, 3.2, { roll: time * PULSAR.stages[0].spin, heat: hivePulse * 0.5 });
   } else {
     evGlow(x, y, 18, [[0, "rgba(255,190,110,0.5)"], [0.5, "rgba(140,70,220,0.25)"], [1, "rgba(20,0,40,0)"]], 0.8);
     ctx.fillStyle = "#000000"; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
