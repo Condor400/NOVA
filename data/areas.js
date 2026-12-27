@@ -368,14 +368,15 @@ const AREAS = {
     // come out behind the front. The blast clears raiders it catches.
     // stages, by sector of the act: grow = how swollen they are (0..1), flares = s between one star's flares, blast = the countdown,
     //   twin = the second star's size (x the first's; none = it isn't there yet)
-    //   orbit = [how wide the two circle each other (1 = out to both corners), s a full turn takes]: tighter and faster each sector
-    // orbit: y = px down its middle line is, tilt = px the near side dips under it and the far side rises over it, depth = how much bigger the
-    //   near star looks (and smaller the far one). It slows over ease s and stands still holdAt s before the first superflare, with the stars
-    //   on opposite sides, until both have blown
+    //   orbit = [how far out the two circle the field (1 = right on its edges), s a full turn takes]: faster each sector
+    // orbit: from = where on it the first star starts a sector (radians, 0 = out on its own side, negative = higher up).
+    //   For the superflares the two rise to the top over rise s, slow over ease s and stand still holdAt s before the first one, on
+    //   opposite sides, until both have blown. Up there (and in the collision) the orbit is flat: wide = its width (1 = the field's),
+    //   y = px down its middle line is, tilt = px the near side dips under it, depth = how much bigger the near star looks
     // boss: the stage in the boss fight right after the act (the Spindle's): the one star the two became
     // merged: that star. size as below, y = px of its middle from the top edge, rise = px it starts lower, where the stars met, riseSecs = s to climb
-    supernova: { stages: [{ grow: 0 }, { grow: 0.2, flares: [12, 16], twin: 0.5, orbit: [1, 64] }, { grow: 0.4, flares: [9, 12], twin: 0.75, orbit: [0.82, 54] }, { grow: 0.6, flares: [10, 14], blast: true, twin: 1, orbit: [0.64, 44] }],
-      orbit: { y: 4, tilt: 24, depth: 0.15, ease: 4, holdAt: 3 },
+    supernova: { stages: [{ grow: 0 }, { grow: 0.2, flares: [12, 16], twin: 0.5, orbit: [1, 64] }, { grow: 0.4, flares: [9, 12], twin: 0.75, orbit: [1, 54] }, { grow: 0.6, flares: [10, 14], blast: true, twin: 1, orbit: [1, 44] }],
+      orbit: { from: -0.8, rise: 7, wide: 0.64, y: 4, tilt: 24, depth: 0.15, ease: 4, holdAt: 3 },
       boss: { grow: 0.4, flares: [4, 7], merged: true },
       merged: { size: [112, 20], y: -48, rise: 82, riseSecs: 1.8 },
       twinFuse: 3.5,

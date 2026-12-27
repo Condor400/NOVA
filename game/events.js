@@ -1150,7 +1150,7 @@ const EV_TYPES = {
 
   // ------------------------------------------------------------------
   // THE DYING STARS (id supernova): v is the first one, in its top corner. From the act's second sector v.twin is a second
-  // star, and the two circle each other along the top on a tilted orbit (stage.orbit, spin()). Both throw flares; in the last sector each blows a SUPERFLARE, one after the other: hide in a
+  // star, and the two circle the whole field, always on opposite sides of it (stage.orbit, spin()). Both throw flares; in the last sector each blows a SUPERFLARE, one after the other: hide in a
   // big meteor's shadow, then get round it. They collide in the arrival scene (game/star.js), and the boss fight has the
   // one merged star (stage.merged). Everything below but start, update, clear and the draw hooks works on one star at a time
   // ------------------------------------------------------------------
@@ -1173,28 +1173,34 @@ const EV_TYPES = {
       const w = v.twin = { side: v.side === "left" ? "right" : "left", t: 0, fade: 1, won: false, size: E.size.map(z => z * k), hue: this.hues.red };
       w.stage = { grow: v.stage.grow, flares: v.stage.flares };
       this.setup(w, E, FW - v.x, v.y, rnd(10, 13));
-      // v.ang: how far round the orbit the first star is; 0 = out on its own side, level with the other one.
-      // In a countdown it sets off early enough to be exactly there when the orbit stops for the superflares
+      // v.ang: how far round the orbit the first star is; 0 = out on its own side. v.top: 0 = round the field, 1 = up along the top.
+      // In a countdown it sets off early enough to be exactly out on its side when the orbit stops for the superflares
       const O = E.orbit, run = v.stage.blast ? v.fuse - O.holdAt : 0;
-      v.turn = 1; v.close = 0;
-      v.ang = v.stage.blast ? -Math.PI * 2 / v.stage.orbit[1] * (run - O.ease / 2) : 0;
+      v.turn = 1; v.close = 0; v.top = 0; v.last = !!v.stage.blast;
+      v.ang = v.stage.blast ? -Math.PI * 2 / v.stage.orbit[1] * (run - O.ease / 2) : O.from;
       this.place(v, E);
     },
-    // move the two round their orbit for dt s. It slows to a stop for the superflares (so the shadows hold still) and picks up again after them
+    // move the two round their orbit for dt s. For the superflares they rise to the top and stop there, one on each side (so the shadows
+    // hold still), then they go round the field again. Once the act's last sector is won they gather at the top to collide
     spin(v, E, dt, live) {
       const O = E.orbit, S2 = this.suns(v), up = S2.some(s => s.ph === "blast" || s === v.twin && s.stage.blast);
       if (live && up) v.turn = 0;
       else if (live && v.stage.blast) v.turn = clamp((v.left - O.holdAt) / O.ease, 0, 1);
       else v.turn = Math.min(1, v.turn + dt / O.ease);
       v.ang += Math.PI * 2 / v.stage.orbit[1] * v.turn * dt;
+      if (live && up) v.top = 1;
+      else if (live && v.stage.blast) v.top = clamp(1 - (v.left - O.holdAt) / O.rise, 0, 1);
+      else if (!arrival) v.top = clamp(v.top + (v.won && v.last ? 1 : -1) * dt / O.rise, 0, 1);
       this.place(v, E);
     },
-    // v.close: 0 = on the orbit, 1 = met in the middle (the collision scene). near: how much bigger the star on the near side looks
+    // round the field: an oval through the middle of each edge. Along the top: a flat, tilted orbit, where near = how much bigger the
+    // star on the near side looks. v.close: 0 = on the orbit, 1 = met at the top (the collision scene)
     place(v, E) {
-      const O = E.orbit, c = crashSpot(), q = v.close, a = FW / 2 * v.stage.orbit[0] * (1 - q), dir = v.side === "left" ? -1 : 1;
+      const O = E.orbit, c = crashSpot(), q = v.close, a = FW / 2 * O.wide * (1 - q), dir = v.side === "left" ? -1 : 1;
       for (const [s, th] of [[v, v.ang], [v.twin, v.ang + Math.PI]]) {
-        const dep = Math.sin(th) * (1 - q);
-        s.x = c.x + dir * Math.cos(th) * a; s.y = O.y + (c.y - O.y) * q + dep * O.tilt; s.near = 1 + O.depth * dep;
+        const cos = dir * Math.cos(th), sin = Math.sin(th), dep = sin * (1 - q), m = v.top * v.top * (3 - 2 * v.top), g = v.stage.orbit[0];
+        const rx = FW / 2 * (1 + cos * g), ry = PH / 2 * (1 + sin * g);
+        s.x = rx + (c.x + cos * a - rx) * m; s.y = ry + (O.y + (c.y - O.y) * q + dep * O.tilt - ry) * m; s.near = 1 + O.depth * dep * m;
       }
     },
     // how far a front from (x, y) runs before it has left the field
@@ -1373,7 +1379,7 @@ const EV_TYPES = {
     back(v, E) {
       for (const s of this.suns(v).sort((a, b) => a.near - b.near)) this.backSun(s, E);   // the near star passes in front
       if (v.stage.merged) this.plate(v.fade, 86, 15);
-      else if (v.twin) this.plate(v.fade * clamp((150 - Math.min(Math.abs(v.x - FW / 2), Math.abs(v.twin.x - FW / 2))) / 40, 0, 1), 60, 8);
+      else if (v.twin) this.plate(v.fade * Math.max(...this.suns(v).map(s => s.y > 90 ? 0 : clamp((150 - Math.abs(s.x - FW / 2)) / 40, 0, 1))), 60, 8);
     },
     // a star behind the sector's name and the boss's hull bar: a dark plate so they read
     plate(a, w, h) {
@@ -1477,8 +1483,9 @@ const EV_TYPES = {
       if (v.ph !== "fuse") return;
       const s = Math.ceil(v.left), late = v.left <= E.warn, hush = this.quiet(v, E);
       const col = hush ? "#ffffff" : late ? (Math.floor(time * 8) % 2 ? "#ffffff" : "#ff5a3a") : "#ffcf7a";
-      // under the star, out of its glare
-      const lx = Math.round(clamp(v.x, 40, FW - 40)), ty = Math.round(v.y + (v.size[0] + v.size[1]) * v.near) + 16;
+      // beside the star, on the side toward the middle, out of its glare
+      const dx = FW / 2 - v.x, dy = PH / 2 - v.y, D = Math.hypot(dx, dy) || 1, off = (v.size[0] + v.size[1]) * v.near + 20;
+      const lx = Math.round(clamp(v.x + dx / D * off, 40, FW - 40)), ty = Math.round(clamp(v.y + dy / D * off, 24, PH - 24));
       text("SUPERFLARE", lx, ty - 6 + TOP, col, 1, "center");
       text(hush ? "..." : String(s), lx, ty + 2 + TOP, col, late ? 2 : 1, "center");
     },

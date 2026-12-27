@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA: the corner star
-   One star follows the run: a dying star in a top corner (its event id is supernova), joined by a second that circles it, then a PULSAR in the middle of the field
+   One star follows the run: a dying star in a top corner (its event id is supernova), joined by a second, the two circling the field, then a PULSAR in the middle of the field
    (CFG.pulsar.spot), then a BLACK HOLE low in the middle (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
    cleared no gate opens: the star changes, and the boss comes out of it. The two dying stars
    collide, and the one star they become stays for the boss's fight and flares through it (starInFight). The events themselves are in
@@ -72,6 +72,7 @@ function startArrival() {
     s.stage = { grow: clamp(evt.T.grown(s), 0, 1), orbit: s.stage.orbit };   // as swollen as it got
     s.fl = null; s.ph = "fuse"; s.left = Infinity; s.locked = [];
   }
+  if (id === "supernova") evt.top0 = evt.top;
   arrival = { id, t: 0, x: ship.x, y: ship.y, from: starCentre(), out: false };   // from: where its light spreads out
   shots = []; eshots = []; bannerTimer = 0; ship.thrust = 0; touchReset();
   if (id === "blackhole") sfx.swallow(); else sfx.pulsarWarn();
@@ -89,7 +90,7 @@ function updateArrival(dt) {
     const x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
     ship.a = Math.atan2(x - ship.x, -(y - ship.y)); ship.x = x; ship.y = y;
   } else if (A.id === "supernova") {                // the two stars spiral together, faster and faster, tearing fire off each other
-    evt.close = Math.pow(k, 3); evt.ang += Math.PI * 2 * (STAR.whirl[0] + (STAR.whirl[1] - STAR.whirl[0]) * k) * dt;
+    evt.top = Math.max(evt.top0, Math.min(1, k * 2)); evt.close = Math.pow(k, 3); evt.ang += Math.PI * 2 * (STAR.whirl[0] + (STAR.whirl[1] - STAR.whirl[0]) * k) * dt;
     evt.T.place(evt, evt.E);
     for (const s of evt.T.suns(evt)) {
       if (Math.random() < dt * 80 * k) {
