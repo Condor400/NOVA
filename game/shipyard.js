@@ -1,32 +1,34 @@
 "use strict";
 /* NOVA: the Shipyard
-   The Hangar's SHIPYARD tab: paint and trim for the ships in SHIPYARD.ships
-   (data/shipyard.js), and mastery stripes for yours. It uses the whole field, not the 240 x 256
+   The Hangar's SHIPYARD tab: parts for the Sparrow (game/parts.js), paint and trim for
+   the ships in SHIPYARD.ships (data/shipyard.js), and mastery stripes for yours. It uses the whole field, not the 240 x 256
    screen, so its buttons are at least 44 css px on every device. Changes are
    saved as you make them. shipSprite() (engine/render.js) asks yardArt() how a
-   ship looks; hitbox, engines and guns still come from the ship's own sprite. */
+   ship looks; hitbox, engines and guns come from its normal sprite (shipRows()). */
 
 const YARD_KEY = "arcade." + GAME_ID + ".yard", YARD_SHIP = Object.keys(SHIPYARD.ships)[0];
 const YARD_ALLIES = Object.keys(SHIPYARD.ships).filter(id => SHIPYARD.ships[id].ally);
 const yardStock = id => SHIPYARD.ships[id].stock || SHIPYARD.jobs[0].paint;      // a ship's normal colors
 const yardSprite = id => SHIPYARD.ships[id].ally ? id : SHIPS.find(h => h.id === id).sprite;
-let yard = {};                                       // { id: { paint, trim, ink } }
-const yardCopy = d => ({ paint: { ...d.paint }, trim: d.trim, ink: d.ink });
-const yardNew = id => yardCopy({ paint: yardStock(id), trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart });
+let yard = {};                                       // { id: { paint, trim, ink } }, and for the ship with parts its builds [{ slot: part id }] and which one is picked (build)
+const yardCopy = d => ({ paint: { ...d.paint }, trim: d.trim, ink: d.ink, ...(d.builds && { builds: d.builds.map(b => ({ ...b })), build: d.build }) });
+const yardNew = id => yardCopy({ paint: yardStock(id), trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart, ...(id === FIT_SHIP && { builds: Array.from({ length: SHIP_PARTS.builds }, buildNew), build: 0 }) });
 const yardInkOpen = (id, c) => masteryLv(id) >= (c.mastery || 1);      // is this stripe color earned?
 function yardLoad() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(YARD_KEY) || "null"); } catch (e) {}
   yard = {}; yardUndo.length = 0; yardArts.clear();
+  partLevels = partLevelsClean(s && s.parts);
   for (const id in SHIPYARD.ships) {
     const d = yard[id] = yardNew(id), v = s && s.ships && s.ships[id];
     if (!v || typeof v !== "object") continue;
     for (const q of SHIPYARD.slots) if (v.paint && /^#[0-9a-f]{6}$/.test(v.paint[q.id])) d.paint[q.id] = v.paint[q.id];
     if (SHIPYARD.trims.some(t => t.id === v.trim)) d.trim = v.trim;
     if (SHIPYARD.stripeColors.some(t => t.id === v.ink && yardInkOpen(id, t))) d.ink = v.ink;
+    if (d.builds) { d.builds = d.builds.map((b, i) => buildClean(Array.isArray(v.builds) && v.builds[i])); d.build = clamp(v.build | 0, 0, d.builds.length - 1); }
   }
 }
-function yardSave() { try { localStorage.setItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard })); } catch (e) {} }
+function yardSave() { try { localStorage.setItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels })); } catch (e) {} }
 
 // ---------- a design's art ----------
 const yardStripes = id => { if (SHIPYARD.ships[id].ally) return 0; const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
@@ -38,9 +40,11 @@ function yardStripeHides(d) {
   const near = b => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0) < 90;
   return d.trim !== "wings" && near(d.paint.hull) || d.trim !== "none" && near(d.paint.trim);
 }
+// the normal and fine rows a ship is painted on: its sprite, or its parts
+const yardBase = (id, fit) => fit ? fitArt(fit) : { plain: SPR[yardSprite(id)].rows, fine: FINE_SPRITES[yardSprite(id)].rows };
 // the ship's fine rows with trim (its wing letters) and stripes (S lit, s shaded, t their dark lines) painted in
-function yardFineRows(id, trim, stripes, lined) {
-  const Y = SHIPYARD.ships[id], G = FINE_SPRITES[yardSprite(id)].rows.map(r => [...r]), n = G.length, c = (n - 1) / 2;
+function yardFineRows(id, trim, stripes, lined, fit) {
+  const Y = fit ? fitGuides(fit) : SHIPYARD.ships[id], G = yardBase(id, fit).fine.map(r => [...r]), n = G.length, c = (n - 1) / 2;
   const dye = { 1: "v", 2: "v", 3: "V", 4: "V", 5: "w", 6: "b", 7: "b" }, E = Y.edge;
   const edgeAt = q => {
     let i = 1;
@@ -67,9 +71,9 @@ function yardFineRows(id, trim, stripes, lined) {
   return G.map(g => g.join(""));
 }
 // the same on the normal sprite: a pixel takes what its middle dot became
-function yardPlainRows(id, fine) {
-  const name = yardSprite(id), was = FINE_SPRITES[name].rows;
-  return SPR[name].rows.map((r, y) => Array.from(r, (k, x) => {
+function yardPlainRows(id, fine, fit) {
+  const base = yardBase(id, fit), was = base.fine;
+  return base.plain.map((r, y) => Array.from(r, (k, x) => {
     const a = fine[y * 3 + 1][x * 3 + 1];
     if (!/[WAMDBbKCc]/.test(k) || a === was[y * 3 + 1][x * 3 + 1]) return k;
     return /[Ss]/.test(a) ? a : /[vV]/.test(a) ? "B" : /[wbx]/.test(a) ? "b" : k;
@@ -96,15 +100,15 @@ function yardColors(id, d, fine) {
   out.S = SHIPYARD.stripeColors.find(q => q.id === d.ink).color; out.s = mixHex(out.S, DK, 0.24); out.t = mixHex(d.trim === "wings" ? p.trim : p.hull, DK, 0.75);
   return out;
 }
-// { key, rows, colors } of a design with this many stripes; kept, so painting happens only when something changes
+// { key, rows, colors } of a design with this many stripes, on the parts of `fit` (default: the design's own); kept, so painting happens only when something changes
 const yardArts = new Map();
-function yardArtOf(id, d, stripes, fine) {
-  const key = (fine ? "F" : "N") + id + SHIPYARD.slots.map(s => d.paint[s.id]).join("") + d.trim + (stripes ? d.ink + stripes : "");
+function yardArtOf(id, d, stripes, fine, fit = d.builds ? fitOf(d) : null) {
+  const key = (fine ? "F" : "N") + id + SHIPYARD.slots.map(s => d.paint[s.id]).join("") + d.trim + (stripes ? d.ink + stripes : "") + (fit ? fitKey(fit) : "");
   let a = yardArts.get(key);
   if (!a) {
     if (yardArts.size > 300) yardArts.clear();
-    const F = yardFineRows(id, d.trim, stripes, yardStripeHides(d));
-    yardArts.set(key, a = { key, rows: fine ? F : yardPlainRows(id, F), colors: yardColors(id, d, fine) });
+    const F = yardFineRows(id, d.trim, stripes, yardStripeHides(d), fit);
+    yardArts.set(key, a = { key, rows: fine ? F : yardPlainRows(id, F, fit), colors: yardColors(id, d, fine) });
   }
   return a;
 }
@@ -112,15 +116,15 @@ function yardArtOf(id, d, stripes, fine) {
 function yardArt(id, fine) {
   const d = yard[id];
   if (!d) return null;
-  const n = yardStripes(id);
-  if (!n && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === yardStock(id)[s.id])) return null;
-  return yardArtOf(id, d, n, fine);
+  const n = yardStripes(id), fit = d.builds ? shipFit({ id }) : null;
+  if (!n && (!fit || FIT_SLOTS.every(s => FIT_PART[fit[s][0]].standard)) && d.trim === "none" && SHIPYARD.slots.every(s => d.paint[s.id] === yardStock(id)[s.id])) return null;
+  return yardArtOf(id, d, n, fine, fit || undefined);
 }
 
 // ---------- the page ----------
-const YARD_TABS = ["PAINT", "COLORS", "TRIM", "STRIPES"];
+const YARD_TABS = ["PARTS", "PAINT", "COLORS", "TRIM", "STRIPES"], yardTabs = id => SHIPYARD.ships[id].ally ? ["PAINT", "COLORS", "TRIM"] : YARD_TABS;
 let yardSel = YARD_SHIP, yardAlly = YARD_ALLIES[0];   // the ship being painted, and the ally on the second pad
-let yardOpen = false, yardTab = 0, yardSlot = 0, yardFamily = 0;
+let yardOpen = false, yardTab = "PARTS", yardSlot = 0, yardFamily = 0;
 const yardUndo = [];
 const YARD_UNDO_MAX = 40;
 function yardFindFamily() {                          // show the shades of the color being changed, when it is one of them
@@ -131,10 +135,11 @@ const yardName = id => SHIPYARD.ships[id].name || SHIPS.find(h => h.id === id).n
 const yardJobs = id => SHIPYARD.jobs.map(j => j.name === SHIPYARD.ships[id].stockJob ? { ...j, paint: yardStock(id) } : j);
 function yardSelect(id) {
   yardSel = id;
-  if (id !== YARD_SHIP) { yardAlly = id; if (YARD_TABS[yardTab] === "STRIPES") yardTab = 0; }    // allies have no stripes
+  if (id !== YARD_SHIP) yardAlly = id;
+  if (!yardTabs(id).includes(yardTab)) yardTab = "PAINT";     // allies have no parts and no stripes
   yardFindFamily();
 }
-function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardTab = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
+function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
 function yardChange(fn) {
   const d = yard[yardSel], was = yardCopy(d);
   fn(d);
@@ -161,21 +166,22 @@ function yardCell(b, cols, rows, i, g) {
 }
 // every button on the page: { r: where, act: what a tap does, ... how it is drawn }. Drawing and taps share this list.
 function yardButtons(L) {
-  const out = [], d = yard[yardSel], n = yardStripes(yardSel), tabs = YARD_TABS.slice(0, yardSel === YARD_SHIP ? 4 : 3), add = (r, act, o) => out.push({ r, act, ...o });
-  tabs.forEach((t, i) => add(yardCell(L.tabs, tabs.length, 1, i, L.g), () => { yardTab = i; if (i === 1) yardFindFamily(); beep(660); }, { label: t, on: yardTab === i }));
-  if (yardTab === 0) yardJobs(yardSel).forEach((j, i) => add(yardCell(L.body, L.wide ? 3 : 5, L.wide ? 5 : 3, i, L.g),
+  const out = [], d = yard[yardSel], n = yardStripes(yardSel), tabs = yardTabs(yardSel), add = (r, act, o) => out.push({ r, act, ...o });
+  tabs.forEach((t, i) => add(yardCell(L.tabs, tabs.length, 1, i, L.g), () => { yardTab = t; if (t === "COLORS") yardFindFamily(); beep(660); }, { label: t, on: yardTab === t }));
+  if (yardTab === "PARTS") partsButtons(L, add);
+  if (yardTab === "PAINT") yardJobs(yardSel).forEach((j, i) => add(yardCell(L.body, L.wide ? 3 : 5, L.wide ? 5 : 3, i, L.g),
     () => { yardChange(q => { q.paint = { ...j.paint }; }); beep(988); },
     { label: j.name, pic: { ...d, paint: j.paint }, on: SHIPYARD.slots.every(s => d.paint[s.id] === j.paint[s.id]) }));
-  if (yardTab === 1) {
+  if (yardTab === "COLORS") {
     const row = i => { const c = yardCell(L.body, 1, 3, i, L.g); return { ...c, h: Math.min(c.h, 84), y: L.body.y + i * (Math.min(c.h, 84) + L.g) }; };
     SHIPYARD.slots.forEach((s, i) => add(yardCell(row(0), 5, 1, i, L.g), () => { yardSlot = i; yardFindFamily(); beep(660); }, { label: s.name, chip: d.paint[s.id], on: yardSlot === i }));
     const slot = SHIPYARD.slots[yardSlot].id;
     SHIPYARD.swatches.forEach((f, i) => add(yardCell(row(1), 8, 1, i, 2), () => { yardFamily = i; beep(660); }, { shades: f, on: yardFamily === i }));
     SHIPYARD.swatches[yardFamily].forEach((c, i) => add(yardCell(row(2), 8, 1, i, 2), () => { yardChange(q => { q.paint[slot] = c; }); beep(988); }, { fill: c, on: d.paint[slot] === c }));
   }
-  if (yardTab === 2) SHIPYARD.trims.forEach((t, i) => add(yardCell(L.body, L.wide ? 2 : 5, L.wide ? 3 : 1, i, L.g),
+  if (yardTab === "TRIM") SHIPYARD.trims.forEach((t, i) => add(yardCell(L.body, L.wide ? 2 : 5, L.wide ? 3 : 1, i, L.g),
     () => { yardChange(q => { q.trim = t.id; }); beep(988); }, { label: t.name, pic: { ...d, trim: t.id }, on: d.trim === t.id }));
-  if (yardTab === 3) {
+  if (yardTab === "STRIPES") {
     const h = Math.round(L.body.h / 3), b = { ...L.body, y: L.body.y + h, h: L.body.h - h };
     SHIPYARD.stripeColors.forEach((c, i) => add(yardCell(b, L.wide ? 2 : 3, L.wide ? 3 : 2, i, L.g),
       () => { if (!yardInkOpen(YARD_SHIP, c)) { beep(160, 0.1); return; } yardChange(q => { q.ink = c.id; }); beep(988); },
@@ -183,11 +189,12 @@ function yardButtons(L) {
   }
   const flying = prShop.s2 === YARD_SHIP, F = i => yardCell(L.foot, 3, 1, i, L.g);
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
-  add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); beep(440); }, { label: "UNDO", off: !yardUndo.length });
+  add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); partPick = ""; statsDirty(); beep(440); }, { label: "UNDO", off: !yardUndo.length });
   add(F(2), () => {
     if (flying) { yardOpen = hangarOpen = false; startGame(); return; }
     prShop.s2 = YARD_SHIP; prSave(); statsDirty(); beep(1180);
   }, { label: flying ? "LAUNCH" : "FLY " + SHIPS.find(h => h.id === YARD_SHIP).name, go: true });
+  if (yardTab === "PARTS") return out;               // no ally on that deck
   const other = YARD_ALLIES[(YARD_ALLIES.indexOf(yardAlly) + 1) % YARD_ALLIES.length], w = Math.min(L.deck.w * 0.45, 26 + 48 * US);
   add({ x: Math.round(L.deck.x + L.deck.w - w - 4), y: L.wide ? Math.max(L.deck.y, HUD_TAP) + 6 : L.top, w: Math.round(w), h: L.btn }, () => { yardSelect(other); beep(880); }, { label: "SHOW " + yardName(other) });
   return out;
@@ -196,14 +203,15 @@ function yardButtons(L) {
 function yardTap(q) {
   const L = yardLayout(), P = yardPads(L.deck), b = yardButtons(L).find(b => prIn(q, b.r));
   if (b) { b.act(); return; }
+  if (yardTab === "PARTS") return;
   for (const [c, id] of [[P.ship, YARD_SHIP], [P.ally, yardAlly]])
     if (id !== yardSel && Math.hypot(q.x - c.x, q.y - c.y) <= P.r) { yardSelect(id); beep(660); return; }
 }
 
 // a design as a small picture, nose up, one canvas dot per dot of its art; flat: one color (a shadow)
 const yardPics = new Map();
-function yardPic(id, d, flat) {
-  const a = yardArtOf(id, d, yardStripes(id), FINE > 1), key = a.key + (flat || "");
+function yardPic(id, d, flat, fit) {
+  const a = yardArtOf(id, d, yardStripes(id), FINE > 1, fit), key = a.key + (flat || "");
   let c = yardPics.get(key);
   if (!c) {
     if (yardPics.size > 200) yardPics.clear();
@@ -228,7 +236,7 @@ function yardPads(D) {
 // The deck: the bay door, the floor and the pads. Painted once for each screen size and picked pad.
 let yardDeckC = null, yardDeckKey = "";
 function yardDeck(L) {
-  const D = L.deck, key = [FW, FH, D.w, D.h, yardSel === YARD_SHIP].join();
+  const D = L.deck, key = [FW, FH, D.w, D.h, yardSel === YARD_SHIP, yardTab === "PARTS"].join();
   if (key === yardDeckKey) return yardDeckC;
   yardDeckKey = key;
   const c = yardDeckC = document.createElement("canvas"), g = c.getContext("2d"), dot = 1 / FINE;
@@ -248,8 +256,9 @@ function yardDeck(L) {
     box("#41528a", D.x, y, D.w, 1); box("#26335b", D.x, y + 25, D.w, 1);
     for (let x = D.x + (j % 2) * 22 - 10; x < x1; x += 44) { box("#26335b", x, y, 1, 25); box("#4a5c96", x + 4, y + 4, 1, 1); box("#4a5c96", x + 40, y + 4, 1, 1); }
   }
-  const P = yardPads(D);
+  const P = yardTab === "PARTS" ? partsDeck(D) : yardPads(D);
   [P.ship, P.ally].forEach((q, i) => {
+    if (!q) return;
     const sel = i === (yardSel === YARD_SHIP ? 0 : 1);
     disc("#1b2447", q.x, q.y, P.r); disc(sel ? "#62eaff" : "#53639a", q.x, q.y, P.r - 1); disc("#1b2447", q.x, q.y, P.r - (sel ? 4 : 3)); disc(sel ? "#2f3f78" : "#1c2548", q.x, q.y, P.r - 5);
     box("#33427a", q.x - 1, q.y - P.r + 7, 2, P.r * 2 - 14); box("#33427a", q.x - P.r + 7, q.y - 1, P.r * 2 - 14, 2);
@@ -258,7 +267,7 @@ function yardDeck(L) {
   return c;
 }
 function drawYard(p) {
-  const L = yardLayout(), D = L.deck, P = yardPads(D), n = yardStripes(yardSel), ts = US;
+  const L = yardLayout(), D = L.deck, parts = yardTab === "PARTS", P = parts ? partsDeck(D) : yardPads(D), n = yardStripes(yardSel), ts = US;
   const deck = yardDeck(L);
   ctx.drawImage(deck, 0, TOP, FW, FH - TOP);
   const place = (img, shade, q) => {                 // on its pad with a shadow; size: game pixels across x the pads' scale
@@ -266,10 +275,14 @@ function drawYard(p) {
     ctx.globalAlpha = 0.45; ctx.drawImage(shade, x + o, y + o, s, s); ctx.globalAlpha = 1;
     ctx.drawImage(img, x, y, s, s);
   };
-  for (const [q, id] of [[P.ship, YARD_SHIP], [P.ally, yardAlly]]) place(yardPic(id, yard[id]), yardPic(id, yard[id], "#060916"), q);
+  const fit = parts ? fitWith(fitOf(yard[YARD_SHIP]), partShown()) : undefined;        // the part tapped shows on the ship before it is bought or fitted
+  for (const [q, id] of [[P.ship, YARD_SHIP], [P.ally, yardAlly]]) if (q) place(yardPic(id, yard[id], "", fit), yardPic(id, yard[id], "#060916", fit), q);
+  if (parts) drawPartInfo(P.info);
   const band = D.y + Math.round(D.h * 0.13), over = HUD_TAP ? L.top : D.y + 6, ty = over + 7 * ts + 7 > band ? band + 11 : over;   // over the bay door, or under it when the letters don't fit there
-  text(yardName(yardSel), D.x + 6, ty, "#ffffff", ts);
-  text(yardSel === YARD_SHIP ? "MASTERY " + masteryLv(YARD_SHIP) : "ALLY", D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
+  if (!parts || P.ship.y - P.r > ty + 7 * ts + 5) {     // not when a small deck's pad needs the room
+    text(yardName(yardSel), D.x + 6, ty, "#ffffff", ts);
+    text(yardSel === YARD_SHIP ? "MASTERY " + masteryLv(YARD_SHIP) : "ALLY", D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
+  }
 
   for (const b of yardButtons(L)) {
     const r = b.r, cx = r.x + r.w / 2, edge = b.on ? "#ffffff" : b.off ? "#2a3440" : b.go ? "#52e6ff" : "#29445a";
@@ -278,16 +291,20 @@ function drawYard(p) {
     if (b.shades) b.shades.slice(1, 5).forEach((c, i, a) => { const hh = (r.h - 6) / a.length; ctx.fillStyle = c; ctx.fillRect(r.x + 3, snap(r.y + 3 + i * hh), r.w - 6, hh + 0.4); });
     if (!b.label) continue;
     const fs = textWidth(b.label, ts) <= r.w - 6 ? ts : 1, col = b.off ? "#8090a4" : b.on || b.go ? "#62eaff" : "#ffffff";
-    const room = r.h - 5 * fs - 8;                   // above the label
+    const low = b.sub ? 5 * fs + 3 : 0, room = r.h - 5 * fs - 8 - low;      // above the label; low: the line under it
     if (b.off) ctx.globalAlpha = 0.35;               // not earned yet
     if (b.pic) {
-      const img = yardPic(yardSel, b.pic), px = img.width / (FINE > 1 ? 3 : 1), s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / px * 3) / 3) * px;
+      const img = yardPic(yardSel, b.pic, "", b.fit), px = img.width / (FINE > 1 ? 3 : 1), s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / px * 3) / 3) * px;
       ctx.drawImage(img, snap(cx - s / 2), snap(r.y + 3 + (room - s) / 2), s, s);
     } else if (b.chip) { ctx.fillStyle = b.chip; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, Math.max(4, room - 2)); }
     ctx.globalAlpha = 1;
-    text(b.label, cx, b.pic || b.chip ? r.y + r.h - 5 * fs - 3 : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
+    if (b.sub) {
+      text(b.sub, cx, r.y + r.h - 5 * fs - 3, b.sub === "FITTED" ? "#5dff8a" : b.pips ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
+      for (let i = 0; i < FIT_MAX; i++) { ctx.fillStyle = i < b.pips ? "#ffd23a" : "#29445a"; ctx.fillRect(r.x + 3, r.y + 3 + (FIT_MAX - 1 - i) * 3 * fs, 2 * fs, 2 * fs); }   // its level
+    }
+    text(b.label, cx, b.pic || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
   }
-  if (yardTab === 3) {
+  if (yardTab === "STRIPES") {
     const next = SHIPYARD.stripesAt[n], cx = L.body.x + L.body.w / 2, h3 = Math.round(L.body.h / 3), y = L.body.y + Math.max(2, Math.round(h3 / 2) - 8 * ts);
     text(n + " OF " + SHIPYARD.stripesAt.length + " STRIPES", cx, y, "#ffffff", ts, "center");
     text(next ? "NEXT ONE AT MASTERY " + next : "ALL STRIPES EARNED", cx, y + 9 * ts, "#aab8ca", ts, "center");

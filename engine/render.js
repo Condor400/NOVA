@@ -62,6 +62,12 @@ function sprite(name, p, flip, fine) {
   return c;
 }
 
+// a ship's normal rows (hitbox, engines, guns), with the parts it is fitted with (game/parts.js)
+function shipRows(hull) {
+  const fit = typeof shipFit === "function" ? shipFit(hull) : null;
+  return fit ? fitArt(fit).plain : (SPR[hull.sprite] || SPR.ship_arrow).rows;
+}
+
 // The ship sprite turned to one of CFG.shipHeadings headings (nearest-pixel, so it stays crisp).
 const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
 // spr (b83): turn this sprite instead of the hull's (the Wingmen's escort Sparrow)
@@ -69,7 +75,7 @@ const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
 function shipSprite(p, angle, hid, spr, fine) {
   const hull = spr ? { id: "spr:" + spr, sprite: spr, name: spr } : SHIPS.find(h => h.id === hid) || hullNow();
   const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  const art = fine && fineArt(hull.sprite), own = typeof yardArt === "function" ? yardArt(spr || hull.id, !!art) : null;   // own: your paint, trim and stripes (game/shipyard.js)
+  const art = fine && fineArt(hull.sprite), own = typeof yardArt === "function" ? yardArt(spr || hull.id, !!art) : null;   // own: your parts, paint, trim and stripes (game/shipyard.js)
   const k = (art ? "shipF|" : "shipR|") + hull.id + "|" + p.id + "|" + f + (own ? "|" + own.key : "");
   let c = spriteCache.get(k);
   if (c) return c;

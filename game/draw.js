@@ -393,22 +393,23 @@ function drawHUD(p) {
 }
 
 // ---------- the engine exhaust (b77) ----------
-// Nozzles come from the sprite: the lowest "E" pixel in each column (data/sprites.js), cached per hull.
+// Nozzles come from the sprite: the lowest "E" pixel in each column (data/sprites.js), cached per sprite.
 // Each is {x: across, y: back} from the sprite's center, in sprite pixels.
 const exhaustMountCache = new Map();
 function exhaustMounts(hid) {
   const hull = SHIPS.find(h => h.id === hid) || hullNow() || {};
-  let m = exhaustMountCache.get(hull.id);
+  const rows = shipRows(hull);
+  let m = exhaustMountCache.get(rows);
   if (m) return m;
-  const def = SPR[hull.sprite] || SPR.ship_arrow, n = def.rows.length, half = (n - 1) / 2;
+  const n = rows.length, half = (n - 1) / 2;
   m = []; m.K = fineArt(hull.sprite) ? FINE : 1;     // a fine ship gets a fine flame
   for (let c = 0; c < n; c++) {
     let r = -1;
-    for (let y = 0; y < n; y++) if (def.rows[y][c] === "E") r = y;
+    for (let y = 0; y < n; y++) if (rows[y][c] === "E") r = y;
     if (r >= 0) m.push({ x: c - half, y: r - half + 0.5, n });
   }
   if (!m.length) m.push({ x: 0, y: half - 0.5, n });
-  exhaustMountCache.set(hull.id, m);
+  exhaustMountCache.set(rows, m);
   return m;
 }
 const EXH_DEEP = "#5c45b4";

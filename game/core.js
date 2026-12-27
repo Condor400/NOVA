@@ -55,8 +55,8 @@ function hullNow() {
 
 // ---------- SHIP STATS ----------
 // A ship's stats = CFG.stats base values, modified by (in this order):
-//   its boons (and boon cards picked this run, if enabled; a negative level is a penalty),
-//   mastery perks (and old Armory ranks, if CFG.armoryBonuses), its ship upgrades, depot items and charms.
+//   its boons (with its parts' boons, and boon cards picked this run, if enabled; a negative level is a penalty),
+//   mastery perks, its ship upgrades, depot items and charms.
 // Every modifier is { stat: { add, pct, mul } } per level:
 //   final = (base + sum add) x (1 + sum pct) x product mul, clamped and rounded.
 const STAT_DEFS = CFG.stats, STAT_IDS = Object.keys(STAT_DEFS);
@@ -73,8 +73,8 @@ function addMods(acc, mods, n, where) {
 // A ship's hit radius before boons: a circle with the same area as its sprite's drawn pixels, x stats.hitRadius.fromSprite.
 // Empty pixels don't count, so a small ship on a big grid stays small. Cached per sprite rows.
 const spriteHitCache = new WeakMap();
-function spriteHitRadius(ship) {
-  const d = STAT_DEFS.hitRadius, rows = (SPR[ship.sprite] || SPR.ship_arrow).rows;
+function spriteHitRadius(ship, fit) {
+  const d = STAT_DEFS.hitRadius, rows = fit ? fitArt(fit).plain : (SPR[ship.sprite] || SPR.ship_arrow).rows;
   if (!d.fromSprite) return d.base;
   let r = spriteHitCache.get(rows);
   if (r == null) {
@@ -88,25 +88,20 @@ const SHIP_UPGRADES = CFG.shipUpgrades;
 const upgradesFor = h => SHIP_UPGRADES.filter(u => (u.ships || []).includes(h.id) || (u.hulls || []).includes(h.hull));   // the ones this ship can have
 let upgradeTry = false;            // developer menu: fly with every upgrade the ship can have (never saved)
 const ownedUpgrades = h => upgradesFor(h).filter(u => upgradeTry || (prShop.up[h.id] || []).includes(u.id)).map(u => u.id);
-const armoryRanks = () => CFG.armoryBonuses ? prShop.r : {};
-const shipBuild = h => ({ ship: h, upgrades: armoryRanks(), owned: ownedUpgrades(h), mastery: masteryLv(h.id) });
-// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, owned: [ship upgrade ids], charms: [ids], mastery: lv, buffs, boosts, legends: {id: n} }
-// Armory ranks and mastery perks go into their own pile first: the ship's growth
-// (ships[].growth) scales the growth stats in it, capped by CFG.growth.cap.
+const shipBuild = h => ({ ship: h, fit: shipFit(h), owned: ownedUpgrades(h), mastery: masteryLv(h.id) });
+// o: { ship, fit: its parts (game/parts.js), runBoons: {id: lv}, owned: [ship upgrade ids], charms: [ids], mastery: lv, buffs, boosts, legends: {id: n} }
+// Mastery perks go into their own pile first: the ship's growth (ships[].growth)
+// scales the growth stats in it, capped by CFG.growth.cap.
 const GROWTH = CFG.growth || { stats: [], cap: {} }, GROW_STAT = new Set(GROWTH.stats);
 function computeStats(o) {
   const acc = {}, grow = {};
   for (const id of STAT_IDS) { acc[id] = { add: 0, pct: 0, mul: 1 }; grow[id] = { add: 0, pct: 0, mul: 1 }; }
-  const ship = o.ship || SHIPS[0];
-  for (const [id, lv] of Object.entries(ship.boons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, Math.min(lv, BOON[id].max || lv), "boon " + id);
+  const ship = o.ship || SHIPS[0], boons = { ...ship.boons }, parts = fitBoons(o.fit);
+  for (const id in parts) boons[id] = (boons[id] | 0) + parts[id];
+  for (const [id, lv] of Object.entries(boons)) if (BOON[id]) addMods(acc, BOON[id].mods, Math.min(lv, BOON[id].max || lv), "boon " + id);
   for (const [id, lv] of Object.entries(o.runBoons || {})) if (BOON[id]) addMods(acc, BOON[id].mods, lv, "boon " + id);
   if (o.mastery > 1) masteryMods(grow, o.mastery);                // ship mastery perks (game/pilot.js)
   if (o.buffs) depotMods(acc, o.buffs);                           // Supply Depot items bought this run (game/depot.js)
-  for (const t of CFG.upgrades) {
-    const r = (o.upgrades && o.upgrades[t.id]) | 0;
-    addMods(grow, t.mods, r, "upgrade " + t.id);
-    if (t.atRank) for (const k in t.atRank) if (r >= +k) addMods(grow, t.atRank[k], 1, "upgrade " + t.id);
-  }
   const g = ship.growth || 1;
   for (const id of STAT_IDS) {
     const a = acc[id], u = grow[id];
@@ -125,7 +120,7 @@ function computeStats(o) {
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
-    let v = ((id === "hitRadius" ? spriteHitRadius(ship) : d.base) + a.add) * (1 + a.pct) * a.mul;
+    let v = ((id === "hitRadius" ? spriteHitRadius(ship, o.fit) : d.base) + a.add) * (1 + a.pct) * a.mul;
     if (d.min != null) v = Math.max(d.min, v);
     if (d.max != null) v = Math.min(d.max, v);
     if (d.round === "floor") v = Math.floor(v + 1e-9); else if (d.round === "round") v = Math.round(v);
@@ -147,8 +142,8 @@ function shipRating(st, ship) {
   }
   return keys.length ? Math.round(100 * sum / keys.length) : 100;
 }
-// everything a ship can earn, for the Hangar's MAX rating
-const fullBuild = h => ({ ship: h, upgrades: CFG.armoryBonuses ? Object.fromEntries(CFG.upgrades.map(t => [t.id, t.max | 0])) : {},
+// everything a ship can earn, with the parts it has now at their top level, for the Hangar's MAX rating
+const fullBuild = h => ({ ship: h, fit: Object.values(shipFit(h) || {}).reduce((f, [id]) => fitWith(f, id, FIT_MAX), shipFit(h)),
   owned: upgradesFor(h).map(u => u.id), mastery: masteryMax() });
 function shipRatings(ship) {
   return { start: shipRating(computeStats({ ship }), ship),
@@ -170,8 +165,8 @@ function S() {
 const statOpts = buffs => Object.assign(shipBuild(hullNow()), { runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
   charms: prRun.charms, buffs, boosts: state === "title" ? null : evBoosts, legends: state === "title" ? null : legends });
 const statsDirty = () => { statFrame = -1; };
-// boon level: the ship's own plus this run's cards
-const bl = id => ((hullNow().boons || {})[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);
+// boon level: the ship's own and its parts', plus this run's cards
+const bl = id => ((hullNow().boons || {})[id] | 0) + (fitBoons(shipFit(hullNow()))[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);
 // for balancing: every ship's final stats with your current upgrades and mastery (in the browser console: novaShipStats())
 window.novaShipStats = (opts = {}) => {
   const rows = {};
@@ -267,7 +262,7 @@ function statVer() {
   if (statVerCache) return statVerCache;
   let h = 0x811c9dc5;
   try {
-    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT]);
+    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT, SHIP_PARTS.parts]);
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   } catch (e) {}
   return statVerCache = "b" + (CFG.balance || 1) + "-" + (h >>> 0).toString(36);   // CFG.balance: the balance pass

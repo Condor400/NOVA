@@ -65,7 +65,7 @@ const FINE_SPRITES = {
 			1: "#ffffff", 2: "#e8faff", 3: "#cbdcea", 4: "#a9c0d6", 5: "#869db4", 6: "#62798f", 7: "#465a72", 8: "#2c3a52", 9: "#1c273b", // hull, light to dark
 			c: "#c8f8ff", C: "player", d: "#2a8fb8", e: "#1f5a96", // canopy
 			v: "#cdbfff", V: "violet", w: "#7d68d6", b: "#5c45b4", x: "#3e2d85", // the Shipyard's trim, painted over the hull tones
-			O: "#ffb04a", p: "#d9702a" // engine
+			f: "#123a66", o: "#fff0c0", O: "#ffb04a", p: "#d9702a", q: "#8a3f1c", N: "#ffe08a" // canopy shade, engine, and the guns of its parts (data/parts.js)
 		}
 	},
 	ship_sparrowCompact: {

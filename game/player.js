@@ -230,34 +230,34 @@ function updateShip(dt) {
   if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
-// b80: gun muzzles come from the sprite: every "N" pixel (data/sprites.js), left to right, cached per hull.
+// b80: gun muzzles come from the sprite: every "N" pixel (data/sprites.js), left to right, cached per sprite.
 // Each is {x: across, y: back} from the sprite's center, in sprite pixels. Two or more: the gun fires from them in turn.
-const gunMountCache = new Map();
+const gunMountCache = new WeakMap();
 function gunMounts() {
-  const hull = hullNow() || {};
-  let m = gunMountCache.get(hull.id);
+  const rows = shipRows(hullNow());
+  let m = gunMountCache.get(rows);
   if (m) return m;
-  const def = SPR[hull.sprite] || SPR.ship_arrow, n = def.rows.length, half = (n - 1) / 2;
+  const n = rows.length, half = (n - 1) / 2;
   m = [];
-  for (let c = 0; c < n; c++) for (let y = 0; y < n; y++) if (def.rows[y][c] === "N") m.push({ x: c - half, y: y - half });
-  gunMountCache.set(hull.id, m);
+  for (let c = 0; c < n; c++) for (let y = 0; y < n; y++) if (rows[y][c] === "N") m.push({ x: c - half, y: y - half });
+  gunMountCache.set(rows, m);
   return m;
 }
 // b89 (Connor: signature bolts like the missiles under a jet's wings): the two wing racks, {x: across, y: back} from
 // the sprite's center: CFG.wingBolts.out of the way to the wingtip, on the sprite's widest row. ships[].wings overrides it.
-const wingMountCache = new Map();
+const wingMountCache = new WeakMap();
 function wingMount() {
-  const hull = hullNow() || {};
-  let m = hull.wings || wingMountCache.get(hull.id);
+  const hull = hullNow(), rows = shipRows(hull);
+  let m = hull.wings || wingMountCache.get(rows);
   if (m) return m;
-  const rows = (SPR[hull.sprite] || SPR.ship_arrow).rows, half = (rows.length - 1) / 2;
+  const half = (rows.length - 1) / 2;
   m = { x: 0, y: 0 };
   rows.forEach((r, y) => {
     const w = half - Math.min(r.search(/[^. ]/) < 0 ? half : r.search(/[^. ]/), half);
     if (w > m.x) m = { x: w, y: y - half };
   });
   m.x = Math.max(1, Math.round(m.x * CFG.wingBolts.out));
-  wingMountCache.set(hull.id, m);
+  wingMountCache.set(rows, m);
   return m;
 }
 // where the next signature bolt hangs (side -1 left, 1 right), on the field

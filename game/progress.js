@@ -8,7 +8,6 @@
 const PROG = {
   cur: ECO.currency, curIcon: "gem", curCol: "#6ffff0", rankName: ECO.rankName, unit: ECO.unit,
   lvAt: null, lvCol: VIOLET, goY: 126,
-  tracks: CFG.upgrades,
   charms: CFG.charms,
   get boons() { return ECO.levelUpBoonCards ? BOONS : []; },   // boon cards on level up (off: the ships carry their boons)
   warp: ECO.warp,                              // warp start: needs this Pilot Rank and a best wave this high
@@ -64,14 +63,10 @@ const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y 
 let prBankN = 0, prScrap = 0, prShop = null, prRankXP = 0, prBest = 0;   // prScrap: salvage scrap (b41)
 function prLoad() {
   try { const v = JSON.parse(localStorage.getItem(PR_BANK_KEY) || "{}"), n = v && Number(v.gems); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; prScrap = Math.max(0, (v && v.scrap) | 0); } catch (e) { prBankN = 0; prScrap = 0; }
-  prShop = { r: {}, own: [], eq: [], up: {}, s2: SHIPS[0].id, warp: 0 };   // r: old Armory ranks, up: { ship id: [ship upgrade ids] }; older saves' ability picks (s1, s3) are dropped
+  prShop = { own: [], eq: [], up: {}, s2: SHIPS[0].id, warp: 0 };   // up: { ship id: [ship upgrade ids] }; older saves' ability picks (s1, s3) are dropped
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
     if (s && typeof s === "object") {
-      for (const t of PROG.tracks) {
-        const had = ((s.r && s.r[t.id] != null) ? s.r[t.id] : (t.id === "focus" && s.r ? s.r.batt : 0)) | 0;
-        prShop.r[t.id] = clamp(had, 0, t.max);
-      }
       const ids = PROG.charms.map(c => c.id);
       if (Array.isArray(s.own)) prShop.own = s.own.filter(id => ids.includes(id) || SHIP_IDS.includes(id));   // charms and Hangar ships
       if (Array.isArray(s.eq)) prShop.eq = s.eq.filter(id => ids.includes(id) && prShop.own.includes(id)).slice(0, 6);
@@ -126,6 +121,7 @@ const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 function prStart() {
   prRun = { boons: {}, charms: [], s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
+  prRun.fit = fitOf(yard[FIT_SHIP]);
   prChoice = null; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
   const w = prShop.warp > 0 ? PROG.warp[prShop.warp - 1] : null;
@@ -153,7 +149,7 @@ function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
   return [...shipAbilityIds(hullNow()).map(id => "ABILITY " + nm(ABILITIES, id)), ...[shipWingman(hullNow())].filter(Boolean).map(A => "ALLY " + A.name), "SHIP " + nm(SHIPS, prRun.s2),
     ...prRun.charms.map(id => "CHARM " + nm(PROG.charms, id)),
-    ...PROG.tracks.filter(t => armoryRanks()[t.id] > 0).map(t => t.name + " " + prShop.r[t.id]),
+    ...Object.values(shipFit(hullNow()) || {}).map(([id, lv]) => "PART " + fitName(FIT_PART[id]) + " " + lv),
     ...ownedUpgrades(hullNow()).map(id => "UPGRADE " + nm(SHIP_UPGRADES, id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
 }
@@ -162,7 +158,7 @@ function prStatMeta(warp) {
   const st = S(), stats = {};
   for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
   let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
-  return { ship: prRun.s2, ab: [prSlot(0) || "", prSlot(1) || "", (shipWingman(hullNow()) || { id: "" }).id], ch: prRun.charms.slice(), ar: Object.assign({}, armoryRanks()), up: ownedUpgrades(hullNow()),
+  return { ship: prRun.s2, ab: [prSlot(0) || "", prSlot(1) || "", (shipWingman(hullNow()) || { id: "" }).id], ch: prRun.charms.slice(), pt: Object.values(shipFit(hullNow()) || {}), up: ownedUpgrades(hullNow()),
     rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats, scr: statScreen() };
 }
 // between waves: true while boon cards are open (the game waits)
@@ -212,7 +208,7 @@ function prUpdate(dt) {
   if (prRun.lvFlash > 0) prRun.lvFlash -= dt;
 }
 // mid-run save and resume
-const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls });
+const prSaveRun = () => ({ b: prRun.boons, c: prRun.charms, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls, pt: prRun.fit });
 function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
   if (d.b && typeof d.b === "object") for (const b of PROG.boons) if (d.b[b.id]) prRun.boons[b.id] = Math.max(0, d.b[b.id] | 0);
@@ -220,6 +216,7 @@ function prLoadRun(d) {
   if (shipOwned(d.s2)) prRun.s2 = d.s2;
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
+  prRun.fit = fitClean(d.pt) || prRun.fit;
   prRun.pending = clamp(d.p | 0, 0, 9); prRun.rerolls = clamp(d.r | 0, 0, 9);
 }
 
