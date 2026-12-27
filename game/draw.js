@@ -499,6 +499,7 @@ function draw() {
   drawGlows(p);                                    // halos of everything bright (game/fx.js)
   for (const g of gems) {
     if (g.life < 1.5 && Math.floor(time * 10) % 2) continue;
+    if (g.core) { drawCore(g); continue; }           // an ability core
     if (g.crate) { drawCrate(g); continue; }         // b41: a salvage crate (a ship part)
     const sheen = FINE > 1 ? ["gem", "gem1", "gem", "gem2"][Math.floor(time * 5 + g.x * 0.05) % 4] : "gem";   // iridium: its facets catch the light in turn
     drawWrapped(sprite(sheen, p, false, true), g.x, g.y);
@@ -929,6 +930,21 @@ function drawBox(p) {
     document.head.appendChild(l);
   } catch (e) {}
 })();
+
+// an ability core on the field: a bright ball that beats like a heart, with two sparks circling it
+function drawCore(g) {
+  const beat = Math.pow(Math.abs(Math.sin(time * 3)), 6), x = g.x, y = g.y;
+  pixRing(x, y, 6 + beat, CORE_COL, 18, 1, time * 1.5);
+  if (FINE > 1) { fineDisc(x, y, 3.4, "#3f7a1c"); fineDisc(x, y, 2.7, CORE_COL); fineDisc(x - 0.6, y - 0.6, 1 + beat * 0.7, "#ffffff"); }
+  else {
+    const X = Math.round(x), Y = Math.round(y) + TOP;
+    ctx.fillStyle = "#3f7a1c"; ctx.fillRect(X - 2, Y - 3, 5, 7); ctx.fillRect(X - 3, Y - 2, 7, 5);
+    ctx.fillStyle = CORE_COL; ctx.fillRect(X - 1, Y - 2, 3, 5); ctx.fillRect(X - 2, Y - 1, 5, 3);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(X - 1, Y - 1, beat > 0.4 ? 3 : 2, beat > 0.4 ? 3 : 2);
+  }
+  ctx.fillStyle = "#ffffff";
+  for (const a of [0, Math.PI]) pip(x + Math.cos(time * 4 + a) * 5, y + Math.sin(time * 4 + a) * 5, 1);
+}
 
 // b41: a salvage crate on the field: a 7x7 gold-banded box with a blinking light
 function drawCrate(g) {
