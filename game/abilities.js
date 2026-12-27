@@ -663,7 +663,7 @@ function wingAvoid(w, A) {
       dodge(v.x, v.y, 0, 0, v.h + 2, 2);
       if (v.tide && !v.tide.gone) dodge(v.tide.x, v.tide.y, v.tide.vx, v.tide.vy, 8, 2);
     } else if (v.id === "pulsar") {
-      dodge(v.x, v.y, 0, 0, E.coreR + 2, 2);
+      dodge(v.x, v.y, 0, 0, v.coreR + 2, 2);
       if (v.ph === "warn" || v.ph === "on") {
         // a beam sweeps round at v.w rad/s, or holds still (0). Behind it is safe for the rest of its sweep. While it
         // only warns, an escort the sweep is coming for slips across the line to behind it; once it is on,

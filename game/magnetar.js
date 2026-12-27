@@ -25,7 +25,7 @@ const MAGNETAR = {
       if (!(sp > 0)) continue;
       const a = m.way * F.shots * (1 - d / v.reach) / sp * dt, c = Math.cos(a), s = Math.sin(a), vx = q.vx;     // it turns, and keeps its speed
       q.vx = vx * c - q.vy * s; q.vy = vx * s + q.vy * c;
-      if (d < v.E.coreR) q.life = 0;
+      if (d < v.coreR) q.life = 0;
     }
   },
   flip(v, F) {

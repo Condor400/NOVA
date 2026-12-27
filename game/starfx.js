@@ -8,6 +8,7 @@ const STARFX = {
     blue: ["#f2f8ff", "#a8d4ff", "#5a9cff", "#2a3cd8"],
     violet: ["#faf2ff", "#d0b4ff", "#9a6cff", "#4a20c0"],
     gold: ["#fff6d8", "#ffd98a", "#ff9a3a", "#c0301a"],
+    neutron: ["#f4fbff", "#a6dcff", "#4f8cff", "#2430c4"],
     rose: ["#fff0ea", "#ffc08a", "#ff5a8c", "#8a0a5a"],
   },
   hash(n) { const z = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return z - Math.floor(z); },
@@ -36,6 +37,64 @@ const STARFX = {
       for (let j = 0; j <= 9; j++) { const an = b - Math.PI / 2 + j / 9 * Math.PI; ctx.fillStyle = j % 3 ? main : pale; pip(cx + Math.cos(an) * r, cy + Math.sin(an) * r, 0.67); }
     }
     ctx.globalAlpha = 1;
+  },
+  // the lone neutron star (waves 6 and 7): a small, dense ball that whirls on a leaning axis. Its crust is specks fixed to the
+  // ball, so they stream across it; two hot caps, off the axis, flash round with every turn, and its rim sheds light.
+  // R: px of its disc. o: { roll: how far it has turned, dir: which way, heat: 0..1 brighter }
+  neutron(x, y, a, R, o = {}) {
+    const [pale, core, main, deep] = this.HUES.neutron, Y = y + TOP, roll = (o.roll || 0) * (o.dir || 1), dir = o.dir || 1, heat = o.heat || 0, lean = 0.42 * dir + 0.06 * Math.sin(time * 0.9);
+    const ca = Math.cos(lean), sa = Math.sin(lean), H = this.hash, small = R < 5;
+    // a spot on the ball (lat, lon) -> where it shows, and how squarely it faces us (< 0: round the back)
+    const at = (lat, lon, r) => { const c = Math.cos(lat), u = Math.sin(lon) * c * r * 1.05, w = -Math.sin(lat) * r * 0.97; return [x + u * ca - w * sa, Y + u * sa + w * ca, Math.cos(lon) * c]; };
+    evGlow(x, Y, R * (4.4 + 1.2 * heat), [[0, rgba(core, 0.6)], [0.24, rgba(main, 0.36)], [0.55, rgba(deep, 0.16)], [1, rgba(deep, 0)]], a, true);
+    this.add();
+    const ring = (from, n) => {                      // light flung off its equator, trailing the turn: the far half first, then the near half
+      for (let i = 0; i < n; i++) {
+        const k = (H(i + 60) + time * (0.5 + 0.4 * H(i + 160))) % 1, an = H(i + 260) * 6.283 + roll * 0.5 - dir * k * 2.2, s = Math.cos(an);
+        if (s > 0 !== from) continue;
+        const r = R * (1.15 + 1.5 * k), u = Math.sin(an) * r, w = s * r * 0.3;
+        ctx.globalAlpha = a * (from ? 0.9 : 0.5) * (1 - k); ctx.fillStyle = i % 5 ? this.ramp([core, main, deep], k) : "#ffffff";
+        pip(x + u * ca - w * sa, Y + u * sa + w * ca, k < 0.35 ? 1 : 0.67);
+      }
+    };
+    ring(false, small ? 24 : 110);
+    for (const s of [1, -1]) for (let i = 0; i < (small ? 5 : 26); i++) {      // a wisp streaming off each pole
+      const k = (H(i + 400) + time * 1.1) % 1, d = R * (0.9 + 1.7 * k), w = (H(i + 500) - 0.5) * R * (0.25 + 0.9 * k);
+      ctx.globalAlpha = a * 0.7 * (1 - k); ctx.fillStyle = this.ramp([pale, core, main], k); pip(x + w * ca + s * d * sa, Y + w * sa - s * d * ca, 0.67);
+    }
+    this.done();
+    ctx.save(); ctx.translate(x, Y); ctx.rotate(lean); ctx.scale(1.05, 0.97);     // the ball: it bulges a little at the waist, and its rim is bluer than its face
+    evGlow(0, 0, R * 1.12, [[0, "#e6f5ff"], [0.4, core], [0.78, main], [0.88, rgba(main, 0.75)], [1, rgba(main, 0)]], a);
+    ctx.restore();
+    for (let i = 0, n = small ? 26 : Math.round(R * R * 5); i < n; i++) {
+      const lat = Math.asin(H(i + 900) * 1.9 - 0.95), [px, py, f] = at(lat, H(i + 1300) * 6.283 + roll, R * 0.97), band = Math.sin(lat * 7 + H(i) * 1.4);
+      if (f < 0.08) continue;
+      ctx.globalAlpha = a * Math.min(1, 0.25 + f); ctx.fillStyle = band > 0.35 ? (i % 3 ? "#ffffff" : pale) : band > -0.35 ? core : i % 2 ? main : deep;
+      pip(px, py, 0.67);
+    }
+    for (const s of [1, -1]) {                       // the hot caps at its magnetic poles
+      const [px, py, f] = at(0.62 * s, roll + (s > 0 ? 0 : Math.PI), R * 0.9);
+      if (f > 0) evGlow(px, py, R * (0.4 + 0.45 * f), [[0, "#ffffff"], [0.3, "rgba(255,220,250,0.75)"], [1, "rgba(200,140,255,0)"]], a * Math.min(1, f * 1.6), true);
+    }
+    this.add(); ring(true, small ? 24 : 110); this.done();
+  },
+  // dust falling in on three arms, wound round by the spin: soft light under a stream of specks that heat up as they near the star.
+  // ang: how far the arms have turned
+  inflow(x, y, a, cols, r0, r1, ang, dir) {
+    const Y = y + TOP, arm = (s, r) => ang * dir + s * 2.094 - dir * 2.3 * Math.log(r / r0);
+    this.add();
+    for (let s = 0; s < 3; s++) for (let j = 0; j < 9; j++) {
+      const k = j / 9, r = r0 * Math.pow(r1 / r0, 0.25 + 0.7 * k), an = arm(s, r);
+      evGlow(x + Math.cos(an) * r, Y + Math.sin(an) * r, 7 + 20 * k, [[0, rgba(cols[2], 0.2)], [1, rgba(cols[3], 0)]], a * (1 - 0.75 * k), true);
+    }
+    this.add();
+    for (let i = 0; i < 420; i++) {
+      const k = 1 - (this.hash(i + 30) + time * (0.1 + 0.07 * this.hash(i + 830))) % 1, r = r0 * Math.pow(r1 / r0, 0.12 + 0.88 * Math.pow(k, 0.8)), off = this.hash(i + 1630) - 0.5;
+      const an = arm(i % 3, r) + off * Math.abs(off) * 3.2;
+      ctx.globalAlpha = a * Math.min(1, (1 - k) * 5) * (0.95 - 0.6 * k) * (0.6 + 0.4 * this.hash(i + Math.floor(time * 6))); ctx.fillStyle = i % 9 ? this.ramp(cols, 0.12 + k * 0.85) : "#ffffff";
+      pip(x + Math.cos(an) * r, Y + Math.sin(an) * r, k < 0.55 ? 1 : 0.67);
+    }
+    this.done();
   },
   // magnetic field lines out of one pole and into the other, both sides, as specks running along them. way: which way they run
   dipole(x, y, a, cols, L, turn, way, shells = 2, gap = 3.4, line = 0) {
