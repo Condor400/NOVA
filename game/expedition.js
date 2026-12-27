@@ -53,7 +53,7 @@ const partNames = (ship, M) => M.parts.map(p => salvPart(ship, p).name).join(" +
 function dive(ship) {
   const M = ship ? missionNext(ship) : null;
   diveMission = M ? { ship, at: wave, M } : null;
-  if (M && runSt) runSt.mi.push([ship, M.parts.join("+"), wave, 0]);
+  if (runSt) runSt.mi.push(M ? [ship, M.parts.join("+"), wave, 0] : ["", "", wave, 0]);      // [""]: on without a mission
   exitOpen = false; depotLeave();
 }
 // the last boss of a mission went down: its parts go straight onto the blueprint
@@ -95,7 +95,7 @@ function expeditionBoss() {
 // each finale counts once a run, also after a RESUME
 function finaleBoss() {
   if (!isFinale(wave) || !runSt || runSt.wn.includes(wave)) return;
-  runSt.wn.push(wave);
+  runSt.wn.push(wave); statMile("win", prRun.s2, wave);
   const r = winRow(prRun.s2), secs = Math.round(runSt.d);
   r.n++;
   // the clock only counts for a full expedition from sector 1

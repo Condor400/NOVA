@@ -29,6 +29,8 @@ update = function (dt) {
   if (DEV.inf) statFlag("inf");
   if (DEV.oneHit) statFlag("onehit");
   if (DEV.speed !== 1) statFlag("speed");
+  if (upgradeTry) statFlag("upgrades");
+  if (fitTry) statFlag("parts");
   if (DEV.inf) {                                   // every ability use back, the wingman ready
     abUses = useCap(); useWait = 0; allyTimer = 0;
   }
@@ -155,7 +157,7 @@ function devSpawnRock(size, iron) { if (devInRun()) edgeRock(size, !!iron); }
 function devSpawnGem() {
   if (!devAlive()) return;
   const a = Math.random() * Math.PI * 2;
-  gems.push({ x: wrapX(ship.x + Math.cos(a) * 30), y: wrapY(ship.y + Math.sin(a) * 30), vx: 0, vy: 0, life: gemLife() });
+  gems.push({ x: wrapX(ship.x + Math.cos(a) * 30), y: wrapY(ship.y + Math.sin(a) * 30), vx: 0, vy: 0, life: gemLife(), src: "dev" });
 }
 function devClearRocks() { if (devInRun()) { for (const r of rocks) explode(r.x, r.y, "#888888", 4, 20); rocks = []; } }
 function devClearRaiders() {

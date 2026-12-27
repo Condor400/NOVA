@@ -68,7 +68,7 @@ function pilotRankCheck() {
   while (pilot.seen < r) {
     pilot.seen++;
     const n = rankReward(pilot.seen);
-    earn(n, "rank", "vault");
+    earn(n, "rank", "vault"); statMile("rank", "pilot", pilot.seen);
     pilotToast({ kind: "rank", text: "RANK " + pilot.seen + " " + rankTitle(pilot.seen), sub: "+" + n + " " + CURRENCY + " TO THE VAULT", col: VIOLET });
     for (const u of prUnlocks()) if (u.rank === pilot.seen) { pilotToast({ kind: "unlock", text: "UNLOCKED", sub: u.text, col: "#ffd23a" }); pilot.news++; }
   }
@@ -90,6 +90,7 @@ function pilotXP(n) {
   pilot.mast[id] = masteryXP(id) + n;
   const lv = masteryLv(id);
   if (lv > before) {
+    statMile("mastery", id, lv);
     const pk = masteryPerk(lv);
     pilotToast({ kind: "mastery", text: hullNow().name + " MASTERY " + lv, sub: pk ? pk.text : "", col: PLAYER_COL });
     if (pk) pilot.news++;
@@ -123,7 +124,7 @@ function chalDone(i) {
   const c = pilot.chal[i], T = PILOT.challengeTiers[c.tier];
   pilot.chal.splice(i, 1);
   pilot.chal.splice(i, 0, chalNew());
-  earn(T.gems, "challenge", "vault"); prRankXP += T.xp;
+  earn(T.gems, "challenge", "vault"); prRankXP += T.xp; statInto("xb", "challenge", T.xp);
   pilotToast({ kind: "chal", text: "CHALLENGE DONE", sub: "+" + T.xp + " XP +" + T.gems + " " + CURRENCY + " TO THE VAULT", col: "#62eaff" });
   beep(1046, 0.08); beep(1568, 0.16);
   pilotRankCheck(); prSave(); pilotSave();
@@ -147,7 +148,7 @@ function medal(id, x, y) {
   medalRun.got[id] = (medalRun.got[id] | 0) + 1; medalRun.n++;
   pilot.medals[id] = (pilot.medals[id] | 0) + 1;
   const pts = addScore(m.points != null ? m.points : T.points, "medal");
-  prXP(T.xp);
+  prXP(T.xp, "medal");
   statAdd("medal " + m.name);
   if (x != null) medalPopup(x, y, m, pts);
   else pilotToast({ kind: "medal", m, text: m.name, sub: "+" + pts, col: T.col });

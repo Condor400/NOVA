@@ -38,6 +38,7 @@ function profileReload() {
   earnedThisGame = []; achStat = {};
   mnu.save = null;
   statsDirty();
+  mileStart();
   profRec = null;
 }
 function profileErase() {

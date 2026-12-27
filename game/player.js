@@ -288,9 +288,10 @@ function sigStreakSet(n) {
   return true;
 }
 function sigStreakHit() {                                             // you destroyed a fast meteor (killComet)
-  if (state === "play") sigStreakSet(sigStreak + 1);
+  if (state === "play") { statStreak(1); sigStreakSet(sigStreak + 1); }
 }
 function sigStreakMiss() {                                            // one got away (updateComets)
+  statStreak(2);
   if (!depotTimedOn("streak")) sigStreakSet(sigStreak - CFG.sigStreak.drop);   // STREAK LOCK, from a depot
 }
 // true when the next round takes a signature bolt with it: once it has re-armed on a streak, or always in OVERDRIVE

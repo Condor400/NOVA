@@ -175,7 +175,7 @@ function alphaDamage(g, dmg) {
 // what a won fight pays, whether it went down or fled: points, iridium, an ability core and XP
 function alphaPay(g) {
   const G = g.D;
-  for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife });
+  for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife, src: g.kind });
   dropCore(g.x, g.y);
   popup(g.x, g.y - 8, addScore(G.points * g.visit, "alpha")); prXP(G.xp);
 }

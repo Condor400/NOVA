@@ -120,14 +120,15 @@ const partsData = () => yard[FIT_SHIP];
 const partShown = () => partPick && FIT_PART[partPick].slot === partSlot ? partPick : fitOf(partsData())[partSlot][0];
 function partFit(id) {
   yardChange(d => { d.builds[d.build][FIT_PART[id].slot] = id; });
+  mileParts();
   statsDirty();
 }
 // buys a part (and fits it), or its next level
 function partBuy(id) {
   const lv = partLevel(id), cost = { gems: lv ? SHIP_PARTS.levelPrice : SHIP_PARTS.price, from: "vault" };
   if (lv >= partMax(id) || !pay(cost, "part." + id)) { beep(160, 0.1); return; }
-  partLevels[id] = lv + 1; yardSave();
-  if (!lv) partFit(id);
+  partLevels[id] = lv + 1; yardSave(); statMile("part", id, lv + 1);
+  if (lv) mileParts(); else partFit(id);
   statsDirty(); beep(lv ? 988 : 880, 0.08); beep(1318, 0.12);
 }
 function partsButtons(L, add) {
