@@ -149,7 +149,7 @@ EV_TYPES.kilonova = {
   pay(v, E) {
     v.paid = true;
     const n = E.merge.gems, a0 = rnd(0, Math.PI * 2);
-    for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; gems.push({ x: v.x + Math.cos(a) * 24, y: v.y + Math.sin(a) * 24, vx: Math.cos(a) * 45, vy: Math.sin(a) * 45, life: gemLife() }); }
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; gems.push({ x: v.x + Math.cos(a) * 24, y: v.y + Math.sin(a) * 24, vx: Math.cos(a) * 45, vy: Math.sin(a) * 45, life: gemLife(), src: "kilonova" }); }
   },
   clear(v, E) {
     if (!v.stage.merge) return;

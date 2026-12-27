@@ -346,7 +346,7 @@ function grantCache(id, x, y) {
   const D = AREAS.events.derelict, C = D.cacheTypes[id];
   if (!C) return;
   if (C.mods && C.secs) { evBoosts[id] = { t: C.secs, max: C.secs }; statsDirty(); }
-  if (C.uses) abGive(C.uses);
+  if (C.uses) abGive(C.uses, "cache");
   if (C.shield && ship && !guardUp) { guardUp = true; guardSrc = "ship"; }
   if (C.orbiters) fillOrbiters();
   spark(x, y, C.col, 30, 90, 0.8, true); spark(x, y, "#ffffff", 12, 60);

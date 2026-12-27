@@ -10,7 +10,8 @@ function devRunsLoad() {
   try { const a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]"); return Array.isArray(a) ? a.filter(r => r && typeof r === "object") : []; } catch (e) { return []; }
 }
 function devRunsClear() {
-  try { localStorage.setItem(RUNS_KEY, "[]"); localStorage.removeItem(LIFE_KEY); } catch (e) {}
+  try { localStorage.setItem(RUNS_KEY, "[]"); localStorage.removeItem(LIFE_KEY); localStorage.removeItem(LOG_KEY); } catch (e) {}
+  mileStart();
   devPage = 0;
 }
 const devShipName = id => ((SHIPS.find(h => h.id === id) || {}).name || id || "?").toUpperCase();
@@ -53,15 +54,34 @@ function devRunsDraw(col) {
   });
   const pages = Math.max(1, Math.ceil(runs.length / DEV_RUNS_PER));
   mText((devPage + 1) + "/" + pages + "   ORANGE: CHEATS OR TUNING", W / 2, 219, "#888888", 1, "center");
-  mText("THE FULL SAVE (PROFILE, BACK UP) HAS THESE TOO.", W / 2, 207, "#666666", 1, "center");
+  const G = mileLoad(), now = mileTotals();
+  if (G) mText("PROGRESS LOG: " + G.ev.length + " ENTRIES IN " + (now.waves - G.start.waves) + " WAVES", W / 2, 207, "#b8ff6a", 1, "center");
 }
 
 // ----- export -----
+// The JSON to paste: the progress log and the profile as it is now (game/milestones.js), lifetime totals, then runs, newest
+// first, as many as fit in DEV_EXPORT_MAX letters. Empty lists and what is there twice are left out of the runs.
+const DEV_EXPORT_MAX = 250000;
+function devRunsExport() {
+  const all = devRunsLoad(), runs = [], ships = new Set(), empty = v => v == null || v === "" || typeof v === "object" && !Object.values(v).some(x => !empty(x));
+  const D = { app: "NOVA", kind: "run-stats", exportedAt: new Date().toISOString(), ver: statVer(), log: mileLoad(), now: mileNow(), life: statLifeLoad(), older: 0, runs };
+  let size = JSON.stringify(D).length;
+  for (const r of all) {
+    const q = {}, m = { ...r.m }, key = JSON.stringify([m.ver, m.ship, m.pt, m.up, m.mast]);
+    if (m.st && ships.has(key)) m.st = "same";       // the stats of a newer run in the same ship, parts and mastery
+    for (const k in r) if (!["lo", "p", "c", "m"].includes(k) && !empty(r[k])) q[k] = r[k];
+    q.m = m;
+    const n = JSON.stringify(q).length + 1;
+    if (size + n > DEV_EXPORT_MAX) break;
+    size += n; runs.push(q); ships.add(key);
+  }
+  D.older = all.length - runs.length;
+  return { text: JSON.stringify(D), runs: runs.length, older: D.older };
+}
 function devRunsCopyJSON() {
-  const text = JSON.stringify({ app: "NOVA", kind: "run-stats", exportedAt: new Date().toISOString(), ver: statVer(),
-    life: statLifeLoad(), runs: devRunsLoad() });
+  const { text, runs, older } = devRunsExport();
   profIO("backup", { title: "RUN STATS (JSON)", text,
-    note: "Every run in full plus lifetime totals. Tap COPY and paste it into a note or a file for analysis. Field names are explained in game/core.js (run stats)." });
+    note: "Your progress log, lifetime totals and " + (older ? "the newest " + runs + " runs (" + older + " older ones are left out to keep it short)" : "every run") + ", " + Math.ceil(text.length / 1000) + " KB. Tap COPY and paste it into the chat." });
 }
 const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2", "wingman", "charms", "mastery", "rank", "warp", "startWave", "wave", "wavesCleared",
   "score", "secs", "kills", "livesLost", "topDeath", "elites", "bossFights", "bossKills", "bossSecs", "ab1Uses", "ab1Fizz", "ab1Waste", "ab2Uses", "ab2Fizz", "ab2Waste", "wingmanUses",
@@ -72,7 +92,17 @@ const DEV_CSV_COLS = ["date", "end", "dev", "ver", "ship", "ability1", "ability2
   "device", "field", "avgSpeed", "avgSpeedPct", "maxSpeed", "thrustPct", "coastPct", "stillPct", "firePct",
   "gunShots", "gunHits", "gunAccuracy", "sigShots", "sigHits", "sigAccuracy",
   "gunAliens", "gunLarvae", "gunMeteors", "sigAliens", "sigLarvae", "sigMeteors", "ab1Aliens", "ab1Larvae", "ab1Meteors", "ab2Aliens", "ab2Larvae", "ab2Meteors", "wingmanAliens", "wingmanLarvae", "wingmanMeteors",
-  "killsBy", "bossDamageBy", "miniBossDamageBy", "gunKillsDuring", "savedFrom", "losses", "bosses", "miniBosses", "depotItems", "wins"];
+  "killsBy", "bossDamageBy", "miniBossDamageBy", "gunKillsDuring", "savedFrom", "losses", "bosses", "miniBosses", "depotItems", "wins",
+  "iridiumFrom", "vaultPaid", "vaultEnd", "usesFrom", "usesLeft", "coresGot", "coresFromJobs", "coresWasted", "streakSecs", "fastMeteorsShot", "fastMeteorsMissed", "streaksLost", "streakLockSecs",
+  "allyWaves", "allySecs", "allyDown", "contracts", "missions", "xpFrom", "masteryEnd", "masteryXP"];
+// the v 5 columns (economy, uses, streak, ally); blank for older runs
+function devV5(r) {
+  if (!(r.v >= 5)) return Array(21).fill("");
+  const list = o => Object.entries(o || {}).map(([k, v]) => k.replace(/ /g, "_") + ":" + v).join(" "), sg = r.sg || [[]];
+  return [list(r.gi), list(r.vi), r.vb, list(r.au), r.ul, ...r.co, sg[0].map(v => v | 0).join("/"), ...sg.slice(1), ...r.al,
+    (r.jb || []).map(j => j[0] + "@" + j[1] + ":" + (j[4] ? "paid" : j[2] + "of" + j[3])).join(" "),
+    (r.mi || []).map(a => (a[0] ? a[0] + "." + a[1] + (a[3] ? ":won" : ":not_won") : "none")).join(" "), list(r.xb), ...(r.mx || ["", ""])];
+}
 // the v 4 columns (sources, flight, fights); blank for older runs. Lists read "name:value name:value"
 function devV4(r) {
   const m = r.m || {};
@@ -104,6 +134,7 @@ function devDefence(r) {
     ev[2] | 0, sbs.ship | 0, sbs.plate | 0, sbs.orbiter | 0, ev[3] | 0, boss(6), boss(7), boss(8), boss(9)];
 }
 function devRunCSVRow(r) {
+  if (r.ab && r.ab.length === 2 && r.m && r.m.ab) r = { ...r, ab: [r.ab[0], [], r.ab[1]], m: { ...r.m, ab: [r.m.ab[0], "", r.m.ab[1]] } };   // one ability and the ally: no ability 2
   const m = r.m || {}, ab = r.ab || [[], []], ss = r.ss || {}, bs = r.bs || [], dp = r.dp || [], waves = r.waves || [];
   const q = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const top = devTop(r.dc, 1)[0];
@@ -117,7 +148,7 @@ function devRunCSVRow(r) {
     ...[0, 1, 2, 3].map(i => (r.gm || [])[i] | 0), (r.cr || []).length, (r.cr || []).filter(c => c[3] === 1).length, r.xp | 0, r.xl | 0, r.xw | 0, medals,
     ...devDefence(r),
     ss.meteor | 0, ss.raider | 0, ss.elite | 0, ss.boss | 0, ss.comet | 0, ss.flitter | 0, ss.gem | 0, ss.medal | 0,
-    waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" "), ...devV4(r), (r.wn || []).length];
+    waves.map(w => w[7] || "").join(" "), waves.map(w => w[8] || "-").join(" "), ...devV4(r), (r.wn || []).length, ...devV5(r)];
   return row.map(q).join(",");
 }
 function devRunsCopyCSV() {

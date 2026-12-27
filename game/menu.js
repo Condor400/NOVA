@@ -294,9 +294,10 @@ function menuWriteSave() {
 }
 // NEW GAME instead of RESUME: the saved run goes into the run history as a quit
 function menuAbandonSave(r) {
-  if (!r || !r.run || typeof r.run !== "object" || (r.run.v !== 1 && r.run.v !== 2)) return;
+  if (!r || !r.run || typeof r.run !== "object" || !(r.run.v >= 1 && r.run.v <= STAT_V)) return;
   runSt = statNorm(r.run);
-  statsEnd(r.data && r.data.score | 0, "quit");
+  runSt.gm[3] += r.data.purse | 0;                     // what it carried is lost with it
+  statsEnd(r.data.score | 0, "quit", r.data);
 }
 function menuResume() {
   const r = mnu.save;

@@ -98,7 +98,7 @@ function collectGem(g, swept) {
   }
   if (g.core) { g.life = 0; g.got = 1; explode(g.x, g.y, CORE_COL, 14, 45); takeCore(); return; }
   g.life = 0; g.got = 1; popup(g.x, g.y - 6, addScore(gemPoints(), "gem")); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
-  medalGem(); gemGot();
+  medalGem(); gemGot(g.src);
   // points and the currency (into the purse), and it brings back gemOrbiter of the orbiters the ship lost this
   // sector (not under NO RESUPPLY)
   if (!SEC().noOrbiters) for (let k = 0; k < st.gemOrbiter && restoreOrbiter(); k++);
@@ -351,7 +351,7 @@ function addScore(n, src) {
 function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = PLR.deathSecs; respawnWait = 0;
-  waveLost = true; cleanRun = 0; medalShipLost(); sigStreak = 0;
+  waveLost = true; cleanRun = 0; medalShipLost(); if (sigStreak) statStreak(3); sigStreak = 0;
   lance = null; nova = null; seekers = []; miniNovas = []; drive = null; arcField = null; arcFxs = []; customFx = []; evBoosts = {}; clearB83(); statsDirty();
   explode(ship.x, ship.y, pal().pl, 30, 55);
   explode(ship.x, ship.y, pal().plHi, 16, 30);
@@ -390,6 +390,7 @@ function startGame(order = null) {
   lastCometWave = wave - 1;                          // the first comet can come from the next wave on
   Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // a warp start can begin beside a pulsar or a black hole
   setRoute(wave); makeStars(); spawnWave(); routeBanner(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));
+  if (coreAbility()) statInto("au", "free", CFG.loadout.freeUses);
   if (order) prepPay(order);
   if (prRun.pending > 0) prOpenCards();
 }

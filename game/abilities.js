@@ -9,11 +9,11 @@
 // You pick one ability in the LAUNCH BAY (game/prep.js): the ship's own, or on the SPARROW any your rank has opened. A run starts with CFG.loadout.freeUses
 // uses; more are bought there or at a Supply Depot, and a few finds give one. Nothing recharges it,
 // and CFG.loadout.useGap s have to pass between two uses.
-// add n uses, as many as the ship can hold; returns how many fitted
-function abGive(n = 1) {
+// add n uses, as many as the ship can hold; returns how many fitted. src: where they came from, for the run stats
+function abGive(n = 1, src = "other") {
   const got = clamp(useCap() - abUses, 0, n), A = slotAbility(0);
   if (!A || got <= 0) return 0;
-  abUses += got; statAbility(0, 2, got); sfx.charged();
+  abUses += got; statAbility(0, 2, got); statInto("au", src, got); sfx.charged();
   if (ship) popup(ship.x, ship.y - 10, A.name + " +" + got);
   return got;
 }
@@ -31,14 +31,14 @@ function mergeCores() {
   const A = coreAbility(), need = A ? coreNeed(A) : 1;
   let n = 0;
   if (!A) return 0;
-  while (abCores >= need && abUses < useCap()) { abCores -= need; n += abGive(1); }
-  abCores = Math.min(abCores, need);
+  while (abCores >= need && abUses < useCap()) { abCores -= need; n += abGive(1, "core"); }
+  if (abCores > need) { statCore(2, abCores - need); abCores = need; }
   return n;
 }
-function takeCore() {
+function takeCore(src) {
   const A = coreAbility();
   if (!A) return;
-  abCores++; statPower("ability core");
+  abCores++; statPower("ability core"); statCore(src === "job" ? 1 : 0);
   if (mergeCores()) return;                          // abGive says so itself
   sfx.crate();
   if (ship) popup(ship.x, ship.y - 10, abCores >= coreNeed(A) ? "CORES FULL" : "CORE " + abCores + " OF " + coreNeed(A));
@@ -788,7 +788,7 @@ function wingHit(w) {
   w.hp--; w.shT = A.shieldRegen || 0;
   if (w.hp > 0) { explode(w.x, w.y, "#5dff8a", 10, 40); sfx.bump(); return; }
   explode(w.x, w.y, "#5dff8a", 16 * big, 55); explode(w.x, w.y, "#ffb04a", 10 * big, 40); sfx.orbLost();
-  w.gone = true; w.outT = 0;                       // shot down: no warp-out ring
+  w.gone = true; w.outT = 0; statAllyLost();       // shot down: no warp-out ring
 }
 // one escort touching things: alien shots and rams hurt it; it breaks a meteor it can't dodge
 function wingTouch(w, A) {

@@ -123,7 +123,8 @@ function vendorOpen(id) {
 onEcon((type, d) => {
   if (!runSt) return;
   const g = runSt.gm || (runSt.gm = [0, 0, 0, 0, 0]);
-  if (type === "earn" && d.to === "purse") g[0] += d.n;
+  if (type === "earn" && d.to === "purse") { g[0] += d.n; statInto("gi", d.src, d.n); }
+  else if (type === "earn") statInto("vi", d.src, d.n);
   else if (type === "spend" && d.from === "purse") g[1] += d.n;
   else if (type === "bank") g[2] += d.got;
   else if (type === "lose") g[3] += d.n;

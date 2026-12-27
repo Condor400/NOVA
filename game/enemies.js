@@ -1175,7 +1175,7 @@ function killBoss() {
   for (let k = 0; k < 2; k++) explode(b.x + rnd(-10, 10), b.y + rnd(-4, 4), k % 2 ? "#ffffff" : (ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], 26, 70);
   blast(b.x, b.y, 24, [(ENEMY_COL[b.kind] || ENEMY_COL.boss)[0], "#8a78c8", "#ffffff"], 3);
   startBossWreck(b);                               // b76: it shudders and bursts apart for a moment
-  for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + ENEMY_DATA.bossGemLife });
+  for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + ENEMY_DATA.bossGemLife, src: b.kind });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
   dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length, wave });   // b41: every boss drops salvage (data/salvage.js)
   prXP(D.xp);
@@ -1274,7 +1274,7 @@ function killComet(c, byPlayer, drop = byPlayer, bonus = 0) {
   cometBlast(x, y, c.ore ? 1.4 : 1);
   if (drop) {
     const n = (c.ore ? COMET.oreGems : COMET.gems) + (Math.random() < bonus ? 1 : 0);
-    for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife() });
+    for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife(), src: c.ore ? "ore comet" : "comet" });
   }
   if (byPlayer) {
     sigStreakHit();

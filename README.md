@@ -38,6 +38,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/parts.js` | `SHIP_PARTS`: the Sparrow's parts, with their stats, levels, iridium prices and art. |
 | `game/parts.js` | Buying, leveling and fitting parts, the stats and art of a fitted ship, and the Shipyard's PARTS page. |
 | `game/prep.js` | The LAUNCH BAY before every run: pick the ability, withdraw vault iridium, buy extra ships and ability uses. |
+| `game/milestones.js` | The progress log: when each part, mastery level, rank, ship part and ship was gained, against waves flown (see Run stats). |
 | `game/testflight.js` | The TEST FLIGHT from the Shipyard or the LAUNCH BAY (`CFG.testFlight`): a real flight in which nothing counts or is saved. |
 | `game/shipyard.js` | The Hangar's SHIPYARD tab, and how a painted ship is drawn (`yardArt`, asked by `shipSprite`). |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul (iridium that counts double when the game is won), run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
@@ -76,7 +77,7 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 | `dev/log.js` | Catches every error and console warning, including errors in the game's files as they load. Errors pop up in a red box at the bottom (tap X to hide). |
 | `dev/tools.js` | Cheats, spawning, wave jumps and the on-screen overlays. Wraps `update`, `draw`, `hurt` and `hitBoss`; settings are kept in `localStorage` under `nova.dev`. |
 | `dev/menu.js` | DEVELOPER in the title menu and the pause menu, with its tabs. |
-| `dev/runs.js` | The RUNS tab: run history, lifetime totals and the stats export. |
+| `dev/runs.js` | The RUNS tab: run history, lifetime totals and the stats export (COPY ALL: the progress log, totals and the newest runs, 250 KB at most). |
 | `dev/tune.js` | The TUNE tab: every ship's boons, mass, growth, glide, sail, weapon and sounds, and every weapon's values and sounds. Changes are kept in `localStorage` under `nova.tune`. |
 
 DEVELOPER menu tabs:
@@ -189,7 +190,7 @@ Keep the ids of ships, upgrades and abilities stable once they are released, bec
 
 ## Run stats (for balancing)
 
-Every run is recorded on the device when it ends, whether the ship is lost (`end: "dead"`) or the player leaves with RETURN TO TITLE (`end: "quit"`). The last 400 runs are kept in `arcade.meteor-mayhem.runs` (fewer if the device runs short of room), and every run also adds to lifetime totals in `arcade.meteor-mayhem.life`, which are never trimmed. Both are part of the PROFILE backup, and the dev menu's RUNS tab copies them as JSON or CSV.
+Every run is recorded on the device when it ends, whether the ship is lost (`end: "dead"`) or the player leaves with RETURN TO TITLE (`end: "quit"`). The last 400 runs are kept in `arcade.meteor-mayhem.runs` (fewer if they take more room than `RUNS_ROOM` in `game/core.js`, about 140 full games), and every run also adds to lifetime totals in `arcade.meteor-mayhem.life`, which are never trimmed. Both are part of the PROFILE backup, and the dev menu's RUNS tab copies them as JSON or CSV.
 
 A game in progress is saved at the start of every wave, when the game is paused and when the app goes to the background (`arcade.meteor-mayhem.save`). On the next launch, RESUME carries on with the same run record; NEW GAME records the saved run as a quit. Game over and RETURN TO TITLE drop the save.
 
@@ -223,8 +224,19 @@ A run record holds:
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Iridium banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
 | `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42), "mission" = won on a mission. |
-| `mi` | Missions taken: [ship id, part ids joined by + (one part before balance 146), the sector it was taken after, 1 won / 0 not]. |
+| `mi` | Missions taken: [ship id, part ids joined by + (one part before balance 146), the sector it was taken after, 1 won / 0 not]. Going on without a mission has empty ids; `wn` then says if sector 30 was won. |
 | `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after bonuses, lost at game over or quit, withdrawn from the vault at launch or at the bank]. |
+| `gi`, `vi`, `vb` | v 5: iridium picked up by what dropped it, iridium paid straight into the vault during the run (`rank`, `challenge`), and the vault at the end. |
+| `au`, `ul` | v 5: ability uses by where they came from (`free`, `launch`, `depot`, `core`, `cache`), and uses left at the end. |
+| `co` | v 5: ability cores: [picked up, paid by contracts, wasted with no room]. |
+| `sg` | v 5: the signature streak: [[seconds of fight at step 0, 1, ... 5], fast meteors shot, ones that got away, streaks lost with a ship, seconds under STREAK LOCK]. |
+| `al` | v 5: the ally: [waves cleared after calling it in them, seconds it was out, times it was shot down]. Which ally is `m.ab[1]`, its calls are `ab[1][0]`, its kills and damage `by["ab <ally id>"]`. Totals for each ally are in the lifetime record's `ally`. |
+| `jb` | v 5: depot contracts: [id, wave taken, done, needed, paid 1/0]. |
+| `xb`, `mx` | v 5: XP by source (`kill`, `medal`, `challenge`), and the ship's mastery at the end [level, XP]. |
+
+From v 5 a wave row ends with the iridium aboard, and a run that ends after its last wave was won (at a depot or a wormhole) counts that wave as cleared.
+
+**The progress log** (`arcade.meteor-mayhem.log`, `game/milestones.js`) has a row for each part bought or leveled, mastery level, Pilot Rank, ship part banked, ship built, upgrade bought and finale won: [time in seconds, kind, id, value, waves cleared, runs flown, seconds played, waves in that ship (mastery), 1 if the run used cheats or tuning]. It also holds the profile as it was when the log began (`start`) and what the vault took in and paid out (`vin`, `vout`). Waves, runs and seconds count from that start. PROFILE's ERASE and the developer menu's CLEAR RUN STATS start a new log. TEST FLIGHTS are not recorded.
 
 
 ## Asset viewer

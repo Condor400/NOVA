@@ -215,6 +215,8 @@ function devMenuTap(q) {
   if (!b || b.off) return;
   b.act(); if (!b.quiet) beep(1046);
   tuneHoldStart(b);                                // the TUNE tab's - and + repeat while held
+  if (DEV_TABS[devTab] === "UNLOCK" && b.act !== devRunsClear) { statMile("dev", b.label, 0); statFlag("unlock"); }
+  else if (b.act === devMasteryUp || b.label === "FINISH CHAL") statMile("dev", b.label, 0);
   if (devInRun() && DEV_CHEAT_TABS.includes(DEV_TABS[devTab])) statFlag(DEV_TABS[devTab].toLowerCase());
 }
 

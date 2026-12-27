@@ -246,12 +246,24 @@ let playStart = Date.now();                 // local run timing only
 //        thrusting, % coasting, % nearly still, % holding FIRE, gun fired, gun hit, bolts fired, bolts hit,
 //        ability 1 uses, ability 2 uses, secs with a dry tank]. Only time in the fight counts (not the gates).
 //   m.scr the screen: [device, field width, field height, px size, window width, window height]
+// v 5: the 30-wave game's economy, uses, streak and ally.
+//   gi   iridium picked up in the run by what dropped it {harrow, comet, "ore comet", stalker, kilonova...: n}
+//   vi   iridium paid straight into the vault during the run {rank, challenge: n}; vb: the vault when the run ended
+//   au   ability uses by where they came from {free, launch, depot, core, cache: n}; ul: uses left at the end
+//   co   ability cores [picked up, paid by contracts, wasted with no room]
+//   sg   signature streak [[secs of fight at step 0, 1, ...], fast meteors shot, got away, streaks lost with a ship, secs under STREAK LOCK]
+//   al   the ally [waves cleared after calling it in them, secs it was out, times it was shot down]
+//   jb   depot contracts [id, wave taken, done, needed, paid 1/0]
+//   xb   XP by source {kill, medal, challenge}; mx: the ship's mastery at the end [level, XP]
+//   waves rows end with the iridium aboard when the wave ended
+// The progress log (parts, mastery, ranks, ships against waves flown) is in game/milestones.js.
 // Every run also adds to lifetime totals in arcade.<game-id>.life (statLife), which
 // outlive the run list. Both ride along in the PROFILE backup (every arcade.<id>.* key).
 const RUNS_KEY = "arcade." + GAME_ID + ".runs";
 const LIFE_KEY = "arcade." + GAME_ID + ".life";
 const RUNS_KEEP = 400;              // runs kept on this device (fewer if the device runs out of room)
-const STAT_V = 4;
+const RUNS_ROOM = 1500000;          // and at most this many letters of them: a browser's storage is small, and a full one can't save progress
+const STAT_V = 5;
 const STAT_EV = 4;                  // ev counters: orbiter kills, orbiters lost, shields broken, Last Lights
 const MULTI_SECS = 0.5;             // kills this close together count as one multi-kill
 let runSt = null, runSummary = null, runEndT = 0;
@@ -264,7 +276,7 @@ function statVer() {
   if (statVerCache) return statVerCache;
   let h = 0x811c9dc5;
   try {
-    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT, SHIP_PARTS.parts]);
+    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT, SHIP_PARTS.parts, SHIP_PARTS.price, SHIP_PARTS.levelPrice, SALVAGE]);
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   } catch (e) {}
   return statVerCache = "b" + (CFG.balance || 1) + "-" + (h >>> 0).toString(36);   // CFG.balance: the balance pass
@@ -274,7 +286,8 @@ function statNorm(r) {
   const d = { w: 0, d: 0, ws: 0, wk: 0, wh: 0, wt: [], k: 0, kt: {}, mk: 0, mc: 0, mt: -9, sk: 0, sc: 0, hits: [], dc: {}, p: [], pu: {}, c: 0, gm: [0, 0, 0, 0, 0], x: {}, xs: {}, lo: [],
     m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {},
-    by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0, mi: [] };
+    by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0, mi: [],
+    gi: {}, vi: {}, au: {}, co: [0, 0, 0], sg: [[], 0, 0, 0, 0], al: [0, 0, 0], ac: 0, jb: [], xb: {} };   // ac: the ally was called this wave
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
   return r;
@@ -323,6 +336,9 @@ function statFlight(dt) {
   f.t += dt; f.v += v * dt; f.vp += v / S().topSpeed * dt; f.vm = Math.max(f.vm, v);
   if (ship.thrust > 0) f.th += dt; else if (v >= STAT_STILL) f.co += dt; else f.st += dt;
   if (touchFireHeld()) f.fi += dt;
+  runSt.sg[0][sigStreak] = (runSt.sg[0][sigStreak] || 0) + dt;
+  if (depotTimedOn("streak")) runSt.sg[4] += dt;
+  if (wingLive()) runSt.al[1] += dt;
   for (const { fly } of runSt.ao) { fly[0] += dt; fly[1] += v * dt; fly[2] += v / S().topSpeed * dt; if (ship.thrust > 0) fly[3] += dt; if (touchFireHeld()) fly[4] += dt; }
 }
 function statFlightRow(r) {
@@ -366,10 +382,14 @@ function statArea() {                // [area, heat] of the sector being flown
 }
 function statWaveRow(r, cleared) {
   const a = r.wa || ["", ""];
-  return [r.r, Math.round(r.d - r.ws), r.wk, r.wh, cleared ? 1 : 0, score | 0, lives | 0, a[0], a[1], ...statEvSince(r, r.we), statFlightRow(r)];
+  return [r.r, Math.round(r.d - r.ws), r.wk, r.wh, cleared ? 1 : 0, score | 0, lives | 0, a[0], a[1], ...statEvSince(r, r.we), statFlightRow(r), gemPurse];
 }
+// is the wave you are in already won? (its loot, its wormhole, a depot, a bonus wave or GO HOME: the next one hasn't started)
+const statWaveWon = () => !!runSt && (clearing || !!bonus || !!homeRun);
+function statAllyWave(r, cleared) { if (cleared && r.ac) r.al[0]++; r.ac = 0; }
 function statWave(n) {                // wave n starts: the one before it was cleared
   if (!runSt || !(n > runSt.r)) return;
+  statAllyWave(runSt, true);
   if (runSt.wt.length < 400) runSt.wt.push(statWaveRow(runSt, true));
   runSt.w += n - runSt.r; runSt.r = n; runSt.ws = runSt.d; runSt.wk = 0; runSt.wh = 0; runSt.wa = statArea(); runSt.we = runSt.ev.slice();
   runSt.fl = statFlightNew();
@@ -428,7 +448,21 @@ function statAlphaEnd(kind, killed, r = runSt) {
 function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target), 2 uses bought or found
   if (!runSt || !runSt.ab[i]) return;
   runSt.ab[i][what] += n;
+  if (i === ALLY_SLOT && !what) runSt.ac = 1;
 }
+// v 5 counters (see above)
+const statInto = (field, key, n) => { if (runSt && n > 0) runSt[field][key] = (runSt[field][key] || 0) + n; };
+function statCore(i, n = 1) { if (runSt) runSt.co[i] += n; }           // 0 picked up, 1 from a contract, 2 wasted
+function statStreak(i) { if (runSt) runSt.sg[i]++; }                   // 1 a fast meteor shot, 2 one got away, 3 a streak lost with the ship
+function statAllyLost() { if (runSt) runSt.al[2]++; }
+// a contract taken (one row a stop, the last one picked counts), then its progress
+function statJob(id, need) {
+  if (!runSt) return;
+  const L = runSt.jb[runSt.jb.length - 1];
+  if (L && L[1] === runSt.r) runSt.jb.pop();
+  runSt.jb.push([id, runSt.r, 0, need, 0]);
+}
+function statJobAt(n, paid) { const L = runSt && runSt.jb[runSt.jb.length - 1]; if (L) { L[2] = n; if (paid) L[4] = 1; } }
 // an extra ship from score: xl counts ships really added, xw ones lost to the MAX_LIVES cap
 function statLifeUp(added) { if (runSt) { if (added) runSt.xl++; else runSt.xw++; } }
 function statShot(n, sig) { if (runSt) { runSt.sf += n; runSt.gs[sig ? 2 : 0] += n; } }
@@ -450,26 +484,35 @@ function statFlag(name) { if (runSt) runSt.dv[name] = 1; }
 function statSaveRuns(a) {
   let n = Math.min(a.length, RUNS_KEEP);
   while (n > 0) {
-    try { saveItem(RUNS_KEY, JSON.stringify(a.slice(0, n))); return n; } catch (e) { n = Math.floor(n * 0.8); }
+    const s = JSON.stringify(a.slice(0, n));
+    if (s.length <= RUNS_ROOM) try { saveItem(RUNS_KEY, s); return n; } catch (e) {}
+    n = Math.floor(n * (n > 20 ? 0.9 : 0.8));
   }
   return 0;
 }
 // game over (end "dead"), GO HOME after a win (end "home") or RETURN TO TITLE mid-run (end "quit"): keep the full run record on this device
-function statsEnd(finalScore, end) {
+// was: the save of a run left on the title screen, which ends without being loaded (menuAbandonSave)
+function statsEnd(finalScore, end, was) {
   if (!runSt) return runSummary;
-  const r = runSt; runSt = null; runEndT = Date.now();
+  const won = end === "home" || (was ? !!was.between : statWaveWon()), r = runSt; runSt = null; runEndT = Date.now();
   statNorm(r);
   for (const a of r.ao.slice()) statAlphaEnd(a.k, false, r);
   statBossEnd(false, r);                                                   // a fight still going when the run ended
-  if (end === "home") r.w++;                                                    // GO HOME: the last wave was won
-  r.wt.push(statWaveRow(r, end === "home"));                                            // the wave the run ended on (not cleared)
-  let xp = 0, rk = 0;
-  try { xp = Math.round(prRun.xp); rk = prRank(); } catch (e) {}
+  if (won) r.w++;                                   // it ended after its last wave was won: at a depot, a wormhole or GO HOME
+  statAllyWave(r, won);
+  const last = statWaveRow(r, won);                 // the wave the run ended on
+  last[5] = finalScore | 0;
+  if (was) { last[6] = was.lives | 0; last[14] = was.purse | 0; }
+  r.wt.push(last);
+  let xp = 0, rk = 0, mx = [];
+  try { xp = Math.round(was ? (was.pr || {}).x || 0 : prRun.xp); rk = prRank(); mx = [masteryLv(r.m.ship), Math.round(masteryXP(r.m.ship))]; } catch (e) {}
   const rec = { v: STAT_V, t: r.t, te: runEndT, end: end || "dead", s: finalScore | 0, secs: Math.round(r.d), r0: r.r0, r: r.r, w: r.w, k: r.k, kt: r.kt, mk: r.mk, sk: r.sk,
     dc: r.dc, hits: r.hits, waves: r.wt, p: r.p, pu: r.pu, c: r.c, lo: r.lo, x: r.x || {}, xs: r.xs || {},
     m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xw: r.xw, xp, rk1: rk,
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
-    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, by: statRound(r.by), du: r.du, gs: r.gs, sv: r.sv, as: r.as, wn: r.wn, mi: r.mi, gm: (r.gm || [0, 0, 0, 0, 0]).slice(0, 5), cr: (r.cr || []).slice(0, 60) };
+    ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, by: statRound(r.by), du: r.du, gs: r.gs, sv: r.sv, as: r.as, wn: r.wn, mi: r.mi, gm: (r.gm || [0, 0, 0, 0, 0]).slice(0, 5), cr: (r.cr || []).slice(0, 60),
+    gi: r.gi, vi: r.vi, vb: prBankN, au: r.au, ul: was ? was.uses | 0 : abUses, co: r.co, sg: [Array.from(r.sg[0], v => Math.round(v || 0)), ...r.sg.slice(1, 4), Math.round(r.sg[4])],
+    al: [r.al[0], Math.round(r.al[1]), r.al[2]], jb: r.jb, xb: statRound(r.xb), mx };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
     if (!Array.isArray(a)) a = [];
@@ -488,7 +531,7 @@ function statLifeLoad() {
   if (!L || typeof L !== "object" || Array.isArray(L)) L = {};
   const d = { v: 1, since: 0, runs: 0, quits: 0, devRuns: 0, secs: 0, score: 0, waves: 0, kills: 0, kt: {}, el: {}, dc: {}, pu: {}, ss: {},
     reach: 0, sf: 0, sh: 0, gd: 0, gx: 0, shards: 0, gm: [0, 0, 0, 0, 0], xp: 0, xl: 0, xw: 0, medals: {}, ships: {}, abil: {}, boss: {}, area: {}, heat: {}, depot: {}, ver: {}, depotVisits: 0, fuelBurn: 0, fuelDrySecs: 0, fuelDry: 0,
-    orbKills: 0, orbLost: 0, shields: 0, lastLight: 0, orbKt: {}, orbLostBy: {}, shieldBy: {}, by: {}, wins: 0, homes: 0 };
+    orbKills: 0, orbLost: 0, shields: 0, lastLight: 0, orbKt: {}, orbLostBy: {}, shieldBy: {}, by: {}, wins: 0, homes: 0, gi: {}, vi: {}, au: {}, xb: {}, ally: {} };
   for (const k in d) if (L[k] == null) L[k] = d[k];
   return L;
 }
@@ -510,11 +553,13 @@ function statLife(rec) {
   addAll(L.orbKt, rec.okt); addAll(L.orbLostBy, rec.olt); addAll(L.shieldBy, rec.sbs);
   for (const k in rec.by || {}) { const b = L.by[k] || (L.by[k] = [0, 0, 0, 0, 0]); rec.by[k].forEach((v, i) => { b[i] = Math.round((b[i] + v) * 10) / 10; }); }
   addAll(L.kt, rec.kt); addAll(L.el, rec.el); addAll(L.dc, rec.dc); addAll(L.pu, rec.pu); addAll(L.ss, rec.ss);
+  addAll(L.gi, rec.gi); addAll(L.vi, rec.vi); addAll(L.au, rec.au); addAll(L.xb, rec.xb);
   for (const k in rec.x || {}) if (k.indexOf("medal ") === 0) add(L.medals, k.slice(6), rec.x[k]);
   add(L.ver, rec.m.ver || "?", 1);
   const ship = rec.m.ship || "?", S0 = L.ships[ship] || (L.ships[ship] = { runs: 0, secs: 0, best: 0, bestS: 0, waveSum: 0, scoreSum: 0, deaths: 0, kills: 0 });
   for (const k of ["orbKills", "orbLost", "shields", "lastLight"]) if (S0[k] == null) S0[k] = 0;
   S0.orbKills += ev[0] | 0; S0.orbLost += ev[1] | 0; S0.shields += ev[2] | 0; S0.lastLight += ev[3] | 0;
+  S0.waves = (S0.waves | 0) + rec.w;
   S0.runs++; S0.secs += rec.secs; S0.waveSum += rec.r; S0.scoreSum += rec.s; S0.kills += rec.k;
   S0.best = Math.max(S0.best, rec.r); S0.bestS = Math.max(S0.bestS, rec.s);
   for (const k in rec.dc) S0.deaths += rec.dc[k];
@@ -523,6 +568,13 @@ function statLife(rec) {
     const A = L.abil[id] || (L.abil[id] = { runs: 0, uses: 0, fizz: 0, got: 0 }), a = rec.ab[i] || [0, 0, 0];
     A.runs++; A.uses += a[0]; A.fizz += a[1]; A.got = (A.got | 0) + a[2];
   });
+  // the ally's record, for its rank
+  const ally = (rec.m.ab || [])[1];
+  if (ally && rec.al) {
+    const Y = L.ally[ally] || (L.ally[ally] = { runs: 0, calls: 0, waves: 0, secs: 0, down: 0, aliens: 0, larvae: 0, meteors: 0, boss: 0, alpha: 0 }), b = (rec.by || {})["ab " + ally] || [0, 0, 0, 0, 0];
+    Y.runs++; Y.calls += rec.ab[1][0]; Y.waves += rec.al[0]; Y.secs += rec.al[1]; Y.down += rec.al[2];
+    ["aliens", "larvae", "meteors", "boss", "alpha"].forEach((f, i) => { Y[f] = Math.round((Y[f] + b[i]) * 10) / 10; });
+  }
   for (const [k, , secs, h, killed, , ok, ol, sb, ll] of rec.bs) {
     const B = L.boss[k] || (L.boss[k] = { fights: 0, killed: 0, secs: 0, livesLost: 0 });
     for (const f of ["orbKills", "orbLost", "shields", "lastLight"]) if (B[f] == null) B[f] = 0;

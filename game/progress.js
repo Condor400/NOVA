@@ -135,9 +135,9 @@ function prStart() {
 }
 const prWarpOpen = w => prRank() >= w.rank && prBest >= w.best;
 // a kill (or anything that gives XP): fills the run level and the permanent rank
-function prXP(n) {
+function prXP(n, src = "kill") {
   if (state === "title" || testFly || n <= 0) return;
-  prRun.xp += n; prRankXP += n; prRun.lvXP += n;
+  prRun.xp += n; prRankXP += n; prRun.lvXP += n; statInto("xb", src, n);
   pilotXP(n);                                         // ship mastery and named ranks (game/pilot.js)
   while (prRun.lvXP >= prLvNeed(prRun.level)) {
     prRun.lvXP -= prLvNeed(prRun.level); prRun.level++; prRun.pending++; prRun.lvFlash = 2;
@@ -195,7 +195,7 @@ function prPick(i) {
   statsDirty();
   const m = b.mods || {};                        // boons that give something right away
   if (m.extraLives) lives = Math.min(lives + 1, MAX_LIVES);
-  if (m.useMax) abGive(1);
+  if (m.useMax) abGive(1, "boon");
   statPick("boon", b.name);
   beep(1180, 0.12);
   prRun.pending--; prChoice = null;
@@ -301,6 +301,7 @@ function upgradeBuy(h) {
   if (!canPay({ gems: u.price, from: "vault" })) { prSay("NEEDS " + u.price + " " + CURRENCY + " IN THE VAULT"); beep(160, 0.1); return; }
   prShop.up[h.id] = [...(prShop.up[h.id] || []), u.id];
   pay({ gems: u.price, from: "vault" }, u.id);        // saves both
+  statMile("upgrade", h.id, u.id);
   statsDirty(); prSay(u.name + " FITTED TO " + h.name, "", 3); beep(988, 0.08); beep(1318, 0.12); beep(1760, 0.14);
 }
 // call at the end of the game's draw()

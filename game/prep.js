@@ -73,7 +73,7 @@ function prepPay(o) {
   withdraw(o.take);
   for (let k = 0; k < o.lives; k++) { pay({ gems: lifePrice(k), from: "purse" }, "repair"); statDepot("repair", lifePrice(k)); }
   const A = slotAbility(0);
-  for (let k = 0; k < o.uses; k++) { pay({ gems: usePrice(A), from: "purse" }, "charge"); statDepot("charge", usePrice(A)); statAbility(0, 2); }
+  for (let k = 0; k < o.uses; k++) { pay({ gems: usePrice(A), from: "purse" }, "charge"); statDepot("charge", usePrice(A)); statAbility(0, 2); statInto("au", "launch", 1); }
   if (o.lives || o.uses) pilotEvent("spend", prepCost(o));
 }
 

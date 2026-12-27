@@ -21,7 +21,7 @@ function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depo
 const depotTimedOn = give => depotTimed[give] >= wave ? DEPOT.items.find(it => it.give === give) || null : null;
 // what is on sale at this stop (no STREAK LOCK for a gun without signature bolts)
 const depotServices = () => DEPOT.items.filter(it => it.sold !== false && (it.exit !== false || !isExit(wave)) && (it.give !== "streak" || sigGun()));
-function gemGot() { earn(1, "pickup"); }   // game/economy.js (the HOARD medal is checked there)
+function gemGot(src) { earn(1, src || "other"); }   // src: what dropped it (run stats). earn() is in game/economy.js
 
 // ---------- the depot stop ----------
 // back: you flew down to it, and fly back up; not set (the developer menu's button) = the next gate opens here
@@ -90,8 +90,8 @@ function depotBlock(it) {
 function depotGive(it) {
   const give = it.give;
   if (give === "life") lives = Math.min(lives + 1, MAX_LIVES);
-  if (give === "use") abGive(1);
-  if (give === "core") takeCore();
+  if (give === "use") abGive(1, "depot");
+  if (give === "core") takeCore("job");
   if (it.waves) depotTimed[give] = wave + it.waves;
 }
 function depotBuy(it) {
@@ -168,6 +168,7 @@ function jobEvent(ev, n) {
   const j = depotJob, J = j && JOB[j.id];
   if (!J || j.done || J.ev !== ev) return;
   j.n = Math.min(J.need, j.n + Math.max(1, n | 0));
+  statJobAt(j.n);
   if (j.n < J.need) return;
   j.done = true;
   pilotToast({ kind: "chal", text: "CONTRACT DONE", sub: jobPays(J) + " AT THE NEXT DEPOT", col: "#ffd23a" });
@@ -182,13 +183,13 @@ function jobSettle() {
   depot.jobLast = J ? { id: j.id, n: j.n, paid: j.done } : null;
   if (!J || !j.done) return;
   for (const id of J.pays) depotGive(DEPOT_ITEM[id]);
-  statAdd("contract " + j.id, 1);
+  statAdd("contract " + j.id, 1); statJobAt(j.n, true);
 }
 function jobTake(k) {
   const J = depot.jobs[k];
   if (!J) return;
   if (depot.taken === k) { depotSay("ALREADY TAKEN"); beep(160, 0.1); return; }
-  depotJob = { id: J.id, n: 0, done: false }; depot.taken = k;
+  depotJob = { id: J.id, n: 0, done: false }; depot.taken = k; statJob(J.id, J.need);
   depotSay("JOB TAKEN: PAID AT THE NEXT DEPOT"); beep(880, 0.06); beep(1175, 0.08);
 }
 // the sector the next depot comes after
