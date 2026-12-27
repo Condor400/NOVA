@@ -360,6 +360,9 @@ const AREAS = {
       merged: { size: [112, 20], y: -48, rise: 82, riseSecs: 1.8 },
       twinFuse: 3.5,
       twinWait: 8,                                 // if you lost a ship in that sector, the second one waits until the new ship has flown this long
+      // LATE METEORS for cover: from `from` s before the first superflare until the second one blows, a new one drifts in every `every` s while
+      // the big and larger ones are under keep x the wave's full field. xl: chance it is XL, speed: px/s [least, most], stop: none in the last stop s
+      cover: { from: 18, every: 2, keep: 0.9, xl: 0.4, speed: [24, 48], stop: 1.5 },
       // FLARES: every flares[0..1] s it marks a wedge through your ship for warn s, then throws a front of fire down it.
       // A big or XL meteor's shadow covers you. It costs you your shield; with none up it shoves you (push px/s) and
       // burns off `fuel` of your tank. It never costs a ship, and it does nothing to a boss.
