@@ -664,26 +664,25 @@ function wingAvoid(w, A) {
     } else if (v.id === "pulsar") {
       dodge(v.x, v.y, 0, 0, E.coreR + 2, 2);
       if (v.ph === "warn" || v.ph === "on") {
-        // the beams sweep round (spin v.w rad/s). Behind a beam is safe for the rest of its sweep. While it
+        // a beam sweeps round at v.w rad/s, or holds still (0). Behind it is safe for the rest of its sweep. While it
         // only warns, an escort the sweep is coming for slips across the line to behind it; once it is on,
         // it keeps off the line and runs ahead of the sweep.
-        const W = E.beamW / 2 + A.r + V.beam, dx = wdx(w.x - v.x), dy = wdy(w.y - v.y), d = Math.hypot(dx, dy) || 1;
-        const spin = Math.sign(v.w) || 1, tx = -dy / d * spin, ty = dx / d * spin, aw = Math.atan2(dy, dx);
-        const sweep = Math.abs(v.w) * (v.stage.on + (v.ph === "warn" ? 0.4 : 0)) + (W + 4) / d;   // the angle still to be swept
         for (let k = 0; k < v.stage.beams; k++) {
-          const a = v.a + k * v.gap, ahead = angTo(a, aw) * spin;   // > 0: the beam is coming for it
-          if (d > (v.len[k] || 0) + A.r + 4 && v.ph === "on") continue;  // past where a meteor stops the beam
+          const W = v.T.half(v, k) + A.r + V.beam;
+          const q = v.T.near(v, k, w.x, w.y), ahead = q.ahead;       // ahead > 0: the beam is coming for it
+          const sweep = Math.abs(v.w) * (v.stage.on + (v.ph === "warn" ? 0.4 : 0)) + (W + 4) * q.slope;   // the angle still to be swept
+          if (q.r > (v.len[k] || 0) + A.r + 4 && v.ph === "on") continue;  // past where a meteor stops the beam
           if (v.ph === "warn") {
-            if (ahead > -(W + 2) / d && ahead < sweep) { const f = 1.6 * (1 - Math.max(0, ahead) / sweep) + 0.6; ax -= tx * f; ay -= ty * f; }
+            const back = v.w || ahead < 0 ? -1 : 1;                  // off a beam that holds still: whichever side is nearer
+            if (ahead > -(W + 2) * q.slope && ahead < sweep) { const f = (1.6 * (1 - Math.max(0, ahead) / sweep) + 0.6) * back; ax += q.nx * f; ay += q.ny * f; }
             continue;
           }
-          const bx = Math.cos(a), by = Math.sin(a), q = onRay(v.x, v.y, bx, by, w.x, w.y);
-          if (q.t > 0 && q.d < W) {                  // on the line: straight off it, to the safe side if it can
-            const side = ahead >= 0 ? 1 : -1, f = (1 - q.d / W) * 3;
-            ax += tx * side * f; ay += ty * side * f;
+          if (Math.abs(q.d) < W) {                   // on the line: straight off it, to the safe side if it can
+            const f = (1 - Math.abs(q.d) / W) * (ahead >= 0 ? 3 : -3);
+            ax += q.nx * f; ay += q.ny * f;
           }
           const reach = Math.abs(v.w) * V.look * 1.5;   // about to be swept: run ahead of it
-          if (ahead > 0 && ahead < reach) { const f = (1 - ahead / reach) * 2.2; ax += tx * f; ay += ty * f; }
+          if (ahead > 0 && ahead < reach) { const f = (1 - ahead / reach) * 2.2; ax += q.nx * f; ay += q.ny * f; }
         }
       }
     } else if (v.id === "wormholes" && v.ph !== "gone") {

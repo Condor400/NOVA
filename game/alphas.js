@@ -109,15 +109,14 @@ function alphaAvoid(g, G) {
       const R = v.R * G.holeAvoid, dx = wdx(g.x - v.x), dy = wdy(g.y - v.y), d = Math.hypot(dx, dy) || 0.01;
       if (d < R) { const k = (1 - d / R) * 2.5; ax += dx / d * k; ay += dy / d * k; }
     } else if (v.id === "pulsar" && (v.ph === "warn" || v.ph === "on")) {
-      const W = v.E.beamW / 2;
       for (let k = 0; k < v.stage.beams; k++) {
-        const a = v.a + k * v.gap, bx = Math.cos(a), by = Math.sin(a), q = onRay(v.x, v.y, bx, by, g.x, g.y);
-        if (q.t <= 0 || q.t > (v.len[k] || 0) + G.r) continue;
-        if (q.d < W + G.r + G.beamAvoid) {               // sidestep away from the beam's line
-          const side = Math.sign(bx * wdy(g.y - v.y) - by * wdx(g.x - v.x)) || 1, k2 = (1 - q.d / (W + G.r + G.beamAvoid)) * 2;
-          ax += -by * side * k2; ay += bx * side * k2;
+        const W = v.T.half(v, k), q = v.T.near(v, k, g.x, g.y), d = Math.abs(q.d);
+        if (q.r > (v.len[k] || 0) + G.r) continue;
+        if (d < W + G.r + G.beamAvoid) {                 // sidestep straight off the beam
+          const k2 = (1 - d / (W + G.r + G.beamAvoid)) * 2 * (q.d < 0 ? -1 : 1);
+          ax += q.nx * k2; ay += q.ny * k2;
         }
-        if (v.ph === "on" && G.pulsarDmg > 0 && q.d < W + G.r && g.pcool <= 0) {   // caught: scorched, not destroyed
+        if (v.ph === "on" && G.pulsarDmg > 0 && d < W + G.r && g.pcool <= 0) {   // caught: scorched, not destroyed
           g.pcool = G.pulsarCool; spark(g.x, g.y, "#bff4ff", 10, 50); statBy = "event"; alphaDamage(g, G.pulsarDmg, false); statBy = "";
         }
       }
