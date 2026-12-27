@@ -83,7 +83,7 @@ function profRecord() {
     medals: sum(Object.keys(pilot.medals), k => pilot.medals[k] | 0),
     ach: Object.keys(unlocked).filter(id => ACHIEVEMENTS.some(a => a.id === id)).length,
     fleet: SHIPS.filter(h => shipOwned(h.id)).length,
-    codex: Object.keys(pilot.codex).length,
+    codex: CODEX.filter(c => pilot.codex[c.key]).length,
     mastered: SHIPS.filter(h => masteryLv(h.id) >= masteryMax()).length,
   };
   return profRec;

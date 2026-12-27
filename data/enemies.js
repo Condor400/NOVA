@@ -7,6 +7,8 @@
    palette.js. Wave pacing (how many raiders a wave sends) is in levels.js.
    ===================================================================== */
 const ENEMY_DATA = {
+  // CODEX TEXT (game/codex.js): lore = its story. weak = how to beat it, one line each; keep these true when a fight
+  // changes. deep = a boss's extra lines for its return in sectors 16 to 30, shown once you have been that far.
   // ===================================================================
   // RAIDERS
   // ai: cruise (flies across, turns now and then), weave (cruise + bob
@@ -42,6 +44,12 @@ const ENEMY_DATA = {
     // A flock of Drones darts and glides together (one shared rhythm), so the whole group surges at once
     manta:   { name: "DRONE",   ai: "hive", r: 7, speed: 52, points: 250,  xp: 3, hp: 1, fromWave: 1, weight: 2, group: true,
                sprite: "manta", shell: { hits: 1, fromWave: 4 },
+               lore: "THE HIVE'S WORKERS, GROWN BY THE THOUSAND. ONE ALONE IS A NUISANCE. FOUR TOGETHER THINK AS ONE, AND SWEEP THE SKY LIKE A SCHOOL OF FISH.",
+               weak: [
+                 "A DRONE DOESN'T AIM. ITS SHOTS GO ANYWHERE.",
+                 "A SCHOOL HOLDS ITS FIRE AND TRIES TO CUT ACROSS YOUR PATH. KILL ONE AND THE REST SCATTER.",
+                 "LATER ONES WEAR A SHELL THAT TAKES THE FIRST HIT.",
+               ],
                fire: { gap: [1.2, 1.8], aim: "random", range: 170, speed: 0.8 },
                move: { band: [70, 130], orbit: 0.65, wander: 0.9, wanderRate: 0.45, turn: 3.4, accel: 140, sep: 26, avoid: 12,
                        burst: [1.85, [0.3, 0.55]], glide: [0.65, [0.6, 1.4]], flock: { coh: 0.35, ali: 0.5, sync: true },
@@ -57,6 +65,12 @@ const ENEMY_DATA = {
                        jink: { chance: 0.22, cool: 2.0, speed: 70, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
                sprite: "needle", achievement: "needle",
+               lore: "THE HIVE'S MARKSMEN: ALL EYE AND BARB. A STINGER NEVER SHOOTS TWICE FROM THE SAME SPOT.",
+               weak: [
+                 "ONE HIT KILLS IT. IT NEVER GROWS A SHELL.",
+                 "IT ONLY FIRES UP CLOSE, AND A RED RING GROWS ROUND IT FIRST. CHANGE COURSE WHEN YOU SEE IT.",
+                 "FOUR OR MORE CIRCLE YOU AS A SWARM AND FIRE IN TURN. THIN THEM OUT AND IT BREAKS UP.",
+               ],
                fire: { gap: [0.8, 1.2], aim: "player", range: 150, speed: 1.3, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
                        tell: 0.4,
                        // b10: before wave early.until its shots fly at x speed (not x1.4)
@@ -76,6 +90,11 @@ const ENEMY_DATA = {
     // while two or more of a group fly within guard.range px, each one's shell grows back guard.regrow s after it cracks
     skimmer: { name: "WEAVER",  ai: "hive", r: 5, speed: 64, points: 400,  xp: 5, hp: 1, fromWave: 3, weight: 1, group: true,
                sprite: "skimmer", shell: { hits: 1, fromWave: 5 }, guard: { range: 70, regrow: 4 },
+               lore: "WEAVERS HATCH IN PAIRS AND FLY IN PAIRS, ONE ON EACH SIDE OF THEIR PREY. WHAT ONE LOSES, THE OTHER HELPS IT GROW BACK.",
+               weak: [
+                 "A CRACKED SHELL GROWS BACK WHILE ANOTHER WEAVER IS CLOSE. FINISH ONE BEFORE YOU SHOOT THE NEXT.",
+                 "SPLIT THEM UP, OR CATCH THE LAST ONE ALONE, AND THE SHELL STAYS BROKEN.",
+               ],
                fire: { gap: [0.9, 1.3], aim: "player", range: 125, spread: 0.12, speed: 1.25,
                        early: { until: 8, speed: 1.05 } },
                move: { band: [55, 105], orbit: 0.8, wander: 0.5, wanderRate: 0.4, turn: 3.0, accel: 120, sep: 22, avoid: 10,
@@ -83,6 +102,12 @@ const ENEMY_DATA = {
                        jink: { chance: 0.35, cool: 1.8, speed: 75, fromWave: 3 } } },
     lancer:  { name: "RAVAGER", ai: "ravager", huntAfter: 1.2, r: 4, speed: 44, points: 500,  xp: 4, hp: 1, fromWave: 5, weight: 1, flip: true,
                sprite: "lancer",
+               lore: "A RAVAGER HAS NO GUN AND NO FEAR. IT RUNS ITS PREY DOWN IN BURSTS AND BITES.",
+               weak: [
+                 "IT CAN'T SHOOT. KEEP YOUR DISTANCE AND IT CAN'T HURT YOU.",
+                 "ITS JAWS OPEN IN A RED RING, THEN IT LUNGES. IT BARELY TURNS IN A LUNGE, SO SLIP SIDEWAYS.",
+                 "SOMETIMES THE JAWS SNAP SHUT AND IT PEELS AWAY. THAT WAS A BLUFF. THE NEXT ONE IS REAL.",
+               ],
                // b14 (Connor: "remove the lancer's dash"): it hunts you, steering at you at chaseSpeed px/s, turning
                // chaseTurn rad/s, and rams. b62: it hunts in a rhythm (burst/glide), flanks with other Ravagers, and
                // close in (lunge.range px) its mandibles open (tell s, red ring), then it LUNGES at lunge.speed for
@@ -96,6 +121,12 @@ const ENEMY_DATA = {
                                 feint: { chance: 0.4, at: 0.6, peel: 0.8, cool: 0.5, fromWave: 6 } } } },
     layer:   { name: "OVERSEER", ai: "hive", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
                sprite: "layer", shell: { hits: 1, fromWave: 7 },
+               lore: "THE OVERSEER THINKS FOR THE ONES THAT CAN'T. SWARMS NEAR IT FLY FASTER AND TIGHTER, TIED TO IT BY A PULSING THREAD.",
+               weak: [
+                 "SLOW TO FLY AND SLOW TO TURN. ITS SHOTS ARE SLOW TOO.",
+                 "IT TAKES A FEW HITS, SO STAY ON IT. HURT, IT FALLS BACK TO THE PACK.",
+                 "KILL IT AND ANY SWARM IT WAS DRIVING LOSES ITS SPEED.",
+               ],
                fire: { gap: [1.8, 2.4], aim: "player", range: 160, spread: 0.1, speed: 0.7 },
                move: { band: [100, 150], orbit: 0.4, wander: 0.7, wanderRate: 0.25, turn: 1.4, accel: 40, sep: 16, avoid: 14,
                        burst: [1.4, [0.5, 0.9]], glide: [0.8, [1, 2]] } },
@@ -108,13 +139,26 @@ const ENEMY_DATA = {
                move: { band: [120, 165], orbit: 0.3, wander: 0.8, wanderRate: 0.3, turn: 2.0, accel: 60, sep: 18, avoid: 14, pack: 0.5,
                        burst: [1.4, [0.4, 0.7]], glide: [0.7, [0.8, 1.6]],
                        jink: { chance: 0.25, cool: 2.0, speed: 60, fromWave: 6 } },
-               lore: "A SOFT-BODIED VETCH WITH A CYAN CORE AND LONG TRAILING TENDRILS. IT DOESN'T FIGHT. IT HANGS BACK BEHIND THE PACK AND THREADS ITS TENDRILS INTO THE WOUNDED, GROWING BACK CRACKED SHELLS AND BROKEN SHIELDS ONE AT A TIME. IF YOU SEE THE CYAN THREAD, KILL THE MENDER FIRST." },
+               lore: "A SOFT-BODIED VETCH WITH A CYAN CORE AND LONG TRAILING TENDRILS. IT DOESN'T FIGHT. IT HANGS BACK BEHIND THE PACK AND THREADS ITS TENDRILS INTO THE WOUNDED, GROWING BACK CRACKED SHELLS AND BROKEN SHIELDS ONE AT A TIME.",
+               weak: [
+                 "IT HAS NO GUN. FOLLOW THE CYAN THREAD BACK TO IT AND KILL IT FIRST.",
+                 "IT ONLY HEALS ALIENS CLOSE TO IT, AND ONE HIT AT A TIME.",
+               ] },
     // b18: the Harrow's shield relays (never spawned on their own: weight 0, BOSS.relays sets their hp)
     // b23: the Spindle's dash pylons (never spawned on their own; harmless: touching one pops it)
     pylon:   { name: "PYLON",   ai: "pylon",  r: 4, speed: 0, points: 100, xp: 1, hp: 1, weight: 0, bossOnly: true, harmless: true,
-               sprite: "pylon", lore: "EACH TIME THE SPINDLE DASHES, ITS DRIVE SHEDS CHARGED PYLONS ALONG THE LINE, STILL TETHERED TO IT. SHOOT ONE AND THE CHARGE RUNS BACK UP THE TETHER, JOLTING IT. POP THE WHOLE SET AND IT OVERLOADS, STUNNED FOR A FEW SECONDS." },
+               sprite: "pylon", lore: "EACH TIME THE SPINDLE DASHES, ITS DRIVE SHEDS CHARGED PYLONS ALONG THE LINE, STILL TETHERED TO IT.",
+               weak: [
+                 "ONE SHOT POPS A POD, AND SO DOES FLYING INTO IT. THE POD ITSELF CAN'T HURT YOU.",
+                 "EACH ONE JOLTS THE SPINDLE, WHEREVER IT IS. THE LAST OF A SET STUNS IT FOR LONGER.",
+                 "THEY ARE GONE WHEN IT LINES UP ITS NEXT DASH.",
+               ] },
     relay:   { name: "NERVE NODE",   ai: "relay",  r: 4, speed: 0, points: 150, xp: 2, hp: 2, weight: 0, bossOnly: true,
-               sprite: "relay", lore: "THREE NERVE NODES HANG ON LIVING TENDRILS ROUND THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE PULSE, YOUR SHOTS SPARK OFF. EACH ONE YOU POP WEAKENS THE SHIELD AND SLOWS IT. THEY REGROW IF YOU WAIT, AND IT GROWS THEM ALL BACK AS ITS HULL BREAKS, UNTIL ITS LAST STAND." },
+               sprite: "relay", lore: "THREE NERVE NODES HANG ON LIVING TENDRILS ROUND THE HARROW AND FEED ITS SHIELD. WHILE ALL THREE PULSE, YOUR SHOTS SPARK OFF.",
+               weak: [
+                 "EACH NODE YOU KILL WEAKENS THE SHIELD AND SLOWS THE HARROW.",
+                 "KILL THEM ALL AND THE HULL IS BARE FOR A FEW SECONDS. THEN THEY GROW BACK.",
+               ] },
   },
   shellCol: ["#cbb8ff", "#6a54a8"],                    // b63: chitin plates (def.shell): light rim, dark plate
   // b71 REGROUP (Connor, from the rework doc): from fromWave, an alien of these castes that takes a hit and lives pulls
@@ -141,13 +185,29 @@ const ENEMY_DATA = {
     fromWave: 6, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2,
     affixes: [
       { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
-        lore: "A VETCH GROWN A SECOND SHELL OF HARDENED LIGHT. THE RING SOAKS TWO HITS BEFORE THE BODY FEELS ANYTHING. CONCENTRATE FIRE." },
+        lore: "A VETCH GROWN A SECOND SHELL OF HARDENED LIGHT. THE RING SOAKS TWO HITS BEFORE THE BODY FEELS ANYTHING. CONCENTRATE FIRE.",
+        weak: [
+          "THE RING TAKES TWO HITS. STAY ON IT UNTIL IT BREAKS.",
+          "A MENDER CAN GROW THE RING BACK. KILL THE MENDER FIRST.",
+        ] },
       { id: "swift", name: "SWIFT", col: "#b7ff62", speed: 1.6, fire: 0.75,
-        lore: "THE HIVE FEEDS SOME OF ITS YOUNG TOO MUCH. SWIFT ONES MOVE AND SPIT FASTER THAN THEIR CASTE, AND BURN OUT WITHIN A SEASON. THEY FLY LIKE IT." },
+        lore: "THE HIVE FEEDS SOME OF ITS YOUNG TOO MUCH. SWIFT ONES MOVE AND SPIT FASTER THAN THEIR CASTE, AND BURN OUT WITHIN A SEASON. THEY FLY LIKE IT.",
+        weak: [
+          "FAST, BUT NO TOUGHER THAN THE REST OF ITS CASTE.",
+          "SHOOT WHERE IT IS GOING, NOT WHERE IT IS.",
+        ] },
       { id: "split", name: "SPLITTING", col: "#ff63c8", split: 2,
-        lore: "A GRAVID VETCH CARRYING TWO DRONES UNDER ITS SHELL. CRACK IT AND THE YOUNG SCATTER, ALREADY HUNGRY." },
+        lore: "A GRAVID VETCH CARRYING TWO DRONES UNDER ITS SHELL. CRACK IT AND THE YOUNG SCATTER, ALREADY HUNGRY.",
+        weak: [
+          "TWO DRONES BURST OUT WHERE IT DIES. KILL IT FROM A DISTANCE.",
+          "THE DRONES HAVE NO SHELLS. ONE HIT EACH.",
+        ] },
       { id: "cloak", name: "CLOAKED", col: "#a58cff", cloak: 46,
-        lore: "ITS SHELL BENDS STARLIGHT LIKE OIL ON WATER. YOU WILL SEE THE SHIMMER, THEN THE SHOT. IT SHOWS ITSELF UP CLOSE." },
+        lore: "ITS SHELL BENDS STARLIGHT LIKE OIL ON WATER. YOU WILL SEE THE SHIMMER, THEN THE SHOT. IT SHOWS ITSELF UP CLOSE.",
+        weak: [
+          "HARD TO SEE, NOT HARD TO HIT. YOUR SHOTS LAND ON THE SHIMMER.",
+          "FLY CLOSE AND ITS CLOAK FAILS. A HIT LIGHTS IT UP TOO.",
+        ] },
     ],
   },
   // ===================================================================
@@ -168,7 +228,11 @@ const ENEMY_DATA = {
     // on an arc r px in front of it toward you, spread rad apart; the arc swings at turn rad/s and wingmen ease into
     // their slots at ease /s. Get an angle on the Overseer, or punch through the wing.
     screen: { r: 30, spread: 0.6, turn: 1.3, ease: 4 },
-    lore: "AN OVERSEER BINDS A WING OF DRONES TO ITS WILL AND FLIES THEM LIKE ONE BODY. KILL THE OVERSEER AND THE WING LOSES ITS MIND, FOR A FEW SECONDS AT LEAST.",
+    lore: "AN OVERSEER BINDS A WING OF DRONES TO ITS WILL AND FLIES THEM LIKE ONE BODY. WITHOUT IT THEY ARE JUST DRONES.",
+    weak: [
+      "KILL THE COMMANDER AND ITS WING SLOWS DOWN AND STOPS SHOOTING FOR A FEW SECONDS.",
+      "THE WING FLIES BETWEEN YOU AND IT, BUT IS SLOW TO SWING ROUND. COME IN FROM THE SIDE.",
+    ],
   },
   // ===================================================================
   // BOSSES: one comes every boss.every waves (5, 10, 15 ...), taking turns
@@ -178,7 +242,11 @@ const ENEMY_DATA = {
   // ===================================================================
   // b62: the species itself (a CODEX entry, seen with the first alien)
   vetch: { name: "THE VETCH", col: "#8f6ee0",
-    lore: "THE VETCH CAME THROUGH THE VOID RIFT BEHIND THE MAW, A HIVE THAT GROWS ITS SHIPS INSTEAD OF BUILDING THEM. EVERY ONE IS A BODY OF CHITIN AROUND ONE GLOWING CORE, AND EVERY CORE BEATS IN TIME WITH THE HIVE. THEY ATE THE RAIDER FLEETS AND NOW WEAR THEIR HULLS. WHEN A CORE FLARES RED, IT IS ABOUT TO KILL YOU." },
+    lore: "THE VETCH CAME THROUGH THE VOID RIFT BEHIND THE MAW, A HIVE THAT GROWS ITS SHIPS INSTEAD OF BUILDING THEM. EVERY ONE IS A BODY OF CHITIN AROUND ONE GLOWING CORE, AND EVERY CORE BEATS IN TIME WITH THE HIVE. THEY ATE THE RAIDER FLEETS AND NOW WEAR THEIR HULLS. WHEN A CORE FLARES RED, IT IS ABOUT TO KILL YOU.",
+    weak: [
+      "A RED RING OR A RED LINE COMES BEFORE EVERY DEADLY ATTACK. SEE RED, MOVE.",
+      "SHOTS FROM ALIENS AND BOSSES BREAK ON METEORS. KEEP A ROCK BETWEEN YOU.",
+    ] },
   // ===================================================================
   // ALPHAS (mini bosses and big elites): they join the sectors in `schedule` below. The normal aliens still fly, and the
   // wave isn't won until the alpha is down or has fled. Code: game/alphas.js.
@@ -216,7 +284,7 @@ const ENEMY_DATA = {
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 1, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 1, xp: 10 },
-      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
+      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS." },
     gyre: { name: "THE GYRE", arrive: "saucerArrive", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
@@ -229,7 +297,13 @@ const ENEMY_DATA = {
       // ramTell s (coasting, ramTellThrust), then it charges for ramSecs at x ramMul speed. After any ram that lands it
       // breaks off: flies away for breakSecs, then stalks again. Touching it still hurts at any time.
       ramFrom: 90, ramTell: 0.45, ramTellThrust: 0, ramSecs: 0.8, ramMul: 1.25, ramTurn: 0.6, breakSecs: 3,
-      lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE: TURN INSIDE IT AND SHOOT. NO GRAVITY WELL HOLDS IT AND NO STAR BURNS IT, BUT YOUR ABILITIES DO." },
+      lore: "A LIVING SAUCER, THE FASTEST THING THE HIVE HAS GROWN. IT DOESN'T HOLD A LANE: IT HUNTS YOU LIKE A PILOT, SLIPS BEHIND YOU, AND WHEN ITS RIM CORES FLARE RED IT MAKES ITS RUN. NO GRAVITY WELL HOLDS IT AND NO STAR BURNS IT.",
+      weak: [
+        "IT CAN'T TURN AS TIGHT AS YOU. AFTER EVERY RUN IT SWINGS WIDE. TURN INSIDE IT AND SHOOT.",
+        "ITS RIM FLASHES RED BEFORE IT FIRES OR RAMS. BREAK SIDEWAYS THEN.",
+        "IT WANTS TO BE BEHIND YOU. KEEP TURNING TO FACE IT.",
+        "YOUR ABILITIES HURT IT. NO OTHER MINI BOSS FEELS THEM.",
+      ] },
     // b70 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
     // (orbit rad, wander rad at wanderRate), top px/s, turn / faceTurn rad/s, accel px/s/s, backOff x speed when you get close.
     //   sacs egg sacs (sacHp hits each, sacR px, sacOut px from its middle, sacAng rad apart round its back). Each hatches a
@@ -249,7 +323,13 @@ const ENEMY_DATA = {
       stunSecs: 2.5, staggerSecs: 0.5, openSecs: 6, coreR: 3, coreMul: 2, openSlow: 0.3,
       range: 190, tell: 0.6, shotSpeed: 0.85, lead: 0.3, gap: [3.2, 4.5], firstSpit: [2.5, 3.5], rageHatch: 1.5, rageGap: 0.75,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "THE HIVE'S MOTHERS DON'T FIGHT. THEY BREED. A MATRON HANGS BACK FROM THE FIGHT WITH EGG SACS SWELLING ON HER BACK, AND EVERY FEW SECONDS ONE SPLITS AND A LARVA SWARM SPILLS OUT. HER HIDE TURNS YOUR SHOTS: BURST THE SACS. EACH ONE MAKES HER REEL, AND WITH THE LAST ONE GONE HER CORE LIES OPEN. BE QUICK. SHE GROWS THEM BACK." },
+      lore: "THE HIVE'S MOTHERS DON'T FIGHT. THEY BREED. A MATRON HANGS BACK FROM THE FIGHT WITH EGG SACS SWELLING ON HER BACK, AND EVERY FEW SECONDS ONE SPLITS AND A LARVA SWARM SPILLS OUT. HER HIDE TURNS YOUR SHOTS.",
+      weak: [
+        "SHOOT THE EGG SACS ON HER BACK. EACH ONE YOU BURST STUNS HER.",
+        "BURST THEM ALL AND HER CORE OPENS FOR A FEW SECONDS. HITS ON THE CORE COUNT DOUBLE.",
+        "ANY HIT STOPS HER TURNING FOR A MOMENT. KEEP FIRING AS YOU CIRCLE BEHIND HER.",
+        "ABILITIES DON'T HURT HER.",
+      ] },
     // b70 THE SIEGE BEETLE (doc: Shellback alpha): its armoured face turns to you at turn rad/s (slower than you can circle it;
     // rageTurn x below half hp). Hits within shellArc rad of its face glance off; the sides do 1 x, the rear vent
     // (within ventArc rad of straight behind) ventMul x. It walks (top px/s, walkTurn, accel) to band [px], sidling
@@ -263,7 +343,13 @@ const ENEMY_DATA = {
       range: 200, aimArc: 0.35, tell: 0.7, shots: 1, rageShots: 1, shotGap: 0.35, shotSpeed: 0.9, kick: 30, recoilSecs: 0.9,
       gap: [2.4, 3.4], firstShot: [2, 3], rageGap: 0.8,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. BUT IT TURNS SLOWLY, AND WHEN IT PLANTS ITS FEET TO FIRE IT DOESN'T TURN AT ALL. GET ROUND IT. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES." },
+      lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES.",
+      weak: [
+        "SHOTS BOUNCE OFF ITS FACE. HIT ITS SIDES, OR THE GLOWING VENT ON ITS BACK FOR DOUBLE.",
+        "IT TURNS SLOWER THAN YOU CAN CIRCLE IT.",
+        "WHEN THE RED RING SHOWS IT STOPS TURNING UNTIL IT HAS FIRED. GO ROUND IT THEN.",
+        "ABILITIES DON'T HURT IT.",
+      ] },
     // b82 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
     // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,
     // drifting (orbit, wander at wanderRate). When its cooldown (gap [s], firstRun for the first) is up and you are within
@@ -286,7 +372,14 @@ const ENEMY_DATA = {
       lunge: 300, overshoot: 50, lungeMin: 0.35, lungeMax: 0.9, dazeSecs: 2.6, dazeSlow: 0.25, cloakSecs: 0.4,
       rockDmg: 2, rockDaze: 3.4, rageLunges: 2, rageGap: 0.75,
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "A RAVAGER THE HIVE KEPT FEEDING UNTIL ITS SHELL LEARNED TO BEND LIGHT. YOU WON'T SEE A STALKER, ONLY A SHIMMER CIRCLING YOU, AND YOUR SHOTS GO RIGHT THROUGH IT. THEN IT SHOWS ITSELF, FLARES RED AND LUNGES. SLIP ASIDE: AFTER EVERY LUNGE IT HANGS THERE DAZED AND SOLID. THAT IS YOUR WINDOW. LEAD IT INTO A ROCK AND IT HURTS ITSELF." } },
+      lore: "A RAVAGER THE HIVE KEPT FEEDING UNTIL ITS SHELL LEARNED TO BEND LIGHT. YOU WON'T SEE A STALKER, ONLY A SHIMMER CIRCLING YOU, AND YOUR SHOTS GO RIGHT THROUGH IT. THEN IT SHOWS ITSELF, FLARES RED AND LUNGES.",
+      weak: [
+        "HOLD YOUR FIRE WHILE IT IS CLOAKED. SHOTS PASS THROUGH IT, AND IT CAN'T TOUCH YOU EITHER.",
+        "IT LOCKS ITS LINE JUST BEFORE IT LUNGES. SLIP ASIDE THEN, AND IT FLIES PAST.",
+        "AFTER A LUNGE IT HANGS DAZED. TURN AND SHOOT. BADLY HURT, IT LUNGES TWICE FIRST.",
+        "PUT A METEOR IN ITS WAY. HITTING ONE HURTS IT AND DAZES IT FOR LONGER.",
+        "ABILITIES DON'T HURT IT.",
+      ] } },
   // b77 (Connor: make the Harrow the strongest): the Spindle comes first (wave 5), the Maw second, and the Harrow last
   // as the climax (wave 15), growing stronger each time it returns (boss.visits)
   bossOrder: ["spindle", "maw", "harrow"],
@@ -297,7 +390,16 @@ const ENEMY_DATA = {
   ichor: ["#9dffb0", "#3aa858"],
   bossWreck: { secs: 1.2, every: 0.09 },                                      // a boss's iridium lasts this many seconds longer than usual
   boss: {
-    id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET ORE TENDER ONCE. THE RAIDERS GUTTED IT, AND THEN THE VETCH ATE THE RAIDERS AND GREW INTO THE HULL. NOW A COMMANDER CORE BEATS WHERE THE BRIDGE WAS, THREE NERVE NODES FEED ITS SHIELD, AND ITS DECK STILL LAUNCHES DRONES. WHEN ITS CORE FLASHES RED, EVERY DRONE IT COMMANDS FIRES AT ONCE. THIN THEM OUT, OR PUT A ROCK BETWEEN YOU.",
+    id: "harrow", sprite: "harrow", short: "HARROW", lore: "THE HARROW WAS A FLEET ORE TENDER ONCE. THE RAIDERS GUTTED IT, AND THEN THE VETCH ATE THE RAIDERS AND GREW INTO THE HULL. NOW A COMMANDER CORE BEATS WHERE THE BRIDGE WAS, THREE NERVE NODES FEED ITS SHIELD, AND ITS DECK STILL LAUNCHES DRONES.",
+    weak: [
+      "KILL THE NERVE NODES CIRCLING IT. WITH ALL UP NOTHING GETS THROUGH. EACH ONE DOWN LETS MORE IN.",
+      "ALL NODES DOWN IS YOUR MOMENT. THEY COME BACK IF YOU WAIT, AND EACH TIME A PLATE TEARS OFF ITS HULL.",
+      "WHEN ITS CORE FLASHES RED, ALL ITS DRONES FIRE AT ONCE. KILL DRONES EARLY, OR GET BEHIND A METEOR.",
+      "IN ITS LAST STAND, DEAD NODES STAY DEAD.",
+    ],
+    deep: [
+      "PAST SECTOR 15 IT HAS A FOURTH NODE, AND EVERY DRONE ON SCREEN ANSWERS ITS SIGNAL.",
+    ],
     name: "THE HARROW", every: 5, hp: 24, hpStep: 2,   // hits: 14, +5 each time it returns
     shotGap: [1.15, 0.8],                              // seconds between attacks (calm, below half hp)
     // b76 (Connor's boss rework, the Vetch era): a 40x16 Vetch-grown ore tender. w/h is its hit box (a little inside the art)
@@ -410,7 +512,16 @@ const ENEMY_DATA = {
         roar: { every: 8, at: 3, tell: 1, speed: 95, reach: 260, width: 2, gap: 1.2, off: [0.5, 1.1] } },
     ],
     meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4 },
-    lore: "NOBODY BUILT THE MAW. IT IS THE VETCH ELDER, THE FEEDER THE BROOD CROSSED THE RIFT TO SERVE, AND IT SWALLOWS ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR INTO THE MOUTH BEFORE THE BREATH ENDS AND IT CHOKES, SO STRIKE THE CORE IN ITS THROAT. FAIL, AND WHEN ITS MOUTH FLASHES RED IT SPITS THAT METEOR BACK AT YOU.",
+    lore: "NOBODY BUILT THE MAW. IT IS THE VETCH ELDER, THE FEEDER THE BROOD CROSSED THE RIFT TO SERVE, AND IT SWALLOWS ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE.",
+    weak: [
+      "WHEN IT INHALES IT PULLS IN A BIG METEOR. SHOOT THE METEOR TO PUSH IT INTO THE MOUTH FASTER.",
+      "ONCE IT SWALLOWS THE METEOR IT CHOKES AND FREEZES, AND ITS OPEN THROAT TAKES EXTRA DAMAGE.",
+      "WITHOUT A CHOKE YOU CAN'T FINISH IT. ITS HIDE LETS LITTLE IN, AND ONLY UP TO A POINT.",
+      "TOO SLOW, AND ITS MOUTH FLASHES RED AND SPITS THE METEOR AT YOU. GET OUT OF THE WAY.",
+    ],
+    deep: [
+      "PAST SECTOR 15 IT ALSO LUNGES DOWN A RED LINE, THEN HANGS THERE, EASIER TO HURT.",
+    ],
   },
   // the Spindle: streaks across the sky to enter, then hangs near the top;
   // it marks a line through your ship and dashes along it, firing pairs between dashes
@@ -461,7 +572,16 @@ const ENEMY_DATA = {
       { warnSecs: 0.7, split: true },
       { warnSecs: 0.6, split: true, wire: { arm: 1.2, width: 1 } },
     ],
-    lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR, UNTIL THE VETCH CAUGHT IT. ITS PILOT IS STILL ABOARD, FUSED TO THE HULL, AND NEVER DOCKS. WHEN A LINE FLICKERS RED ACROSS THE SKY, GET OFF IT. ITS DRIVE SHEDS SPORE PODS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT. RIDE ITS WAKE AND IT THROWS YOU FASTER THAN YOUR ENGINE CAN.",
+    lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR, UNTIL THE VETCH CAUGHT IT. ITS PILOT IS STILL ABOARD, FUSED TO THE HULL, AND NEVER DOCKS. ITS WAKE IS STRONG ENOUGH TO THROW A SHIP FASTER THAN ITS OWN ENGINE CAN.",
+    weak: [
+      "A RED LINE SHOWS WHERE IT WILL DASH. GET OFF THE LINE.",
+      "THE DASH LEAVES SPORE PODS TIED TO IT. SHOOT THEM. EACH ONE HURTS AND STUNS IT, AND THE LAST ONE STUNS IT FOR LONGER.",
+      "AFTER A DASH IT GLIDES BACK IN SLOWLY AND HOLDS ITS FIRE. SHOOT IT THEN.",
+      "FLY ALONG ITS WAKE FOR A BURST OF SPEED.",
+    ],
+    deep: [
+      "PAST SECTOR 15 IT MARKS TWO LINES THAT CROSS WHERE YOU ARE, AND A DEADLY ECHO FLIES THE SECOND ONE.",
+    ],
   },
   // the fast meteor: one to three streak across every wave, about 2 on average. The only meteor that carries iridium
   comets: {
@@ -481,6 +601,11 @@ const ENEMY_DATA = {
   // flying through just pops them. Left alone matureSecs (flashing the last warnSecs), a swarm of at least
   // matureMin turns into a Drone (the wave waits for it). A boss's larvae never mature.
   flitters: {
+    lore: "VETCH YOUNG, STILL SOFT, PACKED SO TIGHT THAT THE SWARM MOVES LIKE ONE ANIMAL. MOST NEVER GROW UP. THE HIVE HATCHES MORE.",
+    weak: [
+      "HARMLESS. SHOOT ONE OR FLY THROUGH THEM, AND THE WHOLE CLUMP POPS.",
+      "LEFT ALONE TOO LONG A SWARM FLASHES, THEN GROWS INTO A DRONE.",
+    ],
     fromWave: 6, flock: 3, flockGrowEvery: 4, flockMax: 8,
     flocks: [[12, 3], [8, 2], [6, 1]],                 // [from wave, flocks per wave]
     speed: 20, speedPerWave: 1, speedPerWaveMax: 25, points: 60,

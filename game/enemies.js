@@ -82,6 +82,7 @@ function spawnWave(fresh) {
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   planAlpha();                                     // the mini boss or big elite scheduled for this sector (game/alphas.js)
+  codexWave();                                     // who can turn up here is in the Codex before they do (game/codex.js)
   startEvent();                                    // b38: the sector's event, from the star or a random encounter (game/events.js)
 }
 // keep some meteors around: a big one drifts in now and then while the field is thin
@@ -1307,6 +1308,7 @@ const FLIT_SAFE = FLIT.safeSecs;    // seconds after entering before a Flitter c
 // b62 LARVAE: a swarm is one clump (f.fl, shared) that drifts on noise; each larva holds its own spot in the
 // clump (ox, oy: a packed spiral) with a little jiggle, so one shot lands in the middle of it
 function makeSwarm(x, y, n, vx = 0, vy = 0, bossOwned = false) {
+  if (state !== "title") codexSee("larva");
   const fl = { x, y, vx, vy, age: 0, ph: rnd(0, 6.3), f: [rnd(0.6, 1.1), rnd(1.3, 2.1)], boss: bossOwned };
   for (let k = 0; k < n; k++) {
     const a = k * 2.4, r = FLIT.pack * Math.sqrt(k);
