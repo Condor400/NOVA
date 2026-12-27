@@ -113,6 +113,7 @@ const MENU = {
       "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. With no room for another use, one use's worth of cores waits until you fire.",
       "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perLaunch + " extra ships or ability uses there. The depots after SECTOR 10 and SECTOR 25 sell more, so it pays to carry " + CURRENCY + " to them. Whatever you carry is lost if you die.",
       "TEST FLIGHT, in the LAUNCH BAY and the SHIPYARD, is a " + CFG.testFlight.secs + " second flight to try a ship. In the SHIPYARD it flies with the part you tapped, even one you don't own. Nothing you do there counts.",
+      "The SPARROW flies with the WINGMAN. Build STARFORGE and it can have the GUNSHIP instead: unlock it on the ally's pad in the SHIPYARD, then tap ALLY in the LAUNCH BAY to swap.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#THE ROUTE",
       "An expedition is three ACTS of five waves. Clear a wave and a WORMHOLE opens: on the LEFT to the second wave, on the RIGHT to the third, at the TOP to the fourth. Fly into it to come out in the next sector. It draws you in when you are close, and nothing can hit you while it is open. After the fourth wave the boss comes to you, and beating it blows you into the next act.",
@@ -182,7 +183,7 @@ const MENU = {
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
-      pts: (a.rank ? "RANK " + a.rank + " ON SPARROW   " : "") + "ON: " + (SHIPS.filter(h => abilityChoices(h).includes(a.id) || h.wingman === a.id).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
+      pts: (a.rank ? "RANK " + a.rank + " ON SPARROW   " : "") + "ON: " + (SHIPS.filter(h => abilityChoices(h).includes(a.id) || allyChoices(h).includes(a.id)).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
   ],
 };
 function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play page

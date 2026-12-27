@@ -542,7 +542,7 @@
     head.append(el("h2", { textContent: a.name }));
     const A = a.ability, desc = A && (A.desc || ((CFG.abilityText || {})[A.id] || {}).desc);
     head.append(el("div", { className: "sub", textContent: a.sub + (desc ? "  ·  " + desc : "") }));
-    const ships = SHIPS.filter(h => A && ((h.abilities || []).includes(A.id) || (h.starter || CFG.loadout.starter) === A.id || h.wingman === A.id)).map(h => h.name);
+    const ships = SHIPS.filter(h => A && ((h.abilities || []).includes(A.id) || (h.starter || CFG.loadout.starter) === A.id || h.wingman === A.id || (h.allies || []).some(q => q.id === A.id))).map(h => h.name);
     if (A) head.append(el("div", { className: "sub", textContent: ships.length ? "on " + ships.join(", ") : "no ship carries it" }));
     const row = el("div", { className: "pieces" });
     for (const x of pcs) row.append(el("button", { className: x === pc ? "on" : "", textContent: x.label + (drafts[a.id + "|" + x.label] != null ? " •" : ""), onclick: () => { S.piece[a.id] = x.label; codeStatus = ""; save(); renderCode(); } }));

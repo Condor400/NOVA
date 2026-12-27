@@ -139,7 +139,7 @@ function yardSelect(id) {
   if (!yardTabs(id).includes(yardTab)) yardTab = "PAINT";     // allies have no parts and no stripes
   yardFindFamily();
 }
-function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; partPage = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
+function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardAlly = shipWingman(SHIPS.find(h => h.id === YARD_SHIP)).sprite; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; partPage = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
 function yardChange(fn) {
   const d = yard[yardSel], was = yardCopy(d);
   fn(d);
@@ -198,6 +198,14 @@ function yardButtons(L) {
   if (yardTab === "PARTS") return out;               // no ally on that deck
   const other = YARD_ALLIES[(YARD_ALLIES.indexOf(yardAlly) + 1) % YARD_ALLIES.length], w = Math.min(L.deck.w * 0.45, 26 + 48 * US);
   add({ x: Math.round(L.deck.x + L.deck.w - w - 4), y: L.wide ? Math.max(L.deck.y, HUD_TAP) + 6 : L.top, w: Math.round(w), h: L.btn }, () => { yardSelect(other); beep(880); }, { label: "SHOW " + yardName(other) });
+  // the ally on the pad: fly with it, or unlock it first
+  const h = SHIPS.find(h => h.id === YARD_SHIP), A = ABILITIES.find(a => a.type === "wing" && a.sprite === yardAlly);
+  if (A && allyChoices(h).includes(A.id)) {
+    const r = out[out.length - 1].r, picked = allyPick(h) === A.id, why = allyBlock(h, A.id);
+    const under = r.y + 2 * r.h + L.g <= L.deck.y + L.deck.h - 2;     // no room there on a low deck: the corner at the left
+    add(under ? { ...r, y: r.y + r.h + L.g } : { ...r, x: L.deck.x + 4, y: L.deck.y + L.deck.h - r.h - 3 }, () => { if (picked) return; const no = allyTake(h, A.id); beep(no ? 160 : 1180, 0.1); },
+      { label: picked ? "FLIES WITH YOU" : why || (allyOpen(A.id, h) ? "FLY WITH IT" : "UNLOCK FOR " + h.allies.find(q => q.id === A.id).price), on: picked, off: !!why, go: !picked && !why });
+  }
   return out;
 }
 // the buttons, then the two pads: a tap on a pad picks its ship

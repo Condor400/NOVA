@@ -61,6 +61,13 @@ function prepPick(id) {
   prep.take = prepCost(); beep(1180);
 }
 
+// the next ally this ship can have
+function prepAlly() {
+  const h = prepShip(), ids = allyChoices(h), id = ids[(ids.indexOf(allyPick(h)) + 1) % ids.length];
+  if (!allyOpen(id, h)) { prSay(allyBlock(h, id).startsWith("BUILD") ? "THE " + wingById(id).name + ": " + allyBlock(h, id) + " FIRST" : "UNLOCK THE " + wingById(id).name + " IN THE SHIPYARD"); beep(160, 0.1); return; }
+  allyTake(h, id); prMsgT = 0; beep(1180);
+}
+
 // ---------- the launch: startGame(order) ----------
 // before the run stats start: the ships and uses you bought
 function prepFit(o) {
@@ -83,6 +90,8 @@ const LB_CARD = (i, n) => {
   const c = Math.min(n, 3), w = Math.floor((228 - 4 * c) / c), two = n > 3;
   return { x: 8 + (i % c) * (w + 4), y: 40 + (two ? Math.floor(i / c) * 26 : 0), w, h: two ? 24 : 32 };
 };
+// one card for each ability, and one more for the ally on a ship that can swap it
+const prepCards = h => abilityChoices(h).length + (allyChoices(h).length > 1 ? 1 : 0);
 const LB_ROW = i => ({ x: 8, y: 113 + i * 29, w: 224, h: 26 });
 const LB_LESS = i => ({ x: 130, y: LB_ROW(i).y + 1, w: 36, h: 24 }), LB_MORE = i => ({ x: 194, y: LB_ROW(i).y + 1, w: 36, h: 24 });
 const LB_BACK = { x: 8, y: 226, w: 50, h: 22 }, LB_TEST = { x: 62, y: 226, w: 66, h: 22 }, LB_GO = { x: 132, y: 226, w: 100, h: 22 };
@@ -91,8 +100,9 @@ function prepTap(q) {
   if (prIn(q, LB_BACK)) { prepOpen = false; beep(660); return; }
   if (prIn(q, LB_TEST)) { beep(1180); startTestFlight(prepShip()); return; }
   if (prIn(q, LB_GO)) { const o = { ...prep }; prepOpen = hangarOpen = yardOpen = pilotOpen = false; startGame(o); return; }
-  const ids = abilityChoices(prepShip());
-  ids.forEach((id, i) => { if (prIn(q, LB_CARD(i, ids.length))) prepPick(id); });
+  const ids = abilityChoices(prepShip()), n = prepCards(prepShip());
+  ids.forEach((id, i) => { if (prIn(q, LB_CARD(i, n))) prepPick(id); });
+  if (n > ids.length && prIn(q, LB_CARD(ids.length, n))) prepAlly();
   LB_ITEMS.forEach((k, i) => { if (prIn(q, LB_LESS(i))) prepAdd(k, -1); else if (prIn(q, LB_MORE(i))) prepAdd(k, 1); });
   if (prIn(q, LB_LESS(2))) prepTake(-1); else if (prIn(q, LB_MORE(2))) prepTake(1);
 }
@@ -112,17 +122,25 @@ function drawPrep(p) {
   prBox(5, 8, 230, 18, "#081522", "#2b7892");
   text("LAUNCH BAY: " + h.name, 12, 15, "#62eaff");
   prCurIcon(222, 12); text("VAULT " + prBankN, 218, 15, PROG.curCol, 1, "right");
-  const ids = abilityChoices(h), show = abilityById(ids.includes(prepShow) ? prepShow : pick);
+  const ids = abilityChoices(h), cards = prepCards(h), show = abilityById(ids.includes(prepShow) ? prepShow : pick);
   text(ids.length > 1 ? "PICK ONE ABILITY FOR THIS RUN" : "THIS SHIP'S ABILITY", 9, 31, "#62eaff");
   ids.forEach((id, i) => {
-    const b = LB_CARD(i, ids.length), a = abilityById(id), on = id === pick, open = abilityOpen(id, h);
+    const b = LB_CARD(i, cards), a = abilityById(id), on = id === pick, open = abilityOpen(id, h);
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : open ? "#0b1422" : "#0c0c12", on ? "#52e6ff" : a.id === show.id ? "#8ea9c4" : open ? "#29445a" : "#2a2a36");
     prIcon(a.icon, b.x + 8, b.y + 8, on ? "#ffd27a" : open ? "#8290a0" : "#444455");
     text(a.name, b.x + 16, b.y + 6, on ? "#ffffff" : open ? "#b8c4d0" : "#666677");
     text(open ? usePrice(a) + " A USE" : "RANK " + a.rank, b.x + 5, b.y + b.h - 9, open ? PROG.curCol : "#a58cff");
     if (on && ids.length > 1) text("PICKED", b.x + b.w - 4, b.y + b.h - 9, "#62eaff", 1, "right");
   });
-  wrapText([abilityText(show).desc], 55).slice(0, 1).forEach(l => text(l, 9, ids.length > 3 ? 94 : 78, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
+  if (cards > ids.length) {
+    const b = LB_CARD(ids.length, cards), other = allyChoices(h).some(id => id !== allyPick(h) && allyOpen(id, h));
+    prBox(b.x, b.y, b.w, b.h, "#0f2418", other ? "#5dff8a" : "#2c5a3c");
+    prIcon("wing", b.x + 8, b.y + 8, "#5dff8a");
+    text(shipWingman(h).name, b.x + 16, b.y + 6, "#ffffff");
+    text("ALLY", b.x + 5, b.y + b.h - 9, "#8fd4a4");
+    if (other) text("SWAP", b.x + b.w - 4, b.y + b.h - 9, "#5dff8a", 1, "right");
+  }
+  wrapText([abilityText(show).desc], 55).slice(0, 1).forEach(l => text(l, 9, cards > 3 ? 94 : 78, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
   text("BUY BEFORE YOU LAUNCH", 9, 104, "#62eaff");
   text(prep.lives + prep.uses + " OF " + LOAD.perLaunch + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
   const can = k => !prepBlock({ ...prep, [k]: prep[k] + 1 });

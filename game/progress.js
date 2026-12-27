@@ -61,7 +61,7 @@ const prIn = (q, b) => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y 
 let prBankN = 0, prScrap = 0, prShop = null, prRankXP = 0, prBest = 0;   // prScrap: salvage scrap (b41)
 function prLoad() {
   try { const v = JSON.parse(localStorage.getItem(PR_BANK_KEY) || "{}"), n = v && Number(v.gems); prBankN = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; prScrap = Math.max(0, (v && v.scrap) | 0); } catch (e) { prBankN = 0; prScrap = 0; }
-  prShop = { own: [], up: {}, ab: {}, s2: SHIPS[0].id, warp: 0 };   // up: { ship id: [ship upgrade ids] }, ab: { ship id: ability id picked in the LAUNCH BAY }
+  prShop = { own: [], up: {}, ab: {}, al: {}, ally: {}, s2: SHIPS[0].id, warp: 0 };   // up: { ship id: [ship upgrade ids] }, ab: { ship id: ability id picked in the LAUNCH BAY }, al: { ship id: [ally ids unlocked] }, ally: { ship id: ally id picked }
   try {
     const s = JSON.parse(localStorage.getItem(PR_SHOP_KEY) || "{}");
     if (s && typeof s === "object") {
@@ -70,6 +70,9 @@ function prLoad() {
         const a = s.up && s.up[h.id], had = Array.isArray(a) ? upgradesFor(h).map(u => u.id).filter(id => a.includes(id)) : [];
         if (had.length) prShop.up[h.id] = had;
         if (s.ab && (h.abilities || []).includes(s.ab[h.id])) prShop.ab[h.id] = s.ab[h.id];
+        const more = (h.allies || []).map(q => q.id), got = s.al && Array.isArray(s.al[h.id]) ? more.filter(id => s.al[h.id].includes(id)) : [];
+        if (got.length) prShop.al[h.id] = got;
+        if (s.ally && more.includes(s.ally[h.id])) prShop.ally[h.id] = s.ally[h.id];
       }
       if (shipOwned(s.s2)) prShop.s2 = s.s2;            // s2: the ship you fly
       prShop.warp = clamp(s.warp | 0, 0, PROG.warp.length);
@@ -113,8 +116,32 @@ const abilityLine = h => { const n = abilityChoices(h).length; return n > 1 ? n 
 // the one picked for ship h in the LAUNCH BAY (the starter until you pick), and the one this run flies with
 const abilityPick = h => { const id = prShop.ab[h.id]; return abilityChoices(h).includes(id) && abilityOpen(id, h) ? id : abilityStarter(h); };
 const runAbility = () => { const h = hullNow(); return state !== "title" && abilityChoices(h).includes(prRun.ab) ? prRun.ab : abilityPick(h); };
-// the ship's ally (ships[].wingman), called with its own button
-const shipWingman = h => ABILITIES.find(a => a.id === (h || {}).wingman && a.type === "wing") || null;
+// the ship's ally, called with its own button: ships[].wingman, or one of ships[].allies once you have unlocked and picked it
+let allyTry = false;               // developer menu: every ally a ship can have is unlocked (never saved)
+const wingById = id => ABILITIES.find(a => a.id === id && a.type === "wing") || null;
+const allyChoices = h => [h.wingman, ...(h.allies || []).map(q => q.id)].filter(wingById);
+const allyOpen = (id, h) => id === h.wingman || allyTry || (prShop.al[h.id] || []).includes(id);
+const allyPick = h => { const id = prShop.ally[h.id]; return allyChoices(h).includes(id) && allyOpen(id, h) ? id : h.wingman; };
+const shipWingman = h => h ? wingById(allyPick(h)) : null;
+// the one this run flies with
+const runAlly = () => { const h = hullNow(); return state !== "title" && allyChoices(h).includes(prRun.al) ? wingById(prRun.al) : shipWingman(h); };
+// pick an ally, or unlock it first. Returns why it can't be done ("" once it is)
+function allyBlock(h, id) {
+  const q = (h.allies || []).find(q => q.id === id);
+  if (allyOpen(id, h) || !q) return "";
+  if (!shipOwned(q.ship)) return "BUILD " + SHIPS.find(s => s.id === q.ship).name;
+  return canPay({ gems: q.price, from: "vault" }) ? "" : "NEEDS " + q.price + " " + CURRENCY;
+}
+function allyTake(h, id) {
+  const why = allyBlock(h, id);
+  if (why) return why;
+  if (!allyOpen(id, h)) {
+    prShop.al[h.id] = [...(prShop.al[h.id] || []), id];
+    pay({ gems: h.allies.find(q => q.id === id).price, from: "vault" }, "ally." + id);
+  }
+  prShop.ally[h.id] = id; prSave();
+  return "";
+}
 
 // ----- this run -----
 let prRun = { boons: {}, s2: "", feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
@@ -125,7 +152,7 @@ function prStart() {
   prRun = { boons: {}, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
   prRun.fit = testFly && testFly.fit || fitOf(yard[FIT_SHIP]);
-  prRun.ab = abilityPick(SHIPS.find(h => h.id === prRun.s2));
+  prRun.ab = abilityPick(SHIPS.find(h => h.id === prRun.s2)); prRun.al = allyPick(SHIPS.find(h => h.id === prRun.s2));
   prChoice = null; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
   const w = prShop.warp > 0 ? PROG.warp[prShop.warp - 1] : null;
@@ -151,7 +178,7 @@ const lostText = () => [prLastGain > 0 ? prLastGain + " " + CURRENCY : "", lostP
 // the loadout a run starts with, for run stats
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
-  return ["ABILITY " + nm(ABILITIES, runAbility()), ...[shipWingman(hullNow())].filter(Boolean).map(A => "ALLY " + A.name), "SHIP " + nm(SHIPS, prRun.s2),
+  return ["ABILITY " + nm(ABILITIES, runAbility()), ...[runAlly()].filter(Boolean).map(A => "ALLY " + A.name), "SHIP " + nm(SHIPS, prRun.s2),
     ...Object.values(shipFit(hullNow()) || {}).map(([id, lv]) => "PART " + fitName(FIT_PART[id]) + " " + lv),
     ...ownedUpgrades(hullNow()).map(id => "UPGRADE " + nm(SHIP_UPGRADES, id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
@@ -161,7 +188,7 @@ function prStatMeta(warp) {
   const st = S(), stats = {};
   for (const id of STAT_IDS) { const v = st[id]; if (typeof v === "number") stats[id] = Math.round(v * 1000) / 1000; }
   let mast = 0; try { mast = masteryLv(prRun.s2); } catch (e) {}
-  return { ship: prRun.s2, ab: [runAbility() || "", (shipWingman(hullNow()) || { id: "" }).id], pt: Object.values(shipFit(hullNow()) || {}), up: ownedUpgrades(hullNow()),
+  return { ship: prRun.s2, ab: [runAbility() || "", (runAlly() || { id: "" }).id], pt: Object.values(shipFit(hullNow()) || {}), up: ownedUpgrades(hullNow()),
     rk: prRank(), mast, warp: warp ? warp.wave : 0, lives, orb: orbiters.map(o => o.cls), best: prBest, bank: prBankN, st: stats, scr: statScreen() };
 }
 // between waves: true while boon cards are open (the game waits)
@@ -211,7 +238,7 @@ function prUpdate(dt) {
   if (prRun.lvFlash > 0) prRun.lvFlash -= dt;
 }
 // mid-run save and resume
-const prSaveRun = () => ({ b: prRun.boons, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls, pt: prRun.fit, ab: prRun.ab });
+const prSaveRun = () => ({ b: prRun.boons, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls, pt: prRun.fit, ab: prRun.ab, al: prRun.al });
 function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
   if (d.b && typeof d.b === "object") for (const b of PROG.boons) if (d.b[b.id]) prRun.boons[b.id] = Math.max(0, d.b[b.id] | 0);
@@ -220,6 +247,7 @@ function prLoadRun(d) {
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
   prRun.fit = fitClean(d.pt) || prRun.fit;
   prRun.ab = abilityChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.ab) ? d.ab : abilityPick(SHIPS.find(h => h.id === prRun.s2));
+  prRun.al = allyChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.al) ? d.al : allyPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.pending = clamp(d.p | 0, 0, 9); prRun.rerolls = clamp(d.r | 0, 0, 9);
 }
 
