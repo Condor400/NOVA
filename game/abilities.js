@@ -964,7 +964,7 @@ function drawDecoy(p) {
 }
 
 // ---------- STASIS FIELD (type stasis) ----------
-// A bubble where you cast it, growing to A.radius px in A.grow s, for A.secs. Meteors, aliens (not the
+// A bubble where you cast it, growing to A.radius px (at most A.fit x the field's height) in A.grow s, for A.secs. Meteors, aliens (not the
 // boss's relays or pylons), larvae and alien shots inside it are pinned where they were caught: put
 // back there every frame after everything else has moved (main.js calls updateStasis late), with no
 // speed, guns held. Things that drift in later freeze too. When it ends, meteors, larvae and shots
@@ -997,7 +997,7 @@ function updateStasis(dt) {
     }
     return;
   }
-  F.R = F.A.radius * Math.min(1, F.age / (F.A.grow || 0.01));
+  F.R = Math.min(F.A.radius, PH * (F.A.fit || 1)) * Math.min(1, F.age / (F.A.grow || 0.01));
   for (const r of rocks) stasisCatch(F, r, r.x, r.y, ROCK_SIZES[r.size] * 0.3, "rock");
   for (const e of raiders) if (raiderSafe(e) && !bossPart(e)) stasisCatch(F, e, e.x, wrapY(e.y), enemyRadius(e), "raider");
   for (const f of flitters) if (!f.dead) stasisCatch(F, f, f.x, f.y, 2, "flit");
@@ -1014,7 +1014,11 @@ function drawStasis(p) {
   const fade = Math.min(1, F.t / 0.6), on = fade > 0.5 || Math.floor(time * 12) % 2;
   if (!on) return;
   ctx.globalAlpha = 0.09 * fade; ctx.fillStyle = "#7fc8ff";
-  ctx.beginPath(); ctx.arc(Math.round(F.x), Math.round(F.y) + TOP, F.R, 0, Math.PI * 2); ctx.fill();
+  for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {   // and what reaches over an edge, on the other side
+    const x = Math.round(F.x) + ox, y = Math.round(F.y) + oy;
+    if (x + F.R < 0 || x - F.R > FW || y + F.R < 0 || y - F.R > PH) continue;
+    ctx.beginPath(); ctx.arc(x, y + TOP, F.R, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.globalAlpha = 1;
   glowRing(F.x, F.y, F.R, "#8fd0ff", fade * (0.75 + 0.25 * Math.sin(time * 3)), 8);
   pixRing(F.x, F.y, F.R, "#bfe8ff", 64, 1, -time * 0.4);
