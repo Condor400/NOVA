@@ -94,7 +94,9 @@ function prRankInfo(xp = prRankXP) {                  // { rank, into, need }
 }
 const prRank = () => prRankInfo().rank;
 function prUnlocks() {
-  const u = PROG.warp.map(w => ({ rank: w.rank, text: "WARP START: " + startName(w.wave) }));
+  const flown = new Set(SHIPS.flatMap(shipAbilityIds));
+  const u = [...PROG.warp.map(w => ({ rank: w.rank, text: "WARP START: " + startName(w.wave) })),
+    ...ABILITIES.filter(a => a.rank && flown.has(a.id)).map(a => ({ rank: a.rank, text: "ABILITY " + a.name }))];
   return u.sort((a, b) => a.rank - b.rank);
 }
 const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
@@ -102,9 +104,12 @@ const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // the two abilities a ship can fly with (ships[].abilities in data/config.js)
 const shipAbilityIds = h => ((h || {}).abilities || []).filter(id => ABILITIES.some(a => a.id === id)).slice(0, 2);
 const abilityById = id => ABILITIES.find(a => a.id === id) || { id, name: String(id).toUpperCase(), label: String(id).toUpperCase() };
-// the one picked for ship h in the LAUNCH BAY (its first until you pick), and the one this run flies with
-const abilityPick = h => { const ids = shipAbilityIds(h), id = prShop.ab[h.id]; return ids.includes(id) ? id : ids[0] || null; };
-const runAbility = () => { const h = hullNow(); return state !== "title" && shipAbilityIds(h).includes(prRun.ab) ? prRun.ab : abilityPick(h); };
+// what ship h can fly with: the starter ability, then its own two, each open from its Pilot Rank on
+const abilityChoices = h => [...new Set([CFG.loadout.starter, ...shipAbilityIds(h)])];
+const abilityOpen = id => prRank() >= (abilityById(id).rank | 0);
+// the one picked for ship h in the LAUNCH BAY (the starter until you pick), and the one this run flies with
+const abilityPick = h => { const id = prShop.ab[h.id]; return abilityChoices(h).includes(id) && abilityOpen(id) ? id : CFG.loadout.starter; };
+const runAbility = () => { const h = hullNow(); return state !== "title" && abilityChoices(h).includes(prRun.ab) ? prRun.ab : abilityPick(h); };
 // the ship's ally (ships[].wingman), called with its own button
 const shipWingman = h => ABILITIES.find(a => a.id === (h || {}).wingman && a.type === "wing") || null;
 
@@ -211,7 +216,7 @@ function prLoadRun(d) {
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
   prRun.fit = fitClean(d.pt) || prRun.fit;
-  prRun.ab = shipAbilityIds(SHIPS.find(h => h.id === prRun.s2)).includes(d.ab) ? d.ab : abilityPick(SHIPS.find(h => h.id === prRun.s2));
+  prRun.ab = abilityChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.ab) ? d.ab : abilityPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.pending = clamp(d.p | 0, 0, 9); prRun.rerolls = clamp(d.r | 0, 0, 9);
 }
 

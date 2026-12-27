@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 146,
+	balance: 147,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -912,7 +912,8 @@ const NOVA_CONFIG = {
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
 	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
-	// A run flies with ONE of the ship's pair (ships[].abilities in section 2), picked in the LAUNCH BAY. Each
+	// A run flies with ONE ability, picked in the LAUNCH BAY: loadout.starter, open to every ship from the start, or one of
+	// the ship's pair (ships[].abilities in section 2) once your Pilot Rank reaches its `rank` (left out: always open). Each
 	// firing takes a use; uses are bought (loadout below) and never recharge. The other button calls the ship's
 	// ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
 	// price: iridium for one use. surge: which of its numbers the surge stat multiplies.
@@ -924,6 +925,7 @@ const NOVA_CONFIG = {
 	// An ally sent home early (a boss wave, the gates or a depot) recharges only for the share of its time it used.
 	wingmanRules: { bossWaves: false },
 	// LOADOUT: the LAUNCH BAY before a run (game/prep.js), and what the depots share with it
+	//   starter     the ability every ship has until you swap in another
 	//   freeUses    ability uses every run starts with
 	//   useGap      s after firing before it can fire again
 	//   withdraw    the most vault iridium one launch can take along
@@ -931,7 +933,7 @@ const NOVA_CONFIG = {
 	//   perExit     the same at the depot before a mission
 	//   lifePrices  the run's first, second and third extra ship
 	//   usePrice    a use of an ability without a price of its own (custom ones)
-	loadout: { freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, perExit: 5, lifePrices: [3, 4, 5], usePrice: 5 },
+	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, perExit: 5, lifePrices: [3, 4, 5], usePrice: 5 },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
 		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
@@ -1120,6 +1122,7 @@ const NOVA_CONFIG = {
 		{
 			id: "nova",
 			price: 8,
+			rank: 25,
 			surge: ["pullRadius", "radius"],
 			echo: { after: 0.55, radius: 150, bossDamage: 3 }, // the second ring: s after the first; the rest as the first
 			type: "pulse",
@@ -1149,6 +1152,7 @@ const NOVA_CONFIG = {
 		{
 			id: "warp",
 			price: 3,
+			rank: 4,
 			surge: ["radius"],
 			type: "warp",
 			name: "PHASE WARP",
@@ -1171,6 +1175,7 @@ const NOVA_CONFIG = {
 		{
 			id: "storm",
 			price: 8,
+			rank: 20,
 			surge: ["count", "guardSecs"],
 			type: "seekers",
 			name: "SHARD STORM",
@@ -1198,6 +1203,7 @@ const NOVA_CONFIG = {
 		{
 			id: "lance",
 			price: 5,
+			rank: 13,
 			surge: ["secs", "range"],
 			type: "beam",
 			name: "PHOTON LANCE",
@@ -1222,6 +1228,7 @@ const NOVA_CONFIG = {
 		{
 			id: "arc",
 			price: 5,
+			rank: 13,
 			surge: ["secs", "radius", "aimRadius"],
 			type: "arc",
 			name: "ARC DISCHARGE",
@@ -1249,6 +1256,7 @@ const NOVA_CONFIG = {
 		{
 			id: "drive",
 			price: 5,
+			rank: 16,
 			surge: ["secs"],
 			burst: { radius: 80, secs: 0.45, push: 70, col: "#ffb43a" }, // the blast it ends in
 			type: "ram",
@@ -1299,6 +1307,7 @@ const NOVA_CONFIG = {
 		{
 			id: "stasis",
 			price: 5,
+			rank: 10,
 			surge: ["secs", "radius"],
 			shatter: { secs: 0.6, push: 60, bossDamage: 2 }, // when time runs out: a blast the size of the bubble
 			type: "stasis",
@@ -1316,6 +1325,7 @@ const NOVA_CONFIG = {
 		{
 			id: "overdrive",
 			price: 5,
+			rank: 7,
 			surge: ["secs"],
 			type: "overdrive",
 			name: "OVERDRIVE",
