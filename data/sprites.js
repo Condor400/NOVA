@@ -254,9 +254,9 @@ const SPRITES = {
 			".....W.....",
 			"....WCA....",
 			"...WACMA...",
-			"..WBWCAbA..",
-			".WBbMDMBbA.",
-			"WBbMMEKMBbM",
+			"..WMWCADA..",
+			".WMDMDMMDA.",
+			"WMDMMEKMMDM",
 			"K.KDMEKKK.K",
 			"....KEK....",
 			".....E....."
