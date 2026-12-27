@@ -17,7 +17,7 @@ function moveShots(list, dt) {
   }
   return list.filter(s => s.life > 0);
 }
-// a toEdge shot (the Nova Bolt; not a portal bolt): it always gets to the screen edge, also when seeking has
+// a toEdge shot (a signature bolt; not a portal bolt): it always gets to the screen edge, also when seeking has
 // turned it since it was fired. b86 (Connor: no camping by an edge and shooting through): its first wrap
 // leaves it CFG.edgeWrapKeep of the life it has left. l0 moves along, so l0 - life stays the time it has flown.
 function toEdgeShot(s, dt, wrapped) {

@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 162,
+	balance: 163,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -346,7 +346,8 @@ const NOVA_CONFIG = {
 				speedMul: 1.35,
 				lifeMul: 1.1,
 				dmg: 1,
-				pad: 1
+				pad: 1,
+				toEdge: true
 			}
 		},
 
@@ -375,6 +376,7 @@ const NOVA_CONFIG = {
 				dmg: 1,
 				pierceHits: 3,
 				pad: 0.5,
+				toEdge: true,
 				splash: 10
 			}
 		},
@@ -430,6 +432,7 @@ const NOVA_CONFIG = {
 				burst: "#ff7a2a",
 				rearm: 2.05,
 				pad: 1,
+				toEdge: true,
 				splash: 18
 			}
 		},
@@ -548,6 +551,7 @@ const NOVA_CONFIG = {
 				dmg: 1,
 				pierceHits: 1,
 				pad: 1,
+				toEdge: true,
 				seek: { range: 140, turn: 4.5 }
 			}
 		},
@@ -577,6 +581,7 @@ const NOVA_CONFIG = {
 				lifeMul: 1.2,
 				pierceHits: 2,
 				pad: 1,
+				toEdge: true,
 				splash: 12,
 				crumble: 1,
 				gemBonus: 0.7
@@ -598,10 +603,10 @@ const NOVA_CONFIG = {
 	// how many flight sounds (charged.flySound) can play at once; while that many play, a new bolt adds none (they are never cut)
 	flySoundMax: 2,
 
-	// charged.toEdge: the shot lives at least until it reaches the screen edge it is heading for, then
-	// wraps with edgeWrapKeep of the shot life it still has left. 1 = loses nothing, 0.35 = about a third
-	// of its remaining range, 0 = stops at the edge. Only toEdge shots.
-	edgeWrapKeep: 0.35,
+	// charged.toEdge: the shot lives at least until it reaches the screen edge it is heading for. If it has range
+	// left there it wraps with edgeWrapKeep of it: 1 = loses nothing, 0.7 = loses 30%, 0 = stops at the edge.
+	// A shot fired from farther away than its own range has none left and ends at the edge. Only toEdge shots.
+	edgeWrapKeep: 0.7,
 
 	// SEEKING SHOTS vs mini bosses and big elites (Gyre, Stalker, Matron, Beetle; never a cloaked Stalker)
 	//   turn  x the gun's own seek turn. 1 = tracks them as hard as other enemies, 0 = not at all
