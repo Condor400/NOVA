@@ -37,11 +37,12 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
 | `data/parts.js` | `SHIP_PARTS`: the Sparrow's parts, with their stats, levels, iridium prices and art. |
 | `game/parts.js` | Buying, leveling and fitting parts, the stats and art of a fitted ship, and the Shipyard's PARTS page. |
+| `game/prep.js` | The LAUNCH BAY before every run: pick the ability, withdraw vault iridium, buy extra ships and ability uses. |
 | `game/shipyard.js` | The Hangar's SHIPYARD tab, and how a painted ship is drawn (`yardArt`, asked by `shipSprite`). |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul bonus, run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
-| `game/abilities.js` | The two ability buttons, the wingman button, and orbiters (classes, stats, powers). |
+| `game/abilities.js` | The ability button, the wingman button, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, iridium, collisions, scoring, effects, life and death. |
 | `game/fx.js` | Explosions, screen shake, glow and the sky (star layers, nebulas), tuned in `CFG.graphics`. |
 | `game/sigfx.js` | Signature shot trails and explosions (Hot Round, Overcharged Rail, Flak Shell, Core Drill, Hunter Bolt, Skylark, Nova Bolt impact), tuned in `CFG.sigFx`. |
@@ -82,7 +83,7 @@ DEVELOPER menu tabs:
 - **CHEATS:** god mode, infinite abilities (both buttons full, WARP and the wingman ready), one-hit kills, game speed (0.25X to 4X), +1 ship, lose a ship, fill abilities, refill orbiters, +score, and switch ship mid-run.
 - **SPAWN:** each raider, the Harrow, a comet, a Flitter flock, each meteor size, an iron meteor, iridium; clear meteors or raiders. Spawned raiders count toward the wave.
 - **WAVE:** start a game at any wave from the title, or jump to a wave, the next Harrow wave, finish or restart the current one.
-- **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, charges) and the red error box.
+- **VIEW:** hitboxes, an info overlay (FPS, counts, spawn timers, ability uses) and the red error box.
 - **STATS:** the current ship's final stats (what `novaShipStats()` prints in a desktop console).
 - **RUNS:** lifetime totals and every recorded run (orange = cheats or a tuned ship were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
@@ -129,7 +130,8 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 
 - **Stick:** put your thumb down anywhere in the stick area and drag. A short drag steers, a longer one also thrusts. The stick has no frame: it rests in the middle of its area and follows your thumb. While you drag, it shows the anchor ring, your thumb and the direction. The throttle (THR) and speedometer (SPD, with the speed bonus such as X1.5 and your speed in px/s under it) sit on the left of the stick.
 - **FIRE:** hold it.
-- **Ability buttons:** the ship's own two abilities (`abilities` on each ship in `data/config.js`, shown in the Hangar); there is no picker. Each button keeps its own charges from breaking things, except PHASE WARP, which jumps beside an enemy, lands with a mini nova and recharges on its own timer. The third button, farther out, calls the ship's ally (`wingman` on each ship): ready at the start of a run, then on a timer (`recharge` on its entry in `abilities`) that starts when the ally has gone and waits between waves and in boss waves, where the button is locked (`wingmanRules`). The ship can't be hit while a Nova Pulse is out.
+- **Ability button:** the one ability you picked in the LAUNCH BAY from the ship's two (`abilities` on each ship in `data/config.js`). The number on it is the uses left. A run starts with `loadout.freeUses`; more are bought before launch or at a depot for the ability's `price`, and nothing recharges them. `loadout.useGap` seconds have to pass between two uses. All abilities together take at most `abilityBoss.share` of a boss's hull in one fight. The ship can't be hit while a Nova Pulse is out.
+- **Ally button:** calls the ship's ally (`wingman` on each ship): ready at the start of a run, then on a timer (`recharge` on its entry in `abilities`) that starts when the ally has gone and waits between waves and in boss waves, where the button is locked (`wingmanRules`).
 - Landscape puts the stick and the buttons in the bottom corners; portrait puts them side by side along the bottom. The layout follows the iPad as it turns. Pick the stick side and the drag sensitivity in the menu under CONTROLS.
 
 ## How ship stats work
@@ -198,18 +200,18 @@ A run record holds:
 | `end` | `dead`, `home` (GO HOME after beating the Harrow) or `quit`. |
 | `wn` | The sectors whose finale was won, such as `[15, 30]`. |
 | `dv` | Dev cheats used in the run (god, inf, onehit, speed, or a dev tab), or `tune` for a tuned ship (the changes are in `m.tune`: { value: [config.js, tuned] }). Empty in a normal run. |
-| `m` | The loadout: `ship`, abilities `ab` [button 1, button 2, wingman], charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), ship parts `pt` [[part id, level], ...] (Sparrow only), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault iridium before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas, pilot or ship part data change). |
+| `m` | The loadout: `ship`, abilities `ab` [the ability, the ally] (three before balance 145), charms `ch` (empty at the start since charms come from the depot; depot buys log as `charm.<id>`), ship parts `pt` [[part id, level], ...] (Sparrow only), ship upgrades `up`, pilot rank `rk`, ship mastery `mast`, warp start `warp`, starting `lives`, orbiters `orb`, best wave and vault iridium before the run, the ship's final stats `st`, and `ver`, a fingerprint of the balance data, and from v 4 `scr`, the screen: [device, field width, field height, pixel size, window width, window height] (`ver` changes whenever config, enemies, levels, areas, pilot or ship part data change). |
 | `r0`, `r`, `w` | Start wave, wave reached, waves cleared. |
 | `s`, `ss` | Final score and where it came from (meteor, raider, elite, boss, comet, flitter, gem, medal, mine). |
 | `k`, `kt`, `el` | Kills, kills by type, elites killed by affix. |
-| `dc`, `hits` | Lives lost by cause, and each one as [cause, wave, second], from v 4 followed by the scene: [shooter, speed, % of top speed, fuel %, ability 1 ready, ability 2 ready, aliens, meteors, enemy shots on screen, boss or mini boss there, seconds since the ship launched]. |
-| `waves` | One row per wave: [wave, seconds, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat, orbiter kills, orbiters lost, shields broken, Last Lights], from v 4 followed by a flight list: [seconds flown, average speed, average % of top speed, fastest, % of time thrusting, % coasting, % nearly still, % holding FIRE, gun rounds fired, rounds that hit, signature bolts fired, bolts that hit, ability 1 uses, ability 2 uses, seconds with a dry tank]. |
-| `bs`, `as` | Boss fights: [boss, wave, seconds, lives lost, killed 1/0, hp, orbiter kills, orbiters lost, shields broken, Last Lights, {source: damage}]. `as` (v 4) is the same for mini bosses and big elites: [kind, wave, seconds, lives lost, killed 1/0 (2: a mini boss driven off at half its hull), hp it came with, {source: damage}, fight list]. The fight list, for that fight only: [average speed, average % of top speed, % of time thrusting, % holding FIRE, rounds and bolts fired, ones that passed within 4 px of its hit circle (hits included), ones that hit, seconds until your first hit (-1: none), attack runs it made, ability 1 uses, ability 2 uses, shields broken, Last Lights]. The Brood Matron's sacs are not in her damage. |
+| `dc`, `hits` | Lives lost by cause, and each one as [cause, wave, second], from v 4 followed by the scene: [shooter, speed, % of top speed, fuel %, ability ready, ally ready, aliens, meteors, enemy shots on screen, boss or mini boss there, seconds since the ship launched]. |
+| `waves` | One row per wave: [wave, seconds, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat, orbiter kills, orbiters lost, shields broken, Last Lights], from v 4 followed by a flight list: [seconds flown, average speed, average % of top speed, fastest, % of time thrusting, % coasting, % nearly still, % holding FIRE, gun rounds fired, rounds that hit, signature bolts fired, bolts that hit, ability uses, ally calls, seconds with a dry tank]. |
+| `bs`, `as` | Boss fights: [boss, wave, seconds, lives lost, killed 1/0, hp, orbiter kills, orbiters lost, shields broken, Last Lights, {source: damage}]. `as` (v 4) is the same for mini bosses and big elites: [kind, wave, seconds, lives lost, killed 1/0 (2: a mini boss driven off at half its hull), hp it came with, {source: damage}, fight list]. The fight list, for that fight only: [average speed, average % of top speed, % of time thrusting, % holding FIRE, rounds and bolts fired, ones that passed within 4 px of its hit circle (hits included), ones that hit, seconds until your first hit (-1: none), attack runs it made, ability uses, ally calls, shields broken, Last Lights]. The Brood Matron's sacs are not in her damage. |
 | `by` | v 4: what did the work, as {source: [aliens, larvae, meteors, boss damage, mini boss damage]}. Sources: `gun`, `sig` (signature bolts), `ab <ability id>`, `orb` (orbiters), `spark` (Fracture Rounds), `ram`, `event`, `comet`, `lure`, `other`. |
 | `du` | v 4: gun and signature kills made while Overdrive, Stasis Field or a Holo Decoy was active. |
 | `gs` | v 4: [gun rounds fired, rounds that hit, signature bolts fired, bolts that hit]. A piercing shot counts at its first hit. |
 | `sv` | v 4: what each save (shield, last light, plating) kept you from, by cause. |
-| `ab` | Per ability button: [uses, fizzles (no target), kill charge wasted while full]. |
+| `ab` | [the ability, the ally]: [uses, fizzles (no target), uses bought or found]. Before balance 145 there were three rows (two abilities, then the ally) and the third number was kill charge wasted while full. |
 | `pu` | Power-ups and saves: abilities, iridium (`gem`), orbiter blocks, Bulwark shield, Last Light, Kinetic Plating. |
 | `sf`, `sh` | Main-gun shots fired and shots that hit. |
 | `gd`, `gx` | Iridium dropped and pieces that faded uncollected (collected = `pu.gem`). |
@@ -221,7 +223,7 @@ A run record holds:
 | `c`, `xp`, `xl`, `rk1` | Iridium banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
 | `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42), "mission" = won on a dive mission. |
 | `mi` | Dive missions taken: [ship id, part id, the sector it was taken after, 1 won / 0 not]. |
-| `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit]. |
+| `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after haul and Vault Interest, lost at game over or quit, withdrawn from the vault at launch]. |
 
 
 ## Asset viewer
@@ -242,4 +244,4 @@ The ABILITIES tab shows each ability's settings (its entry in `data/config.js`) 
 
 ### Custom abilities
 
-Your own abilities are `.js` files in `custom/abilities/`. `NOVA.js` and `NOVA-dev.js` load them after the game (NOVA.js then opens `NOVA-custom.html`, gitignored). Each file calls `addAbility({...})` (in `game/abilities.js`): id, name, label, desc, help, art (7x7 button art), sound, cooldown (or leave it out to use charges), `ships` and `slot` (which ships get it, on which button), and `use(A)`, which returns false if it can't fire, or an effect `{ update(dt), draw(p) }` that runs each frame until `update` returns false. `custom/examples/echo-pulse.js` is a worked example (not loaded); ABILITIES > NEW ABILITY starts a new file from it.
+Your own abilities are `.js` files in `custom/abilities/`. `NOVA.js` and `NOVA-dev.js` load them after the game (NOVA.js then opens `NOVA-custom.html`, gitignored). Each file calls `addAbility({...})` (in `game/abilities.js`): id, name, label, desc, help, art (7x7 button art), sound, cooldown (or leave it out so each firing takes a bought use, at `price` iridium), `ships` and `slot` (which ships get it, in place of their first or second ability), and `use(A)`, which returns false if it can't fire, or an effect `{ update(dt), draw(p) }` that runs each frame until `update` returns false. `custom/examples/echo-pulse.js` is a worked example (not loaded); ABILITIES > NEW ABILITY starts a new file from it.

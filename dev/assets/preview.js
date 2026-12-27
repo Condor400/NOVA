@@ -76,10 +76,10 @@
       const h = hullNow();
       h.abilities = [A.id];
       nova = null; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; miniNovas = []; customFx = []; customCd = {};
-      warpTimer = 0; warpRequest = false; slotCharges = [9, 9]; slotKills = [0, 0]; ship.inv = 0;
-      const before = slotCharges[0];
+      warpRequest = false; abUses = 9; useWait = 0; prRun.ab = A.id; ship.inv = 0;
+      const before = abUses;
       useSlot(0);
-      const fired = A.cooldown ? (A.type === "warp" ? warpRequest || warpTimer > 0 : (customCd[A.id] || 0) > 0 || customFx.length > 0) : slotCharges[0] < before;
+      const fired = A.cooldown ? (customCd[A.id] || 0) > 0 || customFx.length > 0 : abUses < before;
       if (!fired) post("note", A.name + " did not fire: it needs a target, and the preview has none.");
       else post("ok", A.name);
     } catch (e) { post("error", "The preview stopped: " + e.message); }

@@ -20,14 +20,13 @@ const ACT_PAL = new Map(AREAS.acts.map(a => [a, PALETTES.find(p => p.name === a.
 // fold an area, its heat and the dive mission's rules into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
-    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, noCharge: false, bonus: 0 };
+    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
   for (const h of diveMission ? [...heat, diveMission.M] : heat) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
     for (const k of ["flitters", "comets", "xl"]) if (h[k]) m[k] += h[k];
     if (h.noShield) m.noShield = true;
     if (h.noOrbiters) m.noOrbiters = true;
-    if (h.noCharge) m.noCharge = true;
   }
   m.score = Math.round(m.score * (1 + m.bonus) * 20) / 20;     // to the nearest 0.05
   return m;
@@ -57,7 +56,6 @@ function heatOk(h) {
   if (!h) return false;
   if (h.needs === "shield") return S().shield > 0;
   if (h.needs === "orbiters") return shipOrbiters().length > 0;
-  if (h.needs === "resupply") return shipOrbiters().length > 0 || [0, 1].some(i => slotAbility(i) && !slotAbility(i).cooldown);
   return true;
 }
 const routeRow = w => AREAS.route[(starPos(w) - 1) % AREAS.route.length];

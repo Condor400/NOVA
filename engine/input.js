@@ -12,13 +12,13 @@
 const ready = () => state === "title" || (state === "gameover" && goTimer <= 0);
 
 // the touch controller's setup (see shared/touch.js); its buttons are the
-// ship's two abilities and its wingman
+// run's ability and the ship's wingman
 function novaTouchInit() {
   touchInit({
     id: GAME_ID,
     // controls and gauges size (1 = normal): smaller on small screens (CFG.smallScreen)
     size: () => { const m = CFG.smallScreen; return m && Math.min(window.innerWidth, window.innerHeight) <= m.shortMax ? (m.padScale || 1) : 1; },
-    buttons: 3,                                    // two abilities, then the wingman (ALLY_SLOT)
+    buttons: 2,                                    // the ability, then the wingman (ALLY_SLOT)
     ability: i => slotInfo(i),
     use: i => useSlot(i),
     active: () => (state === "play" || state === "dying") && !paused && !prChoice && !depotOpen,
@@ -35,16 +35,17 @@ window.addEventListener("pointerdown", e => {
   if (window.arcadeMenuOpen) return;
   const lp = screenToGame(cvs, e.clientX, e.clientY, FINE);
   if (onCorner(lp.x, lp.y, true)) { toggleMute(); return; }   // speaker, top right
+  if (prepOpen) { prepTap(toBox(lp.x, lp.y)); return; }       // the LAUNCH BAY (game/prep.js)
   if (yardOpen && !paused) { yardTap(lp); return; }           // the Shipyard uses the whole field (game/shipyard.js)
   const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
   if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
   if (depotOpen) { depotTap(bq); return; }                   // the Supply Depot's trade screen
-  if (state === "title" && !hangarOpen && !pilotOpen && prIn(bq, NOVA_T_LAUNCH)) { startGame(); return; }
+  if (state === "title" && !hangarOpen && !pilotOpen && prIn(bq, NOVA_T_LAUNCH)) { openPrep(); return; }
   if (state === "title" && pilotTap(bq)) return;
   if (state === "title" && hangarTap(bq)) return;
   if (prTap(bq, ready())) return;
   if (state === "gameover" && ready()) {
-    if (prIn(bq, GO_AGAIN)) startGame();
+    if (prIn(bq, GO_AGAIN)) openPrep();
     else if (prIn(bq, GO_TITLE)) { menuReturnToTitle(); beep(660); }
   }
 }, { passive: false });

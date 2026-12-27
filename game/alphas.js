@@ -141,11 +141,9 @@ function alphaFire(g, a, spd, big) {
 }
 // b87: the alpha your abilities can hurt right now (its entry has abilities: true), or null
 const alphaAb = () => alphaList().find(g => g.in && g.D.abilities) || null;
-// an ability hits it (never charges your buttons)
-function abHitAlpha(dmg) { const g = alphaAb(); if (g) alphaDamage(g, dmg, false); }
 // a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities. true if it was used up.
-const alphaShot = (s, W, T, chg) => alphaList().some(g => alphaShotAt(g, s, W, T, chg));
-function alphaShotAt(g, s, W, T, chg) {
+const alphaShot = (s, W, T) => alphaList().some(g => alphaShotAt(g, s, W, T));
+function alphaShotAt(g, s, W, T) {
   if (!g.in || (s.ab && !g.D.abilities)) return false;
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; "glance": sparked off; a number: that many x damage
   const mine = statBy === "gun" || statBy === "sig";    // run stats: your own rounds that came close, and that hit
@@ -158,36 +156,35 @@ function alphaShotAt(g, s, W, T, chg) {
   if (s.cap) { if (s.cap.n >= s.cap.max) { explode(s.x, s.y, "#8a8aa0", 2, 20); return true; } s.cap.n++; }   // an ability's spent bolts fizzle, as on a boss
   if (res === "glance") { spark(s.x, s.y, "#ffffff", 4, 40, 0.25); sfx.bump(); return true; }
   if (s.burst) sigBoom(s);
-  if (T && T.splash) splashAt(s.x, s.y, T.splash, chg, null, T);
+  if (T && T.splash) splashAt(s.x, s.y, T.splash, null, T);
   if (res.sac) { matronSacHit(g, g.D, res.sac, s); return true; }
-  alphaDamage(g, ((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true)) * res, chg);
+  alphaDamage(g, ((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true)) * res);
   return true;
 }
-function alphaDamage(g, dmg, chg) {
+function alphaDamage(g, dmg) {
   if (g.st === "flee") return;
   const floor = g.part === "flee" ? g.max * ALPHA.retreat.at : 0;   // it is gone before a hit can take it lower
   dmg = Math.min(dmg, g.hp - floor);
   statDamage(g.kind, dmg); g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
-  if (floor && g.hp <= floor) { startFlee(g, chg); return; }
+  if (floor && g.hp <= floor) { startFlee(g); return; }
   if (!g.rage && g.hp <= g.max / 2 && g.hp > 0) {         // phase 2
     g.rage = true; explode(g.x, g.y, "#ffffff", 16, 50);
     bannerText = g.D.rageText || ""; bannerText2 = ""; bannerTimer = g.D.rageText ? 1.2 : 0;
   }
-  if (g.hp <= 0) killAlpha(g, chg);
+  if (g.hp <= 0) killAlpha(g);
 }
-// what a won fight pays, whether it went down or fled: points, iridium, XP and a charge
-function alphaPay(g, chg) {
+// what a won fight pays, whether it went down or fled: points, iridium and XP
+function alphaPay(g) {
   const G = g.D;
   for (let k = 0; k < G.gems; k++) gems.push({ x: wrapX(g.x + rnd(-8, 8)), y: wrapY(g.y + rnd(-4, 4)), vx: rnd(-25, 25), vy: rnd(-25, 25), life: gemLife() + ENEMY_DATA.bossGemLife });
   popup(g.x, g.y - 8, addScore(G.points * g.visit, "alpha")); prXP(G.xp);
-  if (chg) chargeSlot1(CFG.charge.boss);
 }
 function dropAlpha(g) { if (g === alpha) alpha = alphaMate; alphaMate = null; }
 // driven off (ALPHA.retreat.at of its hull left): it can't hurt or be hurt any more, and leaves in its own way
 // (its type's flee, tuned by its entry's flee), heading away from you
-function startFlee(g, chg) {
+function startFlee(g) {
   const F = g.D.flee;
-  alphaPay(g, chg); statAlphaEnd(g.kind, 2); statPower(g.kind + " driven off");
+  alphaPay(g); statAlphaEnd(g.kind, 2); statPower(g.kind + " driven off");
   g.st = "flee"; g.fleeT = 0; g.in = false; g.tell = false; g.cloak = 0; g.flash = 0;
   g.away = ship ? Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) : Math.atan2(g.vy, g.vx);
   explode(g.x, g.y, "#ffffff", 10, 50);
@@ -200,11 +197,11 @@ function fleeAlpha(g, dt) {
   if (ALPHA_TYPES[g.kind].flee(g, g.D.flee, dt)) { dropAlpha(g); return; }
   g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt);
 }
-function killAlpha(g, chg = true) {
+function killAlpha(g) {
   const G = g.D, col = ENEMY_COL[g.kind][0];
   for (let k = 0; k < 3; k++) explode(g.x + rnd(-6, 6), g.y + rnd(-3, 3), k % 2 ? "#ffffff" : col, 22, 65);
   blast(g.x, g.y, 20, [col, "#8a78c8", "#ffffff"], 2.5);
-  alphaPay(g, chg); statKill(g.kind); statAlphaEnd(g.kind, true); statPower(g.kind + " down");
+  alphaPay(g); statKill(g.kind); statAlphaEnd(g.kind, true); statPower(g.kind + " down");
   if (!g.touched) medal(g.kind, g.x, g.y);
   const T = ALPHA_TYPES[g.kind];
   if (T.die) T.die(g, G);
@@ -604,7 +601,7 @@ ALPHA_TYPES.stalker = {
       if (Math.random() < dt * 60) particles.push({ x: g.x, y: g.y, vx: -g.vx * 0.15 + rnd(-10, 10), vy: -g.vy * 0.15 + rnd(-10, 10), life: 0.3, color: Math.random() < 0.5 ? "#ffffff" : G.col[0] });
       const i = hitRock(g.x, g.y, G.r - 1);              // lured into a meteor: it smashes the rock and hurts itself
       if (i >= 0) {
-        statBy = "lure"; scoreBreak(i, g.vx * 0.3, g.vy * 0.3, "nocharge");
+        statBy = "lure"; scoreBreak(i, g.vx * 0.3, g.vy * 0.3);
         explode(g.x, g.y, G.col[0], 12, 45); popup(g.x, g.y - 10, "SMASH!");
         stalkerDaze(g, G, G.rockDaze);
         alphaDamage(g, G.rockDmg, false); statBy = "";

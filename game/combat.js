@@ -110,18 +110,18 @@ function gunBonus(W, flew, heavy) {
 }
 // a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): small meteors
 // within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look
-function splashAt(x, y, r, chg, skip, T) {
+function splashAt(x, y, r, skip, T) {
   const fx = T && T.fx || "flakShell";
   if (fx !== "flakShell") { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
   else if (!sigOn("flakShell")) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
   for (let i = rocks.length - 1; i >= 0; i--) {
     const k = rocks[i];
-    if (k && k.size === SMALL && !k.iron && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0, chg ? "shot" : "nocharge");
+    if (k && k.size === SMALL && !k.iron && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0);
   }
   for (const e of raiders.slice()) {
     if (e === skip || !raiderSafe(e) || wdist(x, y, e.x, e.y) >= r + enemyRadius(e)) continue;
     if (--e.hp > 0) { e.flash = 0.1; continue; }
-    killEnemy(e, true, chg);
+    killEnemy(e, true);
   }
 }
 function collide() {
@@ -133,17 +133,17 @@ function collide() {
     statBy = s.g ? (s.c ? "sig" : "gun") : s.sp ? "spark" : s.o && !s.wm ? "orb" : "";   // run stats: whose shot it is ("": the ability in s.use)
     abCtx = s.use || null;                             // an ability bolt (s.use): its kills count for that use's medals
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
-    const chg = !(s.ab || s.nc), W = s.w, T = s.c;   // T: a signature shot's own numbers (weapons[].charged)              // ability bolts (and weapons with chargesAbility: false) don't charge the slot; W: the main gun's traits
+    const W = s.w, T = s.c;   // T: a signature shot's own numbers (weapons[].charged)              // W: the main gun's traits
     if (i >= 0 && rocks[i].meal) { mawFeed(rocks[i], s); s.life = 0; continue; }   // b23: the Maw's meal: shots drive it into the mouth
     if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
       s.hit = 1;
       const n0 = rocks.length - 1;                     // the pieces land at the end of the list
-      const sz = scoreBreak(i, s.vx, s.vy, s.ab ? "ability" : s.sp ? "spark" : chg ? "shot" : "nocharge");
+      const sz = scoreBreak(i, s.vx, s.vy);
       const crum = T && T.crumble != null ? T.crumble : W && W.crumble;
-      if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0, "chain");   // MINING LASER: a piece crumbles too
+      if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0);   // MINING LASER: a piece crumbles too
       if (s.burst) sigBoom(s);   // signature shot impact: its own explosion (game/sigfx.js)
-      if (T && T.splash) { splashAt(s.x, s.y, T.splash, chg, null, T); if (!(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
+      if (T && T.splash) { splashAt(s.x, s.y, T.splash, null, T); if (!(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
       if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
@@ -155,29 +155,29 @@ function collide() {
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
       if (s.burst) sigBoom(s);  // signature shot impact
       if (T && T.splash) {                             // splash; b54: a piercing shot that kills flies on
-        splashAt(s.x, s.y, T.splash, chg, e, T);
+        splashAt(s.x, s.y, T.splash, e, T);
         if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
         if (s.pr > 0) s.pr--; else s.life = 0;
-        killEnemy(e, true, chg); continue;
+        killEnemy(e, true); continue;
       }
       if (e.hp > 0) { s.life = 0; e.flash = 0.1; sfx.raiderHit(); continue; }
       if (s.l0 && !s.o && !s.ab && s.life <= s.l0 * (1 - PILOT.longShot) + 1e-9) medal("longshot", e.x, e.y);   // the shot flew most of its range
       if (s.thru) medal("portal", e.x, e.y);           // b38: it came out of a wormhole
       if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
-      killEnemy(e, true, chg); continue;
+      killEnemy(e, true); continue;
     }
-    if (alphaShot(s, W, T, chg)) continue;            // b65/b70: the alpha (game/alphas.js); b87: ability bolts hit the Gyre
+    if (alphaShot(s, W, T)) continue;            // b65/b70: the alpha (game/alphas.js); b87: ability bolts hit the Gyre
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y, chg)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, chg, null, T); s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (T && T.splash) splashAt(s.x, s.y, T.splash, null, T); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
-    if (c) { killComet(c, true, chg, true, (T && T.gemBonus) || (W && W.gemBonus) || 0);   // MINING LASER and its CORE DRILL: more iridium
+    if (c) { killComet(c, true, true, (T && T.gemBonus) || (W && W.gemBonus) || 0);   // MINING LASER and its CORE DRILL: more iridium
       s.life = 0; continue; }
     if (evShot(s)) { s.life = 0; continue; }           // b38: a derelict's containers and hull (game/events.js)
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
     if (m) { killMine(m, true); s.life = 0; continue; }
-    for (const f of flitters) if (flitHit(f, s.x, s.y, CFG.hits.flitterShot)) { killFlitter(f, true, chg); s.life = 0; break; }
+    for (const f of flitters) if (flitHit(f, s.x, s.y, CFG.hits.flitterShot)) { killFlitter(f, true); s.life = 0; break; }
   }
   statBy = ""; abCtx = null;
   let landed = 0;                                    // run stats: main-gun shots that hit something
@@ -220,7 +220,7 @@ function collide() {
   if (!novaShield()) for (let k = orbiters.length - 1; k >= 0; k--) {
     const p = orbPos(k);
     const i = hitRock(p.x, p.y, ORB.hit.rock);
-    if (i >= 0) { statBy = "orb"; scoreBreak(i, 0, 0, "orb"); statBy = ""; loseOrbiter(k, p, "meteor"); continue; }
+    if (i >= 0) { statBy = "orb"; scoreBreak(i, 0, 0); statBy = ""; loseOrbiter(k, p, "meteor"); continue; }
     const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < ORB.hit.shot);
     if (s) { s.life = 0; loseOrbiter(k, p, "shot"); continue; }
     const f = flitters.find(f => flitHit(f, p.x, p.y, ORB.hit.flitter));
@@ -237,10 +237,10 @@ function collide() {
   if (i >= 0) {
     const sz = rocks[i].size;
     if ((sz === 1 || sz === SMALL) && st.ramCooldown > 0 && ironTimer <= 0) {      // Kinetic plating recharges during combat
-      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = PLR.platingInvulnSecs; scoreBreak(i, ship.vx, ship.vy, "ram"); statPower("kinetic plating"); statSaved("plating", ROCK_NAMES[sz] + " meteor");
+      ironUsed = true; ironTimer = st.ramCooldown; ship.inv = PLR.platingInvulnSecs; scoreBreak(i, ship.vx, ship.vy); statPower("kinetic plating"); statSaved("plating", ROCK_NAMES[sz] + " meteor");
       popup(ship.x, ship.y - 10, "KINETIC PLATING"); return;
     }
-    scoreBreak(i, ship.vx, ship.vy, "ram"); return hurt(ROCK_NAMES[sz] + " meteor");
+    scoreBreak(i, ship.vx, ship.vy); return hurt(ROCK_NAMES[sz] + " meteor");
   }
   const sr = shipR();
   const e = raiders.find(e => raiderSafe(e) && wdist(ship.x, ship.y, e.x, e.y) < enemyRadius(e) + sr - 1);
@@ -356,15 +356,16 @@ function centerClear() {
   for (const m of mines) if (wdist(C.x, C.y, m.x, m.y) < RS.mineClear) return false;
   return true;
 }
-function startGame() {
+// order: what you bought in the LAUNCH BAY (game/prep.js), if you came through it
+function startGame(order = null) {
   playStart = Date.now(); resetAchievements();
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; novaAfterimages = []; sigClear(); clearing = false; paused = false;
-  fireTimer = 0; warpTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1;
+  fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1;
   cleanRun = 0; waveLost = false; lastUsed = false; ironUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   ironTimer = 0; lastLightTimer = 0;
-  slotCharges = [CFG.charge.start, CFG.charge.start]; slotKills = [0, 0]; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
+  abUses = CFG.loadout.freeUses; useWait = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
   paths = null; slide = null; endEvent(); starReset();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; curText = "";
   state = "play";
@@ -372,6 +373,7 @@ function startGame() {
   statsDirty();
   const st = S();
   lives = Math.min(START_LIVES + st.extraLives, MAX_LIVES);
+  if (order) prepFit(order);
   fillOrbiters();                                    // the ship's own orbiters
   if (warp) {                                        // warp start: later wave, bonus points
     wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); statsDirty();
@@ -379,6 +381,7 @@ function startGame() {
   lastCometWave = wave - 1;                          // the first comet can come from the next wave on
   Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // a warp start can begin beside a pulsar or a black hole
   setRoute(wave); makeStars(); spawnWave(); routeBanner(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));
+  if (order) prepPay(order);
   if (prRun.pending > 0) prOpenCards();
 }
 // end: "dead" (the last ship is gone) or "home" (GO HOME, game/expedition.js)

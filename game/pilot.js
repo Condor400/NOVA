@@ -321,7 +321,7 @@ function pilotTap(q) {
   }
   if (pilotTab === 2) for (let i = 0; i < CODEX.length; i++) if (prIn(q, PT_LORE(i))) { pilotSel = i; beep(660); return true; }
   if (prIn(q, PT_BACK)) { pilotOpen = false; beep(660); }
-  else if (prIn(q, PT_GO)) { pilotOpen = false; startGame(); }
+  else if (prIn(q, PT_GO)) { openPrep(); }
   return true;
 }
 function pilotBar(x, y, w, f, col) {

@@ -615,6 +615,8 @@ for (const s of seekers) {
   // Trailing energy glow
   ctx.fillStyle = p.gem;
   pip(x - dx * 2, y - dy * 2, 2);
+  for (let q = 1; q < 5; q++) { ctx.globalAlpha = 0.7 - q * 0.14; pip(x - dx * (2 + q * 2.5), y - dy * (2 + q * 2.5), 1.6 - q * 0.2); }
+  ctx.globalAlpha = 1;
 
   // Directional shard body
   ctx.fillStyle = flash ? "#ffffff" : p.gem;
@@ -675,24 +677,22 @@ for (const s of seekers) {
       pixRing(nova.x, nova.y, R, j === 0 ? "#ffffff" : PLAYER_COL, Math.round(30 + 50 * f), 1, time * (j % 2 ? -1.5 : 1.5) + j);
     }
     pixRing(nova.x, nova.y, hold - 2 + Math.sin(time * 40) * k, VIOLET, 40);
-  } else if (nova) {
-    const R = novaRadius();
-    pixRing(nova.x, nova.y, R, "#ffffff", 90, 2);                                // 2px blast front
-    pixRing(nova.x, nova.y, Math.max(0, R - 3), PLAYER_COL, 60, 1, time * 2, 1.5); // ragged sparks behind it
-  }
+    glowBall(nova.x, nova.y, hold + 10 + 12 * k, VIOLET, 0.5 + k); glowRing(nova.x, nova.y, A.pullRadius * (1 - k * 0.8), PLAYER_COL, k, 8);
+    for (let j = 0; j < 10; j++) {                  // streaks spiralling into the middle
+      const f = 1 - ((nova.t * 2.6 + j / 10) % 1), a = j * 0.628 + f * 2.4;
+      for (let q = 0; q < 6; q++) { const r = hold + (A.pullRadius - hold) * Math.min(1, f + q * 0.025); ctx.fillStyle = q ? VIOLET : "#ffffff"; pip(wrapX(nova.x + Math.cos(a + q * 0.05) * r), wrapY(nova.y + Math.sin(a + q * 0.05) * r) + TOP, q ? 1 : 1.6); }
+    }
+  } else if (nova) drawBlast(nova, 2);
   if (nova && ship && ship.alive && Math.floor(time * 10) % 2) pixRing(ship.x, ship.y, 8, "#ffffff", 24);   // the ship is covered while it's out
-  for (const m of miniNovas) {                       // PHASE WARP's landing blast
-    const R = novaRadius(m);
-    pixRing(m.x, m.y, R, "#ffffff", 60, 1);
-    pixRing(m.x, m.y, Math.max(0, R - 2), PLAYER_COL, 40, 1, time * 2, 1.5);
-  }
+  for (const m of miniNovas) if (m.t > 0) drawBlast(m, 1);   // Warp's landing, the Decoy's pop, a second ring, a shatter
   if (lance) {
     const dx = Math.sin(lance.a), dy = -Math.cos(lance.a), fade = Math.min(1, lance.t / 0.08);
     for (let d = 0; d < lance.range; d += 2) {
       const x = snap(wrapX(lance.x + dx * d)), y = snap(wrapY(lance.y + dy * d)) + TOP;
-      ctx.fillStyle = d % 6 === 0 ? "#ffffff" : PLAYER_COL;
-      pip(x, y, FINE > 1 ? 2.4 : 2);
-      if (d % 8 === 0) { ctx.fillStyle = VIOLET; pip(x + 1, y - 1, 1); }
+      const wide = lance.A.width + Math.sin(d * 0.3 - time * 30) * 0.8;
+      ctx.fillStyle = PLAYER_COL; pip(x - wide / 2, y - wide / 2, wide);
+      ctx.fillStyle = "#ffffff"; pip(x - 0.8, y - 0.8, 1.6);
+      if (d % 8 === 0) { const o = Math.sin(d * 0.12 + time * 14) * (wide + 2); ctx.fillStyle = VIOLET; pip(x - dy * o, y + dx * o, 1.4); }   // a coil winding round it
     }
     ctx.globalAlpha = fade; pixRing(lance.x, lance.y, 5, "#ffffff", 20); ctx.globalAlpha = 1;
   }
@@ -701,12 +701,27 @@ for (const s of seekers) {
     if (fade > 0.6 || Math.floor(time * 12) % 2) {
       pixRing(ship.x, ship.y, A.radius, "#bfe8ff", 36, 1, time * 1.7, 1.5);
       pixRing(ship.x, ship.y, A.radius - 3, PLAYER_COL, 18, 1, -time * 2.3, 1);
+      glowRing(ship.x, ship.y, A.radius, "#5ab8ff", 0.7 + 0.3 * Math.sin(time * 9), 8); glowBall(ship.x, ship.y, 16, "#5ab8ff", 0.8);
+      const out = (time * 0.9) % 1;                  // a pulse running out to the edge
+      ctx.globalAlpha = 1 - out; pixRing(ship.x, ship.y, 8 + (A.radius - 8) * out, "#bfe8ff", Math.round(16 + A.radius * out * 0.5), 1, time); ctx.globalAlpha = 1;
+      for (let j = 0; j < 4; j++) {                  // sparks crawling along the ring
+        const a = Math.floor(time * 14) * 2.4 + j * 1.6;
+        let r = A.radius;
+        for (let q = 0; q < 14; q++) { r += rnd(-1.6, 1.6); ctx.fillStyle = q % 4 ? "#bfe8ff" : "#ffffff"; pip(wrapX(ship.x + Math.cos(a + q * 0.02) * r), wrapY(ship.y + Math.sin(a + q * 0.02) * r) + TOP, 1.2); }
+      }
     }
   }
   if (drive && ship && ship.alive) {             // Comet Drive: the ship burns inside a ball of fire
     const flick = Math.floor(time * 20) % 2;
-    pixRing(ship.x, ship.y, 7 + flick, "#ffb43a", 26, 1, time * 6, 1);
-    pixRing(ship.x, ship.y, 9 - flick, "#ff6a10", 18, 1, -time * 5, 1.5);
+    const R = drive.A.radius;
+    glowBall(ship.x, ship.y, R * 2 + flick * 2, "#ff7a1a", 1.3); glowBall(ship.x, ship.y, R, "#ffe0a0", 1);
+    pixRing(ship.x, ship.y, R + flick, "#ffb43a", 34, 1, time * 6, 1);
+    pixRing(ship.x, ship.y, R - 2 - flick, "#ff6a10", 22, 1, -time * 5, 1.5);
+    const ux = Math.sin(ship.a), uy = -Math.cos(ship.a);   // the bow shock: arcs swept back off the nose
+    for (let j = 0; j < 3; j++) for (let q = -7; q <= 7; q++) {
+      const b = q * 0.15, r = R + 3 + j * 3.5, x = ship.x + ux * (Math.cos(b) * r - Math.abs(q) * j * 0.7) - uy * Math.sin(b) * r, y = ship.y + uy * (Math.cos(b) * r - Math.abs(q) * j * 0.7) + ux * Math.sin(b) * r;
+      ctx.fillStyle = ["#ffffff", "#ffd27a", "#ff6a10"][j]; pip(wrapX(x), wrapY(y) + TOP, 1.4 - j * 0.2);
+    }
   }
   for (const arcFx of arcFxs) {                  // Arc Discharge: jagged links that re-zag every frame
     const f = arcFx.t / arcFx.life, col = f > 0.5 ? "#bfe8ff" : PLAYER_COL, w = arcFx.thin ? 1 : f > 0.5 ? 2 : 1;
@@ -757,12 +772,12 @@ for (const s of seekers) {
     text(lab, bx - 2 - lab.length * 4, by - 1, bc);   // hull bar label
   }
 
-  if (yardOpen) drawYard(p);                       // the Shipyard fills the field, under the HUD (game/shipyard.js)
+  if (yardOpen && !prepOpen) drawYard(p);                       // the Shipyard fills the field, under the HUD (game/shipyard.js)
   drawHUD(p);
   drawMedalToasts();                               // medals, new ranks, challenges (game/pilot.js)
 
   // the Hangar and the boon cards dim the whole field under them
-  const shade = prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && !yardOpen && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
+  const shade = prepOpen ? "rgba(4,4,10,0.94)" : prChoice || depotOpen ? "rgba(0,0,0,0.72)" : state === "title" && !yardOpen && (hangarOpen || pilotOpen) ? "rgba(4,4,10,0.94)" : null;
   if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, TOP, FW, FH - TOP); }
   // the 240 x 256 screens: drawn on their own canvas, then scaled up US times
   // into the middle of the field (engine/screen.js)
@@ -775,7 +790,42 @@ for (const s of seekers) {
 // title, game over, banners, pause, Hangar and cards, on the 240 x 256 screen
 const GO_AGAIN = { x: 40, y: 140, w: 160, h: 22 }, GO_HANG = { x: 40, y: 168, w: 78, h: 18 }, GO_TITLE = { x: 122, y: 168, w: 78, h: 18 };
 const GAME_RESUME = { x: 70, y: 134, w: 100, h: 20 };
+// a soft ring of light round (x, y), wrapped at the field's edges: a wide faint band, a narrower one and a thin bright line
+function glowRing(x, y, R, col, k = 1, w = 9) {
+  if (R <= 0 || k <= 0) return;
+  const xs = [x], ys = [y], m = R + w;
+  if (x - m < 0) xs.push(x + FW); if (x + m > FW) xs.push(x - FW);
+  if (y - m < 0) ys.push(y + PH); if (y + m > PH) ys.push(y - PH);
+  ctx.strokeStyle = col;
+  for (const cx of xs) for (const cy of ys) for (const [lw, a] of [[w, 0.14], [w * 0.5, 0.25], [1.4, 0.8]]) {
+    ctx.globalAlpha = a * k; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.arc(cx, cy + TOP, Math.max(0.5, R), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+// a soft ball of light
+function glowBall(x, y, R, col, k = 1) {
+  ctx.fillStyle = col;
+  for (const [f, a] of [[1, 0.12], [0.72, 0.16], [0.45, 0.24]]) { ctx.globalAlpha = a * k; ctx.beginPath(); ctx.arc(x, y + TOP, R * f, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+// an ability's shockwave n (game/abilities.js): a white front, its color glowing behind it, and a flash as it starts
+function drawBlast(n, thick) {
+  const R = novaRadius(n), f = clamp(n.t / n.A.secs, 0, 1), col = n.A.col || PLAYER_COL, fade = 1 - f * f;
+  if (f < 0.15) { ctx.globalAlpha = 0.5 * (1 - f / 0.15); ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(n.x, n.y + TOP, 6 + R, 0, Math.PI * 2); ctx.fill(); }
+  glowRing(n.x, n.y, R, "#ffffff", fade, 5 * thick);
+  glowRing(n.x, n.y, R - 5 * thick, col, fade, 16 * thick);
+  glowRing(n.x, n.y, R * 0.72, VIOLET, fade * 0.7, 10 * thick);
+  ctx.globalAlpha = Math.max(0.35, fade);
+  pixRing(n.x, n.y, R, "#ffffff", Math.round(40 + R), thick);
+  pixRing(n.x, n.y, Math.max(0, R - 3), col, Math.round(30 + R * 0.8), 1, time * 2, 1.5);
+  ctx.globalAlpha = 0.7 * fade;
+  pixRing(n.x, n.y, Math.max(0, R - 7), col, Math.round(20 + R * 0.6), 1, -time, 2.5);
+  pixRing(n.x, n.y, R * 0.8, VIOLET, Math.round(16 + R * 0.4), 1, time, 4);
+  ctx.globalAlpha = 1;
+}
 function drawBox(p) {
+  if (prepOpen) { drawPrep(p); return; }
   if (state === "title" && pilotOpen) drawPilot();
   else if (state === "title" && hangarOpen) { if (!yardOpen) drawHangar(p); }
   else if (state === "title") {
