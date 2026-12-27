@@ -406,7 +406,7 @@ const NOVA_CONFIG = {
 		accelerator: {
 			name: "ACCELERATOR",
 			look: "rail",
-			sound: "particleAccelerator",
+			sound: "railPlasma",
 			count: 1,
 			spread: 0,
 			speedMul: 1.6,
@@ -466,7 +466,7 @@ const NOVA_CONFIG = {
 		repeater: {
 			name: "REPEATER",
 			look: "slug",
-			sound: "heavyRepeater",
+			sound: "heavyPlasma",
 			count: 1,
 			spread: 0,
 			speedMul: 1.6,
@@ -555,7 +555,7 @@ const NOVA_CONFIG = {
 		autocannon: {
 			name: "AUTOCANNON",
 			look: "autoLaser",
-			sound: "laser3",
+			sound: "autoPlasma",
 			count: 1,
 			spread: 0,
 			speedMul: 1.4,
