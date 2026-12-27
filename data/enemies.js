@@ -202,7 +202,7 @@ const ENEMY_DATA = {
   //   schedule: { sector: which one }, counted from 1 again after every CFG.expedition.sectors sectors, so 12 also means
   //     sectors 27, 42 ... Boss sectors (5, 10, 15) are never theirs.
   //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
-  //   retreat: a mini boss with two sectors is one fight in two halves. In the first it warps out (speed px/s) once its
+  //   retreat: a mini boss with two sectors is one fight in two halves. In the first it leaves (its own flee) once its
   //     hull is down to `at`; in the second it returns with `back` of its hull and fights to the end. Each half pays its
   //     points, gems and xp. With only one sector it fights to the end there.
   //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
@@ -211,8 +211,11 @@ const ENEMY_DATA = {
   //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
   //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh),
   //     rageText = its banner at half hp
+  //   flee: how a mini boss leaves when driven off: text (after its name in the banner), sound (data/sounds.js) and times.
+  //     Gyre: spools up for spool s, then a streak of light dist px long snaps away in jump s.
+  //     Stalker: slinks off at drift px/s, its cloak flickering shut over flicker s; its shimmer is gone by secs s
   alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "beetle", 8: "matron", 12: "gyre", 14: "gyre" },
-    delay: [6, 9], retreat: { at: 0.5, back: 0.75, speed: 700 }, order: ["stalker", "gyre"], visitMax: 3,
+    delay: [6, 9], retreat: { at: 0.5, back: 0.75 }, order: ["stalker", "gyre"], visitMax: 3,
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
     // with its elite numbers on top (hp, hpStep every hpEvery waves, points, gems, xp). It never retreats.
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
@@ -224,6 +227,7 @@ const ENEMY_DATA = {
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
+      flee: { text: "WARPS OUT", sound: "saucerWarp", spool: 0.75, jump: 0.3, dist: 260 },
       abilities: true,                               // abilities damage it; gravity and space events don't
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 0, pulsarCool: 0.6,
       // closeIn is unused. When ready and within ramFrom px, its rim flashes red for
@@ -279,6 +283,7 @@ const ENEMY_DATA = {
       // easy: numbers it uses instead on its first visit (before any dive) on a small field, under fieldMax phone fields
       // (the Duo is about 1.4 to 1.7, an iPad about 4)
       easy: { fieldMax: 2, tell: 1, rageTell: 0.85, lunge: 240 },
+      flee: { text: "VANISHES", sound: "stalkerVanish", flicker: 0.8, secs: 1.5, drift: 55 },
       hp: 12, hpStep: 4, r: 6, enter: 150, points: 2000, gems: 3, xp: 15, barY: 0.6,
       top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
       range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, rageTell: 0.6, rageLock: 0.2, rageLead: 0, tellSlow: 0.25, lead: 0.25,

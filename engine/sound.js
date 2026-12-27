@@ -52,6 +52,7 @@ for (const [id, w] of Object.entries(CFG.weapons)) {
   if (fly && !SOUNDS[fly]) warnOnce("weapon " + id + " has unknown flySound '" + fly + "'");
 }
 for (const [id, a] of Object.entries(ENEMY_DATA.alphas || {})) if (a && a.arrive && !SOUNDS[a.arrive]) warnOnce("mini boss " + id + " has unknown arrive sound '" + a.arrive + "'");
+for (const [id, a] of Object.entries(ENEMY_DATA.alphas || {})) if (a && a.flee && !SOUNDS[a.flee.sound]) warnOnce("mini boss " + id + " has unknown flee sound '" + a.flee.sound + "'");
 for (const [id, set] of Object.entries(HULL_SOUNDS)) for (const slot in set) if (set[slot] && !SOUNDS[set[slot]]) warnOnce("hull " + id + " has unknown " + slot + " sound '" + set[slot] + "'");
 for (const h of CFG.ships) for (const slot in h.sounds || {}) if (h.sounds[slot] && !SOUNDS[h.sounds[slot]]) warnOnce("ship " + h.name + " has unknown " + slot + " sound '" + h.sounds[slot] + "'");
 for (const h of CFG.ships) if (h.hull && !HULL_SOUNDS[h.hull]) warnOnce("ship " + h.name + " has unknown hull '" + h.hull + "'");
