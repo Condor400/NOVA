@@ -25,12 +25,12 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 149,
+	balance: 150,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
 	     2. Ships            ships, shipHeadings, exhaust
-	     3. Weapons          weapons, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
+	     3. Weapons          weapons, sigStreak, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
 	     4. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     5. Boons            boons
 	     6. Upgrades         shipUpgrades, growth
@@ -237,7 +237,7 @@ const NOVA_CONFIG = {
 			name: "NOVA PRIME",
 			growth: 1.35,
 			cls: "FLAGSHIP",
-			weapon: "novabolt",
+			weapon: "nova",
 			starter: "nova",
 			wingman: "gunship",
 			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
@@ -285,12 +285,13 @@ const NOVA_CONFIG = {
 		//   heavyDmg    extra damage to bosses and elite raiders
 		//   crumble     chance a big or mid meteor it breaks also crumbles one piece
 		//   gemBonus    chance a fast meteor it shoots down leaves one more iridium
+		//   room        this many more of its normal rounds can be on screen than the ship's SHOTS stat
 		//   alternate   px: shots leave from left and right of the nose in turn (on a sprite without gun muzzles)
 		//   A ship sprite's N pixels are gun muzzles: with 2+ the gun fires from them in turn.
-		//   charged     the gun's SIGNATURE BOLT. It re-arms on its own clock, firing or not, and leaves from
+		//   charged     the gun's SIGNATURE BOLT. A fast meteor streak switches it on (see sigStreak below). It re-arms on its own clock, firing or not, and leaves from
 		//               under a wing (see wingBolts below) together with the next round, left and right in turn.
-		//                 rearm      seconds to re-arm at the base fire gap (a faster-firing ship re-arms faster)
-		//                 only       true = the gun fires nothing but these bolts (no rearm needed)
+		//                 rearm      seconds to re-arm at the base fire gap on a full streak (a faster-firing ship re-arms faster)
+		//                 only       true = the gun fires nothing but these bolts (no rearm or streak needed)
 		//                 name       shown in the Hangar
 		//                 look, sound, seek, crumble, gemBonus   used instead of the gun's
 		//                 speedMul / lifeMul   x the gun's
@@ -326,7 +327,8 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 1.1,
 			lifeMul: 0.75,
-			gapMul: 0.72,
+			gapMul: 0.66,
+			room: 1,
 			charged: {
 				name: "HOT ROUND",
 				look: "hotRound",
@@ -334,7 +336,7 @@ const NOVA_CONFIG = {
 				flySound: "flyHotRound",
 				fx: "hotRound",
 				burst: "#ffb43a",
-				rearm: 1.35,
+				rearm: 1.45,
 				speedMul: 1.35,
 				lifeMul: 1.1,
 				dmg: 1,
@@ -351,7 +353,7 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 1.6,
 			lifeMul: 0.7,
-			gapMul: 1.5,
+			gapMul: 1.25,
 			seek: { range: 120, turn: 2.2 },
 			pierceHits: 1,
 			charged: {
@@ -361,7 +363,7 @@ const NOVA_CONFIG = {
 				flySound: "flyOverRail",
 				fx: "overRail",
 				burst: "#62eaff",
-				rearm: 1.65,
+				rearm: 1.85,
 				speedMul: 1.15,
 				lifeMul: 1.1,
 				dmg: 1,
@@ -380,7 +382,7 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 1.15,
 			lifeMul: 1,
-			gapMul: 0.85,
+			gapMul: 0.72,
 			closeSecs: 0.16,
 			closeDmg: 1,
 			alternate: 2,
@@ -390,7 +392,7 @@ const NOVA_CONFIG = {
 				sound: "novaBolt",
 				fx: "novaBolt",
 				burst: "#b48cff",
-				rearm: 1.2,
+				rearm: 1.3,
 				speedMul: 1.53,
 				lifeMul: 1.38,
 				dmg: 1,
@@ -410,7 +412,7 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 0.75,
 			lifeMul: 2.1,
-			gapMul: 1.45,
+			gapMul: 1.28,
 			seek: { range: 130, turn: 1.6 },
 			heavyDmg: 1,
 			charged: {
@@ -420,13 +422,13 @@ const NOVA_CONFIG = {
 				flySound: "flyFlakShell",
 				fx: "flakShell",
 				burst: "#ff7a2a",
-				rearm: 2,
+				rearm: 2.05,
 				pad: 1,
 				splash: 18
 			}
 		},
 
-		// piercing rails, and a NOVA BOLT from the wings (on no ship right now)
+		// NOVA PRIME: piercing rails, and a NOVA BOLT from the wings
 		nova: {
 			name: "NOVA CANNON",
 			look: "rail",
@@ -435,7 +437,7 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 1.6,
 			lifeMul: 0.7,
-			gapMul: 1.3,
+			gapMul: 1.2,
 			seek: { range: 180, turn: 1.6 },
 			pierceHits: 1,
 			crumble: 0.25,
@@ -456,7 +458,7 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// NOVA PRIME: the NOVA BOLT as a main gun: it fires nothing else (only: true)
+		// the NOVA BOLT as a main gun: it fires nothing else (only: true). On no ship right now
 		novabolt: {
 			name: "NOVA LAUNCHER",
 			look: "novaBolt",
@@ -493,7 +495,8 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 1.4,
 			lifeMul: 1.2,
-			gapMul: 1.4,
+			gapMul: 1.2,
+			room: 1,
 			seek: { range: 120, turn: 1 },
 			heavyDmg: 1,
 			charged: {
@@ -503,7 +506,7 @@ const NOVA_CONFIG = {
 				flySound: "flySkylark2",
 				fx: "skylark",
 				burst: "#5dffb8",
-				rearm: 2,
+				rearm: 2.1,
 				speedMul: 1.15,
 				lifeMul: 1,
 				dmg: 1,
@@ -522,7 +525,8 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 1.05,
 			lifeMul: 0.9,
-			gapMul: 1.1,
+			gapMul: 0.95,
+			room: 1,
 			charged: {
 				name: "HUNTER BOLT",
 				look: "hunterBolt",
@@ -530,7 +534,7 @@ const NOVA_CONFIG = {
 				flySound: "flyHunterBolt",
 				fx: "hunterBolt",
 				burst: "#d58cff",
-				rearm: 1.2,
+				rearm: 1.3,
 				speedMul: 0.95,
 				lifeMul: 1.6,
 				dmg: 1,
@@ -549,7 +553,7 @@ const NOVA_CONFIG = {
 			spread: 0,
 			speedMul: 0.7,
 			lifeMul: 2.2,
-			gapMul: 1.35,
+			gapMul: 1.2,
 			seek: { range: 120, turn: 1.4 },
 			crumble: 0.5,
 			gemBonus: 0.35,
@@ -560,7 +564,7 @@ const NOVA_CONFIG = {
 				flySound: "flyCoreDrill",
 				fx: "coreDrill",
 				burst: "#ffcf5a",
-				rearm: 1.85,
+				rearm: 2.05,
 				speedMul: 0.9,
 				lifeMul: 1.2,
 				pierceHits: 2,
@@ -571,6 +575,12 @@ const NOVA_CONFIG = {
 			}
 		},
 	},
+
+	// SIGNATURE STREAK: fast meteors shot down in a row switch the signature bolts on and speed them up.
+	//   rate  how fast they re-arm at a streak of 0, 1, 2... x the gun's own rearm speed. 0 = no bolts, 1 = its
+	//         full speed. The last entry is the longest streak that counts.
+	// A fast meteor that gets away takes drop off the streak, and losing a ship ends it. OVERDRIVE brings bolts at any streak.
+	sigStreak: { rate: [0, 0.25, 0.45, 0.65, 0.85, 1], drop: 1 },
 
 	// SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. out = how far along the
 	// wing, 0 = the middle, 1 = the wingtip, on the widest row of the ship's sprite. To place them by hand

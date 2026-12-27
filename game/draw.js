@@ -377,7 +377,16 @@ function drawHUD(p) {
   ctx.restore();
   // second row, under the HUD: raiders left
   if (inGame) {
-    const by = TOP + 3;
+    const by = TOP + 3, sig = sigGun();
+    if (sig) {                                       // the signature streak, at the right end: one pip a fast meteor
+      const x0 = FW - (HUD_TAP ? HUD_IN : 0) - 4 - SIG_STREAK_MAX * 4, hot = time < sigFlash && Math.floor(time * 12) % 2;
+      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x0 - 16, by - 3, SIG_STREAK_MAX * 4 + 17, 9);   // readable over a star
+      text("SIG", x0 - 14, by - 1, sigStreak ? "#ffffff" : "#888888");
+      for (let i = 0; i < SIG_STREAK_MAX; i++) {
+        ctx.fillStyle = i < sigStreak ? (hot ? "#ffffff" : sig.burst || "#ffffff") : "#3a3a44";
+        ctx.fillRect(x0 + i * 4, by - 1, 3, 5);
+      }
+    }
     if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");
     const gt = (gemPurse > 0 ? CURRENCY + " " + gemPurse : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
     const gx = HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3);

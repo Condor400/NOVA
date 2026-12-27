@@ -1248,7 +1248,11 @@ function updateComets(dt) {
       particles.push({ x: c.x + rnd(-3, 3), y: c.y + rnd(-3, 3), vx: -c.vx * 0.15 + rnd(-25, 25), vy: -c.vy * 0.15 + rnd(-25, 25),
         life: rnd(0.2, 0.5), color: COMET_BLUE[(Math.random() * 4) | 0], tw: rnd(0, 9) });
   }
-  comets = comets.filter(c => c.warn > 0 || (c.x > -20 && c.x < FW + 20 && c.y > -20 && c.y < PH + 20));
+  comets = comets.filter(c => {
+    if (c.warn > 0 || (c.x > -20 && c.x < FW + 20 && c.y > -20 && c.y < PH + 20)) return true;
+    if (c.x > -900 && state === "play" && !clearing && !paths) sigStreakMiss();   // it got away (a destroyed one sits at -999)
+    return false;
+  });
   for (const r of blastRings) r.t += dt;
   blastRings = blastRings.filter(r => r.t < r.life);
 }
@@ -1275,6 +1279,7 @@ function killComet(c, byPlayer, drop = byPlayer, bonus = 0) {
     for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife() });
   }
   if (byPlayer) {
+    sigStreakHit();
     popup(x, y - 6, addScore(COMET.points, "comet")); statKill("comet");
     medalKill("comet", { x, y }); medal(c.ore ? "ore" : "comet", x, y); pilotEvent("comet");
   }
