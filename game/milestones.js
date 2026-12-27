@@ -9,7 +9,7 @@
    row: [time (s since 1970), kind, id, value, waves, runs, secs, waves cleared in the ship (mastery rows only), 1 in a run with cheats or tuning]
    Waves, runs and secs count from the start of the log. Kinds:
      part      part id, its level (1 = bought)
-     partsmax  "fitted" (every part on the ship is at its top level) or "all", the levels owned; the first time only.
+     partsmax  "fitted" (every part on the ship is at its top level) or "all" (without the legendary ones), the levels owned; the first time only.
                Those are the Sparrow's; another ship's have its id behind them ("all.hull_condor")
      mastery   ship id, level          rank   "pilot", rank
      shippart  ship id, part id        ship   ship id, how it came ("built", or "unlocked" with iridium)
@@ -54,9 +54,9 @@ function statMile(kind, id, value) {
   mileSave(L);
 }
 
-// [levels owned, levels there are] of a ship's parts that can be leveled
+// [levels owned, levels there are] of a ship's parts that can be leveled, without the legendary ones
 function mileLevels(ship) {
-  const all = SHIP_PARTS.parts[ship].filter(p => p.grow);
+  const all = SHIP_PARTS.parts[ship].filter(p => p.grow && !p.legend);
   return [all.reduce((s, p) => s + Math.max(p.standard ? 1 : 0, partLevels[p.id] | 0), 0), all.length * FIT_MAX];
 }
 // after a part is fitted or leveled: is everything fitted, or every part there is, at its top level for the first time?

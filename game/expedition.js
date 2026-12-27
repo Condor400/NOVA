@@ -100,9 +100,11 @@ function finaleBoss() {
   r.n++;
   // the clock only counts for a full expedition from sector 1
   const best = runSt.r0 === 1 && wave === EXPED.sectors && (!r.best || secs < r.best);
+  const part = best && !r.best && FIT_ALL.find(p => p.legend === prRun.s2);     // its first one opens the ship's legendary part
   if (best) { r.best = secs; runSt.wb = 1; }
   winText = isRunEnd(wave) ? "NOVA COMPLETE" : "EXPEDITION WON";
   pilotToast({ kind: "win", text: hullNow().name + " WIN " + r.n, sub: best ? "BEST TIME " + clockText(secs) : "", col: "#ffd23a" });
+  if (part) pilotToast({ kind: "unlock", text: "LEGENDARY " + fitName(part), sub: "IN THE SHIPYARD", col: LEGEND_COL });
   pilotSave();
 }
 
