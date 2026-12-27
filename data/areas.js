@@ -21,7 +21,7 @@ const AREAS = {
   //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
   //   depot: true = the SUPPLY DEPOT comes after this wave, on the expedition and on a mission
   //          (the last wave of the expedition always has one)
-  //   alert: a line shown while the wormhole to this wave is open
+  //   alert: true = the wormhole to this wave opens with a warning sound
   //   diveName: its name on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
   // ===================================================================
@@ -35,13 +35,13 @@ const AREAS = {
     { area: "field", heat: [] },
     // ACT II
     { name: "THE CALM", area: "calm", heat: [], dive: ["swift", "hot"] },
-    { name: "NEUTRON STAR", diveName: "MAGNETIC FIELD", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: "ANOMALY DETECTED" },
+    { name: "NEUTRON STAR", diveName: "MAGNETIC FIELD", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: true },
     { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
     { name: "MAGNETAR", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["dense", "hot"], gate: "top", dive: ["elite"] },
     { area: "field", heat: [], depot: true },
     // ACT III
     { name: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"] },
-    { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: "ANOMALY DETECTED" },
+    { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: true },
     { name: "FEEDING HOLE", diveName: "TIDAL DISRUPTION", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
     { name: "QUASAR", diveName: "FED QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
     { area: "field", heat: [] },
@@ -116,7 +116,7 @@ const AREAS = {
   //   sold: false = never on sale, only a contract's pay
   // ===================================================================
   depot: {
-    aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the wave is won) before the dive
+    aheadSecs: 1.2,    // the pause after the wave is won, before the dive
     // the station: stationR px, sitting stationY of the way down the field,
     // clear of where the ship comes in, and at least stationGap px below the entry point
     stationR: 18, stationY: 0.62, stationGap: 70,

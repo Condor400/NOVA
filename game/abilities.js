@@ -14,7 +14,6 @@ function abGive(n = 1, src = "other") {
   const got = clamp(useCap() - abUses, 0, n), A = slotAbility(0);
   if (!A || got <= 0) return 0;
   abUses += got; statAbility(0, 2, got); statInto("au", src, got); sfx.charged();
-  if (ship) popup(ship.x, ship.y - 10, A.name + " +" + got);
   return got;
 }
 // ABILITY CORES: every mini boss fight and big elite you win drops one (alphaPay in game/alphas.js). An ability's
@@ -41,7 +40,6 @@ function takeCore(src) {
   abCores++; statPower("ability core"); statCore(src === "job" ? 1 : 0);
   if (mergeCores()) return;                          // abGive says so itself
   sfx.crate();
-  if (ship) popup(ship.x, ship.y - 10, abCores >= coreNeed(A) ? "CORES FULL" : "CORE " + abCores + " OF " + coreNeed(A));
 }
 // ability A at the size the ship's stats give it: the numbers named in A.surge grow with the surge stat
 function abSized(A) {
@@ -832,8 +830,7 @@ function updateAlly(dt) {
   allyTimer -= dt * (fast ? fast.speed : 1);
   if (allyTimer > 0) return;
   allyTimer = 0;
-  const A = slotAbility(ALLY_SLOT);
-  if (A && ship && ship.alive) { sfx.charged(); popup(ship.x, ship.y - 24, A.name + " READY"); }
+  if (slotAbility(ALLY_SLOT) && ship && ship.alive) sfx.charged();
 }
 function updateWingmen(dt) {
   if (!wingmen.length) return;

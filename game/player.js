@@ -10,7 +10,7 @@ let ship = null, rocks = [], shots = [], eshots = [], raiders = [], mines = [], 
 let particles = [], popups = [];
 let fireTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false, guardSrc = "ship";   // guardSrc: where the shield came from (ship/plate/orbiter), for run stats
 let raidersLeft = 0, rockTimer = 0;
-let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0, curText = "";
+let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0;
 let dieTimer = 0, goTimer = 0, respawnWait = 0;
 let beatTimer = 0, beatFlip = false, thrustSnd = 0;
 let warpRequest = false;                       // the WARP ability (its config entry) was used: jump at the next update

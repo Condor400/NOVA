@@ -115,7 +115,7 @@ function devGoWave(n) {
   wave = n; lastCometWave = n - 1; waveLost = false; statWave(n);   // run stats move on with a jump forward
   statsDirty(); makeStars();
   if (moved) setRoute(n);                          // a restart keeps the area and event picked in the menu
-  spawnWave(false); fillOrbiters();
+  spawnWave(false); routeBanner(); fillOrbiters();
   ship.inv = Math.max(ship.inv, INVULN_TIME);
 }
 // end this wave now (no points for what's removed): the next one starts after the usual pause

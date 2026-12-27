@@ -45,7 +45,7 @@ EV_TYPES.kilonova = {
     if (st.pull && !v.merged) this.gravity(v, E, st.pull * (1 + 0.4 * k), dt);
     if (st.merge && !v.merged) {
       v.left -= dt;
-      if (late && !v.warned) { v.warned = true; teach("GET OUTSIDE THE RING", 2.4); sfx.pulsarWarn(); }
+      if (late && !v.warned) { v.warned = true; sfx.pulsarWarn(); }
       if (v.left <= 0) this.merge(v, E);
     }
     if (!st.remnant && v.t > E.first && shipFree()) for (const s of v.merged ? [v] : v.s) {

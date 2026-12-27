@@ -73,7 +73,7 @@ function spawnAlpha(kind) {
   if (!elite) alphaEscort(diveRules(wave).escort);
   codexSee("alpha." + kind); statAlphaStart(kind, hp);
   if (elite) codexSee("bigelite");
-  bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name + (part === "back" ? " RETURNS" : ""); bannerText2 = ""; bannerTimer = 1.2;   // a short call-out, no boss fanfare
+  bannerText = elite ? "ELITE " + D.name.replace(/^THE /, "") : D.name; bannerText2 = ""; bannerTimer = 1.2;   // a short call-out, no boss fanfare
   const snd = playSound(D.arrive || "comet");
   if (snd && D.arrive) snd.keep = true;                    // a busy fight can't cut its entrance short
 }
@@ -204,7 +204,7 @@ function killAlpha(g) {
   if (!g.touched) medal(g.kind, g.x, g.y);
   const T = ALPHA_TYPES[g.kind];
   if (T.die) T.die(g, G);
-  popup(g.x, g.y - 16, G.down); sfx.big();   // b66: a kill callout, not a boss banner
+  sfx.big();
   dropAlpha(g);
 }
 // a hit on your ship while an alpha flies spoils its no-hit medal (the Matron's medal goes by its brood instead)

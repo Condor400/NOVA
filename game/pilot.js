@@ -55,7 +55,6 @@ const CODEX = [
 function codexSee(key) {
   if (testFly || pilot.codex[key] || !CODEX.some(c => c.key === key)) return;
   pilot.codex[key] = 1;
-  if (state !== "title" && key !== "area." + AREAS.start) pilotToast({ kind: "codex", text: "CODEX", sub: CODEX.find(c => c.key === key).name, col: "#9a98b8" });
 }
 
 // ---------- pilot rank ----------

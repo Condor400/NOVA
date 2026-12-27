@@ -8,7 +8,6 @@
    game/events.js; this file decides which one a sector gets and plays the arrival scenes. */
 
 const STAR = AREAS.star;
-const ARRIVAL_TEXT = { supernova: "THE STARS COLLIDE", collapse: "THE STAR COLLAPSES", kilonova: "SOMETHING COMES THROUGH", pulsar: "THE PULSAR COLLAPSES", blackhole: "IT HAS YOU" };
 let star = { side: "left", carry: null };   // its corner this run; carry: the black hole's size so far { h, dR, ate }
 let arrival = null;                         // the scene: { id, t, x, y (the ship), out: the boss's sector has started }
 
@@ -43,7 +42,7 @@ const starAt = ([dx, dy]) => ({ x: star.side === "left" ? dx : FW - dx, y: dy })
 function starActPay() {
   const a = starAct(wave);
   if (!a || !a.last || !ship) return;
-  popup(ship.x, ship.y - 20, "STAR SURVIVED +" + addScore(STAR.pay.points, "event"));
+  popup(ship.x, ship.y - 20, addScore(STAR.pay.points, "event"));
   if ((SALVAGE.sources[a.event] || {}).clear) dropCrates(a.event, ship.x, ship.y - 30);
 }
 

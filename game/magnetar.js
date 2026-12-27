@@ -30,7 +30,6 @@ const MAGNETAR = {
   },
   flip(v, F) {
     const m = v.mag; m.way = -m.way; m.t = F.every; m.flash = 1; sfx.pulsarWarn();
-    if (!v.flipSeen) { v.flipSeen = true; popup(v.x, v.y - 16, "THE FIELD FLIPS"); }
   },
   beat(v) { if (v.mag && v.mag.t <= 0) this.flip(v, v.stage.field); },
   // the field: lines out of one pole and into the other, with specks running round them the way shots will turn. It whips out as it flips
@@ -53,7 +52,7 @@ const MAGNETAR = {
     if (v.nextTeth <= 0 && v.teth.filter(q => q.ph !== "thrown").length < T.most) {
       const r = this.pick(v, T);
       v.nextTeth = r ? rnd(T.every[0], T.every[1]) : 0.5;
-      if (r) { v.teth.push({ r, ph: "grab", t: T.grab }); sfx.pulsarBeam(); if (!v.tethSeen) { v.tethSeen = true; popup(r.x, r.y - 12, "TETHERED"); } }
+      if (r) { v.teth.push({ r, ph: "grab", t: T.grab }); sfx.pulsarBeam(); }
     }
     for (const q of v.teth) {
       const r = q.r;

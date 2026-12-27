@@ -52,7 +52,7 @@ const ENEMY_DATA = {
                        // shoot. Kill one and the rest SCATTER: kicked kick px/s away from it, free for scatter s, and no
                        // school forms again for reform s. It also breaks up if fewer than keep stay within range x hold
                        swarm: { need: 4, range: 180, hold: 1.6, keep: 3, fromWave: 4, speed: 1.3, coh: 0.5, sep: 14, quiet: true,
-                                call: "DRONES!", sweep: { lead: 0.5, pass: 90, miss: [15, 35], secs: 3.2, near: 25 },
+                                sweep: { lead: 0.5, pass: 90, miss: [15, 35], secs: 3.2, near: 25 },
                                 scatter: { kick: 90, secs: 1.6 }, reform: 3 },
                        jink: { chance: 0.22, cool: 2.0, speed: 70, fromWave: 4 } } },
     needle:  { name: "STINGER", ai: "hive", r: 4, speed: 64, points: 1000, xp: 6, hp: 1, fromWave: 1, weight: 0,
@@ -69,7 +69,7 @@ const ENEMY_DATA = {
                        // after it forms): each one tells, then fires ripple s after the one before. The swarm holds while
                        // at least keep of them are within range x hold px; break it by killing them down to fewer
                        swarm: { need: 4, range: 140, hold: 1.4, keep: 2, band: [62, 82], orbit: 0.7, speed: 1.25, coh: 0.6, sep: 9,
-                                volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2, call: "SWARM!", callSound: true },
+                                volley: [1.5, 2.1], firstVolley: 0.5, ripple: 0.2, callSound: true },
                        jink: { chance: 0.35, cool: 1.8, speed: 80, fromWave: 3 } } },
     // Weavers: a chitin shell (1 hit) from wave 5, room between them (sep) so one shot or blast rarely gets two,
     // and a group shields each other:
@@ -204,7 +204,7 @@ const ENEMY_DATA = {
   //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
   //   visitMax: they grow (hp, points) every CFG.expedition.sectors sectors, up to this visit (1 = the first expedition)
   //   every entry: hp, its whole hull (+hpStep each dive), r px (its hit circle, for your shots and for
-  //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
+  //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp,
   //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh)
   //   flee: how a mini boss leaves when driven off: sound (data/sounds.js) and times.
   //     Gyre: spools up for spool s, then a streak of light dist px long snaps away in jump s.
@@ -217,7 +217,7 @@ const ENEMY_DATA = {
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 1, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 1, xp: 10 },
       lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
-    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
+    gyre: { name: "THE GYRE", arrive: "saucerArrive", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
@@ -240,7 +240,7 @@ const ENEMY_DATA = {
     //   moves at openSlow x); when the time runs out all its sacs grow back.
     //   spit: in range px, tell s, one slow heavy glob (shotSpeed x a raider shot, leading you by lead), gap [s]
     //   below half hp: rageHatch x hatch speed, rageGap x spit gap
-    matron: { name: "THE BROOD MATRON", down: "MATRON DOWN", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
+    matron: { name: "THE BROOD MATRON", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
       hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 1, xp: 15, barY: 0.7,
       // stunSecs: stars wheel over it while it is stunned. sacPad: px of slack
       // on sac hits; staggerSecs: any hit on it (a sac, or a shot glancing off its hide) freezes its turning that long.
@@ -256,7 +256,7 @@ const ENEMY_DATA = {
     // round you (orbit, wander). Its shot: when you are within range px and aimArc rad of its face and gap [s] is up
     // (firstShot for the first): tell s (its face stops turning), then shots heavy rounds shotGap s apart straight down
     // its face (shotSpeed x a raider shot), each kicking it back kick px/s, then recoilSecs before its face turns again.
-    beetle: { name: "THE SIEGE BEETLE", down: "BEETLE DOWN", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
+    beetle: { name: "THE SIEGE BEETLE", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
       hp: 8, hpStep: 3, r: 8, enter: 70, points: 2500, gems: 1, xp: 15, barY: 1,
       turn: 1.15, rageTurn: 1.25, shellArc: 1.15, ventArc: 0.8, ventMul: 2,
       top: 24, walkTurn: 1.5, accel: 40, band: [80, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.3, enterSecs: 2,
@@ -275,7 +275,7 @@ const ENEMY_DATA = {
     // meteor smashes it, does rockDmg to the Stalker and dazes it rockDaze s instead.
     // Below half hp: rageLunges lunges in a row (the next one aims again for rageTell s, leading by rageLead, and holds its
     // line for the last rageLock s of it), rageGap x gap.
-    stalker: { name: "THE STALKER", arrive: "stalkerArrive", down: "STALKER DOWN", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
+    stalker: { name: "THE STALKER", arrive: "stalkerArrive", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
       // easy: numbers it uses instead on its first visit (before any dive) on a small field, under fieldMax phone fields
       // (the Duo is about 1.4 to 1.7, an iPad about 4)
       easy: { fieldMax: 2, tell: 1, rageTell: 0.85, lunge: 240 },
@@ -409,7 +409,7 @@ const ENEMY_DATA = {
       { lunge: { every: 4, at: 2, tell: 0.7, lock: 0.25, speed: 290, reach: 190, daze: 1.4, armor: 0.6, back: 80 },
         roar: { every: 8, at: 3, tell: 1, speed: 95, reach: 260, width: 2, gap: 1.2, off: [0.5, 1.1] } },
     ],
-    meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 2 },
+    meal: { n: 1, range: 150, call: 0.85, speed: 55, push: 22, maxSpeed: 170, choke: 3, weak: 1.5, phases: 4, hints: 1 },
     lore: "NOBODY BUILT THE MAW. IT IS THE VETCH ELDER, THE FEEDER THE BROOD CROSSED THE RIFT TO SERVE, AND IT SWALLOWS ORE, WRECKS AND LIGHT. ITS HIDE TURNS ASIDE MOST FIRE. WHEN IT INHALES IT REELS IN A BIG METEOR: SHOOT THE METEOR INTO THE MOUTH BEFORE THE BREATH ENDS AND IT CHOKES, SO STRIKE THE CORE IN ITS THROAT. FAIL, AND WHEN ITS MOUTH FLASHES RED IT SPITS THAT METEOR BACK AT YOU.",
   },
   // the Spindle: streaks across the sky to enter, then hangs near the top;

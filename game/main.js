@@ -80,7 +80,7 @@ function update(dt) {
 
   if (bonus && !clearing) updateBonus();             // game/bonus.js
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy() && !clearing && !bonusHolds()) {
-    clearing = true; clearTimer = !bonus && isFinale(wave) ? EXPED.homeSecs : PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
+    clearing = true; clearTimer = !bonus && isFinale(wave) ? EXPED.homeSecs : PLR.waveClearSecs; sfx.wave(); bannerText2 = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
     if (bonus) endBonus(); else sectorWon();
   }

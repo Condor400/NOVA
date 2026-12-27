@@ -79,7 +79,7 @@ const clockText = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).pad
 let homeRun = null;          // the victory screen's numbers, after GO HOME; null on any other game over
 let exitOpen = false;        // the depot's GO HOME or MISSION page is up
 let missionWon = "", missionParts = [];   // the mission this run completed, and the parts it paid
-let winText = "", winText2 = "";          // the win a finale boss just gave, shown in place of SECTOR CLEARED until the next wave
+let winText = "", winText2 = "";          // the win a finale boss just gave, shown until the next wave
 function expeditionStart() { winText = winText2 = ""; homeRun = null; exitOpen = false; diveMission = null; missionWon = ""; missionParts = []; legends = {}; legendAt = 0; }
 
 // ---------- the pilot's record, by ship: { n: wins, best: fastest first win in s (0 = none), deep: deepest sector } ----------

@@ -79,7 +79,7 @@ function hurt(cause) {
   if (ll > 0 && lastLightTimer <= 0) {
     lastUsed = true; lastLightTimer = ll; ship.inv = PLR.lastLightInvulnSecs; statPower("last light"); statLastLight(); statSaved("last light", cause);
     explode(ship.x, ship.y, PLAYER_COL, 20, 50); sfx.lucky(); medal("secondwind");
-    bannerText = "LAST LIGHT!"; bannerText2 = ""; bannerTimer = 1.2;
+    popup(ship.x, ship.y - 10, "LAST LIGHT");
     return;
   }
   killShip(cause);
@@ -90,9 +90,8 @@ function collectGem(g, swept) {
   const st = S();
   if (g.crate) {                                     // b41: a salvage crate: a ship part for the purse (game/economy.js)
     g.life = 0; g.got = 1;
-    const name = carryPart(g.crate);
-    if (clearing) { if (!swept) partToast([g.crate]); }   // SECTOR CLEARED covers the banner
-    else { bannerText = "SALVAGE: " + name; bannerText2 = ""; bannerTimer = 2; }
+    carryPart(g.crate);
+    if (!swept) partToast([g.crate]);
     explode(g.x, g.y, "#ffd23a", 14, 40); sfx.crate(); statPower("salvage crate");
     return;
   }
@@ -342,7 +341,7 @@ function addScore(n, src) {
     const had = lives;
     lives = Math.min(lives + 1, MAX_LIVES); statLifeUp(lives > had);   // at the cap the ship is wasted
     sfx.life();
-    bannerText = "EXTRA SHIP"; bannerText2 = ""; bannerTimer = 1.2;
+    if (ship) popup(ship.x, ship.y - 10, "EXTRA SHIP");
   }
   return n;
 }
@@ -376,7 +375,7 @@ function startGame(order = null) {
   lastLightTimer = 0;
   abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
   paths = null; slide = null; endEvent(); starReset();
-  orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; curText = "";
+  orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = [];
   state = "play";
   const warp = prStart();                            // the loadout for this run
   statsDirty();

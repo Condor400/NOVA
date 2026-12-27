@@ -33,7 +33,7 @@ function openDepotSector(back) {
   const br = !isExit(wave) && Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;     // about one stop in three (data/salvage.js broker)
   depot = { x: FW / 2, y, t: 0, cool: 0, back: !!back, offer: br ? { part: br } : null, px: null, py: null };
   jobSettle(); depot.jobs = isLastDepot(wave) ? [] : jobOffer(); depot.taken = -1; depotTab = 0;
-  clearing = true; clearTimer = 0; curText = "";
+  clearing = true; clearTimer = 0;
   clearHostiles(false);
   bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = ""; bannerTimer = 2.2;
 }
