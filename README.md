@@ -34,6 +34,8 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/core.js` | Short names for the config, content tables, ship stats `S()`, high scores, run stats, achievements. |
 | `game/progress.js` | The vault, Pilot Rank, saving and the Hangar. |
 | `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the dive missions that pay Harbinger and Nova Prime parts. |
+| `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
+| `game/shipyard.js` | The Hangar's SHIPYARD tab, and how a painted ship is drawn (`yardArt`, asked by `shipSprite`). |
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config.js`): purse (at risk) and vault (banked), BANK and the haul bonus, run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
@@ -85,6 +87,8 @@ DEVELOPER menu tabs:
 ## Menus
 
 The title, Hangar, game over, pause and menu pages are drawn twice as big as the play field (the biggest whole size that fits, `US` in `engine/screen.js`), so buttons are big enough to tap. Only buttons do anything: a tap anywhere else is ignored. In the Hangar, tap a frame to select it, then use its own button.
+
+The Hangar's SHIPYARD tab paints the Sparrow: 15 paint jobs, your own colors from swatches, trim, and the color of its mastery stripes (one each at mastery 3, 5, 7 and 10). It fills the whole field instead of the 240 x 256 screen, with buttons of at least 44 points, and saves each change as you make it. Paint never changes stats. To make another ship paintable, add its hull id to `ships` in `data/shipyard.js` with where its wings, trim and stripes go; the ship needs fine art.
 
 ## Orbiters
 

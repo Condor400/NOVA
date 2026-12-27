@@ -69,10 +69,11 @@ const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
 function shipSprite(p, angle, hid, spr, fine) {
   const hull = spr ? { id: "spr:" + spr, sprite: spr, name: spr } : SHIPS.find(h => h.id === hid) || hullNow();
   const f = ((Math.round(angle / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  const art = fine && fineArt(hull.sprite), k = (art ? "shipF|" : "shipR|") + hull.id + "|" + p.id + "|" + f;
+  const art = fine && fineArt(hull.sprite), own = !spr && typeof yardArt === "function" ? yardArt(hull, !!art) : null;   // own: your paint, trim and stripes (game/shipyard.js)
+  const k = (art ? "shipF|" : "shipR|") + hull.id + "|" + p.id + "|" + f + (own ? "|" + own.key : "");
   let c = spriteCache.get(k);
   if (c) return c;
-  const def = art || SPR[hull.sprite] || SPR.ship_arrow, colors = {}, K = art ? FINE : 1;
+  const def = own || art || SPR[hull.sprite] || SPR.ship_arrow, colors = {}, K = art ? FINE : 1;
   if (!SPR[hull.sprite]) warnOnce("ship " + hull.name + " has unknown sprite '" + hull.sprite + "'");
   const pal16 = def.colors || PALETTE.shipColors;
   for (const key in pal16) colors[key] = colorOf(pal16[key], p);

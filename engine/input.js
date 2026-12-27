@@ -35,6 +35,7 @@ window.addEventListener("pointerdown", e => {
   if (window.arcadeMenuOpen) return;
   const lp = screenToGame(cvs, e.clientX, e.clientY, FINE);
   if (onCorner(lp.x, lp.y, true)) { toggleMute(); return; }   // speaker, top right
+  if (yardOpen && !paused) { yardTap(lp); return; }           // the Shipyard uses the whole field (game/shipyard.js)
   const bq = toBox(lp.x, lp.y);                                // on the 240 x 256 screen
   if (paused) { if (!mnu.open && prIn(bq, GAME_RESUME)) { paused = false; touchReset(); } return; }
   if (depotOpen) { depotTap(bq); return; }                   // the Supply Depot's trade screen
