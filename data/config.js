@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 126,
+	balance: 127,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1687,23 +1687,40 @@ const NOVA_CONFIG = {
 		],
 	},
 
-	// THE NEUTRON STAR (waves 7 to 9): it sits in the field, first as a plain neutron star that pulls, then as a pulsar whose
-	// beams spin round it, then as a magnetar with bursts. The beams rest, spin up on the hive's heartbeat (the warning),
-	// burn, then rest again.
+	// THE NEUTRON STAR (waves 7 to 9): it sits in the field, first as a plain neutron star that pulls and swirls, then as a
+	// pulsar that drifts across the field, its two beams one twisting wall that cuts the field in two, then as a magnetar whose spiral beams sweep the field.
+	// The beams rest, spin up on the hive's heartbeat (the warning), burn, then rest again.
 	//   spot       where it sits, as a share of the field's width and height
 	//   first      s before the first spin-up (touching the star is harmless until then)
 	//   warn       the shortest warning in s; it fires on the warnBeats-th heartbeat after the spin-up starts
 	//   waitMax    s it waits for a heartbeat before it goes on without one
+	//   light      px/s the light runs out from the star when the beams fire
 	//   fling      px/s it throws your ship clear after a touch
 	//   stages     one row per wave of its act:
-	//     spin     how fast it turns, in radians per second (6.28 = one full turn a second); the direction is random
+	//     spin     how fast the star itself turns, in radians per second (6.28 = one full turn a second); the direction is random
 	//     beams    how many beams, spread evenly (0: none)
+	//     beamW    px wide (left out: AREAS.events.pulsar.beamW)
+	//     sweep    how fast the beams turn, in radians per second. 0: they hold still
+	//     drift    it crosses the field and back: speed px/s, between the two shares of the field's width in span, turning
+	//              round at turn px/s/s. Keep span off the edges: there must be room on both sides of the wall
+	//     tilt     radians the wall of a drifting star leans from upright, one way or the other
+	//     curl     how far a beam trails behind its turn, in radians per px from the star (0: straight). A spiral moves
+	//              outward at sweep / curl px/s, and no part of it comes at you faster than that
+	//     arms     a shape for each beam instead of even ones: at = radians round from the first, and its own curl, beamW
+	//              and len (how far it reaches, as a share of the way to the corners)
+	//     wave     waves that run out along the beams: amp radians to each side, len px long, rate waves a second
+	//     twist    two strands wound round each beam: len px a turn, rate turns a second
 	//     on       s the beams burn
 	//     off      [min, max] s of rest between two burns
 	//     pull     GRAVITY: reach = [share of the field's short side, least px, most px], and how hard it pulls at the star in px/s/s on your ship, meteors and gems.
+	//              swirl: its spin drags them sideways too, at this share of the pull
 	//              shots: px/s/s sideways on shots, yours and theirs, which bend round it without losing speed
-	//     burst    MAGNETIC BURSTS: every [min, max] s, marked warn s ahead, a ring runs out at speed px/s and shoves your
-	//              ship and the meteors outward (push px/s, less with distance: at the far corner the share `far`)
+	//     push     MAGNETIC PUSH: within reach px of a beam (burning or about to) your ship is pushed straight off it, by up to
+	//              ship px/s/s. It may fly up to over px/s past its top speed; past it the ship feels drag x its own drag, and
+	//              loses decay px/s of the extra every second once out of reach
+	//     burst    MAGNETIC BURSTS: with every spin-up, marked warn s ahead, a ring runs out at speed px/s. It shoves meteors outward
+	//              and your ship ahead of the beam coming for it, or back if a beam passed less than back px ago
+	//              (px/s, less with distance: at the far corner the share `far`)
 	//     colors   [deep, main, light] of its beams and halo
 	pulsar: {
 		spot: [0.5, 0.5],
@@ -1711,13 +1728,18 @@ const NOVA_CONFIG = {
 		warn: 0.9,
 		warnBeats: 3,
 		waitMax: 1.2,
+		light: 1400,
 		fling: 120,
 		stages: [
-			{ spin: 0.45, beams: 0, on: 0, off: [2, 3], pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, shots: 420 }, colors: ["#3a6ae0", "#9fc4ff", "#eaf2ff"] },
-			{ spin: 0.52, beams: 2, on: 2.4, off: [2.0, 2.8], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
+			{ spin: 5, beams: 0, on: 0, off: [2, 3], pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, swirl: 0.5, shots: 420 }, colors: ["#3a6ae0", "#9fc4ff", "#eaf2ff"] },
+			{ spin: 8, beams: 2, beamW: 11, drift: { speed: 24, span: [0.22, 0.78], turn: 14 }, tilt: 0.16, twist: { len: 44, rate: 4 }, on: 4.5, off: [1.6, 2.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
 			{
-				spin: 0.7, beams: 3, on: 3.2, off: [1.3, 1.9], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
-				burst: { every: [7, 10], warn: 1.6, speed: 230, ship: 130, rock: 55, far: 0.4 },
+				spin: 6, beams: 3, sweep: 0.7,
+				arms: [{ at: 0, curl: 0.0045, beamW: 6, len: 1 }, { at: 1.5, curl: 0.0056, beamW: 2.5, len: 0.55 }, { at: 3.7, curl: 0.0042, beamW: 4, len: 0.8 }],
+				wave: { amp: 0.028, len: 180, rate: 0.5 },
+				on: 3.2, off: [1.7, 2.3], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
+				push: { reach: 80, ship: 340, over: 100, drag: 0.5, decay: 80 },
+				burst: { warn: 1.6, speed: 260, ship: 170, rock: 45, far: 0.6, back: 45 },
 			},
 		],
 	},

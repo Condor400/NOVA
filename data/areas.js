@@ -310,8 +310,8 @@ const AREAS = {
       // never under its stage's glow
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
-    // a neutron star in the middle of the field: a plain one that pulls, then a pulsar whose beams sweep round it, then a magnetar
-    // with magnetic bursts. Big and medium meteors block
+    // a neutron star in the middle of the field: a plain one that pulls, then a pulsar that drifts across, its two beams a wall, then a magnetar
+    // whose spiral beams sweep round it, with magnetic bursts. Big and medium meteors block
     // the beams (and crack after crackSecs). Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
@@ -319,9 +319,9 @@ const AREAS = {
       // its kills are YOURS now: aliens, larvae and meteors the beams destroy pay points and charge
       payKills: true,
       // GRAZE: fly within w px of a live beam's edge without touching it and your abilities charge:
-      // `charge` kill-charges every `every` s of grazing
-      graze: { w: 9, every: 0.35, charge: 1 },
-      lore: "WHAT THE TWO SUNS LEFT BEHIND: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT ONLY PULLS. AS A PULSAR ITS BEAMS CUT THE SKY, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BURSTS THROW SHIPS AROUND." },
+      // `charge` kill-charges every `every` s of grazing, at most `most` times a burn
+      graze: { w: 9, every: 0.35, charge: 1, most: 5 },
+      lore: "WHAT THE TWO SUNS LEFT BEHIND: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR ITS BEAMS WIND INTO SPIRALS, AND ITS FIELD THROWS SHIPS CLEAR OF THEM." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // gems that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,

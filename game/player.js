@@ -58,6 +58,7 @@ const shipShieldReady = () => S().shield > 0 && !SEC().noShield;
 // id: the event to launch beside (the running one)
 function launchSpot(id = evt && evt.id) {
   if (id === "blackhole") return { x: FW / 2, y: PH * AREAS.events.blackhole.launch };
+  if (id === "pulsar" && evt && evt.id === id && evt.at != null) return { x: FW * (evt.at > 0.5 ? 0.25 : 0.75), y: PH / 2 };   // the roomy side of a drifting pulsar's wall
   const p = id === "pulsar" && wdist(FW * PULSAR.spot[0], PH * PULSAR.spot[1], FW / 2, PH / 2) < 60;
   return { x: FW / 2, y: PH * (p ? 0.78 : 0.5) };
 }
