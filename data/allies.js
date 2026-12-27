@@ -17,10 +17,10 @@ const ALLIES = {
 	//   mods    added to the ally's own numbers: secs (how long it stays), recharge (s), shield (hits), sigEvery (shots
 	//           from one signature bolt to the next)
 	ranks: [
-		{ points: 100, text: "STAYS 2 S LONGER", mods: { secs: 2 } },
-		{ points: 300, text: "RECHARGES 10 S SOONER", mods: { recharge: -10 } },
-		{ points: 700, text: "+1 SHIELD", mods: { shield: 1 } },
-		{ points: 1500, text: "BOLT 1 SHOT SOONER", mods: { sigEvery: -1 } }
+		{ points: 50, text: "STAYS 2 S LONGER", mods: { secs: 2 } },
+		{ points: 150, text: "RECHARGES 10 S SOONER", mods: { recharge: -10 } },
+		{ points: 350, text: "+1 SHIELD", mods: { shield: 1 } },
+		{ points: 600, text: "BOLT 1 SHOT SOONER", mods: { sigEvery: -1 } }
 	],
 
 	// SIGNATURE BOLTS, bought once from the vault and picked between games. An ally flies with one.
