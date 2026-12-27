@@ -880,27 +880,20 @@ function drawBox(p) {
     }
   } else if (paths && paths.autoDepot && state === "play") {
     text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
-    text(isExit(wave) ? "EXPEDITION WON. GO HOME OR TAKE A MISSION" : isLastDepot(wave) ? "LAST RESTOCK BEFORE THE END" : "RESTOCK BEFORE " + bossDef({ kind: intelKind() }).name, W / 2, 60, "#ffffff", 1, "center");
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
     if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");
   } else if (paths && state === "play") {
-    const al = routeRow(wave + 1).alert, side = paths.gates[0].side, y = PH < 320 ? 122 : 88;      // y: lower on a small screen, clear of the mouth's own text
-    text(al ? al[0] : "WORMHOLE OPEN", W / 2, y, al && Math.floor(time * 4) % 2 ? EVENT_COL : "#ffffff", 2, "center");
-    if (al) text(al[1], W / 2, y + 14, EVENT_COL, 1, "center");
-    text("FLY INTO THE WORMHOLE " + (side === "top" ? "AT THE TOP" : "ON THE " + side.toUpperCase()), W / 2, y + (al ? 23 : 16), p.hud, 1, "center");
-    if (curText) text(curText, W / 2, y + 34, PROG.curCol, 1, "center");
-    if (depotJob) text(jobLine(), W / 2, y + 43, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
-    if (diveMission) text(missionLine(), W / 2, y + 52, HG_CLS_COL[shipClass(diveMission.ship)], 1, "center");
+    const al = routeRow(wave + 1).alert, y = PH < 320 ? 122 : 88;      // y: lower on a small screen, clear of the mouth
+    if (al) text(al, W / 2, y, Math.floor(time * 4) % 2 ? EVENT_COL : "#ffffff", 2, "center");
+    if (curText) text(curText, W / 2, y + 16, PROG.curCol, 1, "center");
+    if (depotJob) text(jobLine(), W / 2, y + 25, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");   // the depot contract you took
   } else if (depot && state === "play") {
     if (bannerTimer > 0) { text(bannerText, W / 2, 44, "#6ffff0", 2, "center"); text(bannerText2, W / 2, 60, "#ffffff", 1, "center"); }
   } else if (arrival && !arrival.out) {
-    const act = arrival.id === "leap" ? actOf(wave + 1) : null;
-    text(act ? act.name : ARRIVAL_TEXT[arrival.id], W / 2, 104, "#ffffff", 2, "center");
-    if (act) text(act.title, W / 2, 120, EVENT_COL, 1, "center");
-    else if (arrival.id !== "collapse") text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
+    if (ARRIVAL_TEXT[arrival.id]) text(ARRIVAL_TEXT[arrival.id], W / 2, 112, "#ffffff", 1, "center");
   } else if (clearing && (state === "play" || state === "dying")) {
-    text(bonus ? "BONUS WAVE OVER" : "SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
-    if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");
+    if (!bonus) text(winText || "SECTOR CLEARED", W / 2, 104, winText ? "#ffd23a" : "#ffffff", 2, "center");
+    if (winText2) text(winText2, W / 2, 120, p.hud, 1, "center");
     if (curText) text(curText, W / 2, 128, PROG.curCol, 1, "center");
   } else if (bannerTimer > 0 && (state === "play" || state === "dying")) {
     text(bannerText, W / 2, 112, "#ffffff", 2, "center");

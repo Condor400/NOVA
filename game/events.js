@@ -617,7 +617,7 @@ const EV_TYPES = {
       }
       v.gulp = 0.35; v.ate += n;                     // b39: it grows with every meal: a bigger horizon and a longer reach
       v.h = Math.min(v.hMax, v.h + E.growH * n); v.R = Math.min(v.RMax, v.R + E.growR * n);
-      if (v.h >= v.hMax && !v.maxed) { v.maxed = true; bannerText = "THE BLACK HOLE GROWS"; bannerText2 = ""; bannerTimer = 1.4; }
+      if (v.h >= v.hMax && !v.maxed) { v.maxed = true; }
       sfx.swallow();
     },
     // the accretion disk: motes orbit on a tilted ellipse; back = the half behind the hole
@@ -1314,7 +1314,7 @@ const EV_TYPES = {
         if (v.stage.flares) this.flares(v, E, dt, hold);
         if (!v.stage.blast) return;
         v.left -= dt;
-        if (v.left <= E.warn && !v.warned) { v.warned = true; const two = evt && v === evt.twin; bannerText = two ? "SECOND SUPERFLARE!" : "SUPERFLARE!"; bannerText2 = two ? "GET ROUND TO THE OTHER SIDE" : "HIDE BEHIND A BIG METEOR"; bannerTimer = 2.4; }
+        if (v.left <= E.warn && !v.warned) { v.warned = true; const two = evt && v === evt.twin; teach(two ? "GET ROUND TO THE OTHER SIDE" : "HIDE BEHIND A BIG METEOR", 2.4); }
         // the ticks ride the heartbeat (beat above); with no heartbeat for a second it ticks on the clock
         if (v.left <= E.warn && !this.quiet(v, E) && time - v.lastBeat > 1) { v.lastBeat = time; v.thump = 1; sfx.novaTick(); }
         if (v.left <= 0) {
@@ -1365,7 +1365,6 @@ const EV_TYPES = {
       const outran = v.stage.blast && v.ph === "fuse";   // cleared before the countdown ran out
       if (!outran) return;
       medal("outrun");
-      if (ship) popup(ship.x, ship.y - 12, "OUTRAN IT");
     },
     sky(v, E) { for (const s of this.suns(v)) this.skySun(s, E); },
     back(v, E) {
@@ -1465,11 +1464,10 @@ const EV_TYPES = {
     },
     hudSun(v, E) {
       if (v.won || !v.stage.blast) return;
-      // COVERED: a cold ring round your ship while it sits in a shadow, through the last seconds and the blast
+      // covered: a cold ring round your ship while it sits in a shadow, through the last seconds and the blast
       if ((v.ph === "fuse" && v.left <= E.warn) || v.ph === "blast") {
         if (ship && ship.alive && state === "play" && this.shadowed(v, ship.x, ship.y, shipR())) {
           pixRing(ship.x, ship.y, 9, Math.floor(time * 10) % 2 ? "#8fc8ff" : "#ffffff", 14, 1, time * 3);
-          if (v.ph === "fuse") text("COVERED", ship.x, ship.y + 12 + TOP, "#8fc8ff", 1, "center");
         }
       }
       if (v.ph !== "fuse") return;
@@ -1594,7 +1592,7 @@ const EV_TYPES = {
       sfx.crate();
       if (c.kind === "cargo") popup(x, y - 6, addScore(E.cargo, "event"));
       else if (c.kind === "legend") grantLegend(x, y);
-      else if (c.kind === "salvage") { dropCrates("derelict", x, y); popup(x, y - 6, "SALVAGE!"); }   // b41: a ship part (data/salvage.js)
+      else if (c.kind === "salvage") { dropCrates("derelict", x, y); }   // b41: a ship part (data/salvage.js)
       else if (c.kind === "drones") {               // the bad crates: hostile drones pour out
         makeSwarm(x, y, E.drones, rnd(-30, 30), rnd(-30, 30));   // b62: a Vetch larva swarm was nesting in it
         spark(x, y, "#ff3a5a", 14, 60); popup(x, y - 6, "LARVAE!"); sfx.flock();
@@ -1656,7 +1654,6 @@ const EV_TYPES = {
         const ax = v.dir > 0 ? 3 : FW - 4, ay = Math.round(v.y) + TOP;
         ctx.fillStyle = "#c8ccd8";
         if (FINE > 1) fineArrow(v.dir > 0 ? ax : ax + 1, ay, v.dir, 3); else for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
-        text("DERELICT", v.dir > 0 ? 9 : FW - 9, ay - 2, "#c8ccd8", 1, v.dir > 0 ? "left" : "right");
       }
     },
   },
@@ -1688,7 +1685,7 @@ const EV_TYPES = {
         const k = Math.max(0, 1 - D.drag * dt); p.vx *= k; p.vy *= k;
         p.x = wrapX(p.x + p.vx * dt); p.y = wrapY(p.y + p.vy * dt);
         if (p.life > 0 && ship && ship.alive && state === "play" && Math.hypot(wdx(ship.x - p.x), wdy(ship.y - p.y)) < D.pickR + shipR()) {
-          p.life = 0; grantCache(p.kind, p.x, p.y); popup(p.x, p.y - 6, "SUPPLIES!");
+          p.life = 0; grantCache(p.kind, p.x, p.y);
         }
       }
       v.pods = v.pods.filter(p => p.life > 0);
@@ -1717,7 +1714,7 @@ const EV_TYPES = {
       popup(at.x, at.y - 12, addScore(E.points, "event"));
       popup(at.x, at.y - 20, "CONVOY SAFE");
       medal(perfect ? "escort" : "convoy");
-      if (dropCrates("convoy", at.x, at.y - 10, { perfect })) popup(at.x, at.y - 28, "SALVAGE CRATE");   // b41: undamaged convoys pay a ship part
+      dropCrates("convoy", at.x, at.y - 10, { perfect });   // b41: undamaged convoys pay a ship part
       grantLegend(at.x, at.y - 30);
       sfx.convoySafe(); statPower("convoy safe");
     },
@@ -1812,12 +1809,11 @@ const EV_TYPES = {
         ctx.beginPath(); ctx.ellipse(x, y, hw + 3, v.h / 2 + 4, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
       }
       if (v.st !== "run") return;
-      // its hull bar, and a PROTECT marker while it comes in
+      // its hull bar
       const bw = 20, bx = x - bw / 2, by = y - v.h / 2 - 7;
       ctx.fillStyle = "#1a2433"; ctx.fillRect(bx, by, bw, 2);
       ctx.fillStyle = v.hp <= E.hp * 0.3 && Math.floor(time * 8) % 2 ? "#ffffff" : v.hp <= E.hp * 0.5 ? "#ffb347" : "#4aff8a";
       ctx.fillRect(bx, by, snap(bw * clamp(v.hp / E.hp, 0, 1)), 2);
-      if (v.since < 3.5 && Math.floor(time * 4) % 2) text("PROTECT", x, by - 8, "#4aff8a", 1, "center");
     },
     // b75: a supply pod: a little canister in its kind's colour, blinking as it runs out
     drawPods(v, E) {
@@ -1839,7 +1835,6 @@ const EV_TYPES = {
       const ax = v.dir > 0 ? 3 : FW - 4, ay = Math.round(v.y) + TOP;
       ctx.fillStyle = "#4aff8a";
       if (FINE > 1) fineArrow(v.dir > 0 ? ax : ax + 1, ay, v.dir, 3); else for (let k = 0; k < 3; k++) ctx.fillRect(ax + (v.dir > 0 ? k : -k), ay - 2 + k, 1, 5 - 2 * k);
-      text("CONVOY", v.dir > 0 ? 9 : FW - 9, ay - 2, "#4aff8a", 1, v.dir > 0 ? "left" : "right");
     },
   },
 };

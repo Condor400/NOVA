@@ -92,7 +92,7 @@ function collectGem(g, swept) {
     g.life = 0; g.got = 1;
     const name = carryPart(g.crate);
     if (clearing) { if (!swept) partToast([g.crate]); }   // SECTOR CLEARED covers the banner
-    else { bannerText = "SALVAGE: " + name; bannerText2 = "BANK IT AT A SUPPLY DEPOT"; bannerTimer = 2; }
+    else { bannerText = "SALVAGE: " + name; bannerText2 = ""; bannerTimer = 2; }
     explode(g.x, g.y, "#ffd23a", 14, 40); sfx.crate(); statPower("salvage crate");
     return;
   }

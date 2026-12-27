@@ -32,10 +32,10 @@ function openDepotSector(back) {
   const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
   const br = Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;     // about one stop in three (data/salvage.js broker)
   depot = { x: FW / 2, y, t: 0, cool: 0, back: !!back, offer: br ? { part: br } : null, px: null, py: null };
-  const paid = jobSettle(); depot.jobs = isLastDepot(wave) ? [] : jobOffer(); depot.taken = -1; depotTab = 0;
+  jobSettle(); depot.jobs = isLastDepot(wave) ? [] : jobOffer(); depot.taken = -1; depotTab = 0;
   clearing = true; clearTimer = 0; curText = "";
   clearHostiles(false);
-  bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = paid ? "CONTRACT PAID: " + paid : "FLY INTO THE STATION"; bannerTimer = 2.2;
+  bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = ""; bannerTimer = 2.2;
 }
 function updateDepot(dt) {
   const d = depot;
@@ -169,15 +169,14 @@ function jobEvent(ev, n) {
 }
 // what a job pays: free services
 const jobPays = J => J.pays.map(id => DEPOT_ITEM[id].name).join(" + ");
-// at a depot: a finished job fits its reward for free; returns its name ("" = none or not finished)
+// at a depot: a finished job fits its reward for free
 function jobSettle() {
   const j = depotJob, J = j && JOB[j.id];
   depotJob = null;
   depot.jobLast = J ? { id: j.id, n: j.n, paid: j.done } : null;
-  if (!J || !j.done) return "";
+  if (!J || !j.done) return;
   for (const id of J.pays) depotGive(DEPOT_ITEM[id].give);
   statAdd("contract " + j.id, 1);
-  return jobPays(J);
 }
 function jobTake(k) {
   const J = depot.jobs[k];

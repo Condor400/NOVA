@@ -67,17 +67,14 @@ const abBossDmg = A => !A.bossDamage ? 0 : A.bossDamage + clamp(Math.floor(weapo
 // All abilities together take at most CFG.abilityBoss.share of a boss's or mini boss's full hull in one fight.
 // o: the boss or alpha; returns what is left of dmg
 const abShare = (o, dmg) => Math.max(0, Math.min(dmg, o.max * CFG.abilityBoss.share - (o.abDmg || 0)));
-function abSpent(o, dealt, x, y) {
-  if (dealt > 0) o.abDmg = (o.abDmg || 0) + dealt;
-  if (!o.abProof && abShare(o, 1) < 1e-6) { o.abProof = true; popup(x, y - 12, "ABILITY PROOF"); }
-}
+function abSpent(o, dealt) { if (dealt > 0) o.abDmg = (o.abDmg || 0) + dealt; }
 function abHitBoss(dmg, x, y) {
   const b = boss;
   if (!b || !b.entered || b.ghost || dmg <= 0) return false;
   const n = abShare(b, dmg), hp = b.hp;
   if (n <= 0) { explode(x, y, "#8a8aa0", 3, 25); return true; }
   if (!hitBoss(n, x, y)) return false;
-  abSpent(b, hp - b.hp, x, y);
+  abSpent(b, hp - b.hp);
   return true;
 }
 function abHitAlpha(dmg) {
@@ -85,7 +82,7 @@ function abHitAlpha(dmg) {
   if (!g || dmg <= 0) return;
   const n = abShare(g, dmg), hp = g.hp;
   if (n <= 0) { explode(g.x, g.y, "#8a8aa0", 3, 25); return; }
-  alphaDamage(g, n); abSpent(g, hp - g.hp, g.x, g.y);
+  alphaDamage(g, n); abSpent(g, hp - g.hp);
 }
 const abilityCooldown = A => customCd[A.id] || 0;   // seconds left on a custom ability with a cooldown
 function abilityReady(i) {
@@ -461,7 +458,7 @@ function arcNext(x, y, R, hit, noBoss) {
 }
 function useArc(A) {
   arcField = { A, t: A.secs, gap: 0, bossN: 0, use: medalAbUse(A) };
-  if (A.shield && ship && !guardUp) { guardUp = true; guardSrc = "arc"; popup(ship.x, ship.y - 12, "SHIELD UP"); }
+  if (A.shield && ship && !guardUp) { guardUp = true; guardSrc = "arc"; }
 }
 // one lightning chain from the ship; false if nothing was in reach
 function arcChain(F) {
@@ -1109,7 +1106,6 @@ const ORBITER_POWERS = {
     const p = orbPos(orbiters.indexOf(o));
     explode(p.x, p.y, "#ffd23f", 6, 20);
     if (shieldCharge >= 1) { shieldCharge = 0; guardUp = true; guardSrc = "orbiter"; popup(ship.x, ship.y - 12, "SHIELD RECHARGED"); sfx.orbiter(); }
-    else popup(ship.x, ship.y - 12, "SHIELD " + Math.round(shieldCharge * 100) + "%");
     return true;
   },
 };
@@ -1138,7 +1134,6 @@ function restoreOrbiter() {
   if (!m || !addOrbiter(m[0], m[1])) return false;
   const k = orbiters.findIndex(o => o.slot === m[1]), p = orbPos(k);
   explode(p.x, p.y, pal().gem, 10, 35); explode(p.x, p.y, "#ffffff", 4, 20);
-  popup(ship.x, ship.y - 12, "ORBITER RESTORED");
   return true;
 }
 // a class's numbers with the ship's stats on top (orbiterGap, orbiterRange, orbiterShotSpeed and orbiterCooldown scale them)

@@ -123,11 +123,9 @@ const ENEMY_DATA = {
   // b83 SWARMS (Connor): any hive caste with a move.swarm block swarms (Stingers circle and volley, Drones school and sweep).
   //   rally: a living `kind` (Overseer) within range px of a swarm lets it form with `need` fewer, and makes it
   //     speed x faster and coh x tighter; a pulsing thread links them (kill the Overseer and the boost is gone)
-  //   bonus: break a swarm with kills (the kill that leaves it too small, or any kill in a Drone school) and it's
-  //     SCATTERED: text pops up
   //   draw: while a swarm is up, others of its caste further out fly to it at speed x and join it
   swarms: { rally: { kind: "layer", range: 160, need: 1, speed: 1.15, coh: 1.3 },
-            bonus: { text: "SCATTERED" }, draw: { speed: 1.2 } },
+            draw: { speed: 1.2 } },
   regroup: { fromWave: 4, castes: ["manta", "skimmer", "layer", "mender"], secs: 2.2, speed: 1.25, cool: 6, away: 1.7 },
   // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
   needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
@@ -207,9 +205,8 @@ const ENEMY_DATA = {
   //   visitMax: they grow (hp, points) every CFG.expedition.sectors sectors, up to this visit (1 = the first expedition)
   //   every entry: hp, its whole hull (+hpStep each dive), r px (its hit circle, for your shots and for
   //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp, down = its kill callout,
-  //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh),
-  //     rageText = its banner at half hp
-  //   flee: how a mini boss leaves when driven off: text (after its name in the banner), sound (data/sounds.js) and times.
+  //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh)
+  //   flee: how a mini boss leaves when driven off: sound (data/sounds.js) and times.
   //     Gyre: spools up for spool s, then a streak of light dist px long snaps away in jump s.
   //     Stalker: slinks off at drift px/s, its cloak flickering shut over flicker s; its shimmer is gone by secs s
   alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "beetle", 8: "matron", 12: "gyre", 14: "gyre" },
@@ -220,12 +217,12 @@ const ENEMY_DATA = {
       matron: { hp: 4, hpStep: 1, points: 1500, gems: 1, xp: 10 },
       beetle: { hp: 6, hpStep: 2, points: 1500, gems: 1, xp: 10 },
       lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS: BURST THE MATRON'S SACS, GET ROUND THE BEETLE'S FACE." },
-    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", rageText: "IT SPINS FASTER", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
+    gyre: { name: "THE GYRE", arrive: "saucerArrive", down: "GYRE DOWN", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
       burst: 2, burstGap: 0.14, shotSpeed: 1.25, lead: 0.4, boostSecs: 0.6, boostMul: 1.3, boostTurn: 0.3, swingSecs: 1.1, swingTurn: 0.5,
       spin: 2.5, cores: 6, rageTop: 1.1, rageSpin: 1.8, rageGap: 0.7, rageBurst: 1,
-      flee: { text: "WARPS OUT", sound: "saucerWarp", spool: 0.75, jump: 0.3, dist: 260 },
+      flee: { sound: "saucerWarp", spool: 0.75, jump: 0.3, dist: 260 },
       abilities: true,                               // abilities damage it; gravity and space events don't
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 0, pulsarCool: 0.6,
       // closeIn is unused. When ready and within ramFrom px, its rim flashes red for
@@ -243,7 +240,7 @@ const ENEMY_DATA = {
     //   moves at openSlow x); when the time runs out all its sacs grow back.
     //   spit: in range px, tell s, one slow heavy glob (shotSpeed x a raider shot, leading you by lead), gap [s]
     //   below half hp: rageHatch x hatch speed, rageGap x spit gap
-    matron: { name: "THE BROOD MATRON", down: "MATRON DOWN", rageText: "THE BROOD STIRS", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
+    matron: { name: "THE BROOD MATRON", down: "MATRON DOWN", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
       hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 1, xp: 15, barY: 0.7,
       // stunSecs: stars wheel over it while it is stunned. sacPad: px of slack
       // on sac hits; staggerSecs: any hit on it (a sac, or a shot glancing off its hide) freezes its turning that long.
@@ -259,7 +256,7 @@ const ENEMY_DATA = {
     // round you (orbit, wander). Its shot: when you are within range px and aimArc rad of its face and gap [s] is up
     // (firstShot for the first): tell s (its face stops turning), then shots heavy rounds shotGap s apart straight down
     // its face (shotSpeed x a raider shot), each kicking it back kick px/s, then recoilSecs before its face turns again.
-    beetle: { name: "THE SIEGE BEETLE", down: "BEETLE DOWN", rageText: "ITS SHELL CRACKS", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
+    beetle: { name: "THE SIEGE BEETLE", down: "BEETLE DOWN", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
       hp: 8, hpStep: 3, r: 8, enter: 70, points: 2500, gems: 1, xp: 15, barY: 1,
       turn: 1.15, rageTurn: 1.25, shellArc: 1.15, ventArc: 0.8, ventMul: 2,
       top: 24, walkTurn: 1.5, accel: 40, band: [80, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.3, enterSecs: 2,
@@ -277,11 +274,11 @@ const ENEMY_DATA = {
     // meteor smashes it, does rockDmg to the Stalker and dazes it rockDaze s instead.
     // Below half hp: rageLunges lunges in a row (the next one aims again for rageTell s, leading by rageLead, but holds its
     // line for the last rageLock s of it: move then and it misses), rageGap x gap.
-    stalker: { name: "THE STALKER", arrive: "stalkerArrive", down: "STALKER DOWN", rageText: "IT HUNTS HARDER", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
+    stalker: { name: "THE STALKER", arrive: "stalkerArrive", down: "STALKER DOWN", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
       // easy: numbers it uses instead on its first visit (before any dive) on a small field, under fieldMax phone fields
       // (the Duo is about 1.4 to 1.7, an iPad about 4)
       easy: { fieldMax: 2, tell: 1, rageTell: 0.85, lunge: 240 },
-      flee: { text: "VANISHES", sound: "stalkerVanish", flicker: 0.8, secs: 1.5, drift: 55 },
+      flee: { sound: "stalkerVanish", flicker: 0.8, secs: 1.5, drift: 55 },
       hp: 12, hpStep: 4, r: 6, enter: 150, points: 2000, gems: 1, xp: 15, barY: 0.6,
       top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
       range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, rageTell: 0.6, rageLock: 0.2, rageLead: 0, tellSlow: 0.25, lead: 0.25,

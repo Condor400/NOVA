@@ -21,7 +21,7 @@ const AREAS = {
   //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
   //   depot: true = the SUPPLY DEPOT comes after this wave, on the expedition and on a mission
   //          (the last wave of the expedition always has one)
-  //   alert: two lines shown while the wormhole to this wave is open
+  //   alert: a line shown while the wormhole to this wave is open
   //   diveName: its name on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
   // ===================================================================
@@ -35,13 +35,13 @@ const AREAS = {
     { area: "field", heat: [] },
     // ACT II
     { name: "THE CALM", area: "calm", heat: [], dive: ["swift", "hot"] },
-    { name: "NEUTRON STAR", diveName: "MAGNETIC FIELD", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: ["ANOMALY DETECTED", "SOMETHING SMALL AND VERY HEAVY"] },
+    { name: "NEUTRON STAR", diveName: "MAGNETIC FIELD", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: "ANOMALY DETECTED" },
     { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
     { name: "MAGNETAR", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["dense", "hot"], gate: "top", dive: ["elite"] },
     { area: "field", heat: [], depot: true },
     // ACT III
     { name: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"] },
-    { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
+    { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: "ANOMALY DETECTED" },
     { name: "FEEDING HOLE", diveName: "TIDAL DISRUPTION", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
     { name: "QUASAR", diveName: "FED QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
     { area: "field", heat: [] },
@@ -59,8 +59,8 @@ const AREAS = {
   // the wormhole to the next wave: r px across its lip, its middle inset px from the LEFT or RIGHT edge and sideY of the way
   // down the field (clear of the ability buttons), or topY px down at the TOP. It opens over openSecs s, then draws your ship in
   // from pullR px away (pull px/s/s next to it). You are through once you are within enter x r of its middle. The trip: inSecs s in, outSecs s
-  // out of the other mouth, which opens exitPx px behind where your ship ends up. labelX: px from its middle to the text beside it
-  mouth: { r: 22, inset: 54, sideY: 0.3, topY: 52, openSecs: 0.9, pullR: 75, pull: 130, enter: 0.7, inSecs: 0.65, outSecs: 0.5, exitPx: 34, labelX: 48 },
+  // out of the other mouth, which opens exitPx px behind where your ship ends up.
+  mouth: { r: 22, inset: 54, sideY: 0.3, topY: 52, openSecs: 0.9, pullR: 75, pull: 130, enter: 0.7, inSecs: 0.65, outSecs: 0.5, exitPx: 34 },
   slideSecs: 0.55,                   // any other sector change: old area slides out, new one slides in
   safeSecs: 1.2,                     // can't be hit for this long when the new sector starts
   enterPx: 44,                       // the ship comes in this far from the edge it enters by

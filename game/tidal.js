@@ -46,8 +46,8 @@ const TIDAL = {
     if (M.ribbon) { if (v.t > T.first) s.grown = Math.min(1, s.grown + dt / T.growSecs); this.trace(v, T); }
     if (!live) return;
     if (M.laps && s.out <= 0 && Math.floor(s.turned / (Math.PI * 2)) > laps) {
-      if (laps + 1 >= M.laps) { s.out = T.fallSecs; bannerText = "THE STAR IS FALLING IN"; bannerText2 = "ONE LAST JET IS COMING"; bannerTimer = 2.2; sfx.pulsarWarn(); }
-      else { v.fed = 1; popup(v.x, v.y - v.h - 16, "JETS CHARGED"); sfx.swallow(); v.gulp = 0.35; }
+      if (laps + 1 >= M.laps) { s.out = T.fallSecs; sfx.pulsarWarn(); }
+      else { v.fed = 1; sfx.swallow(); v.gulp = 0.35; }
     }
     if (v.t > T.first && shipFree() && Math.hypot(ship.x - s.x, ship.y - s.y) < T.coreR + shipR()) {
       evHurt("neutron star");

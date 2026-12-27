@@ -27,11 +27,8 @@ function visitDef(b, D) {
   const k = depthOf(wave), row = k ? (D.dives || [])[Math.min(k, (D.dives || []).length) - 1] : b.turn === 1 ? D.first : null;
   return row ? { ...D, ...row } : D;
 }
-// a short call-out the first time a fight shows a move
-function moveHint(b, id, line, sub) {
-  if ((b.hinted = b.hinted || {})[id]) return;
-  b.hinted[id] = true; bannerText = line; bannerText2 = sub; bannerTimer = 1.8;
-}
+// one small line, no title: what to do about something the field alone doesn't explain
+function teach(line, secs) { bannerText = ""; bannerText2 = line; bannerTimer = secs; }
 
 // ---------- the Maw ----------
 // b76 (Connor's boss rework): the Vetch elder. Warps in (can't be hit until it has), drifts around the upper half and
@@ -54,7 +51,7 @@ function mawReel(b) {                                  // the inhale starts: pic
     explode(r.x, r.y, ENEMY_COL.maw[2], 16, 40); explode(r.x, r.y, "#ffffff", 6, 30);
   }
   for (const r of near) { r.meal = true; r.mv = M.speed; }
-  if ((b.hints = (b.hints || 0) + 1) <= M.hints) { bannerText = "IT REELS IN A METEOR"; bannerText2 = "SHOOT IT INTO THE MOUTH"; bannerTimer = 1.6; }
+  if ((b.hints = (b.hints || 0) + 1) <= M.hints) teach("SHOOT IT INTO THE MOUTH", 1.6);
 }
 function mawRelease() {                                // whatever it didn't swallow drifts free
   for (const r of mawMeals()) { r.meal = false; r.vx *= 0.35; r.vy *= 0.35; }
@@ -76,7 +73,6 @@ function mawSpitBack(b, D) {
   }
   explode(c.x, c.y, ENEMY_COL.maw[0], 16, 50);
   playSound("bossHit", 0.6); sfx.big();
-  if ((b.spitHints = (b.spitHints || 0) + 1) <= 1 && meals.length) { bannerText = "IT SPITS IT BACK!"; bannerText2 = ""; bannerTimer = 1.2; }
   statPower("maw spit-back");
 }
 // a shot hit a meteor it is reeling in: no break, just a shove toward the mouth
@@ -94,7 +90,6 @@ function mawChoke(b, r) {                              // it swallowed its meal:
   b.inhale = 0; b.told = false; b.chokeEnd = b.t + M.choke * ((b.intel && b.intel.chokeMul) || 1); b.stun = Math.max(b.stun || 0, b.chokeEnd - b.t);   // BITTER BAIT (depot intel) b.atk = ENEMY_DATA.maw.shotGap[0];
   explode(b.x, b.y, ENEMY_COL.maw[0], 26, 70); explode(b.x, b.y, "#ffffff", 12, 45);
   playSound("bossHit", 0.4); sfx.big();
-  bannerText = "IT'S CHOKING!"; bannerText2 = "HIT THE WEAK POINT"; bannerTimer = 1.4;
   statPower("maw choke");
 }
 const mawDef = b => b.vdef || (b.vdef = visitDef(b, ENEMY_DATA.maw));
@@ -124,7 +119,7 @@ function mawLunge(b, D, dt) {
 function mawRoar(b, D) {
   const M = D.roar, T = aimPt(), side = Math.random() < 0.5 ? -1 : 1;
   b.roar = { x: b.x, y: b.y, r: 0, a: Math.atan2(T.y - b.y, T.x - b.x) + side * rnd(M.off[0], M.off[1]), t: M.tell };
-  tellSound(); moveHint(b, "roar", "IT ROARS", "SLIP THROUGH THE GAP");
+  tellSound();
 }
 function mawRoarFly(b, D, dt) {
   const R = b.roar;
@@ -203,7 +198,7 @@ BOSS_AI.maw = {
     if (b.atk > 0) return;
     b.atk = D.shotGap[rage ? 1 : 0];
     if (++b.step % D.inhaleEvery === 0) { b.inhale = D.inhaleSecs; b.sq = 0; sfx.comet(); if (D.meal) mawReel(b); return; }
-    if (moveDue(D.lunge, b.step)) { b.lunge = { st: "tell", t: D.lunge.tell, a: bossAim(b, D.lunge.speed, 0), d: 0 }; b.sq = 0; tellSound(); moveHint(b, "lunge", "IT LUNGES", "SHOOT IT WHILE IT IS DAZED"); return; }
+    if (moveDue(D.lunge, b.step)) { b.lunge = { st: "tell", t: D.lunge.tell, a: bossAim(b, D.lunge.speed, 0), d: 0 }; b.sq = 0; tellSound(); return; }
     if (moveDue(D.roar, b.step)) { mawRoar(b, D); b.atk = D.roar.tell + D.shotGap[0]; return; }
     b.sq = rage ? D.stream.rageN : D.stream.n; b.sqT = 0;
   },
@@ -263,7 +258,6 @@ BOSS_AI.maw = {
       const d = Math.min(dmg * M.weak, b.bite);
       if ((b.bite -= d) <= 1e-6) {                       // this phase is broken: it coughs and recovers
         b.chokeEnd = b.t; b.stun = Math.min(b.stun, 0.4);
-        bannerText = b.gate > 0 ? "IT COUGHS IT UP" : "LAST PHASE!"; bannerText2 = b.gate > 0 ? "FEED IT AGAIN" : ""; bannerTimer = 1.2;
       }
       return d;
     }
@@ -296,7 +290,6 @@ function spindleSplit(b, D, live) {
   let best = null;
   for (let k = 0; k < 10; k++) { const L = dashLine(D, live); if (!best || Math.abs(L.tn - b.line.tn) > Math.abs(best.tn - b.line.tn)) best = L; }
   b.echo = { L: best, dir: -b.dir, x: b.dir > 0 ? FW + 24 : -24, on: false };
-  moveHint(b, "split", "IT SPLITS", "TWO LINES, TWO DASHES");
 }
 function echoFly(b, D, dt, rage) {
   const e = b.echo;
@@ -378,7 +371,7 @@ BOSS_AI.spindle = {
         }
         if (b.mode === "dash" && D.pylons) {
           dropPylons(b);
-          if (D.wire && b.pylN > 1) { b.wireT = D.wire.arm; moveHint(b, "wire", "LIVE WIRE", "SHOOT A POD TO CUT IT"); }
+          if (D.wire && b.pylN > 1) { b.wireT = D.wire.arm; if (!b.wireSeen) { b.wireSeen = true; teach("SHOOT A POD TO CUT IT", 1.8); } }
         }   // b23: its path is left lined with pylons
         b.mode = "return"; b.dir = -b.dir; b.y = D.home; b.x = b.dir > 0 ? -24 : FW + 24; b.chained = false; b.chainRoll = null;
         if (b.entered && D.returnSpeed) b.ph = b.dir > 0 ? -Math.PI / 2 : Math.PI / 2;   // back in near the side it re-enters from (a short, slow glide)
@@ -491,7 +484,6 @@ function spindleWake(b, D, dt, live) {
     const s2 = Math.hypot(ship.vx, ship.vy), over = Math.min(top * (S1.max - 1), s2 - top);
     if (over > (ship.over || 0)) ship.over = over;
     ship.overDrag = S1.drag; ship.overDecay = S1.decay; ship.overHold = 0.1;
-    if (!b.slipSeen) { b.slipSeen = true; popup(ship.x, ship.y - 10, "SLIPSTREAM!"); }
     if (Math.random() < dt * 40) particles.push({ x: ship.x, y: ship.y, vx: -ux * sg * 60, vy: -uy * sg * 60, life: 0.3, color: ENEMY_COL.spindle[2] });
     if (!w.used) { w.used = true; statPower("spindle slipstream"); }   // once a wake
     break;
@@ -546,8 +538,7 @@ function pylonDown(e) {
   statDamage("", Math.min(P.shock, b.hp)); b.hp -= P.shock; b.flash = 0.12;
   explode(b.x, b.y, ENEMY_COL.pylon[2], over ? 24 : 10, over ? 60 : 35);
   sfx.dash();
-  if (over) { bannerText = "OVERLOAD!"; bannerText2 = ""; bannerTimer = 1.2; b.pyl = null; }
-  else popup(b.x, b.y - 10, "SHOCK");
+  if (over) b.pyl = null;
   statPower(over ? "spindle overload" : "spindle shock");
   if (b.hp <= 0) killBoss(true);
 }

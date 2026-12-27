@@ -41,7 +41,6 @@ const missionFor = (ship, part) => missionsOf(ship).list.find(m => m.parts.inclu
 const missionAt = w => diveMission && w > diveMission.at && w <= diveMission.at + EXPED.dive ? diveMission.M : null;
 // the next mission for a frame: the first one with a part still missing (null: it has them all)
 const missionNext = ship => shipOwned(ship) ? null : missionsOf(ship).list.find(m => m.parts.some(p => !hasPart(ship, p))) || null;
-const missionLine = () => "MISSION " + diveMission.M.name + ": BEAT THE BOSS AT SECTOR " + (diveMission.at + EXPED.dive);
 const missionSave = () => diveMission ? [diveMission.ship, diveMission.M.parts[0], diveMission.at] : null;
 function missionLoad(s) {
   diveMission = null;
@@ -71,7 +70,7 @@ function missionBoss() {
   }
   salvSave();
   const n = partsOf(ship).length, all = blueprint(ship).length;
-  bannerText2 = "MISSION COMPLETE: " + M.name; bannerTimer = 3;
+  winText2 = "MISSION COMPLETE: " + M.name;
   if (won.length) pilotToast({ kind: "win", text: won.map(p => salvPart(ship, p).name).join(" + "), sub: n >= all ? "ALL PARTS IN: ASSEMBLE IT IN THE HANGAR" : SHIPS.find(h => h.id === ship).name + " " + n + "/" + all + " PARTS", col: "#ffd23a" });
 }
 
@@ -80,7 +79,8 @@ const clockText = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).pad
 let homeRun = null;          // the victory screen's numbers, after GO HOME; null on any other game over
 let exitOpen = false;        // the depot's GO HOME or MISSION page is up
 let missionWon = "", missionParts = [];   // the mission this run completed, and the parts it paid
-function expeditionStart() { homeRun = null; exitOpen = false; diveMission = null; missionWon = ""; missionParts = []; legends = {}; legendAt = 0; }
+let winText = "", winText2 = "";          // the win a finale boss just gave, shown in place of SECTOR CLEARED until the next wave
+function expeditionStart() { winText = winText2 = ""; homeRun = null; exitOpen = false; diveMission = null; missionWon = ""; missionParts = []; legends = {}; legendAt = 0; }
 
 // ---------- the pilot's record, by ship: { n: wins, best: fastest first win in s (0 = none), deep: deepest sector } ----------
 const winsOf = id => pilot.wins[id] || { n: 0, best: 0, deep: 0 };
@@ -101,7 +101,7 @@ function finaleBoss() {
   // the clock only counts for a full expedition from sector 1
   const best = runSt.r0 === 1 && wave === EXPED.sectors && (!r.best || secs < r.best);
   if (best) { r.best = secs; runSt.wb = 1; }
-  bannerText2 = isRunEnd(wave) ? "NOVA COMPLETE" : "EXPEDITION WON"; bannerTimer = 3;
+  winText = isRunEnd(wave) ? "NOVA COMPLETE" : "EXPEDITION WON";
   pilotToast({ kind: "win", text: hullNow().name + " WIN " + r.n, sub: best ? "BEST TIME " + clockText(secs) : "", col: "#ffd23a" });
   pilotSave();
 }
