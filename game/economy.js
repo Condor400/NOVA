@@ -4,7 +4,7 @@
    - PURSE (gemPurse, game/depot.js): gems found in this run. At risk: game over or
      quitting loses the whole purse. Only purse gems pay for run upgrades at the depot.
    - VAULT (prBankN, saved in arcade.<id>.vault): banked gems. Safe forever. Pays the
-     Armory and the Hangar (and later the hub's vendors). Vault gems never go into a run.
+     Hangar (and later the hub's vendors). Vault gems never go into a run.
    - BANK at a Supply Depot moves purse gems to the vault.
    - HAUL: each depot you leave without banking adds ECO.haulStep to the next bank's
      multiplier (up to ECO.haulMax). Any bank resets it. Vault Interest (bankBonus) adds on top.
@@ -82,14 +82,6 @@ function losePurse(why) {
 const econPlace = () => depot && depotOpen ? "depot" : state === "title" ? "menu" : "run";
 // offer: { id, label, desc, icon, price: { gems, from }, why ("" = can buy), buy() }
 const VENDORS = {
-  armory: {
-    name: "NOVA ARMORY", pocket: "vault", where: ["menu", "hub"],
-    open: () => prOpenShop(),
-    offers: () => PROG.tracks.map((t, i) => ({ id: t.id, label: t.name, desc: t.desc, icon: t.icon,
-      price: { gems: prCost(t), from: "vault" },
-      why: tr(t.id) >= t.max ? "MAXED" : prTrackLocked(t) ? "RANK " + t.rank : prBankN < prCost(t) ? "NEED " + prCost(t) + " GEMS" : "",
-      buy: () => prBuyTrack(i) })),
-  },
   hangar: {
     name: "NOVA FLEET", pocket: "vault", where: ["menu", "hub"],
     open: () => openHangar(),

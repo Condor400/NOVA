@@ -75,15 +75,12 @@ function profRecord() {
   try { const a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]"); if (Array.isArray(a)) runs = a; } catch (e) {}
   const first = runs.reduce((m, r) => r && r.t > 0 && r.t < m ? r.t : m, Infinity);
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
-  const charmIds = PROG.charms.map(c => c.id);
   profRec = {
     at: Date.now(),
     since: Number.isFinite(first) ? (d => PROF_MONTHS[d.getMonth()] + " " + d.getFullYear())(new Date(first)) : "",
     medals: sum(Object.keys(pilot.medals), k => pilot.medals[k] | 0),
     ach: Object.keys(unlocked).filter(id => ACHIEVEMENTS.some(a => a.id === id)).length,
     fleet: SHIPS.filter(h => shipOwned(h.id)).length,
-    charms: prShop.own.filter(id => charmIds.includes(id)).length,
-    armory: sum(PROG.tracks, t => tr(t.id)), armoryMax: sum(PROG.tracks, t => t.max),
     codex: Object.keys(pilot.codex).length,
     mastered: SHIPS.filter(h => masteryLv(h.id) >= masteryMax()).length,
   };
@@ -98,7 +95,7 @@ const PROF_OPTS = [
   { id: "restore", label: "RESTORE", go: "PASTE A SAVE", title: true,
     text: "PASTE A BACKUP TO LOAD IT. IT REPLACES ALL THE PROGRESS ON THIS DEVICE, SO BACK UP FIRST IF YOU WANT TO KEEP IT." },
   { id: "erase", label: "ERASE", go: "ERASE EVERYTHING", title: true, red: true,
-    text: "WIPES VAULT GEMS, SALVAGE, FLEET, ARMORY, CHARMS, PILOT RANK, MEDALS, MASTERY, CHALLENGES, CODEX, SCORES, ACHIEVEMENTS, RUNS AND YOUR SAVED GAME. IT CAN'T BE UNDONE." },
+    text: "WIPES VAULT GEMS, SALVAGE, FLEET, UPGRADES, PILOT RANK, MEDALS, MASTERY, CHALLENGES, CODEX, SCORES, ACHIEVEMENTS, RUNS AND YOUR SAVED GAME. IT CAN'T BE UNDONE." },
 ];
 const PROF_RED = "#ff5a5a", PROF_VIOLET = "#a58cff";
 const PB = {
@@ -131,7 +128,7 @@ function profileDraw(col) {
   const left = [["VAULT GEMS", prBankN, PROG.curCol || "#62eaff"], ["HIGH SCORE", hi], ["BEST WAVE", prBest],
     ["MEDALS", rec.medals], ["ACHIEVEMENTS", rec.ach + "/" + ACHIEVEMENTS.length]];
   const right = [["FLEET", rec.fleet + "/" + SHIPS.length], ["CHARM SLOTS", prSockets() + "/" + PR_SOCKET_RANKS.length],
-    ["ARMORY", rec.armory + "/" + rec.armoryMax], ["CODEX", rec.codex + "/" + CODEX.length], ["MASTERED", rec.mastered + "/" + SHIPS.length]];
+    ["CODEX", rec.codex + "/" + CODEX.length], ["MASTERED", rec.mastered + "/" + SHIPS.length]];
   left.forEach(([l, v, c], i) => { mText(l, 14, 91 + i * 11, dim, 1); mText(String(v), 114, 91 + i * 11, c || "#ffffff", 1, "right"); });
   right.forEach(([l, v], i) => { mText(l, 126, 91 + i * 11, dim, 1); mText(String(v), 226, 91 + i * 11, "#ffffff", 1, "right"); });
   // the save tools

@@ -20,7 +20,7 @@
   // Each step on its own, so one that fails (a renamed game variable) doesn't stop the rest.
   const STEPS = [
     () => { if (mnu.open) menuClose(); },
-    () => { paused = false; }, () => { prChoice = null; }, () => { prShopOpen = false; },
+    () => { paused = false; }, () => { prChoice = null; },
     () => { depotOpen = false; depot = null; }, () => { paths = null; }, () => { slide = null; }, () => { clearing = false; },
     () => { rocks = []; }, () => { raiders = []; }, () => { flitters = []; }, () => { comets = []; }, () => { mines = []; },
     () => { eshots = []; }, () => { gems = []; }, () => { boss = null; },
