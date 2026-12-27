@@ -134,7 +134,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "core_charged", slot: "core", name: "CHARGED",
-				boons: { novac: 1, surge: 5 }, grow: { surge: 4 },
+				boons: { novac: 1, surge: 5 }, grow: { surge: 4 }, at: { 2: { shield: 1 } },
 				plain: { at: 4, rows: [
 					"....ABD....",
 					"....WBb....",
@@ -418,7 +418,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_standard", slot: "core", name: "STANDARD", standard: true,
-				grow: { surge: 3, recharge: 3 },
+				grow: { surge: 3, recharge: 3 }, at: { 2: { shield: 1 } },
 				plain: { at: 3, rows: [
 					".....MDD.....",
 					".....McD.....",
@@ -453,7 +453,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_reactor", slot: "core", name: "REACTOR",
-				boons: { surge: 15, fuel: -15 }, grow: { surge: 3, recharge: 2 },
+				boons: { surge: 15, fuel: -15 }, grow: { surge: 3, recharge: 2 }, at: { 2: { shield: 1 } },
 				plain: { at: 3, rows: [
 					".....MDD.....",
 					".....MDM.....",
@@ -488,7 +488,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_magazine", slot: "core", name: "MAGAZINE",
-				boons: { novac: 1, surge: 5 }, grow: { surge: 4 },
+				boons: { novac: 1, surge: 5 }, grow: { surge: 4 }, at: { 2: { shield: 1 } },
 				plain: { at: 3, rows: [
 					".....MDD.....",
 					".....MDD.....",
@@ -523,7 +523,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_citadel", slot: "core", name: "CITADEL",
-				boons: { recharge: 25, compact: 2, engine: -10 }, grow: { recharge: 4 }, at: { 3: { compact: 2 }, 5: { compact: 2 } },
+				boons: { recharge: 25, compact: 2, engine: -10 }, grow: { recharge: 4 }, at: { 2: { shield: 1 }, 3: { compact: 2 }, 5: { compact: 2 } },
 				plain: { at: 3, rows: [
 					".....WDM.....",
 					"....AADMM....",
