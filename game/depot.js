@@ -10,7 +10,7 @@ let gemPurse = 0;              // the PURSE: iridium held this run, at risk unti
 let runBuffs = {};             // depot items bought this run: { id: count }
 let depotShop = [0, 0];        // items bought at the last stop: [the wave before it, how many]
 let depotTimed = {};           // items that work for some waves: { give: the last wave it works in }
-let depotParts = [];           // ship parts bought this run: [[item id, the wave it was bought after, 1 = kept / 0 = still at risk]]
+let depotParts = [];           // ship parts bought this run: [[item id or "broker.ship.part", the wave it was bought after, 1 = kept / 0 = still at risk]]
 let depot = null;              // the station, during a depot stop: { x, y, t, back, offer: the PARTS BROKER's row or null, px, py }
 let depotOpen = false, depotSel = -1, depotMsg = "", depotMsgT = 0;
 let depotTab = 0;              // 0 TRADE, 1 INTEL (the next boss, its counter item, contracts), 2 GEAR (parts, abilities and weapons)
@@ -103,9 +103,9 @@ function depotGive(it) {
 function depotPartsKeep() {
   const won = depotParts.filter(r => !r[2]);
   if (!won.length) return;
-  for (const r of won) { r[2] = 1; econEvent("partKept", { id: r[0] }); }
+  for (const r of won) { r[2] = 1; if (brokerPart(r[0])) brokerKeep(brokerPart(r[0])); else econEvent("partKept", { id: r[0] }); }
   statDepotParts();
-  pilotToast({ kind: "win", text: won.length > 1 ? won.length + " PARTS KEPT" : DEPOT_ITEM[won[0][0]].name + " KEPT", sub: "", col: "#ffd23a" });
+  pilotToast({ kind: "win", text: won.length > 1 ? won.length + " PARTS KEPT" : (brokerPart(won[0][0]) ? brokerName({ part: brokerPart(won[0][0]) }) : DEPOT_ITEM[won[0][0]].name) + " KEPT", sub: "", col: "#ffd23a" });
 }
 // the run is over: how many were still at risk
 function depotPartsLose() { const n = depotParts.filter(r => !r[2]).length; depotParts = []; return n; }
@@ -141,13 +141,13 @@ function depotTake(n) {
   depotSay("WITHDREW " + got + " " + CURRENCY + ". YOU CARRY " + gemPurse); beep(1175, 0.06); beep(880, 0.08);
 }
 
-// b42: the PARTS BROKER row (game/economy.js brokerBuy: purse iridium, banked on the spot)
+// b42: the PARTS BROKER row (game/economy.js brokerBuy: purse iridium, yours once the next finale is won)
 function depotBroker(o) {
   const why = brokerBuy(o);
   if (why) { depotSay(why === "HAVE IT" ? "ALREADY ON THE BLUEPRINT" : why); beep(160, 0.1); return; }
   statDepot("broker", brokerCost()); pilotEvent("spend", brokerCost());
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }
-  depotSay(brokerName(o) + " BANKED"); beep(988, 0.08); beep(1318, 0.12);
+  depotSay(brokerName(o) + " BOUGHT"); beep(988, 0.08); beep(1318, 0.12);
 }
 // ---------- INTEL: the next boss, and one counter item for that fight ----------
 const INTEL = DEPOT.intel || {};
@@ -329,13 +329,13 @@ function drawDepotTrade() {
     prBox(b.x, b.y, b.w, b.h, sel ? "#2a2410" : "#17140c", sel ? "#ffd23a" : "#4a4020");
     prIcon(P ? P.icon : "shield", b.x + 8, b.y + 10, dim ? "#555555" : "#ffd23a");
     text(P ? P.name : o.part.part, b.x + 17, b.y + 5, dim ? "#777777" : "#ffffff");
-    text("FOR " + (H ? H.name : "") + (salv.track === o.part.ship ? " (TRACKED)" : "") + ". SAFE AT ONCE", b.x + 17, b.y + 13, "#c8b080");
+    text("FOR " + (H ? H.name : "") + (salv.track === o.part.ship ? " (TRACKED)" : "") + ". YOURS IF YOU BEAT WAVE " + nextFinale(), b.x + 17, b.y + 13, "#c8b080");
     text(dim ? why : brokerCost() + " " + CURRENCY, b.x + b.w - 4, b.y + 5, why ? "#666666" : "#ffd23a", 1, "right");
   }
   text(canBank() ? "THE ONLY BANK. NEXT DEPOT: AFTER SECTOR " + nextDepot() : isLastDepot(wave) ? "THE LAST DEPOT. BEAT SECTOR " + LAST_SECTOR + " TO BANK IT ALL" : "NO BANK HERE. THE NEXT DEPOT, AFTER SECTOR " + nextDepot() + ", HAS ONE", W / 2, 197, "#8ab8b4", 1, "center");
   if (haulGems > 0 && haulExtra() > 0) text("WIN AND " + (haulExtra() / (EXPED.haul - 1)) + " OF YOUR " + CURRENCY + " COUNTS X" + EXPED.haul, W / 2, 206, "#d58cff", 1, "center");
   const p = depotPick();
-  text(depotMsgT > 0 ? depotMsg : p ? (p.part ? "BANKED ON THE SPOT: SAFE EVEN IF YOU DIE" : depotDesc(p.item)) : "SELECT AN ITEM, THEN BUY IT", W / 2, 219, depotMsgT > 0 ? "#6ffff0" : "#8ab8b4", 1, "center");
+  text(depotMsgT > 0 ? depotMsg : p ? (p.part ? "LOST IF THE RUN ENDS BEFORE YOU BEAT WAVE " + nextFinale() : depotDesc(p.item)) : "SELECT AN ITEM, THEN BUY IT", W / 2, 219, depotMsgT > 0 ? "#6ffff0" : "#8ab8b4", 1, "center");
   if (p) {
     const why = p.part ? brokerBlock(p) : depotBlock(p.item);
     drawDepotButton(DP_BUY, why ? why : "BUY FOR " + (p.part ? brokerCost() : depotCost(p.item)), !why, "#b8ff6a", "#1a2a10");
