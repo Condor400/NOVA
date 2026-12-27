@@ -172,7 +172,7 @@ const STARFX = {
     const lo = Math.max(0, r0);
     if (r1 <= lo) return;
     const g = ctx.createRadialGradient(x, y, lo, x, y, r1);
-    for (const [o, c] of stops) { const q = (r0 + (r1 - r0) * o - lo) / (r1 - lo); if (q >= 0) g.addColorStop(q, c); }
+    for (const [o, c] of stops) { const q = (r0 + (r1 - r0) * o - lo) / (r1 - lo); if (q >= 0) g.addColorStop(Math.min(1, q), c); }      // rounding can put the last stop a hair past 1, which throws
     ctx.strokeStyle = g; ctx.lineWidth = r1 - lo; ctx.beginPath(); ctx.arc(x, y, (lo + r1) / 2, a0, a1); ctx.stroke();
   },
   // a front of fire running out, r px from (x, y): white-hot edge, molten gold and crimson behind it, torn into fingers that trail inward

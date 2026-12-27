@@ -159,7 +159,20 @@ function drawFps(now) {
   if (now - M.at >= 1000) { M.str = "FPS " + Math.round(M.n * 1000 / (now - M.at)) + "  SLOWEST " + Math.round(M.max) + " MS"; M.at = now; M.n = M.max = 0; }
   text(M.str, 3, FH - 8, "#ffffff");
 }
+// The next frame is booked first, so an error in one frame costs that frame and not the game. A frame that broke off
+// halfway leaves its clips and blends on the canvas: the next one puts them back
+let frameDone = true;
+function frameRepair() {
+  for (const c of [fieldCtx, uiCtx]) {
+    for (let i = 0; i < 20; i++) c.restore();        // more than draw() ever nests; past the last save it does nothing
+    c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.setLineDash([]);
+  }
+  ctx = fieldCtx;
+}
 function frame(now) {
+  requestAnimationFrame(frame);
+  if (!frameDone) frameRepair();
+  frameDone = false;
   let dt = (now - last) / 1000;
   last = now;
   if (!(dt > 0)) dt = 0;
@@ -173,7 +186,7 @@ function frame(now) {
   draw();
   drawAchToast();
   if (fpsMeter) drawFps(now);
-  requestAnimationFrame(frame);
+  frameDone = true;
 }
 requestAnimationFrame(frame);
 
