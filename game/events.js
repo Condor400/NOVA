@@ -353,14 +353,14 @@ function grantCache(id, x, y) {
   bannerText = C.name + "!"; bannerText2 = C.desc + (C.secs ? " FOR " + C.secs + "S" : ""); bannerTimer = 2;
   sfx.cache(); statPower("cache " + id);
 }
-// ---------- LEGENDARY DROPS (AREAS.legendary): one per dive, for the rest of the run ----------
+// ---------- LEGENDARY DROPS (AREAS.legendary): one in every bonus wave, for the rest of the run ----------
 const legendPool = () => Object.keys(LEGEND).filter(id => (legends[id] | 0) < AREAS.legendary.max);
-// is this dive's legendary still out there?
-const legendDue = () => diveOf(wave) > 0 && legendDive !== diveOf(wave) && legendPool().length > 0;
+// is this bonus wave's legendary still out there? legendAt: the boss wave the last one came after
+const legendDue = () => isDeep(wave) && legendAt !== wave && legendPool().length > 0;
 function grantLegend(x, y) {
   if (!legendDue()) return;
   const id = pickN(legendPool()), L = LEGEND[id], col = AREAS.legendary.col;
-  legendDive = diveOf(wave); legends[id] = (legends[id] | 0) + 1; statsDirty();
+  legendAt = wave; legends[id] = (legends[id] | 0) + 1; statsDirty();
   spark(x, y, col, 40, 110, 1, true); spark(x, y, "#ffffff", 16, 70);
   pilotToast({ kind: "win", text: L.name, sub: L.desc, col });
   popup(x, y - 6, "LEGENDARY!");
@@ -1484,7 +1484,7 @@ const EV_TYPES = {
   },
 
   // ------------------------------------------------------------------
-  // DERELICT FREIGHTER: shoot its containers open. Points, drones, a ship part, upgrade caches, the dive's legendary.
+  // DERELICT FREIGHTER: shoot its containers open. Points, drones, a ship part, upgrade caches, a legendary.
   // ------------------------------------------------------------------
   derelict: {
     start(v, E) {

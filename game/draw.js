@@ -379,7 +379,7 @@ function drawHUD(p) {
   if (inGame) {
     const by = TOP + 3;
     if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");
-    const gt = (gemPurse > 0 ? CURRENCY + " " + gemPurse + (haulMult() > 1 ? " " + haulText() : "") : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
+    const gt = (gemPurse > 0 ? CURRENCY + " " + gemPurse : "") + (pursePart.length ? (gemPurse > 0 ? " " : "") + "PARTS " + pursePart.length : "");
     const gx = HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3);
     if (gt) text(gt, gx, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
@@ -853,7 +853,7 @@ function drawBox(p) {
       panel(20, 56, 200, 150);
       text("MISSION ENDED", W / 2, 66, p.manta, 3, "center");
       text("SCORE " + score, W / 2, 92, "#ffffff", 2, "center");
-      text("REACHED WAVE " + wave + (diveOf(wave) ? ", DIVE " + diveOf(wave) : ""), W / 2, 106, "#cccccc", 1, "center");
+      text("REACHED WAVE " + wave, W / 2, 106, "#cccccc", 1, "center");
       if (isBest && Math.floor(time * 3) % 2 === 0) text("NEW HIGH SCORE!", W / 2, 115, p.hud, 1, "center");
     }
     if (medalRun && medalRun.n && !homeRun) text("MEDALS " + medalRun.n + (medalGold() ? "  GOLD " + medalGold() : ""), W / 2, 133, "#ffd23a", 1, "center");
@@ -867,7 +867,7 @@ function drawBox(p) {
     }
   } else if (paths && paths.autoDepot && state === "play") {
     text("SUPPLY DEPOT AHEAD", W / 2, 44, "#6ffff0", 2, "center");
-    text(isExit(wave) ? (isFinale(wave) ? "EXPEDITION WON" : "DIVE " + diveOf(wave) + " SURVIVED") + ". GO HOME OR DIVE DEEPER" : "RESTOCK BEFORE " + bossNext().name, W / 2, 60, "#ffffff", 1, "center");
+    text(isExit(wave) ? "EXPEDITION WON. GO HOME OR TAKE A MISSION" : isLastDepot(wave) ? "LAST RESTOCK BEFORE THE END" : "RESTOCK BEFORE " + bossDef({ kind: intelKind() }).name, W / 2, 60, "#ffffff", 1, "center");
     if (curText) text(curText, W / 2, 78, PROG.curCol, 1, "center");
     if (depotJob) text(jobLine(), W / 2, 88, depotJob.done ? "#b8ff6a" : "#ffd23a", 1, "center");
   } else if (paths && state === "play") {

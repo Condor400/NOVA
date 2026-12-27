@@ -79,7 +79,7 @@ function update(dt) {
 
   if (bonus && !clearing) updateBonus();             // game/bonus.js
   if (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy() && !clearing && !bonusHolds()) {
-    clearing = true; clearTimer = PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
+    clearing = true; clearTimer = !bonus && isRunEnd(wave) ? EXPED.homeSecs : PLR.waveClearSecs; sfx.wave(); bannerText2 = ""; curText = "";
     clearHostiles(false);                            // weapons go quiet: nothing left alive can still hurt you
     if (bonus) endBonus(); else sectorWon();
   }
@@ -87,7 +87,8 @@ function update(dt) {
     clearTimer -= dt;
     if (clearTimer <= 0) {
       if (prCardsBlock()) return;
-      if (bonusDue()) startBonus(bonusKind());   // a dive's boss is down: its bonus wave (game/bonus.js)
+      if (isRunEnd(wave)) { goHome(); return; }  // the last boss is down: the game is won (game/expedition.js)
+      if (bonusDue()) startBonus(bonusKind());   // a mission's boss is down: its bonus wave (game/bonus.js)
       else if (arrivalDue()) startArrival();   // a boss or a new act comes by itself (game/star.js)
       else openPaths();                              // the next gate, or the depot (game/paths.js)
     }

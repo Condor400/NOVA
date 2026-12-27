@@ -104,7 +104,7 @@ function devButtons() {
     half(92, 1, "HIGH SCORE +10K", () => { hi += 10000; scores = [hi].concat(scores).sort((a, b) => b - a).slice(0, 5); try { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); } catch (e) {} });
     half(121, 0, "UNLOCK ALL SHIPS", () => { prShop.own = [...new Set([...prShop.own, ...SHIP_IDS])]; prSave(); });
     half(121, 1, "TRACKED +1 PART", devGivePart);     // b41: the tracked (or first unbuilt) blueprint's next missing part
-    half(142, 0, "+20 " + CURRENCY + " IN RUN", () => { gemPurse += 20; }, { off: !run });   // charms are bought with iridium at the depot now
+    half(142, 0, "+20 " + CURRENCY + " IN RUN", () => { gemPurse += 20; }, { off: !run });
     half(142, 1, "DROP CRATE", () => { if (ship) dropCrate(ship.x, ship.y - 24, "harrow"); }, { off: !run });
     // fly with every upgrade the ship can have (config.js shipUpgrades), until the game is reopened; nothing is saved
     half(163, 0, "SHIP UPGRADES: " + devOnOff(upgradeTry), () => { upgradeTry = !upgradeTry; statFlag("upgrades"); statsDirty(); }, { on: upgradeTry });

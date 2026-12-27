@@ -12,7 +12,7 @@
    - With all 5 parts banked, ASSEMBLE the frame (vault iridium) and it joins the fleet.
    - TRACK one blueprint in the Hangar: half of the "any" parts go to it.
    - The PROTOTYPE and the FLAGSHIP have 6 parts, and each one is the prize of its own
-     dive mission (missions, at the bottom). They never turn up in crates or shops.
+     mission (missions, at the bottom). They never turn up in crates or shops.
    Game code: game/economy.js (salvage) and game/progress.js (Hangar).
    ===================================================================== */
 const SALVAGE = {
@@ -76,15 +76,15 @@ const SALVAGE = {
       { id: "gun",    name: "MINING LASER",     src: "affinity", icon: "beam" },
       { id: "shield", name: "SHIELD GENERATOR", src: "affinity", icon: "moon" },
       { id: "bay",    name: "SALVAGE BAY",      src: "affinity", icon: "ore" } ] },
-    // the PROTOTYPE and the FLAGSHIP: every part is its own dive mission (missions below), never a crate
-    hull_harbinger: { from: "DIVE MISSIONS, FROM SECTOR 15", parts: [
+    // the PROTOTYPE and the FLAGSHIP: their parts are won two at a time on missions (below), never a crate
+    hull_harbinger: { from: "MISSIONS, SECTORS 16 TO 30", parts: [
       { id: "hull",   name: "SPECTRAL HULL",   src: "mission", icon: "shield" },
       { id: "engine", name: "SHADOW DRIVE",    src: "mission", icon: "speed" },
       { id: "gun",    name: "HUNTER CANNON",   src: "mission", icon: "eye" },
       { id: "relay",  name: "RELAY ARRAY",     src: "mission", icon: "web" },
       { id: "vanes",  name: "PHASE VANES",     src: "mission", icon: "wing" },
       { id: "core",   name: "HARROW CORE",     src: "mission", icon: "nova" } ] },
-    hull_arrow: { from: "DIVE MISSIONS, FROM SECTOR 20", parts: [
+    hull_arrow: { from: "MISSIONS, SECTORS 16 TO 30", parts: [
       { id: "hull",   name: "PRIME FRAME",     src: "mission", icon: "shield" },
       { id: "engine", name: "FLAGSHIP DRIVE",  src: "mission", icon: "speed" },
       { id: "gun",    name: "NOVA LAUNCHER",   src: "mission", icon: "nova" },
@@ -93,32 +93,24 @@ const SALVAGE = {
       { id: "core",   name: "PRIME NOVA CORE", src: "mission", icon: "nova" } ] },
   },
 
-  // DIVE MISSIONS (game/expedition.js): one per part of the frames above. At the depot before a dive you may take the
-  // next mission of each frame, in this order. Its rules hold for the whole dive (CFG.expedition.dive sectors), on top
-  // of the route's heat and the dive's own rules. Beat the boss at the end and the part goes straight onto the blueprint.
-  //   after: the first sector whose depot offers this frame's missions
-  //   part: the part it pays   name, desc: shown when you pick it (desc: at most 50 letters)
+  // MISSIONS (game/expedition.js): the second half of the game, sectors 16 to 30. At the depot after sector 15 you may take
+  // the next mission of each frame above, in this order. Its rules hold for the whole mission (CFG.expedition.dive sectors),
+  // on top of the route's heat and the deeper sectors' own rules. Beat the last boss and its parts go straight onto the blueprint.
+  //   parts: the parts it pays   name, desc: shown when you pick it (desc: at most 50 letters)
   //   any heat key of data/areas.js (bonus, raiders, raiderDelay, rocks, rockSpeed, shotSpeed, flitters, elites,
   //   noOrbiters ...), plus:
   //   comets, xl   more comets / XL meteors in each sector
   //   atOnce       more aliens on screen at once
   //   encounter    this encounter turns up in every sector but the boss's, a pulsar's and a black hole's: "wormholes"
-  //   bonusWave    what the bonus wave after the boss holds: "derelict" or "convoy" (none: they take turns)
-  //   boss         the boss that ends the dive (none: the one whose turn it is)
+  //   bonusWave    what its bonus waves hold: "derelict" or "convoy" (none: they take turns)
   missions: {
-    hull_harbinger: { after: 15, list: [
-      { part: "hull",   name: "GHOST SHIPS",    desc: "FAR MORE LARVAE. A DERELICT AFTER THE BOSS", bonus: 0.2, bonusWave: "derelict", flitters: 2 },
-      { part: "engine", name: "DARK RUN",       desc: "FAST METEORS, AND MORE OF THEM", bonus: 0.2, rockSpeed: 1.35, rocks: 1.2 },
-      { part: "relay",  name: "JAM THE SIGNAL", desc: "BIGGER WAVES THAT COME FASTER", bonus: 0.25, raiders: 1.2, raiderDelay: 0.75 },
-      { part: "vanes",  name: "THIN SPACE",     desc: "WORMHOLES IN CALMER SPACE, AND FASTER SHOTS", bonus: 0.25, encounter: "wormholes", shotSpeed: 1.2 },
-      { part: "gun",    name: "HUNT THE PACK",  desc: "THREE TIMES THE ELITES", bonus: 0.3, elites: 3 },
-      { part: "core",   name: "CUT OUT ITS HEART", desc: "ONE MORE ALIEN AT ONCE. ENDS ON THE HARROW", bonus: 0.35, atOnce: 1, boss: "harrow" } ] },
-    hull_arrow: { after: 20, list: [
-      { part: "hull",   name: "THE LOST CONVOY", desc: "BIGGER WAVES. A CONVOY AFTER THE BOSS", bonus: 0.25, bonusWave: "convoy", raiders: 1.2 },
-      { part: "engine", name: "COMET ROAD",      desc: "COMETS AND A GIANT METEOR IN EVERY SECTOR", bonus: 0.25, comets: 3, xl: 1 },
-      { part: "beacon", name: "ANSWER THE CALL", desc: "ALIENS COME FASTER, ONE MORE AT ONCE", bonus: 0.3, raiderDelay: 0.7, atOnce: 1 },
-      { part: "bridge", name: "NO REINFORCEMENTS", desc: "LOST ORBITERS STAY LOST, TWICE THE ELITES", bonus: 0.3, noOrbiters: true, elites: 2 },
-      { part: "gun",    name: "LINE OF FIRE",    desc: "MUCH FASTER ALIEN SHOTS, ONE MORE ALIEN AT ONCE", bonus: 0.35, shotSpeed: 1.35, atOnce: 1 },
-      { part: "core",   name: "THE LAST FLAGSHIP", desc: "MORE ELITES, BIGGER WAVES. ENDS ON THE HARROW", bonus: 0.5, elites: 2, raiders: 1.2, atOnce: 1, boss: "harrow" } ] },
+    hull_harbinger: { list: [
+      { parts: ["hull", "relay"],  name: "GHOST SHIPS",       desc: "LARVAE, BIGGER AND FASTER WAVES, DERELICTS", bonus: 0.4, bonusWave: "derelict", flitters: 2, raiders: 1.2, raiderDelay: 0.75 },
+      { parts: ["engine", "gun"],  name: "DARK RUN",          desc: "MORE AND FASTER METEORS, 3 TIMES THE ELITES", bonus: 0.5, rockSpeed: 1.35, rocks: 1.2, elites: 3 },
+      { parts: ["vanes", "core"],  name: "CUT OUT ITS HEART", desc: "WORMHOLES, FASTER SHOTS, ONE MORE ALIEN", bonus: 0.6, encounter: "wormholes", shotSpeed: 1.2, atOnce: 1 } ] },
+    hull_arrow: { list: [
+      { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "BIGGER WAVES, MUCH FASTER SHOTS, CONVOYS", bonus: 0.6, bonusWave: "convoy", raiders: 1.2, shotSpeed: 1.35, atOnce: 1 },
+      { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "COMETS, GIANT METEORS, ALIENS COME FASTER", bonus: 0.55, comets: 2, xl: 1, raiderDelay: 0.7, atOnce: 1 },
+      { parts: ["bridge", "core"],   name: "THE LAST FLAGSHIP", desc: "LOST ORBITERS STAY LOST, ELITES, BIGGER WAVES", bonus: 0.75, noOrbiters: true, elites: 2, raiders: 1.2, atOnce: 1 } ] },
   },
 };

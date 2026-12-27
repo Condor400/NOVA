@@ -76,8 +76,8 @@ function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => 
 // ---------- the way out ----------
 const GATE_DIR = { left: [-1, 0], top: [0, -1], right: [1, 0], bottom: [0, 1] };
 const DEPOT_AREA = AREAS.types.find(a => a.depot);
-// does the Supply Depot come after wave w? At the end of the expedition and of every dive, and where the route puts it
-const depotDue = w => !!DEPOT_AREA && w > 0 && (isExit(w) || w <= EXPED.sectors && !!routeRow(w).depot);
+// does the Supply Depot come after wave w? After the expedition's last boss, and where the route puts it, but never at the end of the game
+const depotDue = w => !!DEPOT_AREA && w > 0 && !isRunEnd(w) && (isExit(w) || !!routeRow(w).depot);
 // the wave is won: open the wormhole to the next wave, or (autoDepot) fly down to the depot first
 function openPaths() {
   const auto = depotDue(wave);
@@ -203,7 +203,7 @@ function updateSlide(dt) {
 function routeBanner() {
   if (bonus) { bonusBanner(); return; }
   const act = actOf(wave), first = !actStep(wave);
-  bannerText = first ? (isDiveStart(wave) ? "DIVE " + diveOf(wave) : act.name) + "  WAVE " + wave : "WAVE " + wave + "  " + (rowName(wave) || area.name);
+  bannerText = first ? act.name + "  WAVE " + wave : "WAVE " + wave + "  " + (rowName(wave) || area.name);
   bannerText2 = diveMission && isDiveStart(wave) ? "MISSION: " + diveMission.M.name
     : [first ? rowName(wave) : "", area.name, ...areaHeat.filter(h => !h.event).map(h => h.name)].filter(Boolean).join(" + ");
   bannerTimer = first ? 3 : 2.2;

@@ -369,7 +369,7 @@ function startGame(order = null) {
   paths = null; slide = null; endEvent(); starReset();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = []; curText = "";
   state = "play";
-  const warp = prStart();                            // shop, charms and loadout for this run
+  const warp = prStart();                            // the loadout for this run
   statsDirty();
   const st = S();
   lives = Math.min(START_LIVES + st.extraLives, MAX_LIVES);
