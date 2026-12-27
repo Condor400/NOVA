@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 171,
+	balance: 172,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -466,10 +466,10 @@ const NOVA_CONFIG = {
 			sound: "heavyRepeater",
 			count: 1,
 			spread: 0,
-			speedMul: 0.75,
-			lifeMul: 2.1,
-			gapMul: 1.28,
-			seek: { range: 130, turn: 1.6 },
+			speedMul: 1.6,
+			lifeMul: 1,
+			gapMul: 1.25,
+			seek: { range: 150, turn: 1.9 },
 			heavyDmg: 1,
 			charged: {
 				name: "FLAK SHELL",
@@ -479,9 +479,12 @@ const NOVA_CONFIG = {
 				fx: "flakShell",
 				burst: "#ff7a2a",
 				rearm: 2.05,
+				speedMul: 0.47,
+				lifeMul: 2.1,
 				pad: 1,
 				toEdge: true,
-				splash: 18
+				splash: 18,
+				seek: { range: 130, turn: 1.6 }
 			}
 		},
 
