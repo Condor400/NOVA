@@ -52,7 +52,7 @@ function prepTake(n) {
 }
 function prepPick(id) {
   prepShow = id;
-  if (!abilityOpen(id)) { prSay(abilityById(id).name + " OPENS AT PILOT RANK " + abilityById(id).rank + ". YOU ARE " + prRank()); beep(160, 0.1); return; }
+  if (!abilityOpen(id, prepShip())) { prSay(abilityById(id).name + " OPENS AT PILOT RANK " + abilityById(id).rank + ". YOU ARE " + prRank()); beep(160, 0.1); return; }
   const h = prepShip();
   prMsgT = 0;
   if (abilityPick(h) === id) return;
@@ -78,7 +78,11 @@ function prepPay(o) {
 }
 
 // ---------- the screen (240 x 256) ----------
-const LB_CARD = (i, n) => { const w = Math.floor((228 - 4 * n) / n); return { x: 8 + i * (w + 4), y: 40, w, h: 32 }; };
+// ability card i of n: one row, or two rows of three
+const LB_CARD = (i, n) => {
+  const c = Math.min(n, 3), w = Math.floor((228 - 4 * c) / c), two = n > 3;
+  return { x: 8 + (i % c) * (w + 4), y: 40 + (two ? Math.floor(i / c) * 26 : 0), w, h: two ? 24 : 32 };
+};
 const LB_ROW = i => ({ x: 8, y: 113 + i * 29, w: 224, h: 26 });
 const LB_LESS = i => ({ x: 130, y: LB_ROW(i).y + 1, w: 36, h: 24 }), LB_MORE = i => ({ x: 194, y: LB_ROW(i).y + 1, w: 36, h: 24 });
 const LB_BACK = { x: 8, y: 226, w: 74, h: 22 }, LB_GO = { x: 88, y: 226, w: 144, h: 22 };
@@ -110,14 +114,14 @@ function drawPrep(p) {
   const ids = abilityChoices(h), show = abilityById(ids.includes(prepShow) ? prepShow : pick);
   text(ids.length > 1 ? "PICK ONE ABILITY FOR THIS RUN" : "THIS SHIP'S ABILITY", 9, 31, "#62eaff");
   ids.forEach((id, i) => {
-    const b = LB_CARD(i, ids.length), a = abilityById(id), on = id === pick, open = abilityOpen(id);
+    const b = LB_CARD(i, ids.length), a = abilityById(id), on = id === pick, open = abilityOpen(id, h);
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : open ? "#0b1422" : "#0c0c12", on ? "#52e6ff" : a.id === show.id ? "#8ea9c4" : open ? "#29445a" : "#2a2a36");
-    prIcon(a.icon, b.x + 8, b.y + 9, on ? "#ffd27a" : open ? "#8290a0" : "#444455");
-    text(a.name, b.x + 16, b.y + 7, on ? "#ffffff" : open ? "#b8c4d0" : "#666677");
-    text(open ? usePrice(a) + " A USE" : "RANK " + a.rank, b.x + 5, b.y + 22, open ? PROG.curCol : "#a58cff");
-    if (on) text("PICKED", b.x + b.w - 4, b.y + 22, "#62eaff", 1, "right");
+    prIcon(a.icon, b.x + 8, b.y + 8, on ? "#ffd27a" : open ? "#8290a0" : "#444455");
+    text(a.name, b.x + 16, b.y + 6, on ? "#ffffff" : open ? "#b8c4d0" : "#666677");
+    text(open ? usePrice(a) + " A USE" : "RANK " + a.rank, b.x + 5, b.y + b.h - 9, open ? PROG.curCol : "#a58cff");
+    if (on && ids.length > 1) text("PICKED", b.x + b.w - 4, b.y + b.h - 9, "#62eaff", 1, "right");
   });
-  wrapText([abilityText(show).desc], 55).slice(0, 3).forEach((l, k) => text(l, 9, 77 + k * 8, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
+  wrapText([abilityText(show).desc], 55).slice(0, 1).forEach(l => text(l, 9, ids.length > 3 ? 94 : 78, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
   text("BUY BEFORE YOU LAUNCH", 9, 104, "#62eaff");
   text(prep.lives + prep.uses + " OF " + LOAD.perShop + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
   const can = k => !prepBlock({ ...prep, [k]: prep[k] + 1 });

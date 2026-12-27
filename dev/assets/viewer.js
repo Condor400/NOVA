@@ -646,7 +646,7 @@
     let n = 1;
     while (FILES["custom/abilities/my-ability-" + n + ".js"] != null || assets.some(a => a.file === "custom/abilities/my-ability-" + n + ".js")) n++;
     const f = "custom/abilities/my-ability-" + n + ".js";
-    const tpl = FILES["custom/examples/echo-pulse.js"] || 'addAbility({\n  id: "mine", name: "MY ABILITY", label: "MINE", cooldown: 10, ships: [], slot: 1,\n  art: ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."],\n  use(A) {\n    if (!ship || !ship.alive) return false;\n    startMiniNova({ id: A.id, radius: 60, secs: 0.4, push: 40, bossDamage: 1 }, ship.x, ship.y);\n  },\n});\n';
+    const tpl = FILES["custom/examples/echo-pulse.js"] || 'addAbility({\n  id: "mine", name: "MY ABILITY", label: "MINE", cooldown: 10, ships: [],\n  art: ["...W...", "...W...", "...W...", "WWWWWWW", "...W...", "...W...", "...W..."],\n  use(A) {\n    if (!ship || !ship.alive) return false;\n    startMiniNova({ id: A.id, radius: 60, secs: 0.4, push: 40, bossDamage: 1 }, ship.x, ship.y);\n  },\n});\n';
     const text = tpl.replace(/id:\s*"echo"/, 'id: "mine' + n + '"').replace(/name:\s*"ECHO PULSE"/, 'name: "MY ABILITY ' + n + '"').replace(/label:\s*"ECHO"/, 'label: "MINE' + n + '"');
     FILES[f] = "";                              // not on disk yet: SAVE writes it
     addCustom(f, text);

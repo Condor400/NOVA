@@ -77,7 +77,7 @@ const MENU = {
       "The purse pays for extra ships, ability uses and repairs at the depots. The vault pays for new frames in the HANGAR. Pilot Ranks and challenges pay straight into the vault.",
       "#SHIPS",
       "Open FLEET on the title screen to equip Nova frames. New frames are not bought: each one is rebuilt from five named parts found in SALVAGE CRATES. Bosses, elite raiders, convoys, derelicts, pulsars and the dying star drop them. A crate's part rides in your purse until you BANK. A frame's gun and signature parts only come from its favoured source (see its BLUEPRINT). TRACK a blueprint to pull hull and engine parts toward it. A part you already have becomes SCRAP, and scrap or vault iridium can FABRICATE a missing part. Some depots have a PARTS BROKER that sells a missing hull or engine for purse iridium, banked on the spot. With all five banked, ASSEMBLE it for a vault-gem fee. HARBINGER, the PROTOTYPE, and NOVA PRIME, the FLAGSHIP, have six parts each, and none of them come in crates: they are won two at a time on MISSIONS, sectors 16 to 30.",
-      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and its own choice of abilities.",
+      "Open FLEET on the title screen to equip Nova frames. Each frame carries its own built-in boons and its own ability.",
       "#PILOT RANK",
       "Every piece you break fills your Pilot Rank, which never goes down. It unlocks abilities and warp starts.",
       "WARP START begins a game at wave 6, 11 or 16 with bonus points. Each needs its rank and a best wave that high.",
@@ -104,7 +104,7 @@ const MENU = {
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
       "Hold FIRE to keep firing. The button beside it calls your WINGMAN or GUNSHIP. The one farther up, away from FIRE, uses your ABILITY. Your ally is ready when you launch and recharges on a timer once it has gone. It is locked in boss sectors.",
       "#YOUR ABILITY",
-      "Pick one ability in the LAUNCH BAY before each mission. Most ships start with " + abilityById(CFG.loadout.starter).name + " and open stronger ones as your Pilot Rank rises. COMET, PULSE and NOVA PRIME have one of their own from the start: COMET DRIVE, PHASE WARP and NOVA PULSE. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and nothing recharges it. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more, and all of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
+      "Every ship has one ability of its own. The SPARROW is the exception: it starts with " + abilityById(CFG.loadout.starter).name + ", opens more as your Pilot Rank rises, and flies with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and nothing recharges it. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more, and all of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
       "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perShop + " extra ships or ability uses there, and " + CFG.loadout.perShop + " at each depot. Whatever you carry is lost if you die.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#THE ROUTE",
@@ -175,7 +175,7 @@ const MENU = {
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
-      pts: (a.rank ? "RANK " + a.rank + "   " : "") + "ON: " + (SHIPS.filter(h => abilityChoices(h).includes(a.id) || h.wingman === a.id).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
+      pts: (a.rank ? "RANK " + a.rank + " ON SPARROW   " : "") + "ON: " + (SHIPS.filter(h => abilityChoices(h).includes(a.id) || h.wingman === a.id).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
   ],
 };
 function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play page

@@ -26,8 +26,7 @@ addAbility({
   art: ["...W...", "..C.C..", ".C.W.C.", "W.WWW.W", ".C.W.C.", "..C.C..", "...W..."],
   sound: "novaPull",
   cooldown: 14,
-  ships: [],                       // e.g. ["hull_arrow"] puts it on Nova Prime's second button
-  slot: 1,
+  ships: [],                       // e.g. ["hull_arrow"] lets Nova Prime pick it
   // the three rings: when (s after firing) and how big
   rings: [{ at: 0, radius: 40 }, { at: 0.35, radius: 70 }, { at: 0.7, radius: 100 }],
   secs: 0.4, push: 40, bossDamage: 1,
