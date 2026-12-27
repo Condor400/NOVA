@@ -20,9 +20,10 @@
    as a shimmer your shots pass through, then decloaks, flares red and lunges; after each lunge it hangs dazed and solid,
    and a lunge into a meteor hurts it). The Matron and the Beetle became BIG ELITES (ENEMY_DATA.alphas.bigElites): they
    share the same slot and come in the sectors ENEMY_DATA.alphas.schedule gives them, a little weaker.
-   A mini boss is one fight over two sectors: at half its hull it warps out (alphaPart, startFlee), and it comes back
+   A mini boss is one fight over two sectors: at half its hull it gets away (alphaPart, startFlee), and it comes back
    later in the schedule, partly healed, to fight to the end.
-   Each type is an entry in ALPHA_TYPES: spawn, update, hit (a player shot), draw. Tuning: ENEMY_DATA.alphas. */
+   Each type is an entry in ALPHA_TYPES: spawn, update, hit (a player shot), draw, and flee for a mini boss (how it
+   leaves at half its hull: the Gyre jumps to warp, the Stalker cloaks for good; true once it is gone). Tuning: ENEMY_DATA.alphas. */
 const ALPHA = ENEMY_DATA.alphas;
 let alphaMate = null, alphaQ = [];   // alphaMate: the second mini boss of a paired wave (only while `alpha` is one); alphaQ: kinds still to come
 let alpha = null, alphaT = 0;
@@ -180,20 +181,22 @@ function alphaPay(g, chg) {
   if (chg) chargeSlot1(CFG.charge.boss);
 }
 function dropAlpha(g) { if (g === alpha) alpha = alphaMate; alphaMate = null; }
-// driven off (ALPHA.retreat.at of its hull left): it warps off the field, away from you, and can't hurt or be hurt
+// driven off (ALPHA.retreat.at of its hull left): it can't hurt or be hurt any more, and leaves in its own way
+// (its type's flee, tuned by its entry's flee), heading away from you
 function startFlee(g, chg) {
-  const a = ship ? Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) : Math.atan2(g.vy, g.vx), v = ALPHA.retreat.speed;
+  const F = g.D.flee;
   alphaPay(g, chg); statAlphaEnd(g.kind, 2); statPower(g.kind + " driven off");
-  g.st = "flee"; g.in = false; g.tell = false; g.cloak = 0; g.a = a; g.vx = Math.cos(a) * v; g.vy = Math.sin(a) * v;
-  explode(g.x, g.y, "#ffffff", 16, 60);
-  bannerText = g.D.name + " WARPS OUT"; bannerText2 = ""; bannerTimer = 1.6;
-  playSound("warpHeavy");
+  g.st = "flee"; g.fleeT = 0; g.in = false; g.tell = false; g.cloak = 0; g.flash = 0;
+  g.away = ship ? Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) : Math.atan2(g.vy, g.vx);
+  explode(g.x, g.y, "#ffffff", 10, 50);
+  bannerText = g.D.name + " " + F.text; bannerText2 = ""; bannerTimer = 1.6;
+  const snd = playSound(F.sound);
+  if (snd) snd.keep = true;
 }
 function fleeAlpha(g, dt) {
-  const x0 = g.x, y0 = g.y, m = g.D.r * 2 + 4;
-  g.x += g.vx * dt; g.y += g.vy * dt;
-  for (let k = 0; k < 5; k++) { const f = Math.random(); particles.push({ x: x0 + (g.x - x0) * f + rnd(-3, 3), y: y0 + (g.y - y0) * f + rnd(-3, 3), vx: 0, vy: 0, life: rnd(0.2, 0.5), color: k % 2 ? "#ffffff" : g.D.col[0], nw: true }); }
-  if (g.x < -m || g.x > FW + m || g.y < -m || g.y > PH + m) dropAlpha(g);
+  g.fleeT += dt;
+  if (ALPHA_TYPES[g.kind].flee(g, g.D.flee, dt)) { dropAlpha(g); return; }
+  g.x = wrapX(g.x + g.vx * dt); g.y = wrapY(g.y + g.vy * dt);
 }
 function killAlpha(g, chg = true) {
   const G = g.D, col = ENEMY_COL[g.kind][0];
@@ -211,8 +214,8 @@ function alphaHurt() { for (const g of alphaList()) if (!ALPHA_TYPES[g.kind].own
 function drawAlpha() { alphaList().forEach(drawOneAlpha); }
 function drawOneAlpha(g) {
   const G = g.D, T = ALPHA_TYPES[g.kind], m = G.r * 2 + 4;
+  if (g.jump) { gyreStreak(g, G, G.flee); return; }
   for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {
-    if (g.st === "flee" && (ox || oy)) continue;           // it leaves the field instead of wrapping
     const x = g.x + ox, y = g.y + oy;
     if (x < -m || x > FW + m || y < -m || y > PH + m) continue;
     T.body(g, G, x, y);
@@ -232,6 +235,28 @@ ALPHA_TYPES.gyre = {
   spawn(g, G) { Object.assign(g, { spin: 0, cool: rnd(G.firstRun[0], G.firstRun[1]), n: 0, ft: 0 }); },
   hit: (g, G, s) => wdist(s.x, s.y, g.x, g.y) < G.r + 1 + (s.pad || 0) ? 1 : 0,
   body: (g, G, x, y) => gyreBody(g, G, x, y),
+  // it brakes and spins up while light falls into it, then jumps to warp: a streak of light that snaps away (gyreStreak)
+  flee(g, F, dt) {
+    const k = g.fleeT / F.spool, brake = Math.exp(-6 * dt);
+    if (k < 1) {
+      g.vx *= brake; g.vy *= brake; g.spin += dt * g.D.spin * (2 + 10 * k);
+      if (Math.random() < dt * (30 + 50 * k)) {
+        const a = rnd(0, Math.PI * 2), r = rnd(18, 32), life = rnd(0.2, 0.32);
+        particles.push({ x: g.x + Math.cos(a) * r, y: g.y + Math.sin(a) * r, vx: -Math.cos(a) * r / life, vy: -Math.sin(a) * r / life, life, max: life, color: Math.random() < 0.4 ? "#ffffff" : g.D.col[0] });
+      }
+      return false;
+    }
+    if (!g.jump) {
+      g.jump = true; g.vx = g.vy = 0;
+      particles.push({ x: g.x, y: g.y, vx: 0, vy: 0, life: 0.16, max: 0.16, color: g.D.col[0], flash: g.D.r + 3 });
+      blastRings.push({ x: g.x, y: g.y, t: 0, life: 0.4, r: 34, col: g.D.col[0] });
+      for (let i = 0; i < 26; i++) {                     // the wake it leaves along its line
+        const d = rnd(0, F.dist), v = rnd(15, 70), life = rnd(0.25, 0.7);
+        particles.push({ x: g.x + Math.cos(g.away) * d, y: g.y + Math.sin(g.away) * d, vx: Math.cos(g.away) * v, vy: Math.sin(g.away) * v, life, max: life, color: i % 3 ? g.D.col[0] : "#ffffff", nw: true });
+      }
+    }
+    return g.fleeT >= F.spool + F.jump;
+  },
   update(g, G, dt, live) {
     if (g.cool > 0 && g.st === "stalk") g.cool -= dt;
     const rage = g.rage, sp0 = Math.hypot(g.vx, g.vy), head = sp0 > 1 ? Math.atan2(g.vy, g.vx) : 0;
@@ -292,6 +317,19 @@ ALPHA_TYPES.gyre = {
     }
   },
 };
+// the Gyre going to warp: its nose shoots down the line first, then its tail catches up. Off the field's edge it is gone
+function gyreStreak(g, G, F) {
+  const k = clamp((g.fleeT - F.spool) / F.jump, 0, 1), c = Math.cos(g.away), s = Math.sin(g.away);
+  const d0 = F.dist * k * k, d1 = F.dist * (1 - (1 - Math.min(1, k * 2)) ** 3), n = Math.ceil((d1 - d0) * (FINE > 1 ? 2 : 1));
+  for (const [w, col] of [[3, G.col[1]], [2, G.col[0]], [1, "#ffffff"]]) {
+    ctx.fillStyle = col;
+    for (let i = 0; i <= n; i++) {
+      const f = n ? i / n : 1, W = Math.max(0.67, w * (0.25 + 0.75 * f) * (1.2 - k) * 1.6), d = d0 + (d1 - d0) * f, x = g.x + c * d, y = g.y + s * d;
+      if (x < 0 || x > FW || y < 0 || y > PH) continue;
+      pip(x + 0.5 - W / 2, y + 0.5 - W / 2 + TOP, FINE > 1 ? W : Math.max(1, Math.round(W)));
+    }
+  }
+}
 // the saucer: a chitin disc seen at a tilt, a ring of glowing cores spinning round its rim, a dome on top
 function gyreBody(g, G, x, y) {
   if (FINE > 1) return gyreFine(g, G, x, y);
@@ -520,6 +558,19 @@ ALPHA_TYPES.stalker = {
   hit: (g, G, s) => stalkerSolid(g) && wdist(s.x, s.y, g.x, g.y) < G.r + 1 + (s.pad || 0) ? 1 : 0,
   hideBar: g => g.cloak > 0.5,                       // no hull bar giving it away while it hides
   body: (g, G, x, y) => stalkerBody(g, G, x, y),
+  // it slinks away from you while its cloak flickers shut; then only its shimmer drifts on, and that dies out too
+  flee(g, F, dt) {
+    const k = g.fleeT / F.flicker, ease = Math.min(1, 5 * dt);
+    g.a += angTo(g.a, g.away) * ease;
+    g.vx += (Math.cos(g.a) * F.drift - g.vx) * ease; g.vy += (Math.sin(g.a) * F.drift - g.vy) * ease;
+    g.cloak = k >= 1 ? 1 : Math.floor(g.fleeT * 20) % 3 ? k * 0.75 : Math.min(0.94, 0.55 + k * 0.4);
+    g.fade = clamp((F.secs - g.fleeT) / (F.secs - F.flicker), 0, 1);
+    if (k < 1 && Math.random() < dt * 30) {              // flecks of bent light come off its shell
+      const a = rnd(0, Math.PI * 2), life = rnd(0.2, 0.45);
+      particles.push({ x: g.x + Math.cos(a) * g.D.r, y: g.y + Math.sin(a) * g.D.r, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, life, max: life, color: Math.random() < 0.5 ? "#cbb8ff" : "#6a54a8" });
+    }
+    return g.fleeT >= F.secs;
+  },
   update(g, G, dt, live) {
     const dx = live ? wdx(ship.x - g.x) : 0, dy = live ? wdy(ship.y - g.y) : 0, d = Math.hypot(dx, dy);
     const cloaked = g.st === "stalk";
@@ -595,7 +646,7 @@ function stalkerBody(g, G, x, y) {
     for (let k = 0; k < 4; k++) {
       const a = time * 3 + k * 1.57 + g.nz, f = Math.sin(time * 9 + k * 1.7);
       if (f < 0) continue;
-      ctx.globalAlpha = 0.35 + 0.45 * f;
+      ctx.globalAlpha = (0.35 + 0.45 * f) * (g.fade == null ? 1 : g.fade);
       ctx.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * 0.6), 1, 1);
     }
     ctx.globalAlpha = 1;

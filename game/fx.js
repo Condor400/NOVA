@@ -98,7 +98,7 @@ function drawGlows(p) {
     if (ea > 0.5) glowAt(e.x, e.escort ? e.y : wrapY(e.y), enemyRadius(e) * 2.2, raiderCol(e.kind), G * (0.4 + hivePulse * 0.4) * ea);
   }
   for (const f of flitters) if (f.age >= FLIT_SAFE) glowAt(f.x, f.y, 6, ENEMY_COL.flitter[0], G * 0.5);
-  for (const g of alphaList()) if (!(g.cloak > 0.1)) glowAt(g.x, g.y, g.D.r * 2, ENEMY_COL[g.kind][0], G * (0.4 + hivePulse * 0.3));
+  for (const g of alphaList()) if (!(g.cloak > 0.1) && !g.jump) glowAt(g.x, g.y, g.D.r * 2, ENEMY_COL[g.kind][0], G * (0.4 + hivePulse * 0.3));
   if (boss && !boss.ghost && !(boss.warp > 0)) glowAt(boss.x, boss.y, 34, (ENEMY_COL[boss.kind] || ENEMY_COL.boss)[0], G * (0.35 + hivePulse * 0.35));
   for (const c of comets) if (!(c.warn > 0)) glowAt(c.x, c.y, 16, c.ore ? "#4aa8ff" : "#ffcf9a", G * 0.7);
   for (const s of shots) {
