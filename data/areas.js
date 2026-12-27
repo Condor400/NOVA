@@ -377,14 +377,15 @@ const AREAS = {
       // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
       quiet: 0.9,
       lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. FIRST ONE THROWS A SUPERFLARE, THEN THE OTHER. ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU." },
-    // THE KILONOVA (the dying stars' act on dives): two neutron stars circle each other in the middle of the field, tighter every sector, and
-    // send out ripples in space. In the act's last sector they merge.
+    // THE KILONOVA (the dying stars' act on dives): two neutron stars circle the whole field near its edges, on opposite sides, a little closer in
+    // and faster every sector, and send out ripples in space from its middle. In the act's last sector they merge.
     // spot: their middle, as shares of the field   coreR: px, touching one costs a shield or a ship   first: s it is harmless for
-    // stages, by sector of the act: orbit = [how far out they circle (share of the field's short side), s a turn takes],
+    // launch: how far down the field a new ship starts (share of its height): [inside their orbit, while they fall together and after]
+    // stages, by sector of the act: orbit = [how far out they circle (1 = right on the field's edges), s a turn takes],
     //   ripple = s between ripples, pull = px/s/s on your ship near the middle (none: 0), merge = this is the sector they merge in
     // boss: the boss fight right after: the one star they became, high up, still sending ripples. y = px from the top edge
-    kilonova: { spot: [0.5, 0.47], coreR: 5, first: 2.5, fling: 120, launch: 0.86,
-      stages: [{ orbit: [0.27, 13], ripple: 6 }, { orbit: [0.22, 9.5], ripple: 5, pull: 45 }, { orbit: [0.17, 6.5], ripple: 4.2, pull: 65 }, { orbit: [0.16, 6], ripple: 3.8, pull: 80, merge: true }],
+    kilonova: { spot: [0.5, 0.47], coreR: 5, first: 2.5, fling: 120, launch: [0.7, 0.9],
+      stages: [{ orbit: [0.92, 26], ripple: 6 }, { orbit: [0.87, 22], ripple: 5, pull: 45 }, { orbit: [0.82, 19], ripple: 4.2, pull: 65 }, { orbit: [0.77, 17], ripple: 3.8, pull: 80, merge: true }],
       boss: { orbit: [0, 6], ripple: 6.5, remnant: true, y: 24, riseSecs: 2 },
       pull: { reach: [0.6, 150, 280], rock: 0.4 },   // reach: [share of the field's short side, least, most px]; rock: x the ship's pull on meteors
       // RIPPLES: a crest runs out at speed px/s. While it passes, within half px of it, it shoves your ship outward at ship px/s/s:
@@ -394,7 +395,8 @@ const AREAS = {
       // THE MERGER: a countdown (base + per raider in the wave, clamped [min, max] s). For the last warn s they fall together, the ripples come
       // faster, down to fastest s apart, and a ring marks how far the blast is deadly: deadly x the field's short side.
       // Then a shell of gold runs out at speed px/s. Inside the ring it costs a shield or a ship; outside it only shoves (push px/s).
-      merge: { fuse: [24, 1.6, 32, 55], warn: 7, fastest: 0.6, deadly: 0.42, speed: 260, push: 70, rock: 30, gems: 3 },
+      // whirl: how much faster they turn by the time they touch.
+      merge: { fuse: [24, 1.6, 32, 55], warn: 7, whirl: 22, fastest: 0.6, deadly: 0.42, speed: 260, push: 70, rock: 30, gems: 3 },
       lore: "TWO DEAD STARS, EACH HEAVIER THAN A SUN AND SMALLER THAN A CITY, CIRCLING CLOSER WITH EVERY TURN. SPACE ITSELF RIPPLES ROUND THEM, AND A GOOD PILOT CAN RIDE THE CREST. WHEN THEY MEET, THE BLAST FORGES GOLD, PLATINUM AND IRIDIUM. BE OUTSIDE THE RING." },
     // a huge wreck drifts across. Its cargo containers break open when shot: scrap, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
