@@ -465,11 +465,11 @@ const ENEMY_DATA = {
     ],
     lore: "A RAIDER COURIER THAT OUTRAN EVERY FLEET INTERCEPTOR, UNTIL THE VETCH CAUGHT IT. ITS PILOT IS STILL ABOARD, FUSED TO THE HULL, AND NEVER DOCKS. WHEN A LINE FLICKERS RED ACROSS THE SKY, GET OFF IT. ITS DRIVE SHEDS SPORE PODS ALONG THE PATH: SHOOT THEM AND THE CHARGE RUNS BACK UP INTO IT. RIDE ITS WAKE AND IT THROWS YOU FASTER THAN YOUR ENGINE CAN.",
   },
-  // the fast meteor: one streaks across most waves. The only meteor that carries iridium
+  // the fast meteor: one to three streak across every wave, about 2 on average. The only meteor that carries iridium
   comets: {
     fromWave: 2, speed: 155, speedPerWave: 3, speedMax: 200, warn: 1, points: 1000,
-    chance: [0.7, 1],                                  // odds one comes this wave, by waves since the last one (1, 2+)
-    again: { chance: 0.35, gap: [8, 16] },             // odds of another after each one, that many seconds later
+    chance: [1],                                       // odds one comes this wave, by waves since the last one (1, 2, 3...; the last entry holds from there on)
+    again: { chance: 0.62, gap: [8, 16], max: 2 },     // odds of another after each one, that many seconds later; at most max more a wave (a COMET STORM sends its own number)
     delay: [5, 20],                                    // seconds into the wave it comes
     gems: 1, oreGems: 2,                               // iridium it leaves when it is destroyed (always); oreGems: an ore-rich
                                                        // one, with a glowing trail and blue sparks (odds: the gemChance stat x the area's gems)
