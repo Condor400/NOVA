@@ -1070,13 +1070,13 @@ function drawStasis(p) {
 }
 
 // ---------- OVERDRIVE (type overdrive) ----------
-// For A.secs every main-gun shot brings the gun's signature bolt (like a weapon cache), the gun fires A.gapMul
+// For A.secs the gun's signature bolts come at any streak, A.boltGap s apart at least, the gun fires A.gapMul
 // x as far apart, and A.extraShots more of your shots may be in flight (fire() in game/player.js).
 let abOver = null;
 function useOverdrive(A) {
   if (!ship) return false;
   abOver = { A, t: A.secs };
-  fireTimer = 0;
+  fireTimer = 0; wingTimer = 0;                      // the first shot brings a bolt
   explode(ship.x, ship.y, "#ffd23a", 10, 40);
 }
 function updateOverdrive(dt) {

@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 186,
+	balance: 187,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1124,7 +1124,7 @@ const NOVA_CONFIG = {
 	//   wing    WINGMAN: allied fighters fly in and hunt for secs (count, recharge, speed, avoid, gap, range...)
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
-	//   overdrive OVERDRIVE: every main-gun shot brings a signature bolt and fires faster for secs (gapMul...)
+	//   overdrive OVERDRIVE: a stream of signature bolts at any streak and faster fire for secs (gapMul, boltGap...)
 	// A run flies with ONE ability, picked in the LAUNCH BAY: the ship's starter, or one of its others
 	// (ships[].starter and abilities in section 3) once your Pilot Rank reaches its `rank` (left out: always open). Each
 	// firing takes a use; uses are bought (loadout below) or made from ability cores, and never recharge. The other
@@ -1550,8 +1550,8 @@ const NOVA_CONFIG = {
 			fit: 0.47,
 			grow: 1.5
 		},
-		// OVERDRIVE: for secs every main-gun shot brings the gun's signature bolt (like a weapon cache) and the gun
-		// fires gapMul x as often apart; up to extraShots more of your shots may be in flight.
+		// OVERDRIVE: for secs the gun fires gapMul x as far apart and its signature bolts come at any streak, at least
+		// boltGap s apart (0 = one with every shot) whatever the gun or bolt; up to extraShots more of your shots may be in flight.
 		{
 			id: "overdrive",
 			price: 5,
@@ -1566,6 +1566,7 @@ const NOVA_CONFIG = {
 			stat: "overdrive",
 			secs: 20,
 			gapMul: 0.8,
+			boltGap: 0.45,
 			extraShots: 6
 		},
 	],
@@ -1967,8 +1968,8 @@ const NOVA_CONFIG = {
 			help: "A BUBBLE OF FROZEN TIME OPENS WHERE YOU ARE. METEORS, ALIENS, LARVAE AND ALIEN SHOTS INSIDE IT STOP DEAD AND STAY STOPPED UNTIL IT FADES, AND ANYTHING THAT DRIFTS IN FREEZES TOO. YOU CAN STILL MOVE AND SHOOT. WHEN TIME RUNS OUT THE ICE SHATTERS AND BREAKS WHAT IS IN IT. THE BOSS AND ALPHAS ARE TOO STRONG TO HOLD."
 		},
 		overdrive: {
-			desc: "A SIGNATURE BOLT WITH EVERY SHOT, FASTER",
-			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: A SIGNATURE BOLT LEAVES YOUR WINGS WITH EVERY SHOT AND IT FIRES A LITTLE FASTER."
+			desc: "A STREAM OF SIGNATURE BOLTS, FASTER FIRE",
+			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: SIGNATURE BOLTS STREAM FROM YOUR WINGS, ABOUT TWO A SECOND, WITH NO STREAK NEEDED, AND IT FIRES A LITTLE FASTER. BEST SAVED FOR A BOSS OR MINI BOSS."
 		},
 	},
 
