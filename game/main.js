@@ -119,6 +119,7 @@ function sectorWon() {
   if (!achStat.thrust) unlock("still");
   if (!waveLost) {                                 // a clean wave
     cleanRun++;
+    medalCleanRun(cleanRun);
     if (cleanRun >= 3) unlock("streak3");
     if (cleanRun >= 5) unlock("streak5");
   }

@@ -83,6 +83,10 @@ const PILOT = {
     { id: "prospector", name: "PROSPECTOR", tier: 0, desc: `COLLECT 3 ${CURRENCY} IN ONE SECTOR` },
     { id: "secondwind", name: "SECOND WIND", tier: 0, desc: "LAST LIGHT SAVES YOUR SHIP" },
     { id: "clean", name: "CLEAN SECTOR", tier: 0, desc: "CLEAR A SECTOR WITHOUT LOSING A SHIP" },
+    // waves: this many cleared in a row without losing a ship. The last one comes again every that many waves (30, 45 ...).
+    { id: "survivor", name: "SURVIVOR", tier: 2, waves: 5, desc: "CLEAR 5 WAVES IN A ROW WITHOUT LOSING A SHIP" },
+    { id: "ironclad", name: "IRONCLAD", tier: 3, waves: 10, desc: "CLEAR 10 WAVES IN A ROW WITHOUT LOSING A SHIP" },
+    { id: "invincible", name: "INVINCIBLE", tier: 4, waves: 15, desc: "15 WAVES IN A ROW WITHOUT LOSING A SHIP, AGAIN AT 30" },
     { id: "heatrun", name: "HEAT RUNNER", tier: 1, desc: "CLEAR A SECTOR WITH 2 OR MORE HEAT" },
     { id: "trial", name: "TRIAL BY FIRE", tier: 2, desc: "CLEAR A 3-HEAT SECTOR WITHOUT LOSING A SHIP" },
     { id: "harrow", name: "GIANT SLAYER", tier: 2, desc: "DOWN A BOSS: THE HARROW, THE MAW OR THE SPINDLE" },
