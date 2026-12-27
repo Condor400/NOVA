@@ -763,7 +763,7 @@ function wingShoot(w, A, dt) {
   w.gun = A.gap * rnd(0.9, 1.1);
   // b91: every sigEvery-th shot is its ship's signature bolt (A.ship's weapon's charged shot: its look,
   // trail and burst), with sig.dmg more damage and sig.pierce hits through
-  const C = A.sig && (A.sigShip || A.ship) ? (WEAPONS[(SHIPS.find(h => h.id === (A.sigShip || A.ship)) || {}).weapon] || {}).charged : null;
+  const C = A.sig && A.sigBolt ? CFG.bolts[A.sigBolt] : A.sig && (A.sigShip || A.ship) ? (WEAPONS[(SHIPS.find(h => h.id === (A.sigShip || A.ship)) || {}).weapon] || {}).charged : null;
   const sig = C && (w.n = (w.n || 0) + 1) % A.sig.every === 0;
   const shoot = Math.atan2(ay, ax), nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed * (sig ? A.sig.speedMul || 1 : 1);
   const side = A.guns && !sig ? A.guns[w.mz = ((w.mz | 0) + 1) % A.guns.length] : 0, out = A.r + 1;   // which muzzle, and how far ahead of its middle

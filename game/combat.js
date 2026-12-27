@@ -113,6 +113,7 @@ const shotSplash = (W, T) => { const B = T || W; return B && B.splash ? B : null
 // a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): small meteors
 // within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look; spare: a Set of meteors it leaves alone
 function splashAt(x, y, r, skip, T, spare) {
+  if (T && T.ring) { startMagRing(x, y, r, skip, T); return; }
   const fx = T && T.fx || "flakShell";
   if (fx !== "flakShell" && !(fx === "novaPlasma" && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
   else if (!sigOn(fx)) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
@@ -125,6 +126,48 @@ function splashAt(x, y, r, skip, T, spare) {
     if (--e.hp > 0) { e.flash = 0.1; continue; }
     killEnemy(e, true);
   }
+}
+// MAGNETIC RINGS (charged.ring, the Aegis's MAGNETAR BURST): a splash that runs outward and shoves what it doesn't kill.
+// magShoves: what is still sliding from one, { o, vx, vy, t, T }
+let magRings = [], magShoves = [];
+function startMagRing(x, y, R, skip, T) {
+  magRings.push({ x, y, R, r: 0, T, skip, hit: new Set() });
+  playSound(T.ring.sound);
+}
+function magShove(o, m) {
+  const G = m.T.ring, dx = wdx(o.x - m.x), dy = wdy(wrapY(o.y) - m.y), d = Math.hypot(dx, dy) || 1;
+  let vx = dx / d * G.shove, vy = dy / d * G.shove;
+  if (ship && ship.alive) {                          // never toward your ship: that part of the shove is taken out
+    const sx = wdx(ship.x - o.x), sy = wdy(ship.y - wrapY(o.y)), sd = Math.hypot(sx, sy) || 1, to = Math.max(0, (vx * sx + vy * sy) / sd);
+    vx -= sx / sd * to; vy -= sy / sd * to;
+  }
+  magShoves.push({ o, vx, vy, t: G.shoveSecs, T: G.shoveSecs });
+}
+function updateMagRings(dt) {
+  for (const m of magRings) {
+    m.r = Math.min(m.R, m.r + m.R / m.T.ring.secs * dt);
+    statBy = "sig";
+    for (const k of rocks.slice()) {
+      const i = rocks.indexOf(k);
+      if (i < 0 || k.meal || m.hit.has(k) || wdist(m.x, m.y, k.x, k.y) - (k.size === SMALL ? 0 : ROCK_SIZES[k.size] / 2) >= m.r) continue;
+      m.hit.add(k);
+      if (k.size === SMALL && !k.iron) scoreBreak(i, 0, 0); else magShove(k, m);
+    }
+    for (const e of raiders.slice()) {
+      if (m.hit.has(e) || !raiderSafe(e) || wdist(m.x, m.y, e.x, e.y) >= m.r + enemyRadius(e)) continue;
+      m.hit.add(e);
+      if (e !== m.skip && --e.hp <= 0) { killEnemy(e, true); continue; }
+      if (e !== m.skip) e.flash = 0.1;
+      if (!e.relay && !e.pylon && !e.escort) magShove(e, m);
+    }
+    statBy = "";
+  }
+  magRings = magRings.filter(m => m.r < m.R);
+  for (const q of magShoves) {
+    const k = q.t / q.T; q.t -= dt;
+    q.o.x = wrapX(q.o.x + q.vx * k * dt); q.o.y += q.vy * k * dt;
+  }
+  magShoves = magShoves.filter(q => q.t > 0 && (rocks.includes(q.o) || raiders.includes(q.o)));
 }
 // KINETIC PLATING: does meteor i break on the ship and its orbiters without harm? The two smallest sizes do
 const platingBreaks = i => S().plating > 0 && (rocks[i].size === 1 || rocks[i].size === SMALL);
@@ -279,6 +322,7 @@ function subStepShots(dt) {
     collide(); statBy = "";
     if (state !== st0) break;
   }
+  updateMagRings(dt);
 }
 
 // ---------- effects ----------
@@ -369,7 +413,7 @@ function startGame(order = null) {
   playStart = Date.now(); resetAchievements();
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
-  particles = []; popups = []; novaAfterimages = []; sigClear(); clearing = false; paused = false;
+  particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; magShoves = []; clearing = false; paused = false;
   fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1; sigStreak = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   lastLightTimer = 0;

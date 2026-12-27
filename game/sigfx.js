@@ -168,7 +168,7 @@ const SIG_FX = {
     },
   },
 
-  // FLAK SHELL (Aegis): trails a thick column of smoke, lit at the motor, and sparks; detonates in a fireball, a shock ring
+  // FLAK SHELL (Gunship): trails a thick column of smoke, lit at the motor, and sparks; detonates in a fireball, a shock ring
   // that shows the splash reach, radial shrapnel, and smoke that hangs for a moment
   flakShell: {
     trail(s, T) {
@@ -194,6 +194,32 @@ const SIG_FX = {
         const ang = rnd(0, Math.PI * 2), d = rnd(0, R * 0.4), v = rnd(4, 14);
         sigPart({ x: wrapX(x + Math.cos(ang) * d), y: wrapY(y + Math.sin(ang) * d), vx: Math.cos(ang) * v, vy: Math.sin(ang) * v,
           life: rnd(B.smokeLife * 0.6, B.smokeLife), ramp: B.smokeRamp, drag: 1.5, size: 2, grow: 3, alpha: 0.55 });
+      }
+    },
+  },
+
+  // MAGNETAR BURST (Aegis): two strands of field wind round its path; it flashes, forks of static jump out and the
+  // magnetic ring runs out to the splash reach, in step with the ring that does the work (updateMagRings in game/combat.js)
+  magnetar: {
+    trail(s, T) {
+      const { dx, dy } = sigDir(s), px = -dy, py = dx;
+      sigPath(s, T.step, (x, y) => {
+        s.fxSpin = (s.fxSpin || 0) + T.step / T.wave * Math.PI * 2;
+        for (const m of [0, Math.PI]) {
+          const c = Math.cos(s.fxSpin + m), near = Math.sin(s.fxSpin + m) > 0;
+          sigPart({ x: x - dx * 3 + px * c * T.amp, y: y - dy * 3 + py * c * T.amp, vx: px * c * 6, vy: py * c * 6, life: T.life, ramp: T.ramp, add: 1, alpha: near ? 0.9 : 0.4 });
+        }
+      });
+    },
+    boom(s, x, y, B) {
+      const T = s.c || {}, R = T.splash || 24, secs = T.ring ? T.ring.secs : 0.3;
+      sigShape("flash", x, y, B.flashSecs, { r: 4, ramp: B.ramp });
+      sigShape("magring", x, y, secs, { r1: R, ramp: B.ramp });
+      const a0 = rnd(0, Math.PI * 2);
+      for (let i = 0; i < B.arcs; i++) sigShape("bolt", x, y, B.arcSecs, { a: a0 + i / B.arcs * Math.PI * 2, len: B.arcLen, ramp: B.ramp });
+      for (let i = 0; i < B.sparks; i++) {
+        const ang = a0 + i / B.sparks * Math.PI * 2, v = rnd(B.speed * 0.6, B.speed);
+        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.6, B.life), ramp: B.ramp, drag: 3, streak: 0.03, add: 1, top: 1 });
       }
     },
   },
@@ -379,6 +405,10 @@ const SIG_SHAPES = {
     const e = 1 - (1 - k) * (1 - k), r = f.r0 + (f.r1 - f.r0) * e;
     ctx.globalAlpha = 1 - k; pixRing(f.x, f.y, r, sigRamp(f.ramp, k), Math.max(8, Math.round(f.n * r / Math.max(1, f.r1))));
     if (f.thick && k < 0.6) { ctx.globalAlpha = (1 - k) * 0.45; pixRing(f.x, f.y, Math.max(1, r - 1.5), sigRamp(f.ramp, k + 0.3), Math.max(8, Math.round(f.n * r / f.r1))); }
+  },
+  magring(f, k) {                                        // a magnetar's ring at a steady speed: a pale front, a deep glow behind it
+    const r = Math.max(1, f.r1 * k), n = Math.max(12, Math.round(r * 4));
+    for (const [back, i, al] of [[3, 4, 0.35], [1.5, 3, 0.65], [0, 1, 1]]) { ctx.globalAlpha = al * (1 - k * k * 0.6); pixRing(f.x, f.y, Math.max(1, r - back), f.ramp[i], n); }
   },
   glint(f, k, t) {                                       // a four-point star: long along the shot, short across
     const ca = Math.cos(f.a), sa = Math.sin(f.a), L = f.long * (1 - k * 0.6), S2 = f.short * (1 - k);

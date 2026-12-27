@@ -225,6 +225,7 @@
   // which signature trail (CFG.sigFx, game/sigfx.js) each look gets in the game
   const lookFx = {};
   for (const w of Object.values(WEAPONS)) if (w.charged && w.charged.look && w.charged.fx && !lookFx[w.charged.look]) lookFx[w.charged.look] = w.charged.fx;
+  for (const C of Object.values(CFG.bolts || {})) if (!lookFx[C.look]) lookFx[C.look] = C.fx;
   for (const w of Object.values(WEAPONS)) if (w.look && w.fx && !lookFx[w.look]) lookFx[w.look] = w.fx;
   // A shot flying across a fw x fh field at v px/s, run like the game: it moves in small steps,
   // sheds its trail (the Nova Bolt afterimage, signature trails) and wraps at the edges.

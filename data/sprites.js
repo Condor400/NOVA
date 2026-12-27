@@ -1119,7 +1119,7 @@ const MISSILE_ART = {
 		],
 		cols: { W: "#ffffff", C: "#7feaff", B: "#3a8cff" }
 	},
-	shell: { // AEGIS Flak Shell: a fat steel missile, red nose and fins
+	shell: { // GUNSHIP Flak Shell: a fat steel missile, red nose and fins
 		art: [
 			["...R...", "..RRr..", "..RRr..", "..WSs..", "..WSs..", "..YYy..", "..WSs..", ".RWSsr.", "RRWSsrr", "R.DDD.r"]
 		],
