@@ -359,6 +359,7 @@ const AREAS = {
       boss: { grow: 0.4, flares: [4, 7], merged: true },
       merged: { size: [112, 20], y: -48, rise: 82, riseSecs: 1.8 },
       twinFuse: 3.5,
+      twinWait: 8,                                 // if you lost a ship in that sector, the second one waits until the new ship has flown this long
       // FLARES: every flares[0..1] s it marks a wedge through your ship for warn s, then throws a front of fire down it.
       // A big or XL meteor's shadow covers you. It costs you your shield; with none up it shoves you (push px/s) and
       // burns off `fuel` of your tank. It never costs a ship, and it does nothing to a boss.
