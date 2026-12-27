@@ -9,6 +9,8 @@ const SHIP_PARTS = {
 	price: 1,                       // iridium for a part
 	levelPrice: 1,                  // iridium for each level after the first
 	maxLevel: 5,
+	legendPrice: 1,                 // iridium for a legendary part, once it is unlocked (its levels cost levelPrice)
+	legendMax: 2,                   // legendary parts fitted at once
 	builds: 3,                      // saved builds
 
 	slots: [
@@ -39,6 +41,8 @@ const SHIP_PARTS = {
 		useMax: { name: "USES HELD", show: "whole" },
 		surge: { name: "ABILITY SIZE", show: "percent" },
 		shield: { name: "SHIELD", show: "yesno" },
+		pierce: { name: "PIERCING", show: "yesno" },
+		gemChance: { name: "ORE-RICH", show: "percent" },
 		orbiterCooldown: { name: "ORBITER WAIT", low: true, show: "percent" }
 	},
 
@@ -51,7 +55,9 @@ const SHIP_PARTS = {
 	//   weapon  a main gun (an id in weapons, data/config.js) flown instead of the ship's own. The ship keeps its own
 	//           signature bolt, at its own speed and reach. NOVA LAUNCHER is left out: it fires nothing but signature bolts.
 	//   about   what the numbers don't show, for the page
-	//   gunAt   two guns on the wings' front edge, this many pixels out from the center line
+	//   gunAt   two guns on the wings' front edge, this many pixels out from the center line; [a, b]: four
+	//   legend  a LEGENDARY part, made from this ship (its id): it can be bought once you have flown that ship from wave 1
+	//           through wave 15. No weakness (compact makes up for the pixels its shape adds to the hitbox), and only legendMax of them fit at once
 	//   guides  where trim and stripes go, when not where data/shipyard.js has them for this ship
 	parts: {
 		hull_sparrow: [
@@ -106,6 +112,32 @@ const SHIP_PARTS = {
 					".............27cde84.............",
 					".............27cde84.............",
 					".............27cef84............."
+				] }
+			},
+			{
+				id: "nose_wraith", slot: "nose", name: "WRAITH", legend: "hull_glider",
+				about: "DEEP-FIELD SCANNER",
+				boons: { range: 30, gemluck: 2, compact: 1 }, grow: { range: 4 },
+				guides: { noseStripe: [10, 3] },
+				plain: { at: 0, rows: [
+					".....C.....",
+					".....A.....",
+					"....AMD....",
+					"....MCD...."
+				] },
+				fine: { at: 0, rows: [
+					"................C................",
+					"............C...C...C............",
+					"............3...2...4............",
+					"............3...2...6............",
+					"............3...2...6............",
+					"............3..134..6............",
+					"............3..136..6............",
+					"............3..8884.6............",
+					"............331c1C646............",
+					"............351CCd656............",
+					"............352888456............",
+					"............353345566............"
 				] }
 			},
 			{
@@ -170,6 +202,50 @@ const SHIP_PARTS = {
 					"...........17734C45777...........",
 					"...........21177477557...........",
 					"............231174557............"
+				] }
+			},
+			{
+				id: "core_pulse", slot: "core", name: "PULSE", legend: "hull_wisp",
+				about: "CHARGE REACTOR",
+				boons: { novac: 1, surge: 20 }, grow: { surge: 4 }, at: { 2: { shield: 1 } },
+				plain: { at: 4, rows: [
+					"....MBD....",
+					"....BWb....",
+					"....MbD...."
+				] },
+				fine: { at: 11, rows: [
+					"...............222...............",
+					".............228v844.............",
+					"............288bwb884............",
+					"............28wVVVw84............",
+					"...........28bVvvvVb86...........",
+					"...........2vvVv1vVvv6...........",
+					"...........28bVvvvVb86...........",
+					"............48wVVVw86............",
+					"............488bwb886............",
+					".............448v866.............",
+					"...............666..............."
+				] }
+			},
+			{
+				id: "core_aegis", slot: "core", name: "AEGIS", legend: "hull_bulwark",
+				about: "SHIELD GENERATOR",
+				boons: { recharge: 34, compact: 2 }, grow: { recharge: 4 }, at: { 2: { shield: 1 }, 3: { compact: 2 }, 5: { compact: 2 } },
+				plain: { at: 4, rows: [
+					"....AAM....",
+					"...AMMDD...",
+					"....MDD...."
+				] },
+				fine: { at: 12, rows: [
+					"...........11112223333...........",
+					"...........111148422223..........",
+					"..........112248o853357..........",
+					"..........11448oOO85557..........",
+					"..........13338oOp85557..........",
+					"..........12228oOp83337..........",
+					"..........132328O834657..........",
+					"...........12554846667...........",
+					"............155666777............"
 				] }
 			},
 			{
@@ -269,6 +345,41 @@ const SHIP_PARTS = {
 				] }
 			},
 			{
+				id: "wings_harbinger", slot: "wings", name: "HARBINGER", legend: "hull_harbinger",
+				about: "PHASE VANES",
+				boons: { gyro: 15, glide: 20 }, grow: { gyro: 4, glide: 4 },
+				guides: { edge: [[6, 19], [10, 17], [16, 12]], wing: [6, 16], tail: 25, wingStripes: [3, 6] },
+				plain: { at: 4, rows: [
+					"A.........D",
+					"BM.......Mb",
+					".BBA...Mbb.",
+					"..AMM.MMD..",
+					"...MM.DD...",
+					".KK.....KK."
+				] },
+				fine: { at: 12, rows: [
+					"2...............................3",
+					"22.............................37",
+					"2V.............................w7",
+					"2VV...........................wx7",
+					"24V22.......................33x57",
+					".3VV53.....................46wx8.",
+					".35VVV33222222.....33333344wwx68.",
+					"..35VwV5323334.....4444546wbx68..",
+					"...35VbVV52444.....55556wwxx68...",
+					"....3555555557.....6666666668....",
+					".....355555557.....666666668.....",
+					"......35555557.....66666668......",
+					".......3755557.....6666688.......",
+					".........44457.....66555.........",
+					".......4466888.....9997755.......",
+					".....4bb688...........997xx5.....",
+					"....4b688...............997x5....",
+					"..4b888...................999x5..",
+					".488.........................995."
+				] }
+			},
+			{
 				id: "engine_standard", slot: "engine", name: "STANDARD", standard: true,
 				grow: { engine: 4, velocity: 4 }
 			},
@@ -323,6 +434,32 @@ const SHIP_PARTS = {
 				] }
 			},
 			{
+				id: "engine_comet", slot: "engine", name: "COMET", legend: "hull_dart",
+				about: "COMET DRIVE",
+				boons: { engine: 20, velocity: 20, compact: 2 }, grow: { engine: 4, velocity: 4 },
+				guides: { tailStripe: [22, 3] },
+				plain: { at: 7, rows: [
+					"...AMDMM...",
+					"...MMKDD...",
+					"...EMEDE...",
+					"....KEK...."
+				] },
+				fine: { at: 21, rows: [
+					"...........14228C84415...........",
+					"..........136338C855245..........",
+					"..........136338C855247..........",
+					".........1246138d8572355.........",
+					".........8888138d8579999.........",
+					".........1246138d8572357.........",
+					".........1246138d8572357.........",
+					".........1246.13457.3357.........",
+					"..........pop.14567.pop..........",
+					"..........pOp..pop..pOp..........",
+					"..........qpq..pOp..qpq..........",
+					"...............qpq..............."
+				] }
+			},
+			{
 				id: "guns_standard", slot: "guns", name: "STANDARD", standard: true,
 				grow: { rapid: 1, range: 3 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } }
 			},
@@ -335,6 +472,12 @@ const SHIP_PARTS = {
 				id: "guns_wing", slot: "guns", name: "WING TWIN",
 				boons: { range: 15, rapid: -5 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 3
+			},
+			{
+				id: "guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
+				about: "FOUR BARRELS IN TURN, SHOTS PASS SMALL METEORS",
+				boons: { pierce: 1, chain: 15, compact: 3 }, grow: { rapid: 1, chain: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				gunAt: [2, 4]
 			},
 			{ id: "weapon_autocannon", slot: "weapon", name: "AUTOCANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
 			{ id: "weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "VERY FAST, SHORT REACH" },
@@ -414,6 +557,31 @@ const SHIP_PARTS = {
 					"...........66623334445556777...........",
 					"............68.244455666889............",
 					"............68.255666778.99............"
+				] }
+			},
+			{
+				id: "condor_nose_wraith", slot: "nose", name: "WRAITH", legend: "hull_glider",
+				about: "DEEP-FIELD SCANNER",
+				boons: { range: 30, gemluck: 2, compact: 2 }, grow: { range: 4 },
+				guides: { noseStripe: [8, 4] },
+				plain: { at: 0, rows: [
+					"......C......",
+					"....M.A.D....",
+					"....MAMMD....",
+					"....MMCMD...."
+				] },
+				fine: { at: 0, rows: [
+					".............C.....C.....C.............",
+					".............3.....C.....4.............",
+					".............3....134....6.............",
+					".............3....136....6.............",
+					".............33...136...46.............",
+					".............35..18884..56.............",
+					".............35..1c1C6..56.............",
+					".............35.12cCd44.56.............",
+					".............35122CCd44456.............",
+					".............3432288844456.............",
+					".............3553344455666............."
 				] }
 			},
 			{
@@ -554,6 +722,78 @@ const SHIP_PARTS = {
 					"..............15331355558..............",
 					"................13145578...............",
 					".................15678................."
+				] }
+			},
+			{
+				id: "condor_core_pulse", slot: "core", name: "PULSE", legend: "hull_wisp",
+				about: "CHARGE REACTOR",
+				boons: { novac: 1, surge: 20 }, grow: { surge: 4 }, at: { 2: { shield: 1 } },
+				plain: { at: 3, rows: [
+					".....MCD.....",
+					".....MDM.....",
+					".....MBD.....",
+					"....BBBbD....",
+					"....MBbbD....",
+					".....MbD.....",
+					"......M......"
+				] },
+				fine: { at: 9, rows: [
+					"...............118888834...............",
+					"...............128ccC846...............",
+					"...............128cde846...............",
+					"...............128cde8444..............",
+					"..............12288888446..............",
+					"..............12222224446..............",
+					"..............12228v84446..............",
+					"..............128bbbbb846..............",
+					"..............28bwwwwwb84..............",
+					"..............2bwwVVVwwb4..............",
+					".............28bwVvvvVwb86.............",
+					".............2vvwVv1vVwvv6.............",
+					".............28bwVvvvVwb86.............",
+					"..............4bwwVVVwwb6..............",
+					"..............48bwwwwwb86..............",
+					"..............148bbbbb866..............",
+					"...............1448v8666...............",
+					"...............122666446...............",
+					"................1223446................",
+					".................13456................."
+				] }
+			},
+			{
+				id: "condor_core_aegis", slot: "core", name: "AEGIS", legend: "hull_bulwark",
+				about: "SHIELD GENERATOR",
+				boons: { recharge: 34, compact: 2 }, grow: { recharge: 4 }, at: { 2: { shield: 1 }, 3: { compact: 2 }, 5: { compact: 2 } },
+				plain: { at: 3, rows: [
+					".....MCD.....",
+					"....WAMMM....",
+					"....WAAMM....",
+					"....AMMDM....",
+					"....AMMDM....",
+					"....AMMMD....",
+					".....MDD....."
+				] },
+				fine: { at: 9, rows: [
+					"...............118888834...............",
+					"...............128ccC846...............",
+					"...............128cde846...............",
+					"...............128cde8444..............",
+					"..............12288888446..............",
+					"............111112222233333............",
+					"............1111114442222223...........",
+					"...........11222244443333357...........",
+					"...........11222244845333357...........",
+					"...........11222448o84333357...........",
+					"...........1144448oOO8555557...........",
+					"...........1333338oOp8555557...........",
+					"...........1222228oOp8333337...........",
+					"...........12333548O84444467...........",
+					"...........12333544844444467...........",
+					"...........13233324443444657...........",
+					"...........13233354444444657...........",
+					"............125555444666667............",
+					".............1555666667777.............",
+					".................13456................."
 				] }
 			},
 			{
@@ -717,6 +957,50 @@ const SHIP_PARTS = {
 				] }
 			},
 			{
+				id: "condor_wings_harbinger", slot: "wings", name: "HARBINGER", legend: "hull_harbinger",
+				about: "PHASE VANES",
+				boons: { gyro: 15, glide: 20 }, grow: { gyro: 4, glide: 4 },
+				guides: { edge: [[7, 21], [11, 18], [19, 10]], wing: [7, 19], tip: 15, tail: 29, wingStripes: [3, 7] },
+				plain: { at: 4, rows: [
+					"B...........b",
+					"MM.........MD",
+					".BMAA...MMDb.",
+					".MBMM...MMbK.",
+					"..MMMD.MDDD..",
+					"...MMD.MDD...",
+					"..DDK...KDD..",
+					".D.........K."
+				] },
+				fine: { at: 10, rows: [
+					"2.....................................3",
+					"22...................................37",
+					"2V...................................w7",
+					"2V2.................................3x7",
+					"2VV.................................wx7",
+					"24V22.............................33x57",
+					".2VV42...........................35wx7.",
+					".3Vb5533.......................4466bx8.",
+					".35VV5553.....................4666wx68.",
+					"..35VV55522222...........33333666wx68..",
+					"..35VwVV52333433.......44444456wwbx68..",
+					"...35VwwV2333455333.4446644445wbbx68...",
+					"....35VbbV233455557.666664445wxxx68....",
+					"....355555238455557.666664945666668....",
+					".....35555248455557.66666595566668.....",
+					".....35555558555557.66666696666668.....",
+					"......3555558555557.6666669666668......",
+					".......375558555557.666666966688.......",
+					".........3558555557.6666669668.........",
+					"..........444455557.666665555..........",
+					"........44668866688.99777977755........",
+					".......466668.488.....999.977775.......",
+					".....4bb6688...............9977xx5.....",
+					"....4b6888...................9997x5....",
+					"..4b888.........................999x5..",
+					".488...............................995."
+				] }
+			},
+			{
 				id: "condor_engine_standard", slot: "engine", name: "STANDARD", standard: true,
 				grow: { engine: 4, velocity: 4 },
 				plain: { at: 9, rows: [
@@ -794,6 +1078,33 @@ const SHIP_PARTS = {
 				] }
 			},
 			{
+				id: "condor_engine_comet", slot: "engine", name: "COMET", legend: "hull_dart",
+				about: "COMET DRIVE",
+				boons: { engine: 20, velocity: 20, compact: 1 }, grow: { engine: 4, velocity: 4 },
+				guides: { tailStripe: [26, 4] },
+				plain: { at: 8, rows: [
+					"....M...M....",
+					"...MDM.DMD...",
+					"...MDMDDMD...",
+					"...ME.E.ED..."
+				] },
+				fine: { at: 24, rows: [
+					"............1243338C8555135............",
+					"...........12464448C86662355...........",
+					"..........123464448C866623455..........",
+					"..........123464448C866623457..........",
+					"..........888882448d866899999..........",
+					"..........123462448d866823457..........",
+					"..........123462448d866823457..........",
+					"..........123462448d866823457..........",
+					"..........88888.2445566899999..........",
+					"..........12346.2556778.33457..........",
+					"...........pop....pop....pop...........",
+					"...........pOp....pOp....pOp...........",
+					"...........qpq....qpq....qpq..........."
+				] }
+			},
+			{
 				id: "condor_guns_standard", slot: "guns", name: "STANDARD", standard: true,
 				grow: { rapid: 1, range: 3 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } }
 			},
@@ -806,6 +1117,12 @@ const SHIP_PARTS = {
 				id: "condor_guns_wing", slot: "guns", name: "WING TWIN",
 				boons: { range: 15, rapid: -5 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 5
+			},
+			{
+				id: "condor_guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
+				about: "FOUR BARRELS IN TURN, SHOTS PASS SMALL METEORS",
+				boons: { pierce: 1, chain: 15, compact: 3 }, grow: { rapid: 1, chain: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				gunAt: [3, 5]
 			},
 			{ id: "condor_weapon_siege", slot: "weapon", name: "SIEGE CANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, CRUMBLES METEORS, SEEKS" },
 			{ id: "condor_weapon_autocannon", slot: "weapon", name: "AUTOCANNON", weapon: "autocannon", about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },

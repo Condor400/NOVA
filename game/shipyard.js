@@ -314,12 +314,12 @@ function drawYard(p) {
   }
 
   for (const b of yardButtons(L)) {
-    const r = b.r, cx = r.x + r.w / 2, edge = b.on ? "#ffffff" : b.off ? "#2a3440" : b.go ? "#52e6ff" : "#29445a";
+    const r = b.r, cx = r.x + r.w / 2, edge = b.on ? "#ffffff" : b.off ? "#2a3440" : b.go ? "#52e6ff" : b.legend ? "#8a6d1c" : "#29445a";
     prBox(r.x, r.y, r.w, r.h, b.fill || (b.on || b.go ? "#102a36" : "#0b1422"), edge);
     if (b.on && b.fill) { ctx.fillStyle = "#050b13"; ctx.fillRect(r.x + 2, r.y + r.h - 6, r.w - 4, 4); ctx.fillStyle = "#ffffff"; ctx.fillRect(r.x + 3, r.y + r.h - 5, r.w - 6, 2); }
     if (b.shades) b.shades.slice(1, 5).forEach((c, i, a) => { const hh = (r.h - 6) / a.length; ctx.fillStyle = c; ctx.fillRect(r.x + 3, snap(r.y + 3 + i * hh), r.w - 6, hh + 0.4); });
     if (!b.label) continue;
-    const fs = textWidth(b.label, ts) <= r.w - 6 ? ts : 1, col = b.off ? "#8090a4" : b.on || b.go ? "#62eaff" : "#ffffff";
+    const fs = textWidth(b.label, ts) <= r.w - 6 ? ts : 1, col = b.off ? "#8090a4" : b.legend ? LEGEND_COL : b.on || b.go ? "#62eaff" : "#ffffff";
     const low = b.sub ? 5 * fs + 3 : 0, room = r.h - 5 * fs - 8 - low;      // above the label; low: the line under it
     if (b.off) ctx.globalAlpha = 0.35;               // not earned yet
     if (b.gun) {                                     // its shot, flying up
@@ -333,7 +333,7 @@ function drawYard(p) {
     } else if (b.chip) { ctx.fillStyle = b.chip; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, Math.max(4, room - 2)); }
     ctx.globalAlpha = 1;
     if (b.sub) {
-      text(b.sub, cx, r.y + r.h - 5 * fs - 3, b.sub === "FITTED" ? "#5dff8a" : b.owned ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
+      text(b.sub, cx, r.y + r.h - 5 * fs - 3, b.sub === "FITTED" ? "#5dff8a" : b.owned || b.locked ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
       if (b.pips !== undefined) for (let i = 0; i < FIT_MAX; i++) { ctx.fillStyle = i < b.pips ? "#ffd23a" : "#29445a"; ctx.fillRect(r.x + 3, r.y + 3 + (FIT_MAX - 1 - i) * 3 * fs, 2 * fs, 2 * fs); }   // its level
     }
     text(b.label, cx, b.pic || b.gun || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");

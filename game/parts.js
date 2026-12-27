@@ -18,10 +18,20 @@ for (const p of FIT_ALL) for (const id of Object.keys(Object.assign({}, p.boons,
 let partLevels = {};               // { part id: level } of the parts you own (standard ones start at 1)
 let fitTry = false;                // developer menu: every part at its top level (never saved)
 const partLevel = id => fitTry ? partMax(id) : Math.max(FIT_PART[id].standard ? 1 : 0, partLevels[id] | 0);
+// a legendary part opens once its ship has won an expedition flown from wave 1 (its record then has a best time)
+const legendOpen = id => !FIT_PART[id].legend || fitTry || winsOf(FIT_PART[id].legend).best > 0;
+const partPrice = id => FIT_PART[id].legend ? SHIP_PARTS.legendPrice : SHIP_PARTS.price;
+// would this legendary part be one too many on this fit?
+const legendFull = (fit, id) => !!FIT_PART[id].legend && FIT_SLOTS.filter(s => s !== FIT_PART[id].slot && FIT_PART[fit[s][0]].legend).length >= SHIP_PARTS.legendMax;
 const buildNew = ship => Object.fromEntries(FIT_SLOTS.map(s => [s, fitStandard(ship, s)]));
 // a saved list of part ids or levels, with anything unknown left out
 const partFits = (id, ship, slot) => PART_SHIP[id] === ship && FIT_PART[id].slot === slot;
-const buildClean = (v, ship) => { const b = buildNew(ship); for (const s of FIT_SLOTS) if (v && partFits(v[s], ship, s)) b[s] = v[s]; return b; };
+function buildClean(v, ship) {
+  const b = buildNew(ship);
+  let n = 0;
+  for (const s of FIT_SLOTS) if (v && partFits(v[s], ship, s) && (!FIT_PART[v[s]].legend || ++n <= SHIP_PARTS.legendMax)) b[s] = v[s];
+  return b;
+}
 function partLevelsClean(v) {
   const out = {};
   for (const id in FIT_PART) { const n = clamp((v && v[id]) | 0, 0, partMax(id)); if (n) out[id] = n; }
@@ -98,7 +108,7 @@ function fitArt(fit) {
       a[kind] = G;
     }
     const at = FIT_PART[fit.guns[0]].gunAt;
-    if (at) for (const side of [-1, 1]) fitGun(a, side, at);
+    if (at) for (const q of [].concat(at)) for (const side of [-1, 1]) fitGun(a, side, q);
     a = { plain: a.plain.map(r => r.join("")), fine: a.fine.map(r => r.join("")) };
   }
   if (fitArts.size > 200) fitArts.clear();
@@ -119,20 +129,21 @@ function fitGun(a, side, at) {
 const fitGuides = fit => Object.assign({}, SHIPYARD.ships[fitShip(fit)], ...FIT_ART.map(s => FIT_PART[fit[s][0]].guides));
 
 // ---------- the PARTS page ----------
+const LEGEND_COL = "#ffd23a";
 let partSlot = FIT_SLOTS[0], partPick = "", partPage = 0;          // the slot shown, the part tapped in it ("" = the fitted one), and the page when they don't all fit
 const partsData = () => yard[yardShip];
 const partShown = () => partPick && partFits(partPick, yardShip, partSlot) ? partPick : fitOf(partsData())[partSlot][0];
 function partFit(id) {
-  yardChange(d => { d.builds[d.build][FIT_PART[id].slot] = id; });
+  yardChange(d => { d.builds[d.build] = Object.fromEntries(Object.entries(fitWith(fitOf(d), id)).map(([s, q]) => [s, q[0]])); });
   mileParts();
   statsDirty();
 }
-// buys a part (and fits it), or its next level
+// buys a part (and fits it, unless it is a legendary one too many), or its next level
 function partBuy(id) {
-  const lv = partLevel(id), cost = { gems: lv ? SHIP_PARTS.levelPrice : SHIP_PARTS.price, from: "vault" };
-  if (!shipOwned(PART_SHIP[id]) || lv >= partMax(id) || !pay(cost, "part." + id)) { beep(160, 0.1); return; }
+  const lv = partLevel(id), cost = { gems: lv ? SHIP_PARTS.levelPrice : partPrice(id), from: "vault" };
+  if (!shipOwned(PART_SHIP[id]) || lv >= partMax(id) || !lv && !legendOpen(id) || !pay(cost, "part." + id)) { beep(160, 0.1); return; }
   partLevels[id] = lv + 1; yardSave(); statMile("part", id, lv + 1);
-  if (lv) mileParts(); else partFit(id);
+  if (lv || legendFull(fitOf(partsData()), id)) mileParts(); else partFit(id);
   statsDirty(); beep(lv ? 988 : 880, 0.08); beep(1318, 0.12);
 }
 function partsButtons(L, add) {
@@ -144,14 +155,16 @@ function partsButtons(L, add) {
   const list = paged ? all.slice(partPage * n, partPage * n + n) : all;
   if (paged) add(yardCell(cards, cols, 1, 3, L.g), () => { partPage = (partPage + 1) % Math.ceil(all.length / n); beep(660); }, { label: "MORE" });
   list.forEach((p, i) => add(yardCell(cards, cols, L.wide ? n : 1, i, L.g), () => { partPick = p.id; beep(740); },
-    { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partLevel(p.id) ? "OWNED" : SHIP_PARTS.price + " " + CURRENCY, pips: p.grow && partLevel(p.id), owned: partLevel(p.id) > 0, gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === yardShip), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
+    { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partLevel(p.id) ? "OWNED" : legendOpen(p.id) ? partPrice(p.id) + " " + CURRENCY : "LOCKED", legend: !!p.legend, locked: !partLevel(p.id) && !legendOpen(p.id), pips: p.grow && partLevel(p.id), owned: partLevel(p.id) > 0, gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === yardShip), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
   // the builds, then what to do with the part shown: FIT or BUY, and LEVEL UP
   const builds = L.wide ? rowAt(end - h - L.g) : { ...rowAt(end), w: Math.round((B.w - 2 * L.g) * 0.43) };
   const acts = L.wide ? rowAt(end) : { ...rowAt(end), x: builds.x + builds.w + L.g, w: B.w - builds.w - L.g };
   d.builds.forEach((b, i) => add(yardCell(builds, d.builds.length, 1, i, L.g), () => { yardChange(q => { q.build = i; }); partPick = ""; statsDirty(); beep(880); }, { label: "BUILD " + (i + 1), on: d.build === i }));
   const rich = n => prBankN >= n, mine = shipOwned(yardShip);         // parts wait until the ship is yours
-  add(yardCell(acts, 2, 1, 0, L.g), () => { if (!lv) partBuy(id); else if (!on) { partFit(id); beep(1180); } },
-    lv ? { label: on ? "FITTED" : "FIT", off: on, go: !on } : { label: "BUY: " + SHIP_PARTS.price, off: !mine || !rich(SHIP_PARTS.price), go: true });
+  const open = legendOpen(id), full = lv && !on && legendFull(fit, id);
+  add(yardCell(acts, 2, 1, 0, L.g), () => { if (!lv) partBuy(id); else if (full) beep(160, 0.1); else if (!on) { partFit(id); beep(1180); } },
+    full ? { label: SHIP_PARTS.legendMax + " LEGENDARY AT MOST", off: true } : lv ? { label: on ? "FITTED" : "FIT", off: on, go: !on }
+      : { label: open ? "BUY: " + partPrice(id) : "LOCKED", off: !open || !mine || !rich(partPrice(id)), go: open });
   add(yardCell(acts, 2, 1, 1, L.g), () => partBuy(id),
     !FIT_PART[id].grow ? { label: "NO LEVELS", off: true } : lv >= FIT_MAX ? { label: "MAX LEVEL", off: true } : { label: lv ? "LEVEL UP: " + SHIP_PARTS.levelPrice : "LEVEL UP", off: !mine || !lv || !rich(SHIP_PARTS.levelPrice), go: true });
 }
@@ -176,8 +189,9 @@ function partCompare() {
     const a = partValue(s, was, w0), b = partValue(s, now, w1);
     if (a !== b) rows.push([SHIP_PARTS.stats[s].name, a, b, a === "YES" ? false : b === "YES" || parseFloat(b) > parseFloat(a) !== !!SHIP_PARTS.stats[s].low]);
   }
-  return { title: fitName(FIT_PART[id]), note: !lv ? "COSTS " + SHIP_PARTS.price + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
-    rows, about: FIT_PART[id].about || "", rating: [shipRating(was, h, w0), shipRating(now, h, w1)] };
+  const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);
+  return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !lv ? "COSTS " + partPrice(id) + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
+    rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [shipRating(was, h, w0), shipRating(now, h, w1)] };
 }
 function drawPartInfo(R) {
   const C = partCompare();
@@ -188,7 +202,7 @@ function drawPartInfo(R) {
   const step = Math.min(11 * ts, Math.floor((R.h - 4) / lines)), x = R.x + 6, x1 = R.x + R.w - 6;
   prBox(R.x, R.y, R.w, Math.min(R.h, Math.round(step * (lines - 1.2)) + 10), "#0b1422", "#29445a");
   let y = R.y + 5;
-  text(C.title, x, y, "#ffffff", ts);
+  text(C.title, x, y, C.legend ? LEGEND_COL : "#ffffff", ts);
   text(String(prBankN), x1, y, PROG.curCol, ts, "right"); prCurIcon(x1 - textWidth(String(prBankN), ts) - 9, y - 1);
   text(C.note, x, y += step, PLAYER_COL, ts);
   for (const l of about) text(l, x, y += step, "#ffd27a", ts);
