@@ -35,9 +35,9 @@ const AREAS = {
     { area: "field", heat: [] },
     // ACT II
     { name: "THE CALM", area: "calm", heat: [], depot: true, dive: ["swift", "hot"] },
-    { name: "NEUTRON STAR", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: ["ANOMALY DETECTED", "SOMETHING SMALL AND VERY HEAVY"] },
+    { name: "NEUTRON STAR", diveName: "MAGNETIC FIELD", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: ["ANOMALY DETECTED", "SOMETHING SMALL AND VERY HEAVY"] },
     { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
-    { name: "MAGNETAR", area: "rift", heat: ["dense", "hot"], gate: "top", dive: ["elite"] },
+    { name: "MAGNETAR", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["dense", "hot"], gate: "top", dive: ["elite"] },
     { area: "field", heat: [] },
     // ACT III
     { name: "THE DARK", area: "calm", heat: [], depot: true, dive: ["hot", "flock"] },

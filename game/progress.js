@@ -314,7 +314,8 @@ const HG_LORE = { x: 186, y: 204, w: 48, h: 11 };          // LORE / FLEET toggl
 const HG_PANEL = { x: 6, y: 29, w: 228, h: 172 };          // the LORE page covers the frame cards
 const HG_PREV = { x: 186, y: 33, w: 20, h: 18 }, HG_NEXT = { x: 210, y: 33, w: 20, h: 18 };
 const PR_T_HANG = { x: 54, y: 138, w: 132, h: 15 };
-function openHangar() { psSoon(0); hangarOpen = true; hangSel = -1; hangLore = false; hangBp = false; hangPart = -1; prMsgT = 0; beep(880); }
+const HG_YARD = { x: 58, y: 0, w: 66, h: 28 };           // the SHIPYARD tab; its tap area reaches past the drawn tab
+function openHangar() { psSoon(0); hangarOpen = true; yardOpen = false; hangSel = -1; hangLore = false; hangBp = false; hangPart = -1; prMsgT = 0; beep(880); }
 // the frame the bottom rows (and the LORE page) are about: the selected one, else the active one
 const hangarShown = () => hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === prShop.s2));
 function hangarSelect(i) { hangSel = i; hangPart = -1; prMsgT = 0; beep(660); }
@@ -363,6 +364,7 @@ function hangarTap(q) {
     if (state === "title" && prIn(q, PR_T_HANG)) { openHangar(); return true; }
     return false;
   }
+  if (prIn(q, HG_YARD)) { openYard(); return true; }
   if (prIn(q, HG_LORE)) {                                    // open the shown frame's story, or go back to the cards
     if (!hangLore) hangSel = hangarShown();
     hangLore = !hangLore; hangBp = false; prMsgT = 0; beep(hangLore ? 880 : 660); return true;
@@ -393,7 +395,8 @@ function hangarStatLine(h) {
 function drawHangar(p) {
   ctx.fillStyle = "rgba(3,7,18,0.97)"; ctx.fillRect(2, 8, W - 4, 246);
   prBox(5, 8, 230, 18, "#081522", "#2b7892");
-  text("NOVA FLEET // HANGAR", 12, 14, "#62eaff");
+  prBox(7, 10, 48, 14, "#102a36", "#52e6ff"); text("FLEET", 31, 15, "#62eaff", 1, "center");
+  prBox(HG_YARD.x, 10, HG_YARD.w, 14, "#0b1422", "#527087"); text("SHIPYARD", HG_YARD.x + HG_YARD.w / 2, 15, "#ffffff", 1, "center");
   prCurIcon(176, 12); text(String(prBankN), 230, 13, PROG.curCol, 1, "right");
   text("SCRAP " + prScrap, 170, 13, "#c8902c", 1, "right");
   const cur = prShop.s2;

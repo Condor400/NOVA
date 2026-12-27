@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 134,
+	balance: 136,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -152,7 +152,7 @@ const NOVA_CONFIG = {
 			abilities: ["warp", "stasis"],
 			wingman: "wing",
 			boons: { engine: 14, velocity: 16, gyro: 15, brake: 15, rapid: 3, range: 30, barrel: 2, shield: 1 },
-			sprite: "ship_sparrowCompact",
+			sprite: "ship_sparrowFleet",
 			orbiters: ["shield1"]
 		},
 
@@ -1665,6 +1665,13 @@ const NOVA_CONFIG = {
 	//     burst    MAGNETIC BURSTS: with every spin-up, marked warn s ahead, a ring runs out at speed px/s. It shoves meteors outward
 	//              and your ship ahead of the beam coming for it, or back if a beam passed less than back px ago
 	//              (px/s, less with distance: at the far corner the share `far`)
+	//     dive     what is different about the stage on dives (waves 22 to 24, game/magnetar.js):
+	//     field    CURVED SHOTS: within pull.reach every shot, yours and theirs, is bent sideways at shots px/s/s. The way it bends flips
+	//              every `every` s, on a heartbeat; the loops flicker for the last warn s
+	//     tether   LIGHTNING TETHERS: from first s on, one every every[0..1] s, at most `most` at once, grabs a medium meteor (or a big one)
+	//              within reach px, not within clear px of your ship. It takes grab s, then swings the meteor round for swing s at speed px/s, between
+	//              orbit[0] and orbit[1] px out (spinUp: how fast it gets going). It blazes for the last warn s, then throws it at throw px/s; after fly s
+	//              it slows to after px/s. A meteor on a tether or just thrown kills aliens. Breaking it cuts the tether
 	//     colors   [deep, main, light] of its beams and halo
 	pulsar: {
 		spot: [0.5, 0.5],
@@ -1675,7 +1682,8 @@ const NOVA_CONFIG = {
 		light: 1400,
 		fling: 120,
 		stages: [
-			{ spin: 5, beams: 0, on: 0, off: [2, 3], pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, swirl: 0.5, shots: 420 }, colors: ["#3a6ae0", "#9fc4ff", "#eaf2ff"] },
+			{ spin: 5, beams: 0, on: 0, off: [2, 3], pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, swirl: 0.5, shots: 420 }, colors: ["#3a6ae0", "#9fc4ff", "#eaf2ff"],
+				dive: { pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, swirl: 0.5, shots: 0 }, field: { shots: 420, every: 6, warn: 1.2 } } },
 			{ spin: 8, beams: 2, beamW: 11, drift: { speed: 24, span: [0.22, 0.78], turn: 14 }, tilt: 0.16, twist: { len: 44, rate: 4 }, on: 4.5, off: [1.6, 2.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
 			{
 				spin: 6, beams: 3, sweep: 0.7,
@@ -1684,6 +1692,7 @@ const NOVA_CONFIG = {
 				on: 3.2, off: [1.7, 2.3], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
 				push: { reach: 80, ship: 340, over: 100, drag: 0.5, decay: 80 },
 				burst: { warn: 1.6, speed: 260, ship: 170, rock: 45, far: 0.6, back: 45 },
+				dive: { tether: { first: 3, most: 2, every: [2.5, 4], reach: 260, clear: 60, grab: 0.9, swing: 4.5, warn: 0.7, orbit: [80, 170], speed: 170, spinUp: 2.5, throw: 190, fly: 1.6, after: 60 } },
 			},
 		],
 	},
