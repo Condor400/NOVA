@@ -297,8 +297,8 @@ function sigStreakMiss() {                                            // one got
   statStreak(2);
   if (!depotTimedOn("streak")) sigStreakSet(sigStreak - CFG.sigStreak.drop);   // STREAK LOCK, from a depot
 }
-// how fast the bolt clock (wingTimer) runs: as the streak lets it, or in real seconds in OVERDRIVE, which has its own wait (boltGap)
-const boltRate = () => abOver ? 1 : sigRate();
+// how fast bolts re-arm right now, x the gun's own speed: OVERDRIVE sets it at any streak
+const boltRate = () => abOver ? abOver.A.boltRate || 1 : sigRate();
 // true when the next round takes a signature bolt with it: once it has re-armed, on a streak or in OVERDRIVE
 const boltReady = w => !!(w && w.charged) && wingTimer <= 0 && boltRate() > 0;
 // charged.rearm is for the base fire gap and a full streak: whatever makes the ship fire faster re-arms its bolts faster too
@@ -345,12 +345,14 @@ function fire() {
     shipSfx("fire", w.sound);
   }
   if (bolt) {
-    const q = wingAt(s, wingSide);
-    gunShot(w, C, q.x, q.y, s.a);
-    statShot(1, true);
+    for (const side of abOver && abOver.A.bothWings ? [wingSide, -wingSide] : [wingSide]) {   // OVERDRIVE: a bolt from each wing at once
+      const q = wingAt(s, side);
+      gunShot(w, C, q.x, q.y, s.a);
+      statShot(1, true);
+      if (!sigLaunch(shots[shots.length - 1], s)) explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
+    }
     playSound(C.sound); flySound(C.flySound);
-    if (!sigLaunch(shots[shots.length - 1], s)) explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
-    wingSide = -wingSide; wingTimer = abOver ? abOver.A.boltGap || 0 : rearmSecs(C);
+    wingSide = -wingSide; wingTimer = rearmSecs(C);
   }
 }
 // Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.
