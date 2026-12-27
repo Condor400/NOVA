@@ -687,6 +687,8 @@ function wingAvoid(w, A) {
       }
     } else if (v.id === "wormholes" && v.ph !== "gone") {
       for (const P of v.P) dodge(P.x, P.y, P.vx, P.vy, E.r + 4, 2.5);
+    } else if (v.id === "kilonova") {
+      if (!v.stage.remnant) for (const s of v.s) dodge(s.x, s.y, s.vx, s.vy, E.coreR + 3, 2);
     } else if (v.id === "supernova") {
       for (const s of v.T.suns(v)) if (s.ph === "fuse") dodge(s.x, s.y, 0, 0, v.T.starR(s, E) + 4, 2);
     } else if (v.id === "derelict" && v.x != null) box(EV_TYPES.derelict.hull(v), v.vx || 0);
