@@ -1,19 +1,20 @@
 "use strict";
 /* NOVA: the Shipyard
-   The Hangar's SHIPYARD tab: parts for the Sparrow (game/parts.js), paint and trim for
+   The Hangar's SHIPYARD tab: parts for the Sparrow and the Condor (game/parts.js), paint and trim for
    the ships in SHIPYARD.ships (data/shipyard.js), and stripes for mastery or an ally's rank.
    An ally's BOLTS, RANK and SHAPE pages are in game/allies.js. It uses the whole field, not the 240 x 256
    screen, so its buttons are at least 44 css px on every device. Changes are
    saved as you make them. shipSprite() (engine/render.js) asks yardArt() how a
    ship looks; hitbox, engines and guns come from its normal sprite (shipRows()). */
 
-const YARD_KEY = "arcade." + GAME_ID + ".yard", YARD_SHIP = Object.keys(SHIPYARD.ships)[0];
+const YARD_KEY = "arcade." + GAME_ID + ".yard", YARD_SHIPS = Object.keys(SHIPYARD.ships).filter(id => !SHIPYARD.ships[id].ally);
+let yardShip = YARD_SHIPS[0];                        // the ship of yours on the deck
 const YARD_ALLIES = Object.keys(SHIPYARD.ships).filter(id => SHIPYARD.ships[id].ally);
 const yardStock = id => SHIPYARD.ships[id].stock || SHIPYARD.jobs[0].paint;      // a ship's normal colors
 const yardSprite = id => SHIPYARD.ships[id].ally ? id : SHIPS.find(h => h.id === id).sprite;
-let yard = {};                                       // { id: { paint, trim, ink } }, and for the ship with parts its builds [{ slot: part id }] and which one is picked (build)
+let yard = {};                                       // { id: { paint, trim, ink } }, and for a ship with parts its builds [{ slot: part id }] and which one is picked (build)
 const yardCopy = d => ({ paint: { ...d.paint }, trim: d.trim, ink: d.ink, ...(d.shape && { shape: d.shape }), ...(d.builds && { builds: d.builds.map(b => ({ ...b })), build: d.build }) });
-const yardNew = id => yardCopy({ paint: yardStock(id), trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart, ...(allyShapes(id).length && { shape: allyShapes(id)[0].id }), ...(id === FIT_SHIP && { builds: Array.from({ length: SHIP_PARTS.builds }, buildNew), build: 0 }) });
+const yardNew = id => yardCopy({ paint: yardStock(id), trim: SHIPYARD.trims[0].id, ink: SHIPYARD.stripeStart, ...(allyShapes(id).length && { shape: allyShapes(id)[0].id }), ...(FIT_SHIPS.includes(id) && { builds: Array.from({ length: SHIP_PARTS.builds }, () => buildNew(id)), build: 0 }) });
 const yardInkOpen = (id, c) => !c.mastery || (SHIPYARD.ships[id].ally ? yardStripes(id) >= yardInkRank(c) : masteryLv(id) >= c.mastery);      // is this stripe color earned?
 const yardInkRank = c => SHIPYARD.stripesAt.filter(n => n <= c.mastery).length;          // the ally rank that earns it
 function yardLoad() {
@@ -28,7 +29,7 @@ function yardLoad() {
     if (SHIPYARD.trims.some(t => t.id === v.trim)) d.trim = v.trim;
     if (SHIPYARD.stripeColors.some(t => t.id === v.ink && yardInkOpen(id, t))) d.ink = v.ink;
     if (d.shape && allyShapes(id).some(t => t.id === v.shape)) d.shape = v.shape;
-    if (d.builds) { d.builds = d.builds.map((b, i) => buildClean(Array.isArray(v.builds) && v.builds[i])); d.build = clamp(v.build | 0, 0, d.builds.length - 1); }
+    if (d.builds) { d.builds = d.builds.map((b, i) => buildClean(Array.isArray(v.builds) && v.builds[i], id)); d.build = clamp(v.build | 0, 0, d.builds.length - 1); }
   }
 }
 function yardSave() { try { saveItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels })); } catch (e) {} }
@@ -126,7 +127,7 @@ function yardArt(id, fine) {
 
 // ---------- the page ----------
 const YARD_TABS = ["PARTS", "PAINT", "COLORS", "TRIM", "STRIPES", "ALLY"], yardTabs = id => SHIPYARD.ships[id].ally ? ["BOLTS", "RANK", "PAINT", "COLORS", "TRIM", ...(allyShapes(id).length ? ["SHAPE"] : [])] : YARD_TABS;
-let yardSel = YARD_SHIP, yardAlly = YARD_ALLIES[0];   // the ship being painted, and the ally on the second pad
+let yardSel = yardShip, yardAlly = YARD_ALLIES[0];   // the ship being painted, and the ally on the second pad
 let yardOpen = false, yardTab = "PARTS", yardSlot = 0, yardFamily = 0;
 const yardUndo = [];
 const YARD_UNDO_MAX = 40;
@@ -138,12 +139,14 @@ const yardName = id => SHIPYARD.ships[id].name || SHIPS.find(h => h.id === id).n
 const yardJobs = id => SHIPYARD.jobs.map(j => j.name === SHIPYARD.ships[id].stockJob ? { ...j, paint: yardStock(id) } : j);
 function yardSelect(id) {
   yardSel = id;
-  if (id !== YARD_SHIP) yardAlly = id;
+  if (SHIPYARD.ships[id].ally) yardAlly = id;
+  else if (id !== yardShip) { yardShip = id; partPick = ""; partPage = 0; yardAlly = shipWingman(SHIPS.find(h => h.id === id)).sprite; }
   boltSel = "";
   if (!yardTabs(id).includes(yardTab)) yardTab = SHIPYARD.ships[id].ally ? "BOLTS" : "PAINT";
   yardFindFamily();
 }
-function openYard() { yardOpen = true; yardSel = YARD_SHIP; yardAlly = shipWingman(SHIPS.find(h => h.id === YARD_SHIP)).sprite; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; partPage = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
+// opens on the ship you fly, or on the one last seen here
+function openYard() { yardOpen = true; if (YARD_SHIPS.includes(prShop.s2)) yardShip = prShop.s2; yardSel = yardShip; yardAlly = shipWingman(SHIPS.find(h => h.id === yardShip)).sprite; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; partPage = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
 function yardChange(fn) {
   const d = yard[yardSel], was = yardCopy(d);
   fn(d);
@@ -167,6 +170,12 @@ function yardLayout() {
 function yardCell(b, cols, rows, i, g) {
   const c = i % cols, r = Math.floor(i / cols), x0 = Math.round(b.x + c * (b.w + g) / cols), y0 = Math.round(b.y + r * (b.h + g) / rows);
   return { x: x0, y: y0, w: Math.round(b.x + (c + 1) * (b.w + g) / cols) - g - x0, h: Math.round(b.y + (r + 1) * (b.h + g) / rows) - g - y0 };
+}
+// the button that brings the other ship of yours onto the deck: under the ship's name, at the left
+const yardSwap = L => ({ x: L.deck.x + 4, y: yardNameY(L) + 7 * US + 9, w: Math.round(Math.min(L.deck.w * 0.45, 26 + 48 * US)), h: L.btn });
+function yardNameY(L) {                             // over the bay door, or under it when the letters don't fit there
+  const D = L.deck, over = HUD_TAP ? L.top : D.y + 6, band = D.y + Math.round(D.h * 0.13);
+  return over + 7 * US + 7 > band ? band + 11 : over;
 }
 // every button on the page: { r: where, act: what a tap does, ... how it is drawn }. Drawing and taps share this list.
 function yardButtons(L) {
@@ -194,19 +203,23 @@ function yardButtons(L) {
       () => { if (!yardInkOpen(yardSel, c)) { beep(160, 0.1); return; } yardChange(q => { q.ink = c.id; }); beep(988); },
       { label: yardInkOpen(yardSel, c) ? c.name : yardTab === "RANK" ? "RANK " + yardInkRank(c) : "MASTERY " + c.mastery, off: !yardInkOpen(yardSel, c), chip: c.color, on: d.ink === c.id, pic: n ? { ...d, ink: c.id } : null }));
   }
-  const flying = prShop.s2 === YARD_SHIP, F = i => yardCell(L.foot, 4, 1, i, L.g);
+  const flying = prShop.s2 === yardShip, F = i => yardCell(L.foot, 4, 1, i, L.g);
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
   add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); partPick = ""; statsDirty(); beep(440); }, { label: "UNDO", off: !yardUndo.length });
-  add(F(2), () => { beep(1180); startTestFlight(SHIPS.find(h => h.id === YARD_SHIP), yardTab === "PARTS" ? fitWith(fitOf(yard[YARD_SHIP]), partShown()) : null, yardSel === YARD_SHIP ? null : yardTestAlly()); }, { label: "TEST" });   // with the part or the bolt tapped, bought or not
+  add(F(2), () => { beep(1180); startTestFlight(SHIPS.find(h => h.id === yardShip), yardTab === "PARTS" ? fitWith(fitOf(yard[yardShip]), partShown()) : null, yardSel === yardShip ? null : yardTestAlly()); }, { label: "TEST" });   // with the part or the bolt tapped, bought or not
+  const mine = SHIPS.find(h => h.id === yardShip), locked = !shipOwned(yardShip), no = frameBlock(mine);
   add(F(3), () => {
     if (flying) { openPrep(); return; }
-    prShop.s2 = YARD_SHIP; prSave(); statsDirty(); beep(1180);
-  }, { label: flying ? "LAUNCH" : "FLY " + SHIPS.find(h => h.id === YARD_SHIP).name, go: true });
+    if (locked) { beep(frameTake(mine) ? 160 : 1180, 0.1); return; }
+    prShop.s2 = yardShip; prSave(); statsDirty(); beep(1180);
+  }, { label: locked ? no || "UNLOCK: " + mine.unlock.price : flying ? "LAUNCH" : "FLY " + mine.name, off: locked && !!no, go: !no });
+  const next = YARD_SHIPS[(YARD_SHIPS.indexOf(yardShip) + 1) % YARD_SHIPS.length];
+  if (next !== yardShip) add(yardSwap(L), () => { yardSelect(next); beep(880); }, { label: "SHOW " + yardName(next) });
   if (yardTab === "PARTS") return out;               // no ally on that deck
   const other = YARD_ALLIES[(YARD_ALLIES.indexOf(yardAlly) + 1) % YARD_ALLIES.length], w = Math.min(L.deck.w * 0.45, 26 + 48 * US);
   add({ x: Math.round(L.deck.x + L.deck.w - w - 4), y: L.wide ? Math.max(L.deck.y, HUD_TAP) + 6 : L.top, w: Math.round(w), h: L.btn }, () => { yardSelect(other); beep(880); }, { label: "SHOW " + yardName(other) });
   // the ally on the pad: fly with it, or unlock it first
-  const h = SHIPS.find(h => h.id === YARD_SHIP), A = ABILITIES.find(a => a.type === "wing" && a.sprite === yardAlly);
+  const h = SHIPS.find(h => h.id === yardShip), A = ABILITIES.find(a => a.type === "wing" && a.sprite === yardAlly);
   if (A && allyChoices(h).includes(A.id)) {
     const r = out[out.length - 1].r, picked = allyPick(h) === A.id, why = allyBlock(h, A.id);
     const under = r.y + 2 * r.h + L.g <= L.deck.y + L.deck.h - 2;     // no room there on a low deck: the corner at the left
@@ -220,7 +233,7 @@ function yardTap(q) {
   const L = yardLayout(), P = yardPads(L.deck), b = yardButtons(L).find(b => prIn(q, b.r));
   if (b) { b.act(); return; }
   if (yardTab === "PARTS") return;
-  for (const [c, id] of [[P.ship, YARD_SHIP], [P.ally, yardAlly]])
+  for (const [c, id] of [[P.ship, yardShip], [P.ally, yardAlly]])
     if (id !== yardSel && Math.hypot(q.x - c.x, q.y - c.y) <= P.r) { yardSelect(id); beep(660); return; }
 }
 
@@ -244,7 +257,7 @@ function paintRows(rows, colors, flat) {
 // the two landing pads: the same size and pixel scale k, the ship ahead and its ally behind, as big as the deck allows
 function yardPads(D) {
   const g = 5, x0 = D.x + 6, y0 = D.y + Math.round(D.h * 0.15) + 6, aw = D.w - 12, ah = D.y + D.h - y0 - 6, s = aw + ah + g;
-  const size = Math.floor(Math.min(aw, ah, s - Math.sqrt(Math.max(0, s * s - aw * aw - ah * ah + g * g)))), r = size / 2, px = Math.max(...[YARD_SHIP, yardAlly].map(id => SPR[yardSprite(id)].rows.length));
+  const size = Math.floor(Math.min(aw, ah, s - Math.sqrt(Math.max(0, s * s - aw * aw - ah * ah + g * g)))), r = size / 2, px = Math.max(...[yardShip, yardAlly].map(id => SPR[yardSprite(id)].rows.length));
   const k = Math.max(1, Math.floor((r - 6) / (px * 0.68)));
   const dy = ah - size, dx = Math.min(aw - size, Math.sqrt(Math.max(0, (size + g) ** 2 - dy * dy)) + aw * 0.03), l = x0 + (aw - size - dx) / 2 + r;
   return { r: Math.floor(r), k, ship: { x: Math.round(l), y: Math.round(y0 + r) }, ally: { x: Math.round(l + dx), y: Math.round(y0 + r + dy) } };
@@ -252,7 +265,7 @@ function yardPads(D) {
 // The deck: the bay door, the floor and the pads. Painted once for each screen size and picked pad.
 let yardDeckC = null, yardDeckKey = "";
 function yardDeck(L) {
-  const D = L.deck, key = [FW, FH, D.w, D.h, yardSel === YARD_SHIP, yardTab === "PARTS"].join();
+  const D = L.deck, key = [FW, FH, D.w, D.h, yardSel === yardShip, yardTab === "PARTS"].join();
   if (key === yardDeckKey) return yardDeckC;
   yardDeckKey = key;
   const c = yardDeckC = document.createElement("canvas"), g = c.getContext("2d"), dot = 1 / FINE;
@@ -275,7 +288,7 @@ function yardDeck(L) {
   const P = yardTab === "PARTS" ? partsDeck(D) : yardPads(D);
   [P.ship, P.ally].forEach((q, i) => {
     if (!q) return;
-    const sel = i === (yardSel === YARD_SHIP ? 0 : 1);
+    const sel = i === (yardSel === yardShip ? 0 : 1);
     disc("#1b2447", q.x, q.y, P.r); disc(sel ? "#62eaff" : "#53639a", q.x, q.y, P.r - 1); disc("#1b2447", q.x, q.y, P.r - (sel ? 4 : 3)); disc(sel ? "#2f3f78" : "#1c2548", q.x, q.y, P.r - 5);
     box("#33427a", q.x - 1, q.y - P.r + 7, 2, P.r * 2 - 14); box("#33427a", q.x - P.r + 7, q.y - 1, P.r * 2 - 14, 2);
   });
@@ -291,13 +304,13 @@ function drawYard(p) {
     ctx.globalAlpha = 0.45; ctx.drawImage(shade, x + o, y + o, s, s); ctx.globalAlpha = 1;
     ctx.drawImage(img, x, y, s, s);
   };
-  const fit = parts ? fitWith(fitOf(yard[YARD_SHIP]), partShown()) : undefined;        // the part tapped shows on the ship before it is bought or fitted
-  for (const [q, id] of [[P.ship, YARD_SHIP], [P.ally, yardAlly]]) if (q) place(yardPic(id, yard[id], "", fit), yardPic(id, yard[id], "#060916", fit), q);
+  const fit = parts ? fitWith(fitOf(yard[yardShip]), partShown()) : undefined;        // the part tapped shows on the ship before it is bought or fitted
+  for (const [q, id] of [[P.ship, yardShip], [P.ally, yardAlly]]) if (q) place(yardPic(id, yard[id], "", fit), yardPic(id, yard[id], "#060916", fit), q);
   if (parts) drawPartInfo(P.info);
-  const band = D.y + Math.round(D.h * 0.13), over = HUD_TAP ? L.top : D.y + 6, ty = over + 7 * ts + 7 > band ? band + 11 : over;   // over the bay door, or under it when the letters don't fit there
+  const ty = yardNameY(L);
   if (!parts || P.ship.y - P.r > ty + 7 * ts + 5) {     // not when a small deck's pad needs the room
     text(yardName(yardSel), D.x + 6, ty, "#ffffff", ts);
-    text(yardSel === YARD_SHIP ? "MASTERY " + masteryLv(YARD_SHIP) : "RANK " + yardStripes(yardSel), D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
+    text(yardSel === yardShip ? "MASTERY " + masteryLv(yardShip) : "RANK " + yardStripes(yardSel), D.x + 6, ty + 7 * ts, PLAYER_COL, 1);
   }
 
   for (const b of yardButtons(L)) {

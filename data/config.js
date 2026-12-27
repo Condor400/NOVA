@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 175,
+	balance: 176,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -167,12 +167,14 @@ const NOVA_CONFIG = {
 	//             Each does its own job; there are no pair bonuses.
 	//   growth    x how much this ship gains from mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
+	//   unlock    how you get a ship without a blueprint: { ship: the one you must have built, price: vault iridium }
 	//   starter   the ability it has from the start (left out: loadout.starter, section 5)
 	//   abilities the ones it can swap in once your Pilot Rank opens them (section 5). Only the
-	//             SPARROW has any: every other ship flies with its starter
+	//             SPARROW and the CONDOR have any: every other ship flies with its starter
 	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in section 5.
 	//   allies    more allies it can fly with instead, picked in the LAUNCH BAY: { id, ship: the ship you must have built,
-	//             price: vault iridium that unlocks it, once, in the SHIPYARD }
+	//             price: vault iridium that unlocks it, once for all
+	//             ships that list it, in the SHIPYARD }
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
@@ -206,6 +208,22 @@ const NOVA_CONFIG = {
 			boons: {},
 			sprite: "ship_sparrowFleet",
 			orbiters: ["shield1"]
+		},
+
+		// CONDOR: the Sparrow's heavy counterpart, on the Aegis's design. Slower to move and turn, with a shield and a level II
+		// shield drone from the start; its parts add the rest (data/parts.js)
+		{
+			name: "CONDOR",
+			unlock: { ship: "hull_bulwark", price: 14 },
+			growth: 1,
+			cls: "CORE",
+			weapon: "siege",
+			abilities: ["storm", "overdrive", "stasis", "arc"],
+			wingman: "wing",
+			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
+			boons: { velocity: -8, gyro: -10, shield: 1 },
+			sprite: "ship_condor",
+			orbiters: ["shield2"]
 		},
 
 		{
@@ -581,6 +599,38 @@ const NOVA_CONFIG = {
 			}
 		},
 
+		// CONDOR: heavy rounds that crack meteors apart, and a FLAK SHELL from the wings that bursts on impact
+		siege: {
+			name: "SIEGE CANNON",
+			look: "slug",
+			sound: "heavyPlasma",
+			count: 1,
+			spread: 0,
+			speedMul: 1.4,
+			lifeMul: 1.1,
+			gapMul: 1.3,
+			room: 1,
+			seek: { range: 120, turn: 1.2 },
+			heavyDmg: 1,
+			crumble: 0.25,
+			charged: {
+				name: "FLAK SHELL",
+				look: "shell",
+				sound: "flakShell",
+				flySound: "flyFlakShell",
+				fx: "flakShell",
+				burst: "#ff7a2a",
+				rearm: 2.1,
+				speedMul: 0.8,
+				lifeMul: 1.3,
+				dmg: 1,
+				pad: 1,
+				toEdge: true,
+				splash: 20,
+				seek: { range: 130, turn: 1.6 }
+			}
+		},
+
 		// HARBINGER: light bolts, and a HUNTER BOLT from the wings that turns toward its target
 		hunter: {
 			name: "HUNTER CANNON",
@@ -780,7 +830,7 @@ const NOVA_CONFIG = {
 				ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff", "#1a3a9a"]
 			}
 		},
-		// GUNSHIP FLAK SHELL: a thick column of smoke, lit orange at the motor, and sparks; a fireball, a shock ring out to the splash
+		// GUNSHIP AND CONDOR FLAK SHELL: a thick column of smoke, lit orange at the motor, and sparks; a fireball, a shock ring out to the splash
 		// reach (charged.splash), shrapnel and hanging smoke
 		flakShell: {
 			on: true,
@@ -1534,7 +1584,7 @@ const NOVA_CONFIG = {
 			desc: "SMALL AND MEDIUM METEORS BREAK ON YOU",
 			icon: "shield",
 			ships: ["hull_dart"], // Comet
-			hulls: ["heavy"], // Aegis, Starforge
+			hulls: ["heavy"], // Aegis, Starforge, Condor
 			mastery: 10,
 			price: 15,
 			mods: { plating: { add: 1 } }
@@ -1819,6 +1869,7 @@ const NOVA_CONFIG = {
 	// shipLines: one line for the Hangar and the LORE page (ids from shipIds)
 	shipLines: {
 		hull_sparrow: "STANDARD FLEET FIGHTER",
+		hull_condor: "HEAVY FLEET FIGHTER",
 		hull_dart: "HIGH-SPEED INTERCEPTOR",
 		hull_glider: "LOW-DRAG EXPLORATION FRAME",
 		hull_wisp: "PRECISION STRIKE FRAME",
@@ -1890,6 +1941,7 @@ const NOVA_CONFIG = {
 	//         death sounds (HULL_SOUNDS in sounds.js). Its gun sound comes from its weapon.
 	shipIds: {
 		"SPARROW": { id: "hull_sparrow", hull: "standard" },
+		"CONDOR": { id: "hull_condor", hull: "heavy" },
 		"COMET": { id: "hull_dart", hull: "light" },
 		"WRAITH": { id: "hull_glider", hull: "light" },
 		"PULSE": { id: "hull_wisp", hull: "light" },
@@ -1903,6 +1955,9 @@ const NOVA_CONFIG = {
 	shipLore: {
 		// SPARROW
 		hull_sparrow: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE, AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY, AND A SKYLARK BOLT UNDER EACH WING. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT.",
+
+		// CONDOR
+		hull_condor: "WHEN THE LAST AEGIS LEFT THE YARD, ITS BUILDERS ASKED WHAT A SPARROW WOULD BE IF IT NEVER HAD TO DODGE. THE CONDOR IS THE ANSWER: AEGIS PLATE ON A FRAME WITH OPEN MOUNTS, SO A PILOT CAN SWAP ITS NOSE, CORE, WINGS AND ENGINES AS FREELY AS A SPARROW'S. IT IS SLOW TO START AND SLOW TO TURN. ITS SIEGE CANNON CRACKS ROCK, ITS FLAK SHELLS CLEAR WHAT IS LEFT, AND NO TWO IN THE FLEET LOOK ALIKE.",
 
 		// COMET
 		hull_dart: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT.",

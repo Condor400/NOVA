@@ -20,6 +20,10 @@ const SHIPYARD = {
 			noseStripe: [5, 3],         // stripe 3: [row, how far out it reaches]
 			tailStripe: [27, 4]         // stripe 4: the same, round the engine
 		},
+		hull_condor: {
+			edge: [[8, 17], [19, 28]], wing: [9, 19], tip: 15, tail: 32,
+			wingStripes: [3, 8], noseStripe: [6, 4], tailStripe: [28, 5]
+		},
 		ship_wingman: {
 			ally: true, name: "WINGMAN",
 			stock: { hull: "#8fd4a4", glow: "#2ab86a", trim: "#5dff8a", glass: "#1f6a46", engine: "#ffb04a" }, stockJob: "ESCORT",

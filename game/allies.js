@@ -62,20 +62,20 @@ const allyMeta = A => A && ALLIES.bolts[A.id] ? [allyRank(A.id), Math.floor(ally
 
 // ---------- shapes ----------
 const allyShapes = sprite => ALLIES.shapes[sprite] || [];
-// the parts a design's shape is put together from, as a fit (game/parts.js); null: its own sprite
+// the parts a design's shape is put together from (the Sparrow's), as a fit (game/parts.js); null: its own sprite
 function shapeFit(sprite, d) {
   const p = (allyShapes(sprite).find(s => s.id === d.shape) || {}).parts;
-  return p ? Object.fromEntries(FIT_SLOTS.map(s => [s, [p[s] || fitStandard(s), 1]])) : null;
+  return p ? Object.fromEntries(FIT_SLOTS.map(s => [s, [p[s] || fitStandard(FIT_SHIPS[0], s), 1]])) : null;
 }
 
 // ---------- the pages in the Shipyard ----------
 const allyOfSprite = sprite => ABILITIES.find(a => a.type === "wing" && a.sprite === sprite && ALLIES.bolts[a.id]) || null;
 let boltSel = "";                                    // the bolt tapped ("" = the one it flies with)
 const boltShown = id => allyBolts(id).find(b => b.id === boltSel) || allyBolt(id) || allyBolts(id)[0];
-// the ally on the pad with the bolt tapped, for a test flight; null when the Sparrow can never fly with it
+// the ally on the pad with the bolt tapped, for a test flight; null when the ship on the deck can never fly with it
 function yardTestAlly() {
   const A = allyOfSprite(yardSel);
-  return A && allyChoices(SHIPS.find(h => h.id === YARD_SHIP)).includes(A.id) ? { id: A.id, bolt: boltShown(A.id).id } : null;
+  return A && allyChoices(SHIPS.find(h => h.id === yardShip)).includes(A.id) ? { id: A.id, bolt: boltShown(A.id).id } : null;
 }
 // BOLTS: a card for each, what the tapped one does, and its BUY or FIT button
 function boltLayout(L) {

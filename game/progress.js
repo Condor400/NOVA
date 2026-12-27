@@ -125,9 +125,25 @@ const runAbility = () => { const h = hullNow(); return state !== "title" && abil
 let allyTry = false;               // developer menu: every ally a ship can have is unlocked, at its top rank and with every bolt (never saved)
 const wingById = id => ABILITIES.find(a => a.id === id && a.type === "wing") || null;
 const allyChoices = h => [h.wingman, ...(h.allies || []).map(q => q.id)].filter(wingById);
-const allyOpen = (id, h) => id === h.wingman || allyTry || (prShop.al[h.id] || []).includes(id);
+const allyOpen = (id, h) => id === h.wingman || allyTry || Object.values(prShop.al).some(a => a.includes(id));      // unlocked once, for every ship that can have it
 const allyPick = h => { const id = prShop.ally[h.id]; return allyChoices(h).includes(id) && allyOpen(id, h) ? id : h.wingman; };
 const shipWingman = h => h ? wingById(allyPick(h)) : null;
+// a ship you unlock with iridium once another is built (ships[].unlock): why it can't be done now ("" if it can), and doing it
+function frameBlock(h) {
+  if (!h.unlock || shipOwned(h.id)) return "";
+  if (!shipOwned(h.unlock.ship)) return "BUILD " + SHIPS.find(s => s.id === h.unlock.ship).name;
+  return canPay({ gems: h.unlock.price, from: "vault" }) ? "" : "NEEDS " + h.unlock.price + " " + CURRENCY;
+}
+function frameTake(h) {
+  const why = frameBlock(h);
+  if (why || shipOwned(h.id)) return why;
+  prShop.own.push(h.id);
+  pay({ gems: h.unlock.price, from: "vault" }, "frame." + h.id);          // saves both
+  statMile("ship", h.id, "unlocked"); statsDirty();
+  return "";
+}
+// where a ship you don't have stands, in a few words
+const frameState = h => h.unlock ? "UNLOCK: " + (shipOwned(h.unlock.ship) ? h.unlock.price + " " + CURRENCY : SHIPS.find(s => s.id === h.unlock.ship).name + " FIRST") : "PARTS " + partsOf(h.id).length + "/" + blueprint(h.id).length;
 // the one this run flies with
 const runAlly = () => { const h = hullNow(); return state !== "title" && allyChoices(h).includes(prRun.al) ? wingById(prRun.al) : shipWingman(h); };
 // pick an ally, or unlock it first. Returns why it can't be done ("" once it is)
@@ -156,7 +172,7 @@ const prLvNeed = lv => 10 + 6 * lv + lv * lv;
 function prStart() {
   prRun = { boons: {}, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
-  prRun.fit = testFly && testFly.fit || fitOf(yard[FIT_SHIP]);
+  prRun.fit = testFly && testFly.fit || yardFit(prRun.s2);
   prRun.ab = abilityPick(SHIPS.find(h => h.id === prRun.s2)); prRun.al = testFly && testFly.ally ? testFly.ally.id : allyPick(SHIPS.find(h => h.id === prRun.s2));
   prChoice = null; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
@@ -250,7 +266,7 @@ function prLoadRun(d) {
   if (shipOwned(d.s2)) prRun.s2 = d.s2;
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
-  prRun.fit = fitClean(d.pt) || prRun.fit;
+  prRun.fit = fitClean(d.pt, prRun.s2) || yardFit(prRun.s2);
   prRun.ab = abilityChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.ab) ? d.ab : abilityPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.al = allyChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.al) ? d.al : allyPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.pending = clamp(d.p | 0, 0, 9); prRun.rerolls = clamp(d.r | 0, 0, 9);
@@ -357,8 +373,8 @@ let hangarOpen = false, hangSel = -1, hangLore = false;   // hangLore: the selec
 let hangBp = false, hangPart = -1;                        // b41: the BLUEPRINT page is up; the part row picked on it
 const HG_CLS_COL = { CORE: "#55eaff", FLEET: "#a58cff", PROTOTYPE: "#ff7ad9", FLAGSHIP: "#ffd23a" };
 // b43: 7+ frames (the first prototype) -> 4 shorter rows of cards (hgTall false)
-const hgTall = () => SHIPS.length <= 6, HG_PITCH = () => hgTall() ? 58 : 43;
-const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(i / 2) * HG_PITCH(), w: 112, h: HG_PITCH() - (hgTall() ? 4 : 2) });
+const hgTall = () => SHIPS.length <= 6, hgLow = () => SHIPS.length > 8, HG_PITCH = () => hgTall() ? 58 : hgLow() ? 34.5 : 43;     // more than 8: 5 rows, lower still
+const HG_CARD = i => ({ x: 6 + (i % 2) * 116, y: 29 + Math.floor(Math.floor(i / 2) * HG_PITCH()), w: 112, h: Math.floor(HG_PITCH()) - (hgTall() ? 4 : 2) });
 const HG_BACK = { x: 6, y: 226, w: 64, h: 18 }, HG_GO = { x: 170, y: 226, w: 64, h: 18 }, HG_ACT = { x: 74, y: 226, w: 92, h: 18 };
 const HG_LORE = { x: 186, y: 204, w: 48, h: 11 };          // LORE / FLEET toggle, right of the GUN line
 const HG_PANEL = { x: 6, y: 29, w: 228, h: 172 };          // the LORE page covers the frame cards
@@ -375,6 +391,7 @@ function hangarActLabel() {
   const h = SHIPS[hangSel];
   if (!h) return "";
   if (shipOwned(h.id)) return prShop.s2 === h.id ? "ACTIVE" : "EQUIP";
+  if (h.unlock) return frameBlock(h) || "UNLOCK: " + h.unlock.price;
   if (!hangBp) return "BLUEPRINT";
   return shipState(h.id) === "ready" ? "ASSEMBLE " + assembleCost(h.id) : missionsOf(h.id) ? "MISSIONS" : salv.track === h.id ? "TRACKED" : "TRACK";
 }
@@ -382,6 +399,12 @@ function hangarActLabel() {
 function hangarPick(i) {
   const h = SHIPS[i];
   if (!h || prShop.s2 === h.id) return;
+  if (!shipOwned(h.id) && h.unlock) {
+    const no = frameTake(h);
+    if (no) { prSay(no + (no.startsWith("BUILD") ? " FIRST" : " IN THE VAULT")); beep(160, 0.1); return; }
+    prShop.s2 = h.id; prSave(); statsDirty(); prSay(h.name + " JOINS THE FLEET. NOW ACTIVE.", "", 3); beep(988, 0.08); beep(1318, 0.12); beep(1760, 0.14);
+    return;
+  }
   if (!shipOwned(h.id)) {
     if (!hangBp) { hangBp = true; hangLore = false; hangPart = -1; prMsgT = 0; beep(880); return; }
     if (shipState(h.id) === "ready") {
@@ -457,16 +480,16 @@ function drawHangar(p) {
   else SHIPS.forEach((h, i) => {
     const b = HG_CARD(i), own = shipOwned(h.id), on = cur === h.id, sel = hangSel === i;
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : "#0b1422", sel ? "#ffffff" : on ? "#52e6ff" : "#29445a");
-    const T = hgTall(), bx = b.x + (T ? 56 : 42), Y = T ? [7, 17, 28, 35, 43] : [4, 12, 20, 27, 34];
-    ctx.fillStyle = "#050b13"; if (T) ctx.fillRect(b.x + 3, b.y + 3, 48, 48); else ctx.fillRect(b.x + 3, b.y + 3, 35, 35);
-    drawShipPic(p, sel || on ? time * 1.2 : 0, h.id, T ? b.x + 11 : b.x + 4, T ? b.y + 10 : b.y + 4);
+    const T = hgTall(), bx = b.x + (T ? 56 : 42), Y = T ? [7, 17, 28, 35, 43] : hgLow() ? [3, 10, 17, 0, 24] : [4, 12, 20, 27, 34];
+    ctx.fillStyle = "#050b13"; if (T) ctx.fillRect(b.x + 3, b.y + 3, 48, 48); else ctx.fillRect(b.x + 3, b.y + 3, 35, b.h - 6);
+    drawShipPic(p, sel || on ? time * 1.2 : 0, h.id, T ? b.x + 11 : b.x + 4, T ? b.y + 10 : b.y + Math.round(b.h / 2) - 16);
     text(h.name, bx, b.y + Y[0], "#ffffff");
     text(h.cls + " FRAME", bx, b.y + Y[1], HG_CLS_COL[h.cls] || "#9a98b8");
     if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + Y[1], masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
     text(abilityLine(h), bx, b.y + Y[2], "#ffd27a");   // the abilities it can fly with
-    text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", bx, b.y + Y[3], hangarGrowCol(h), 1);
+    if (Y[3]) text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", bx, b.y + Y[3], hangarGrowCol(h), 1);
     const st = shipState(h.id), tk = salv.track === h.id;
-    text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : st === "ready" ? "READY TO BUILD" : (tk ? "TRACKED " : "PARTS ") + partsOf(h.id).length + "/" + blueprint(h.id).length,
+    text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : st === "ready" ? "READY TO BUILD" : tk ? "TRACKED " + partsOf(h.id).length + "/" + blueprint(h.id).length : h.unlock ? frameState(h).slice(8) : frameState(h),
       bx, b.y + Y[4], on ? "#62eaff" : own ? "#a58cff" : st === "ready" ? "#ffd23a" : tk ? "#c8902c" : "#6b7280");
   });
   // the selected (or active) frame's gun and orbiters: they come with the frame
@@ -484,7 +507,7 @@ function drawHangar(p) {
     });
   }
   if (hangSel >= 0) {
-    const lab = hangarActLabel(), live = lab !== "ACTIVE", afford = !/^ASSEMBLE/.test(lab) || prBankN >= +lab.slice(9);
+    const lab = hangarActLabel(), live = lab !== "ACTIVE", afford = !/^(ASSEMBLE|BUILD|NEEDS)/.test(lab) || /^ASSEMBLE/.test(lab) && prBankN >= +lab.slice(9);
     prBox(HG_ACT.x, HG_ACT.y, HG_ACT.w, HG_ACT.h, live && afford ? "#102a36" : "#111116", live && afford ? "#52e6ff" : "#444455");
     text(lab, HG_ACT.x + HG_ACT.w / 2, HG_ACT.y + 7, live && afford ? "#62eaff" : "#777777", 1, "center");
   }
@@ -516,7 +539,7 @@ function drawHangarLore(p, h) {
   text(h.name, b.x + 58, b.y + 6, "#ffffff", 2);
   text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
   text(shipLine(h) || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
-  text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : "PARTS " + partsOf(h.id).length + "/" + blueprint(h.id).length, b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : "#c8902c");
+  text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : frameState(h), b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : "#c8902c");
   const rt = shipRatings(h);                                 // FLIGHT+GUN rating: now, and at top mastery with every upgrade
   text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", b.x + 58, b.y + 49, hangarGrowCol(h));
   text("RATING " + rt.now + " (MAX " + rt.max + ")", b.x + 118, b.y + 49, "#aab8ca");
@@ -556,7 +579,7 @@ function drawHangarBlueprint(p, h) {
     prBox(r.x, r.y, r.w, r.h, "#0b1422", "#527087");
     text(s, r.x + r.w / 2, r.y + 7, "#ffffff", 1, "center");
   }
-  if (!bp) { text("NO BLUEPRINT: THE STARTER IS ALWAYS YOURS", b.x + 58, b.y + 32, "#aab8ca"); return; }
+  if (!bp) { text(h.unlock ? (own ? "NO BLUEPRINT: IT IS YOURS" : frameState(h)) : "NO BLUEPRINT: THE STARTER IS ALWAYS YOURS", b.x + 58, b.y + 32, "#aab8ca"); return; }
   const n = partsOf(h.id).length, all = bp.parts.length;
   text(own ? "BUILT" : st === "ready" ? "ALL PARTS IN: ASSEMBLE IT" : "SALVAGED " + n + "/" + all + (salv.track === h.id ? "  TRACKED" : ""), b.x + 58, b.y + 31, st === "ready" ? "#ffd23a" : "#aab8ca");
   text((missionsOf(h.id) ? "" : "RARE PARTS: ") + bp.from, b.x + 58, b.y + 42, "#8ea9c4");

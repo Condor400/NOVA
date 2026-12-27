@@ -263,6 +263,24 @@ const SPRITES = {
 		]
 	},
 
+	ship_condor: {
+		rows: [ // CONDOR: the Aegis's plates on a frame that takes parts (data/parts.js)
+			"......M......",
+			"......M......",
+			".....AMM.....",
+			".....MDD.....",
+			"....MMcDM....",
+			"....DMDMK....",
+			"...MMAAMMM...",
+			"..AMMMADMDM..",
+			".AMMDAMDDMDM.",
+			"MMMDMMMDDDMDM",
+			"MDMDDMKDDDMDD",
+			"DDDD..E..KDKK",
+			"............."
+		]
+	},
+
 	ship_sparrowCompact: {
 		rows: [ // compact Sparrow
 			"....A....",

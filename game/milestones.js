@@ -9,9 +9,10 @@
    row: [time (s since 1970), kind, id, value, waves, runs, secs, waves cleared in the ship (mastery rows only), 1 in a run with cheats or tuning]
    Waves, runs and secs count from the start of the log. Kinds:
      part      part id, its level (1 = bought)
-     partsmax  "fitted" (every part on the ship is at its top level) or "all", the levels owned; the first time only
+     partsmax  "fitted" (every part on the ship is at its top level) or "all", the levels owned; the first time only.
+               Those are the Sparrow's; another ship's have its id behind them ("all.hull_condor")
      mastery   ship id, level          rank   "pilot", rank
-     shippart  ship id, part id        ship   ship id, how it came ("built")
+     shippart  ship id, part id        ship   ship id, how it came ("built", or "unlocked" with iridium)
      allyrank  ally id, rank          bolt   ally id, bolt id
      upgrade   ship id, upgrade id     win    ship id, the finale's wave
      dev       a developer menu cheat, by its button's name */
@@ -32,7 +33,8 @@ function mileTotals() {
 function mileNow() {
   return { t: Math.round(Date.now() / 1000), ...mileTotals(), vault: prBankN, scrap: prScrap, rank: prRank(), xp: Math.floor(prRankXP), best: prBest,
     mastery: Object.fromEntries(SHIPS.filter(h => masteryXP(h.id) > 0).map(h => [h.id, [masteryLv(h.id), Math.round(masteryXP(h.id))]])),
-    parts: { ...partLevels }, fitted: Object.values(fitOf(yard[FIT_SHIP])), levels: mileLevels(),
+    parts: { ...partLevels }, fitted: Object.values(yardFit(FIT_SHIPS[0])), levels: mileLevels(FIT_SHIPS[0]),
+    fits: Object.fromEntries(FIT_SHIPS.slice(1).map(id => [id, Object.values(yardFit(id))])),
     ships: SHIPS.filter(h => shipOwned(h.id)).map(h => h.id), salvage: salv.parts, upgrades: prShop.up, allies: { ...pilot.ally }, bolts: prShop.bolts };
 }
 // begins the log if this profile has none (a new profile, or the first launch with one)
@@ -52,25 +54,25 @@ function statMile(kind, id, value) {
   mileSave(L);
 }
 
-// [levels owned, levels there are] of the parts that can be leveled
-function mileLevels() {
-  const all = SHIP_PARTS.parts.filter(p => p.grow);
+// [levels owned, levels there are] of a ship's parts that can be leveled
+function mileLevels(ship) {
+  const all = SHIP_PARTS.parts[ship].filter(p => p.grow);
   return [all.reduce((s, p) => s + Math.max(p.standard ? 1 : 0, partLevels[p.id] | 0), 0), all.length * FIT_MAX];
 }
 // after a part is fitted or leveled: is everything fitted, or every part there is, at its top level for the first time?
 function mileParts() {
   if (fitTry || testFly) return;
-  const L = mileLoad(), [n, all] = mileLevels();
+  const L = mileLoad(), id = yardShip, [n, all] = mileLevels(id), key = k => id === FIT_SHIPS[0] ? k : k + "." + id;
   if (!L) return;
   const had = id => L.ev.some(r => r[1] === "partsmax" && r[2] === id);
-  if (!had("fitted") && Object.values(fitOf(yard[FIT_SHIP])).every(([id, lv]) => lv >= partMax(id))) statMile("partsmax", "fitted", n);
-  if (!had("all") && n >= all) statMile("partsmax", "all", n);
+  if (!had(key("fitted")) && Object.values(yardFit(id)).every(([id, lv]) => lv >= partMax(id))) statMile("partsmax", key("fitted"), n);
+  if (!had(key("all")) && n >= all) statMile("partsmax", key("all"), n);
 }
 
 // ---------- the vault: in by source, out by what it bought ----------
 function mileSpentOn(what) {
   const [kind, id] = String(what || "other").split("."), P = kind === "part" && FIT_PART[id];
-  return P ? (P.slot === "weapon" ? "gun" : P.standard || partLevels[id] ? "level" : "part") : kind === "fab" ? "fabricate" : kind === "assemble" || kind === "bolt" ? kind : "upgrade";
+  return P ? (P.slot === "weapon" ? "gun" : P.standard || partLevels[id] ? "level" : "part") : kind === "fab" ? "fabricate" : kind === "assemble" || kind === "frame" || kind === "bolt" ? kind : "upgrade";
 }
 onEcon((type, d) => {
   const add = (side, key, n) => {
