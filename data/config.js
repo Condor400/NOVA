@@ -948,6 +948,10 @@ const NOVA_CONFIG = {
 	//   usePrice    a use of an ability without a price of its own (custom ones)
 	//   useCores    the same for its ability cores
 	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perShop: 3, perExit: 5, lifePrices: [3, 4, 5], usePrice: 5, useCores: 2 },
+	// TEST FLIGHT (game/testflight.js): secs long, among the aliens and meteors of wave `wave`. aliens: at least this
+	// many are always still to come. A fast meteor comes after firstComet s, then every cometGap s. It starts with a
+	// full signature streak and every ability use.
+	testFlight: { secs: 60, wave: 6, aliens: 8, firstComet: 6, cometGap: 13 },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
 		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes

@@ -28,7 +28,7 @@ function yardLoad() {
     if (d.builds) { d.builds = d.builds.map((b, i) => buildClean(Array.isArray(v.builds) && v.builds[i])); d.build = clamp(v.build | 0, 0, d.builds.length - 1); }
   }
 }
-function yardSave() { try { localStorage.setItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels })); } catch (e) {} }
+function yardSave() { try { saveItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels })); } catch (e) {} }
 
 // ---------- a design's art ----------
 const yardStripes = id => { if (SHIPYARD.ships[id].ally) return 0; const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
@@ -187,10 +187,11 @@ function yardButtons(L) {
       () => { if (!yardInkOpen(YARD_SHIP, c)) { beep(160, 0.1); return; } yardChange(q => { q.ink = c.id; }); beep(988); },
       { label: yardInkOpen(YARD_SHIP, c) ? c.name : "MASTERY " + c.mastery, off: !yardInkOpen(YARD_SHIP, c), chip: c.color, on: d.ink === c.id, pic: n ? { ...d, ink: c.id } : null }));
   }
-  const flying = prShop.s2 === YARD_SHIP, F = i => yardCell(L.foot, 3, 1, i, L.g);
+  const flying = prShop.s2 === YARD_SHIP, F = i => yardCell(L.foot, 4, 1, i, L.g);
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
   add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); partPick = ""; statsDirty(); beep(440); }, { label: "UNDO", off: !yardUndo.length });
-  add(F(2), () => {
+  add(F(2), () => { beep(1180); startTestFlight(SHIPS.find(h => h.id === YARD_SHIP), yardTab === "PARTS" ? fitWith(fitOf(yard[YARD_SHIP]), partShown()) : null); }, { label: "TEST" });   // with the part tapped, bought or not
+  add(F(3), () => {
     if (flying) { openPrep(); return; }
     prShop.s2 = YARD_SHIP; prSave(); statsDirty(); beep(1180);
   }, { label: flying ? "LAUNCH" : "FLY " + SHIPS.find(h => h.id === YARD_SHIP).name, go: true });

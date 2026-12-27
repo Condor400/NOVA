@@ -110,6 +110,7 @@ const MENU = {
       "Every ship has one ability of its own. The SPARROW is the exception: it starts with " + abilityById(CFG.loadout.starter).name + ", opens more as your Pilot Rank rises, and flies with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and time or kills never bring one back. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more. All of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
       "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. With no room for another use, one use's worth of cores waits until you fire.",
       "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perShop + " extra ships or ability uses there, and " + CFG.loadout.perShop + " at each depot. Whatever you carry is lost if you die.",
+      "TEST FLIGHT, in the LAUNCH BAY and the SHIPYARD, is a " + CFG.testFlight.secs + " second flight to try a ship. In the SHIPYARD it flies with the part you tapped, even one you don't own. Nothing you do there counts.",
       "The menu button is at the top left; the speaker at the top right mutes.",
       "#THE ROUTE",
       "An expedition is three ACTS of five waves. Clear a wave and a WORMHOLE opens: on the LEFT to the second wave, on the RIGHT to the third, at the TOP to the fourth. Fly into it to come out in the next sector. It draws you in when you are close, and nothing can hit you while it is open. After the fourth wave the boss comes to you, and beating it blows you into the next act.",
@@ -220,6 +221,7 @@ const MENU_SAVE_KEY = "arcade." + GAME_ID + ".save";
 const MENU_ITEMS = [["RESUME", () => menuClose()], ["ACHIEVEMENTS", () => menuGo("ach")],
   ["SETTINGS", () => menuGo("set")], ["CONTROLS", () => menuGo("pad")], ["HOW TO PLAY", () => menuGo("howto")],
   ["RETURN TO TITLE", () => menuReturnToTitle()]];
+const MENU_ITEMS_TEST = [...MENU_ITEMS.slice(0, -1), ["END TEST FLIGHT", () => menuReturnToTitle()]];
 for (const [k, v] of Object.entries({ ",": "000000000010100", "(": "001010010010001", ")": "100010010010100",
   "?": "111001010000010", "<": "001010100010001", ">": "100010001010100", "%": "101001010100101", ";": "000010000010100" })) if (!FONT[k]) FONT[k] = v;   // a few extra glyphs for menu text
 const mnuC = document.createElement("canvas");
@@ -246,7 +248,7 @@ const menuPageOX = () => mnu.view === "main" ? 0 : Math.max(0, Math.floor((FW - 
 const menuPageOY = () => mnu.view === "main" ? HUD_TAP : Math.max(0, Math.floor((FH - H * US) / 2));
 
 const menuPlaying = () => state !== "title" && state !== "gameover";
-const menuItemsForView = () => menuPlaying() ? MENU_ITEMS : [["CLOSE", MENU_ITEMS[0][1]]].concat(MENU_ITEMS.slice(1, -1));
+const menuItemsForView = () => menuPlaying() ? (testFly ? MENU_ITEMS_TEST : MENU_ITEMS) : [["CLOSE", MENU_ITEMS[0][1]]].concat(MENU_ITEMS.slice(1, -1));
 function menuOpen(view) {
   if (!mnu.open) {
     mnu.pausedIt = false;
@@ -276,17 +278,17 @@ function menuReadSave() {
   menuDropSave();
   return null;
 }
-function menuDropSave() { try { localStorage.removeItem(MENU_SAVE_KEY); } catch (e) {} }
+function menuDropSave() { if (!testFly) try { localStorage.removeItem(MENU_SAVE_KEY); } catch (e) {} }
 // write the game in progress (at each wave start, on pause and when the app is hidden), so
 // closing the app mid-run offers RESUME next launch. Game over and RETURN TO TITLE drop it.
 function menuWriteSave() {
-  if (!menuPlaying() || !ship) return;
+  if (!menuPlaying() || !ship || testFly) return;
   let data = null;
   try { data = MENU.save(); } catch (e) { return; }
   if (!data) { menuDropSave(); return; }               // the last ship is going down: nothing to come back to
   const r = { v: 1, at: Date.now(), data, line: MENU.saveLine(data), secs: Math.round((Date.now() - playStart) / 1000),
     earned: earnedThisGame.slice(), stat: achStat, run: runSt };
-  try { localStorage.setItem(MENU_SAVE_KEY, JSON.stringify(r)); } catch (e) {}
+  try { saveItem(MENU_SAVE_KEY, JSON.stringify(r)); } catch (e) {}
 }
 // NEW GAME instead of RESUME: the saved run goes into the run history as a quit
 function menuAbandonSave(r) {
@@ -715,17 +717,24 @@ function drawMain(col) {
 }
 function mainPick(i) { const it = menuItemsForView()[i]; if (it) it[1](); }
 function menuReturnToTitle() {
+  if (testFly) { menuClose(); endTestFlight(); return; }
   // b40 (Connor): quitting loses the purse (unbanked iridium), like a game over; the run is recorded as a quit.
   menuDropSave();
   if (state === "play" || state === "dying") {
     try { prWaveReached(wave); losePurse("quit"); prSave(); } catch (e) {}
     statsEnd(score, "quit");                         // kept in the run history marked as a quit (for balancing)
   }
+  runSt = null; runSummary = null;
+  clearField();
+  menuClose();
+}
+// back on the title screen, with an empty field
+function clearField() {
   prChoice = null; paused = false;
-  state = "title"; ship = null; runSt = null; runSummary = null;
+  state = "title"; ship = null;
   shots = []; eshots = []; rocks = []; raiders = []; mines = []; comets = [];
   gems = []; particles = []; popups = []; boss = null; orbiters = []; flitters = []; blastRings = []; cometDue = false;
-  mnu.pausedIt = false; menuClose();
+  mnu.pausedIt = false;
 }
 
 function drawResume(col) {

@@ -29,7 +29,7 @@ function pilotLoad() {
   if (!pilot.seen) pilot.seen = prRank();          // ranks reached before this update pay nothing
   while (pilot.chal.length < 3) pilot.chal.push(chalNew());
 }
-function pilotSave() { try { localStorage.setItem(PILOT_KEY, JSON.stringify(pilot)); } catch (e) {} }
+function pilotSave() { try { saveItem(PILOT_KEY, JSON.stringify(pilot)); } catch (e) {} }
 
 // ---------- the Codex: lore for every boss, elite and area you have met ----------
 const CODEX = [
@@ -52,7 +52,7 @@ const CODEX = [
   ...AREAS.heat.filter(h => h.event && AREAS.events[h.event]).map(h => ({ key: "event." + h.event, kind: "SECTOR EVENT", name: h.short || h.name, col: AREAS.eventCol, lore: AREAS.events[h.event].lore })),
 ];
 function codexSee(key) {
-  if (pilot.codex[key] || !CODEX.some(c => c.key === key)) return;
+  if (testFly || pilot.codex[key] || !CODEX.some(c => c.key === key)) return;
   pilot.codex[key] = 1;
   if (state !== "title" && key !== "area." + AREAS.start) pilotToast({ kind: "codex", text: "CODEX", sub: CODEX.find(c => c.key === key).name, col: "#9a98b8" });
 }
@@ -108,7 +108,7 @@ const chalGoal = c => CHAL[c.id].n[c.tier];
 const chalText = c => CHAL[c.id].text.replace("{n}", chalGoal(c));
 // something happened that challenges may count. best challenges keep the highest value seen.
 function pilotEvent(ev, n = 1) {
-  if (state === "title") return;
+  if (state === "title" || testFly) return;
   jobEvent(ev, n);                                 // a depot contract counts the same events (game/depot.js)
   pilot.chal.forEach((c, i) => {
     const t = CHAL[c.id];
@@ -140,7 +140,7 @@ medalRunStart();
 // x, y: where it was earned (a kill): it floats up from there; with none it joins the top-left list
 function medal(id, x, y) {
   const m = MEDAL[id];
-  if (!m || state === "title" || !medalRun) return;
+  if (!m || state === "title" || testFly || !medalRun) return;
   const T = PILOT.tiers[m.tier];
   medalRun.got[id] = (medalRun.got[id] | 0) + 1; medalRun.n++;
   pilot.medals[id] = (pilot.medals[id] | 0) + 1;
