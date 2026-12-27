@@ -16,8 +16,8 @@ let beatTimer = 0, beatFlip = false, thrustSnd = 0;
 let warpRequest = false;                       // the WARP ability (its config entry) was used: jump at the next update
 let stars = [];
 // abilities, clean-wave streak, orbiters and Flitters
-let cleanRun = 0, waveLost = false, lastUsed = false, ironUsed = false;
-let ironTimer = 0, lastLightTimer = 0;
+let cleanRun = 0, waveLost = false, lastUsed = false;
+let lastLightTimer = 0;
 let abUses = CFG.loadout.freeUses, useWait = 0, abCores = 0;   // abCores: ability cores toward the next use; uses of the run's ability left, s until the next one can fire (game/abilities.js)
 let nova = null, novaId = 0, seekers = [];
 let lance = null;
@@ -204,11 +204,16 @@ function steer(dt) {
     if (s.overHold > 0) s.overHold -= dt;
     s.over = Math.max(0, Math.min(s.over, Math.hypot(s.vx, s.vy) - st.topSpeed) - (s.overHold > 0 ? 0 : s.overDecay * dt));
   }
+  if (!(s.over > 0)) s.slung = 0;
+  const hyper = hyperRam();
+  if (hyper && !s.hyper) { popup(s.x, s.y - 14, "HYPER RAM"); sfx.charged(); }
+  s.hyper = hyper;
   s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
 }
+// KINETIC PLATING at hyper speed: thrown past PLR.hyperRam x top speed by a black hole (ship.slung, game/events.js)
+const hyperRam = () => ship.slung && ship.over > 0 && S().plating > 0 && shipSpeed() > S().topSpeed * PLR.hyperRam;
 function updateShip(dt) {
   const s = ship;
-  if (ironTimer > 0) ironTimer = Math.max(0, ironTimer - dt);
   if (lastLightTimer > 0) lastLightTimer = Math.max(0, lastLightTimer - dt);
   if (useWait > 0) {
     useWait = Math.max(0, useWait - dt);

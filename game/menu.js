@@ -16,12 +16,12 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, ss: lost ? 0 : sigStreak };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, iron: ironUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
+      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyOut ? allyOut.recharge || 0 : allyTimer), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, plate: depotPlate, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the depot's contract and counter item
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run stats
-    if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; s.iron = false; }
+    if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; }
     else s.left = raidersLeft;
     s.rocks = rocks.map(r => [r.size, Math.round(r.x), Math.round(r.y), +r.vx.toFixed(1), +r.vy.toFixed(1), r.seed, r.iron ? r.hp : 0]);
     return s;
@@ -36,7 +36,7 @@ const MENU = {
     abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, CFG.loadout.useGap); abCores = Math.max(0, s.cores | 0); mergeCores();
     const ally = slotAbility(ALLY_SLOT);
     allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
-    lastUsed = !!s.last; ironUsed = !!s.iron;
+    lastUsed = !!s.last;
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
     const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
@@ -88,6 +88,7 @@ const MENU = {
       "#CHALLENGES AND MASTERY",
       "You always have three challenges. Progress carries over between missions, and finishing one pays XP and vault " + CURRENCY + " and brings a new one.",
       "The XP you earn in a ship also levels that ship's MASTERY (shown as M1 to M10 in the Hangar). Each level adds a small perk to that ship only.",
+      "At MASTERY 10 a ship can buy its one permanent upgrade, on its INFO page in the HANGAR. " + CFG.shipUpgrades.map(u => u.name + ": " + SHIPS.filter(h => upgradesFor(h).includes(u)).map(h => h.name).join(", ")).join(". ") + ". KINETIC PLATING is always on: small and medium meteors break on the hull and on orbiters. When a black hole throws you to hyper speed, the hull glows and regular aliens break on it too.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames.",
       "Each frame also has a GROWTH rate (shown on its Hangar card): how much it gains from mastery in speed, thrust, fuel, turning, fire rate and range. The SPARROW starter grows at the normal rate, NOVA PRIME (the endgame flagship) grows the most, and the strong fleet frames grow slower. Shields, spare ships and drones never scale.",

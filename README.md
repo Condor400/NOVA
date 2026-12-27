@@ -140,7 +140,7 @@ Each ship's sounds come from its weapon and its hull class, set in `data/config.
 A ship's final stats are worked out like this:
 
 ```
-base (stats) → the ship's boons → mastery perks → the ship's own upgrades (`shipUpgrades`)
+base (stats) → the ship's boons → mastery perks → the ship's own upgrade (`shipUpgrades`, bought in the Hangar at its `mastery`)
 ```
 
 Every modifier has the same shape, `{ statName: { add, pct, mul } }`, and the values are **per level**:

@@ -552,7 +552,7 @@ const EV_TYPES = {
       // how far past top speed it can throw you: a stage's own limit opens up as you pass closer to the horizon
       const k = L.close ? clamp((L.close[1] - (g.d - v.h)) / (L.close[1] - L.close[0]), 0, 1) : 1, base = top * E.sling.max;
       const sp = Math.hypot(ship.vx, ship.vy), over = Math.min(base + (Math.max(top * L.max, L.least) - base) * k - top, sp - top);
-      if (over > (ship.over || 0)) ship.over = over;
+      if (over > (ship.over || 0)) { ship.over = over; ship.slung = 1; }   // slung: this speed came from the hole
       ship.overDrag = L.drag; ship.overDecay = L.decay; ship.overHold = 0.1;   // no wearing off while it still pulls
     },
     // a violet streak behind the ship while it runs faster than its engine can push it
