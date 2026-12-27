@@ -63,12 +63,13 @@ function fitBoons(fit) {
   return out;
 }
 
-// The main gun a ship flies with. A fitted gun reads everything from its entry in WEAPONS, but its signature bolt is the ship's own.
+// The main gun a ship flies with. A fitted gun reads everything from its entry in WEAPONS, but its signature bolt is the ship's own, or that of a part with `bolt`.
 const fitGuns = new Map();
 function shipGun(h, fit = shipFit(h)) {
-  const own = WEAPONS[h.weapon] || WEAPONS.blaster, id = fit && FIT_PART[fit.weapon[0]].weapon, w = id && WEAPONS[id];
-  if (!w || w === own) return own;
-  const key = h.weapon + ">" + id;
+  const id = fit && FIT_PART[fit.weapon[0]].weapon, mine = WEAPONS[h.weapon] || WEAPONS.blaster, w = id && WEAPONS[id] || mine;
+  const bolt = fit && FIT_PART[fit.guns[0]].bolt, own = WEAPONS[bolt] || mine;       // the gun the bolt comes from
+  if (w === own) return own;
+  const key = (bolt || h.weapon) + ">" + (id || h.weapon);
   let g = fitGuns.get(key);
   if (!g) fitGuns.set(key, g = Object.create(w, { charged: { get: () => {
     const C = own.charged, x = k => (C[k] || 1) * (own[k] || 1) / (w[k] || 1);           // a bolt's speed and life are x its gun's
@@ -108,6 +109,8 @@ function fitArt(fit) {
       a[kind] = G;
     }
     const at = FIT_PART[fit.guns[0]].gunAt;
+    const rack = FIT_PART[fit.guns[0]].rackAt;
+    if (rack) for (const side of [-1, 1]) fitRack(a, side, rack);
     if (at) for (const q of [].concat(at)) for (const side of [-1, 1]) fitGun(a, side, q);
     a = { plain: a.plain.map(r => r.join("")), fine: a.fine.map(r => r.join("")) };
   }
@@ -123,6 +126,17 @@ function fitGun(a, side, at) {
   for (let j = top + 4, on = 0; j < F.length && on < 4 && j < top + 12; j++) {
     if (F[j][c] !== ".") on++;
     F[j][c - 1] = "5"; F[j][c] = "6"; F[j][c + 1] = "8";
+  }
+}
+// a bolt rack in the same place: a pod with a small star on its tip
+function fitRack(a, side, at) {
+  const P = a.plain, F = a.fine, x = (P.length - 1) / 2 + side * at, y = Math.max(2, P.findIndex(r => r[x] !== ".")), c = x * 3 + 1, top = (y - 2) * 3;
+  P[y - 1][x] = "D"; P[y - 2][x] = "B";
+  const put = (r, y) => { for (let i = 0; i < 3; i++) F[y][c - 1 + i] = r[i]; };
+  ["wvw", "v1v", "wVw", "888"].forEach((r, j) => put(r, top + j));
+  for (let j = top + 4, on = 0; j < F.length && on < 3 && j < top + 14; j++) {       // the pod, down onto the wing
+    if (F[j][c] !== ".") on++;
+    put(on === 3 ? "457" : "346", j);
   }
 }
 // where trim and stripes go on a fitted ship: data/shipyard.js, with what its parts say instead
