@@ -237,7 +237,7 @@ const AREAS = {
   // Codex entry. Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
   // THE CORNER STAR: one star follows the run: dying in a top corner (left or right, picked per run), joined by a second star
-  // in the other corner until the two collide, then in the
+  // that circles it until the two collide, then in the
   // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js), then low in the middle as a black hole (events.blackhole.spot).
   // acts: [first sector, last sector, event], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
@@ -251,8 +251,9 @@ const AREAS = {
     loot: { maxSecs: 10, settleSecs: 0.8 },
     acts: [[1, 4, "supernova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
     pay: { gems: 4, points: 2500 },
-    arrive: { supernova: 2.2, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
+    arrive: { supernova: 3.2, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
+    whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
   // b72: RANDOM ENCOUNTERS (heat rows marked random: the derelict, the convoy). One roll a wave, beside the event,
   // then one of them by weight. [from wave, chance per wave], first row that fits. Never on a boss wave.
@@ -334,16 +335,21 @@ const AREAS = {
       open: [5, 8], warn: 1.2, shut: 0.5, gone: [1.5, 2.5],
       burst: { id: "portal", radius: 44, secs: 0.3, push: 40, bossDamage: 0, blastSound: "evPortal" },
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
-    // a dying star in a top corner, and from the act's second sector a second one in the other corner. Both throw flares. In the
+    // a dying star in a top corner, and from the act's second sector a second one circling it. Both throw flares. In the
     // last sector the first counts down to a SUPERFLARE, and twinFuse s after its front has left the field the second one blows.
     // Clear the wave before the first blows (escapeGems), or hide in the shadow of a big or XL meteor when the shockwave rolls
     // across, then get round the rock for the second. It kills outright (no shield saves you), and so does flying off an edge to
     // come out behind the front. The blast clears raiders it catches.
     // stages, by sector of the act: grow = how swollen they are (0..1), flares = s between one star's flares, blast = the countdown,
     //   twin = the second star's size (x the first's; none = it isn't there yet)
+    //   orbit = [how wide the two circle each other (1 = out to both corners), s a full turn takes]: tighter and faster each sector
+    // orbit: y = px down its middle line is, tilt = px the near side dips under it and the far side rises over it, depth = how much bigger the
+    //   near star looks (and smaller the far one). It slows over ease s and stands still holdAt s before the first superflare, with the stars
+    //   on opposite sides, until both have blown
     // boss: the stage in the boss fight right after the act (the Spindle's): the one star the two became
     // merged: that star. size as below, y = px of its middle from the top edge, rise = px it starts lower, where the stars met, riseSecs = s to climb
-    supernova: { stages: [{ grow: 0 }, { grow: 0.2, flares: [12, 16], twin: 0.5 }, { grow: 0.4, flares: [9, 12], twin: 0.75 }, { grow: 0.6, flares: [10, 14], blast: true, twin: 1 }],
+    supernova: { stages: [{ grow: 0 }, { grow: 0.2, flares: [12, 16], twin: 0.5, orbit: [1, 64] }, { grow: 0.4, flares: [9, 12], twin: 0.75, orbit: [0.82, 54] }, { grow: 0.6, flares: [10, 14], blast: true, twin: 1, orbit: [0.64, 44] }],
+      orbit: { y: 4, tilt: 24, depth: 0.15, ease: 4, holdAt: 3 },
       boss: { grow: 0.4, flares: [4, 7], merged: true },
       merged: { size: [112, 20], y: -48, rise: 82, riseSecs: 1.8 },
       twinFuse: 3.5,

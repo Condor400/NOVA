@@ -1173,7 +1173,7 @@ const EV_TYPES = {
 
   // ------------------------------------------------------------------
   // THE DYING STARS (id supernova): v is the first one, in its top corner. From the act's second sector v.twin is a second
-  // star in the other corner. Both throw flares; in the last sector each blows a SUPERFLARE, one after the other: hide in a
+  // star, and the two circle each other along the top on a tilted orbit (stage.orbit, spin()). Both throw flares; in the last sector each blows a SUPERFLARE, one after the other: hide in a
   // big meteor's shadow, then get round it. They collide in the arrival scene (game/star.js), and the boss fight has the
   // one merged star (stage.merged). Everything below but start, update, clear and the draw hooks works on one star at a time
   // ------------------------------------------------------------------
@@ -1196,7 +1196,32 @@ const EV_TYPES = {
       const w = v.twin = { side: v.side === "left" ? "right" : "left", t: 0, fade: 1, won: false, size: E.size.map(z => z * k), hue: this.hues.red };
       w.stage = { grow: v.stage.grow, flares: v.stage.flares };
       this.setup(w, E, FW - v.x, v.y, rnd(10, 13));
+      // v.ang: how far round the orbit the first star is; 0 = out on its own side, level with the other one.
+      // In a countdown it sets off early enough to be exactly there when the orbit stops for the superflares
+      const O = E.orbit, run = v.stage.blast ? v.fuse - O.holdAt : 0;
+      v.turn = 1; v.close = 0;
+      v.ang = v.stage.blast ? -Math.PI * 2 / v.stage.orbit[1] * (run - O.ease / 2) : 0;
+      this.place(v, E);
     },
+    // move the two round their orbit for dt s. It slows to a stop for the superflares (so the shadows hold still) and picks up again after them
+    spin(v, E, dt, live) {
+      const O = E.orbit, S2 = this.suns(v), up = S2.some(s => s.ph === "blast" || s === v.twin && s.stage.blast);
+      if (live && up) v.turn = 0;
+      else if (live && v.stage.blast) v.turn = clamp((v.left - O.holdAt) / O.ease, 0, 1);
+      else v.turn = Math.min(1, v.turn + dt / O.ease);
+      v.ang += Math.PI * 2 / v.stage.orbit[1] * v.turn * dt;
+      this.place(v, E);
+    },
+    // v.close: 0 = on the orbit, 1 = met in the middle (the collision scene). near: how much bigger the star on the near side looks
+    place(v, E) {
+      const O = E.orbit, c = crashSpot(), q = v.close, a = FW / 2 * v.stage.orbit[0] * (1 - q), dir = v.side === "left" ? -1 : 1;
+      for (const [s, th] of [[v, v.ang], [v.twin, v.ang + Math.PI]]) {
+        const dep = Math.sin(th) * (1 - q);
+        s.x = c.x + dir * Math.cos(th) * a; s.y = O.y + (c.y - O.y) * q + dep * O.tilt; s.near = 1 + O.depth * dep;
+      }
+    },
+    // how far a front from (x, y) runs before it has left the field
+    farFrom: (x, y) => Math.hypot(Math.max(Math.abs(x), Math.abs(FW - x)), Math.max(Math.abs(y), Math.abs(PH - y))) + 40,
     // the running event's stars: one or two
     suns: v => v.twin ? [v, v.twin] : [v],
     // start a star's countdown
@@ -1205,25 +1230,25 @@ const EV_TYPES = {
       v.x = x; v.y = y; v.fl = null; v.flT = flT; v.fuse = 1; v.left = Infinity;
       v.ph = "fuse"; v.R = 0; v.flash = 0; v.warned = false; v.outside = false;
       v.thump = 0; v.lastBeat = 0; v.locked = [];
-      v.far = Math.hypot(Math.max(Math.abs(v.x), Math.abs(FW - v.x)), Math.max(Math.abs(v.y), Math.abs(PH - v.y))) + 40;
+      v.near = 1; v.far = this.farFrom(x, y);
     },
     // how swollen it is, 0..1: its stage's size, up to full while the countdown runs and back again as the superflare runs out
     grown(v) {
       if (v.ph === "blast") return v.stage.grow + (1 - v.stage.grow) * Math.max(0, 1 - v.R / v.far);
       return v.stage.blast ? v.stage.grow + (1 - v.stage.grow) * (1 - v.left / v.fuse) : v.stage.grow;
     },
-    // FLARES (E.flare): a marked wedge, then a front of fire down it
+    // FLARES (E.flare): a marked wedge, then a front of fire down it. It stays where it was marked (f.x, f.y) while its star moves on
     flares(v, E, dt, hold) {
       const F = E.flare, f = v.fl, live = ship && ship.alive;
       if (!f) {
-        if (!hold && (v.flT -= dt) <= 0 && live) { v.fl = { th: Math.atan2(ship.y - v.y, ship.x - v.x), warn: F.warn, R: 0 }; v.thump = 1; sfx.novaTick(); }
+        if (!hold && (v.flT -= dt) <= 0 && live) { v.fl = { x: v.x, y: v.y, far: this.farFrom(v.x, v.y), locked: [], th: Math.atan2(ship.y - v.y, ship.x - v.x), warn: F.warn, R: 0 }; v.thump = 1; sfx.novaTick(); }
         return;
       }
       if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.R = this.starR(v, E); v.thump = 1; sfx.cometBlast(); codexSee("flare"); } return; }
       const R0 = f.R; f.R += F.speed * dt;
       const caught = (x, y, rad) => {
-        const d = Math.hypot(x - v.x, y - v.y), a = Math.atan2(y - v.y, x - v.x) - f.th;
-        return d > R0 && d <= f.R && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < F.arc / 2 && !this.shadowed(v, x, y, rad);
+        const d = Math.hypot(x - f.x, y - f.y), a = Math.atan2(y - f.y, x - f.x) - f.th;
+        return d > R0 && d <= f.R && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < F.arc / 2 && !this.shadowed(f, x, y, rad);
       };
       if (shipFree() && ship.inv <= 0 && !novaShield() && caught(ship.x, ship.y, shipR())) {
         if (guardUp) hurt("star flare");
@@ -1234,19 +1259,20 @@ const EV_TYPES = {
       }
       for (const s of eshots) if (caught(s.x, s.y, 0)) s.life = 0;
       for (const l of flitters.slice()) if (caught(l.x, l.y, 1)) killFlitter(l, true);
-      if (f.R > v.far) { v.fl = null; v.flT = rnd(v.stage.flares[0], v.stage.flares[1]); }
+      if (f.R > f.far) { v.fl = null; v.flT = rnd(v.stage.flares[0], v.stage.flares[1]); }
     },
     drawFlare(v, E, front) {
       const f = v.fl, F = E.flare;
       if (!f) return;
-      const x = v.x, y = v.y + TOP, a = v.fade, h = F.arc / 2;
+      const x = f.x, y = f.y + TOP, a = v.fade, h = F.arc / 2;
       ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, FW, PH); ctx.clip();
       if (!front) {
         const k = f.warn > 0 ? 1 - f.warn / F.warn : 1;
         ctx.globalAlpha = a * (f.warn > 0 ? 0.07 + 0.13 * k * (Math.floor(time * 10) % 2 ? 1 : 0.6) : 0.12); ctx.fillStyle = v.hue.wedge;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, v.far, f.th - h, f.th + h); ctx.closePath(); ctx.fill();
-        for (const s of [-h, h]) evLine(x, y, x + Math.cos(f.th + s) * v.far, y + Math.sin(f.th + s) * v.far, 1, v.hue.edge, a * (0.25 + 0.45 * k));
-        this.shadows(v, a * 0.5 * k, null, f.th);
+        const r0 = f.warn > 0 ? 0 : Math.max(0, f.R - 28);   // behind the front the wedge is spent
+        ctx.beginPath(); ctx.arc(x, y, f.far, f.th - h, f.th + h); ctx.arc(x, y, r0, f.th + h, f.th - h, true); ctx.closePath(); ctx.fill();
+        for (const s of [-h, h]) evLine(x + Math.cos(f.th + s) * r0, y + Math.sin(f.th + s) * r0, x + Math.cos(f.th + s) * f.far, y + Math.sin(f.th + s) * f.far, 1, v.hue.edge, a * (0.25 + 0.45 * k));
+        this.shadows(f, a * 0.5 * k, null, f.th);
       } else if (f.warn <= 0) {
         ctx.globalCompositeOperation = "lighter";
         for (const [d, w, col, al] of [[18, 20, v.hue.fire[1], 0.35], [7, 10, v.hue.fire[2], 0.6], [1, 3, "#ffffff", 0.95]]) {
@@ -1284,7 +1310,7 @@ const EV_TYPES = {
       const k = this.grown(v), Z = v.size;
       let R = Z[0] + Z[1] * k + Math.sin(time * (2 + 12 * k)) * (1 + 3 * k) + v.thump * 6;
       if (v.ph === "fuse" && E.quiet && v.left < E.quiet) R *= 0.55 + 0.45 * Math.max(0, v.left / E.quiet);
-      return R;
+      return R * v.near;
     },
     quiet: (v, E) => v.ph === "fuse" && !v.won && E.quiet > 0 && v.left <= E.quiet,
     hush(v, E) { return this.suns(v).some(w => this.quiet(w, E)); },
@@ -1296,10 +1322,11 @@ const EV_TYPES = {
       const w = v.twin, S2 = this.suns(v);
       if (w) { w.t = v.t; w.fade = v.fade; w.won = v.won; }
       if (v.rise) v.y = E.merged.y + v.rise * Math.pow(clamp(1 - v.t / E.merged.riseSecs, 0, 1), 2);
+      if (w) this.spin(v, E, dt, live);
       const hold = S2.some(s => s.ph === "blast" || s.left <= E.warn);   // no new flares round a superflare
       for (const s of S2) this.step(s, E, dt, live, hold);
       if (w && live && v.ph === "blast" && v.R > v.far) this.arm(w, E.twinFuse);   // the first front has left the field: the second star is next
-      for (const s of S2) if (s.ph === "blast" && s.R > s.far) { s.ph = "fuse"; s.left = Infinity; s.stage = { grow: s.stage.grow }; s.locked = []; }   // spent: it burns on
+      for (const s of S2) if (s.ph === "blast" && s.R > s.far) { s.ph = "fuse"; s.left = Infinity; s.stage = { grow: s.stage.grow, orbit: s.stage.orbit }; s.locked = []; }   // spent: it burns on
     },
     step(v, E, dt, live, hold) {
       if (v.ph === "fuse") {
@@ -1317,7 +1344,7 @@ const EV_TYPES = {
         if (v.left <= E.warn && !this.quiet(v, E) && time - v.lastBeat > 1) { v.lastBeat = time; v.thump = 1; sfx.novaTick(); }
         if (v.left <= 0) {
           if (E.lockShadows) this.lock(v);
-          v.ph = "blast"; v.flash = 0.7; v.R = 0; v.outside = true; sfx.supernova(); statPower("supernova");
+          v.ph = "blast"; v.flash = 0.7; v.R = 0; v.outside = true; v.far = this.farFrom(v.x, v.y); sfx.supernova(); statPower("supernova");
           spark(clamp(v.x, 0, FW), clamp(v.y, 0, PH), "#ffffff", 40, 160, 0.8);
         }
         return;
@@ -1367,7 +1394,16 @@ const EV_TYPES = {
       sfx.gem();
     },
     sky(v, E) { for (const s of this.suns(v)) this.skySun(s, E); },
-    back(v, E) { for (const s of this.suns(v)) this.backSun(s, E); },
+    back(v, E) {
+      for (const s of this.suns(v).sort((a, b) => a.near - b.near)) this.backSun(s, E);   // the near star passes in front
+      if (v.stage.merged) this.plate(v.fade, 86, 15);
+      else if (v.twin) this.plate(v.fade * clamp((150 - Math.min(Math.abs(v.x - FW / 2), Math.abs(v.twin.x - FW / 2))) / 40, 0, 1), 60, 8);
+    },
+    // a star behind the sector's name and the boss's hull bar: a dark plate so they read
+    plate(a, w, h) {
+      if (a <= 0) return;
+      ctx.globalAlpha = 0.75 * a; ctx.fillStyle = "#1a0810"; ctx.fillRect(Math.round(FW / 2) - w, TOP, w * 2, h); ctx.globalAlpha = 1;
+    },
     front(v) { for (const s of this.suns(v)) this.frontSun(s); },
     hud(v, E) { for (const s of this.suns(v)) this.hudSun(s, E); },
     skySun(v, E) {
@@ -1378,12 +1414,6 @@ const EV_TYPES = {
       if (v.ph === "blast") evGlow(x, y, Math.max(1, v.R), [[0, rgba(v.hue.fire[2], 0.12)], [0.6, rgba(v.hue.fire[1], 0.22)], [0.98, rgba(v.hue.fire[1], 0.4)], [1, rgba(v.hue.fire[1], 0)]], a * clamp((v.far + 60 - v.R) / 120, 0, 1));
     },
     backSun(v, E) {
-      this.disc(v, E);
-      if (v.stage.merged) {                          // it hangs behind the sector's name and the boss's hull bar: a dark plate so they read
-        ctx.globalAlpha = 0.75 * v.fade; ctx.fillStyle = "#1a0810"; ctx.fillRect(Math.round(v.x) - 86, TOP, 172, 15); ctx.globalAlpha = 1;
-      }
-    },
-    disc(v, E) {
       const a = v.fade, x = v.x, y = v.y + TOP;
       const k = this.grown(v), R = this.starR(v, E), late = v.ph === "fuse" && v.left <= E.warn, hush = this.quiet(v, E);
       // every big meteor throws a shadow. That's where you hide. b64: faint all through the countdown, full at the end
@@ -1471,9 +1501,8 @@ const EV_TYPES = {
       if (v.ph !== "fuse") return;
       const s = Math.ceil(v.left), late = v.left <= E.warn, hush = this.quiet(v, E);
       const col = hush ? "#ffffff" : late ? (Math.floor(time * 8) % 2 ? "#ffffff" : "#ff5a3a") : "#ffcf7a";
-      // beside the star, out of its glare: below and in from the corner
-      const R = v.size[0] + v.size[1];
-      const lx = v.side === "left" ? R + 26 : FW - R - 26, ty = 22;
+      // under the star, out of its glare
+      const lx = Math.round(clamp(v.x, 40, FW - 40)), ty = Math.round(v.y + (v.size[0] + v.size[1]) * v.near) + 16;
       text("SUPERFLARE", lx, ty - 6 + TOP, col, 1, "center");
       text(hush ? "..." : String(s), lx, ty + 2 + TOP, col, late ? 2 : 1, "center");
     },
