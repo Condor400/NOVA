@@ -224,7 +224,7 @@ A run record holds:
 | `c`, `xp`, `xl`, `rk1` | Iridium banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
 | `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42), "mission" = won on a mission. |
 | `mi` | Missions taken: [ship id, part ids joined by + (one part before balance 146), the sector it was taken after, 1 won / 0 not]. |
-| `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after bonuses, lost at game over or quit, withdrawn from the vault at launch]. |
+| `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after bonuses, lost at game over or quit, withdrawn from the vault at launch or at the bank]. |
 
 
 ## Asset viewer

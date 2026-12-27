@@ -827,7 +827,8 @@ function updateAlly(dt) {
     allyTimer = (allyOut.recharge || 0) * allyUsed; allyOut = null; allyUsed = 1;
   }
   if (allyTimer <= 0 || paths || slide || depot || allyLocked()) return;
-  allyTimer -= dt;
+  const fast = depotTimedOn("ally");                // ALLY OVERHAUL, from a depot
+  allyTimer -= dt * (fast ? fast.speed : 1);
   if (allyTimer > 0) return;
   allyTimer = 0;
   const A = slotAbility(ALLY_SLOT);

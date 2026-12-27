@@ -106,14 +106,16 @@ const AREAS = {
   // last boss of the expedition, where you can bank and choose a mission.
   // LEAVE DEPOT brings you back up to the next wave.
   // Iridium you collect is counted on the HUD and carried between stops.
-  //   items: what is on sale. give: life, use, orbiters or shield   max: buys per run
-  //   cost: iridium; each buy of the same item costs costStep more (0.5 = +50%). Extra ships and ability
-  //   uses have no cost here: their prices and the limit at each stop are CFG.loadout and abilities[].price
-  //   needs: "orbiters" = only on ships with orbiters
+  //   items: what is on sale. give: life, use, streak, ally or core   max: buys per run
+  //   cost: iridium. Extra ships and ability uses have no cost here: their prices and the limit at
+  //   each stop are CFG.loadout and abilities[].price
+  //   waves: it works for this many waves after the stop, and is sold once a stop:
+  //     streak  a fast meteor that gets away takes nothing off the signature streak (losing a ship still ends it)
+  //     ally    the wingman or gunship recharges speed x as fast
   //   exit: false = not sold at the depot before a mission (nor is the parts broker there)
+  //   sold: false = never on sale, only a contract's pay
   // ===================================================================
   depot: {
-    costStep: 0.5,
     aheadSecs: 1.2,    // "SUPPLY DEPOT AHEAD" shows this long (after the wave is won) before the dive
     // the station: stationR px, sitting stationY of the way down the field,
     // clear of where the ship comes in, and at least stationGap px below the entry point
@@ -121,8 +123,9 @@ const AREAS = {
     items: [
       { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", max: 6, give: "life" },
       { id: "charge", name: "ABILITY USE", desc: "ONE MORE USE OF YOUR ABILITY", max: 99, give: "use" },
-      { id: "drones", name: "DRONE REFIT", desc: "BRING BACK LOST ORBITERS", cost: 1, max: 9, give: "orbiters", needs: "orbiters", exit: false },
-      { id: "plate", name: "BARRIER PLATE", desc: "A SHIELD FOR THE NEXT SECTOR", cost: 1, max: 9, give: "shield", exit: false },
+      { id: "streak", name: "STREAK LOCK", desc: "FOR 5 WAVES A MISSED METEOR CAN'T LOWER YOUR STREAK", cost: 4, max: 9, give: "streak", waves: 5, exit: false },
+      { id: "ally", name: "ALLY OVERHAUL", desc: "FOR 5 WAVES YOUR ALLY RECHARGES TWICE AS FAST", cost: 4, max: 9, give: "ally", waves: 5, speed: 2, exit: false },
+      { id: "core", name: "ABILITY CORE", desc: "ONE ABILITY CORE", max: 99, give: "core", sold: false },
     ],
     // the INTEL page names the next boss and sells one counter item for that fight
     // (cost: purse iridium, one per fight; it is used up when that boss dies). hint = what to do in the fight.
@@ -143,10 +146,10 @@ const AREAS = {
     jobOffer: 2,
     jobs: [
       { id: "elites", name: "ELITE HUNT", desc: "KILL 3 ELITES", ev: "elite", need: 3, pays: ["charge"] },
-      { id: "clean", name: "CLEAN SWEEP", desc: "CLEAR 2 WAVES WITHOUT LOSING A SHIP", ev: "clean", need: 2, pays: ["plate"] },
-      { id: "boss", name: "FLAWLESS KILL", desc: "BEAT THE NEXT BOSS WITHOUT LOSING A SHIP", ev: "bossClean", need: 1, pays: ["charge", "plate"] },
-      { id: "gems", name: "PROSPECTOR", desc: `PICK UP 8 ${CURRENCY}`, ev: "gem", need: 8, pays: ["plate"] },
-      { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 3 COMETS", ev: "comet", need: 3, pays: ["plate"] },
+      { id: "clean", name: "CLEAN SWEEP", desc: "CLEAR 2 WAVES WITHOUT LOSING A SHIP", ev: "clean", need: 2, pays: ["core"] },
+      { id: "boss", name: "FLAWLESS KILL", desc: "BEAT THE NEXT BOSS WITHOUT LOSING A SHIP", ev: "bossClean", need: 1, pays: ["charge", "core"] },
+      { id: "gems", name: "PROSPECTOR", desc: `PICK UP 8 ${CURRENCY}`, ev: "gem", need: 8, pays: ["core"] },
+      { id: "comets", name: "COMET CHASER", desc: "SHOOT DOWN 3 COMETS", ev: "comet", need: 3, pays: ["core"] },
     ],
   },
 

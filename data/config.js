@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 158,
+	balance: 159,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -941,9 +941,9 @@ const NOVA_CONFIG = {
 	//   starter     the ability of every ship without a starter of its own
 	//   freeUses    ability uses every run starts with
 	//   useGap      s after firing before it can fire again
-	//   withdraw    the most vault iridium one launch can take along
+	//   withdraw    the most vault iridium one launch can take along. The depot with the bank fills you up to this much
 	//   perLaunch   extra ships + ability uses you can buy before a launch
-	//   perShop     the same at a depot
+	//   perShop     items you can buy at a depot (not the parts broker or the counter item)
 	//   perExit     the same at the depot before a mission (the one with the bank)
 	//   lifePrices  the run's first, second and third extra ship
 	//   usePrice    a use of an ability without a price of its own (custom ones)
@@ -1586,7 +1586,7 @@ const NOVA_CONFIG = {
 		warpSecs: 0.45, // warpSecs: how long a WARP jump takes
 		warpInvulnSecs: 1, // can't be hit for this long after a WARP jump lands
 		// seconds you can't be hit after something saves you from a hit
-		shieldInvulnSecs: 1, // a shield took it (ship shield, Barrier Plate, shield orbiter)
+		shieldInvulnSecs: 1, // a shield took it (ship shield, shield orbiter)
 		lastLightInvulnSecs: 1.5, // LAST LIGHT cancelled it
 		hyperRam: 1.15, // KINETIC PLATING breaks aliens above this x top speed, reached off a black hole's slingshot
 		deathSecs: 1.6, // after your ship blows up, before the next one (or game over)

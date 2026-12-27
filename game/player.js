@@ -291,7 +291,7 @@ function sigStreakHit() {                                             // you des
   if (state === "play") sigStreakSet(sigStreak + 1);
 }
 function sigStreakMiss() {                                            // one got away (updateComets)
-  sigStreakSet(sigStreak - CFG.sigStreak.drop);
+  if (!depotTimedOn("streak")) sigStreakSet(sigStreak - CFG.sigStreak.drop);   // STREAK LOCK, from a depot
 }
 // true when the next round takes a signature bolt with it: once it has re-armed on a streak, or always in OVERDRIVE
 const boltReady = w => !!(w && w.charged) && (!!abOver || (wingTimer <= 0 && sigRate() > 0));
