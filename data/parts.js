@@ -56,6 +56,8 @@ const SHIP_PARTS = {
 	//           signature bolt, at its own speed and reach. NOVA LAUNCHER is left out: it fires nothing but signature bolts.
 	//   about   what the numbers don't show, for the page
 	//   gunAt   two guns on the wings' front edge, this many pixels out from the center line; [a, b]: four
+	//   rackAt  the same for two bolt racks, each with a star on its tip
+	//   bolt    the ship fires this gun's signature bolt (an id in weapons, data/config.js) instead of its own, with any main gun
 	//   legend  a LEGENDARY part, made from this ship (its id): it can be bought once you have flown that ship from wave 1
 	//           through wave 15. No weakness (compact makes up for the pixels its shape adds to the hitbox), and only legendMax of them fit at once
 	//   guides  where trim and stripes go, when not where data/shipyard.js has them for this ship
@@ -478,6 +480,12 @@ const SHIP_PARTS = {
 				about: "FOUR BARRELS IN TURN, SHOTS PASS SMALL METEORS",
 				boons: { pierce: 1, chain: 15, compact: 3 }, grow: { rapid: 1, chain: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: [2, 4]
+			},
+			{
+				id: "guns_prime", slot: "guns", name: "PRIME", legend: "hull_arrow", bolt: "nova",
+				about: "ITS SIGNATURE SHOT IS THE NOVA BOLT, WITH ANY MAIN GUN",
+				boons: { compact: 2 }, grow: { rapid: 1, range: 3 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				rackAt: 3
 			},
 			{ id: "weapon_autocannon", slot: "weapon", name: "AUTOCANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
 			{ id: "weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "VERY FAST, SHORT REACH" },
@@ -1123,6 +1131,12 @@ const SHIP_PARTS = {
 				about: "FOUR BARRELS IN TURN, SHOTS PASS SMALL METEORS",
 				boons: { pierce: 1, chain: 15, compact: 3 }, grow: { rapid: 1, chain: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: [3, 5]
+			},
+			{
+				id: "condor_guns_prime", slot: "guns", name: "PRIME", legend: "hull_arrow", bolt: "nova",
+				about: "ITS SIGNATURE SHOT IS THE NOVA BOLT, WITH ANY MAIN GUN",
+				boons: { compact: 2 }, grow: { rapid: 1, range: 3 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				rackAt: 5
 			},
 			{ id: "condor_weapon_siege", slot: "weapon", name: "SIEGE CANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, CRUMBLES METEORS, SEEKS" },
 			{ id: "condor_weapon_autocannon", slot: "weapon", name: "AUTOCANNON", weapon: "autocannon", about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
