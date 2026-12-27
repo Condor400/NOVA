@@ -749,6 +749,7 @@ const EV_TYPES = {
     // the beams keep the hive's heartbeat: once the rest is over it spins up on the next beat and fires on the
     // warnBeats-th beat after that (never sooner than warn s). While they burn, every beat makes them surge.
     beat(v) {
+      MAGNETAR.beat(v);
       if (!v.stage.beams) return;
       if (v.ph === "off" && v.pt <= 0) this.spinUp(v);
       else if (v.ph === "warn") { v.flare = 1; v.beats--; if (v.beats <= 0 && v.pt <= 0) this.fire(v); }
@@ -834,6 +835,7 @@ const EV_TYPES = {
       if (v.stage.drift && live) this.drift(v, v.stage.drift, dt);
       this.place(v);
       if (live && v.stage.pull) this.gravity(v, E, v.stage.pull, dt);
+      MAGNETAR.update(v, dt, live);
       if (v.stage.burst) this.bursts(v, v.stage.burst, dt);
       if (live && v.stage.push && v.ph !== "off" && shipFree()) this.repel(v, v.stage.push, dt);
       const kick = v.ph === "warn" ? 1 + 0.6 * v.flare : 1;   // a kick of spin on every beat of the spin-up
@@ -913,6 +915,7 @@ const EV_TYPES = {
     },
     back(v, E) {
       const a = v.fade, main = v.stage.colors[1];
+      if (v.stage.field) MAGNETAR.drawField(v);
       if (v.stage.pull) {                            // three arms of dust, falling in and wound round by its spin
         const R = v.reach * 0.62;
         ctx.fillStyle = ctx.strokeStyle = main; ctx.lineCap = "round";
@@ -980,9 +983,11 @@ const EV_TYPES = {
     },
     front(v, E) {
       const [deep, main, pale] = v.stage.colors, B = v.stage.burst;
+      if (v.stage.tether) MAGNETAR.drawTethers(v);
+      let crust = 0;                                 // how far its crust has cracked, 0..1
       if (B) {
         if (!v.ring && v.ph === "off" && v.pt < B.warn && !v.won) {     // the warning: rings close in on the star
-          const k = clamp(1 - v.pt / B.warn, 0, 1);
+          const k = crust = clamp(1 - v.pt / B.warn, 0.02, 1);
           for (const off of [0, 0.25]) { ctx.globalAlpha = v.fade * (0.35 + 0.6 * k); pixRing(v.x, v.y, 7 + 60 * Math.max(0, 1 - k - off * (1 - k)), Math.floor(time * 16) % 2 ? "#ffffff" : main, 48, 1, -time * 4); }
           ctx.globalAlpha = 1;
           text("MAGNETIC BURST", v.x, v.y + TOP + 14, Math.floor(time * 8) % 2 ? "#ffffff" : main, 1, "center");
@@ -1028,6 +1033,7 @@ const EV_TYPES = {
         const an = v.roll + i * Math.PI / 2, L = (i % 2 ? 5 : 10) + beat * 4;
         for (let t = 2; t < L; t++) { ctx.fillStyle = t < 4 ? "#ffffff" : main; pip(x + Math.cos(an) * t, y + Math.sin(an) * t, 1); }
       }
+      if (crust) { MAGNETAR.drawCrust(v, crust); return; }
       if (FINE > 1) { fineDisc(v.x, v.y, 2.6, "#dffaff"); ctx.globalAlpha = a; fineDisc(v.x, v.y, 1.9, "#ffffff"); ctx.globalAlpha = 1; return; }
       ctx.fillStyle = "#ffffff"; ctx.fillRect(snap(x) - 1, snap(y) - 1, 3, 3);
       ctx.fillStyle = "#dffaff"; ctx.fillRect(snap(x) - 2, snap(y), 5, 1); ctx.fillRect(snap(x), snap(y) - 2, 1, 5);
