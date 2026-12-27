@@ -6,6 +6,7 @@
 
 const MEDAL = Object.fromEntries(PILOT.medals.map(m => [m.id, m]));
 const MEDAL_CHAIN = PILOT.medals.filter(m => m.chain), MEDAL_STREAK = PILOT.medals.filter(m => m.streak).sort((a, b) => a.streak - b.streak);
+const MEDAL_WAVES = PILOT.medals.filter(m => m.waves).sort((a, b) => a.waves - b.waves);
 const MEDAL_AB = PILOT.medals.filter(m => m.ab);
 const CHAL = Object.fromEntries(PILOT.challenges.map(c => [c.id, c]));
 const PILOT_KEY = "arcade." + GAME_ID + ".pilot";
@@ -258,6 +259,11 @@ function medalSectorClear() {
   if (heat >= 3 && !waveLost) medal("trial");
   if (heat > 0) pilotEvent("heatClear");
   pilotEvent("area." + area.id);
+}
+// n waves cleared in a row without losing a ship (game/main.js counts them; RESUME keeps the count)
+function medalCleanRun(n) {
+  const top = MEDAL_WAVES[MEDAL_WAVES.length - 1];
+  for (const m of MEDAL_WAVES) if (m.waves === n || (m === top && n % m.waves === 0)) medal(m.id);
 }
 function medalSectorStart() { if (medalRun) medalRun.gems = 0; pilotEvent("wave", wave); pilotSave(); }
 function medalGameOver() { pilotEvent("score", score); pilotSave(); }
