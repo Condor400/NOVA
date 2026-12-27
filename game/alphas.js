@@ -98,14 +98,44 @@ function flyAlpha(a, dt) {
   if (a.pcool > 0) a.pcool -= dt;
   const st = a.st;
   ALPHA_TYPES[a.kind].update(a, a.D, dt, ship && ship.alive && state === "play");
+  if (a.st !== "lunge" && a.st !== "flee") alphaOffStars(a, a.D, dt);
   if (a.st !== st && ALPHA_RUNS.includes(a.st)) statAlphaAdd(a.kind, "runs");
   if (a.st === "flee" || !alphaList().includes(a)) return;
   if (!a.in && a.x > 0 && a.x < FW && a.y > 0 && a.y < PH) a.in = true;
   if (a.in) { a.x = wrapX(a.x); a.y = wrapY(a.y); }
 }
-// a push away from the black hole's pull and from pulsar beams; a live beam that catches it scorches it
-function alphaAvoid(g, G) {
-  let ax = 0, ay = 0;
+// the neutron stars on the field now, as { x, y, r }
+function alphaStars() {
+  const out = [];
+  for (const v of evRuns()) {
+    if (v.won) continue;
+    if (v.id === "pulsar") out.push({ x: v.x, y: v.y, r: v.coreR });
+    else if (v.id === "kilonova" && !v.stage.remnant) for (const s of v.merged ? [v] : v.s) out.push({ x: s.x, y: s.y, r: v.E.coreR });
+    else if (v.id === "blackhole" && v.tide && !v.tide.gone) out.push({ x: v.tide.x, y: v.tide.y, r: v.E.tidal.coreR });
+  }
+  return out;
+}
+// a neutron star is solid to it: whatever carried it there (a drifting star, a stun, a kick), it slides off the disc
+function alphaOffStars(g, G, dt) {
+  for (const s of alphaStars()) {
+    const dx = wdx(g.x - s.x), dy = wdy(g.y - s.y), d = Math.hypot(dx, dy) || 0.01, gap = s.r + G.r + 2 - d;
+    if (gap <= 0) continue;
+    const k = Math.min(gap, ALPHA.starPush * dt) / d;
+    g.x += dx * k; g.y += dy * k;
+  }
+}
+// a push away from the black hole's pull, neutron stars and pulsar beams; a live beam that catches it scorches it
+function alphaAvoid(g, G, want) {
+  let ax = 0, ay = 0, by = false;
+  for (const s of alphaStars()) {
+    const R = s.r + G.r + ALPHA.starAvoid, dx = wdx(g.x - s.x), dy = wdy(g.y - s.y), d = Math.hypot(dx, dy) || 0.01;
+    if (d >= R) continue;
+    by = true;                                       // round it, not just off it: it keeps to the side it first took
+    if (!g.round) g.round = dx * Math.sin(want) - dy * Math.cos(want) < 0 ? -1 : 1;
+    const k = (1 - d / R) * 2.5, t = k * 0.6 * g.round;
+    ax += dx / d * k - dy / d * t; ay += dy / d * k + dx / d * t;
+  }
+  if (!by) g.round = 0;
   for (const v of evRuns()) {
     if (v.won) continue;
     if (v.id === "blackhole") {
@@ -129,7 +159,7 @@ function alphaAvoid(g, G) {
 }
 // blends the avoid push into a wanted heading
 function alphaSteer(g, G, want) {
-  const [ax, ay] = alphaAvoid(g, G);
+  const [ax, ay] = alphaAvoid(g, G, want);
   if (!ax && !ay) return want;
   const w = Math.min(1, Math.hypot(ax, ay));
   return Math.atan2(Math.sin(want) * (1 - w) + ay, Math.cos(want) * (1 - w) + ax);

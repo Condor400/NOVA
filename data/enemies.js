@@ -271,6 +271,7 @@ const ENEMY_DATA = {
   //     points, iridium and xp. With only one sector it fights to the end there.
   //   order: both of them, in the order they fly in when a deep dive pairs them (the last one here comes last)
   //   visitMax: they grow (hp, points) every CFG.expedition.sectors sectors, up to this visit (1 = the first expedition)
+  //   starAvoid: px of room they keep from a neutron star's disc when they can. starPush: px/s one that ends up on it slides off
   //   every entry: hp, its whole hull (+hpStep each dive), r px (its hit circle, for your shots and for
   //     ramming you; its drawn size follows), enter px/s flying in, points x visit, gems, xp,
   //     arrive = the sound it flies in with (data/sounds.js; none = the comet whoosh)
@@ -279,6 +280,7 @@ const ENEMY_DATA = {
   //     Stalker: slinks off at drift px/s, its cloak flickering shut over flicker s; its shimmer is gone by secs s
   alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "beetle", 8: "matron", 12: "gyre", 14: "gyre" },
     delay: [6, 9], retreat: { at: 0.5, back: 0.75 }, order: ["stalker", "gyre"], visitMax: 3,
+    starAvoid: 34, starPush: 70,
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
     // with its elite numbers on top (hp, hpStep every hpEvery waves, points, iridium, xp). It never retreats.
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
