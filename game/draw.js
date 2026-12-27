@@ -325,12 +325,13 @@ function drawLayer(starList, rockList, p, ox, oy) {
     if (ox >= FW || ox <= -FW || oy >= PH || oy <= -PH) return;
     ctx.save(); ctx.beginPath(); ctx.rect(ox, oy + TOP, FW, PH); ctx.clip(); ctx.translate(ox, oy);
   }
-  const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length, bent = !moved && bend;   // b47: stars near a Nova Bolt bend round it
+  const starCol = p.star || STAR_COLOR, lens = !moved && novaLenses.length, rip = !moved && !slide && evt && evt.T.nudge && evDrawOk() && evt.rings.length, bent = !moved && bend;   // rip: a ripple in space moves the stars. b47: stars near a Nova Bolt bend round it
   let L = null, col, sx, sy;
   for (const s of starList) {
     if (s.L !== L) { L = s.L; col = mixHex(starCol, "#000000", L.dim); sx = sky.x * L.drift; sy = sky.y * L.drift; }   // the next layer (game/fx.js)
     if (Math.sin(time * 2 + s.tw) <= -0.6) continue;
-    const x = skyAt(s.x - sx, FW), y = skyAt(s.y - sy, PH);
+    let x = skyAt(s.x - sx, FW), y = skyAt(s.y - sy, PH);
+    if (rip) { const q = evt.T.nudge(evt, x, y); if (q) { x += q.x; y += q.y; } }
     if (lens) { drawLensed(x, y, s.b ? "#ffffff" : col, 1); continue; }
     ctx.fillStyle = s.b ? "#ffffff" : col;
     if (bent && bendDot(x + 0.5, y + 0.5, 1, s.b)) continue;
@@ -382,7 +383,7 @@ function drawHUD(p) {
     const gx = HUD_IN + (raidersLeft > 0 ? 7 + ("ALIENS " + raidersLeft).length * 4 : 3);
     if (gt) text(gt, gx, by - 1, p.gem);   // spend them at Supply Depots
     if (!paths && !slide) {                          // the sector you are in and its score multiplier
-      const t = (area.short || area.name) + " " + mulText(sector.score);
+      const t = (bonus ? "BONUS WAVE" : area.short || area.name) + " " + mulText(sector.score);
       if (!gt || gx + gt.length * 4 < FW / 2 - t.length * 2) {   // no room for it on a small screen while you carry a lot
       text(t, FW / 2, by - 1, area.col, 1, "center");
       for (let k = 0; k < areaHeat.length; k++) drawHeatPip(Math.round(FW / 2 + t.length * 2) + 2 + k * 5, by - 1, areaHeat[k]);
@@ -837,10 +838,10 @@ function drawBox(p) {
     else text(bossNext().name + " IS COMING", W / 2, 120, (ENEMY_COL[bossKind(wave + 1)] || ENEMY_COL.boss)[0], 1, "center");
   } else if (starHold && state === "play") {
     text("GRAB THE LOOT", W / 2, 44, "#6ffff0", 2, "center");
-    text((isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
+    text((bonusDue() ? "BONUS WAVE" : isBossWave(wave + 1) ? bossNext().name : actOf(wave + 1).name) + " IN " + Math.ceil(starHoldLeft()), W / 2, 60, "#ffffff", 1, "center");
     if (bannerTimer > 0 && bannerText) text(bannerText, W / 2, 80, "#ffd23a", 1, "center");   // a crate just picked up
   } else if (clearing && (state === "play" || state === "dying")) {
-    text("SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
+    text(bonus ? "BONUS WAVE OVER" : "SECTOR CLEARED", W / 2, 104, "#ffffff", 2, "center");
     if (bannerText2) text(bannerText2, W / 2, 120, p.hud, 1, "center");
     if (curText) text(curText, W / 2, 128, PROG.curCol, 1, "center");
   } else if (bannerTimer > 0 && (state === "play" || state === "dying")) {

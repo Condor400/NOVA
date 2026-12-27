@@ -7,11 +7,11 @@
    game/events.js; this file decides which one a sector gets and plays the arrival scenes. */
 
 const STAR = AREAS.star;
-const ARRIVAL_TEXT = { supernova: "THE STARS COLLIDE", pulsar: "THE PULSAR COLLAPSES", blackhole: "IT HAS YOU" };
+const ARRIVAL_TEXT = { supernova: "THE STARS COLLIDE", kilonova: "SOMETHING COMES THROUGH", pulsar: "THE PULSAR COLLAPSES", blackhole: "IT HAS YOU" };
 let star = { side: "left", carry: null };   // its corner this run; carry: the black hole's size so far { h, dR, ate }
 let arrival = null;                         // the scene: { id, t, x, y (the ship), out: the boss's sector has started }
 
-function starReset() { star = { side: Math.random() < 0.5 ? "left" : "right", carry: null }; arrival = null; encLast = null; }
+function starReset() { star = { side: Math.random() < 0.5 ? "left" : "right", carry: null }; arrival = null; }
 const starSave = () => ({ side: star.side, carry: star.carry });
 function starLoad(s) {
   if (!s || typeof s !== "object") return;
@@ -24,15 +24,16 @@ const starPos = w => (Math.max(1, w) - 1) % EXPED.sectors + 1;
 // the act a sector belongs to: { event, k: its place in the act from 0, last }, or null (a boss's sector)
 function starAct(w) {
   const p = starPos(w), a = isBossWave(w) ? null : STAR.acts.find(([lo, hi]) => p >= lo && p <= hi);
-  return a ? { event: a[2], k: p - a[0], last: p === a[1] } : null;
+  return a ? { event: w > EXPED.sectors && a[3] || a[2], k: p - a[0], last: p === a[1] } : null;
 }
-// a boss's sector right after the dying star's act: the star is still there, flaring
-const starInFight = w => { const a = isBossWave(w) && w > 1 ? starAct(w - 1) : null; return !!(a && a.last && a.event === "supernova"); };
+// a boss's sector right after the dying stars' act or the kilonova: what is left of the star is still there. Its event's id, or null
+const starInFight = w => { const a = isBossWave(w) && w > 1 ? starAct(w - 1) : null; return a && a.last && AREAS.events[a.event].boss ? a.event : null; };
 // the stage of event `id` for this sector (its boss stage in a boss's; its hardest one when the dev menu runs it out of turn)
 function starStage(id, E) {
   if (E.boss && isBossWave(wave)) return E.boss;
   const a = starAct(wave), k = a && a.event === id ? a.k : E.stages.length - 1;
-  return E.stages[Math.min(k, E.stages.length - 1)];
+  const st = E.stages[Math.min(k, E.stages.length - 1)];
+  return st.dive && wave > EXPED.sectors ? { ...st, ...st.dive } : st;      // dive: what is different about it on dives
 }
 // px in from the star's corner -> a spot on the field
 const starAt = ([dx, dy]) => ({ x: star.side === "left" ? dx : FW - dx, y: dy });
@@ -96,7 +97,8 @@ function updateArrival(dt) {
         particles.push({ x: s.x + dir * Math.cos(a) * R, y: s.y + Math.sin(a) * R, vx: dir * v, vy: rnd(-25, 25), life: 0.5, color: pickN(s.hue.core), nw: true });
       }
     }
-  } else if (Math.random() < dt * 90 * k) {         // light and dust fall back into the star
+  } else if (A.id === "kilonova" && !evt.merged) evt.T.fall(evt, k);   // cleared before the merger: they fall together now
+  else if (Math.random() < dt * 90 * k) {         // light and dust fall back into the star
     const a = rnd(0, Math.PI * 2), r = rnd(40, 150);
     particles.push({ x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 2, vy: -Math.sin(a) * r * 2, life: 0.45, color: "#7fe8ff", nw: true });
   }
@@ -124,7 +126,7 @@ function arriveNext() {
   if (isBossWave(wave)) bossT = STAR.bossSecs; else { routeBanner(); bannerTimer += STAR.fade; }
   ship.inv = Math.max(ship.inv, AREAS.safeSecs);
   A.out = true; A.t = 0;
-  if (A.id === "supernova" || A.id === "leap") sfx.supernova(); else sfx.cometBlast();
+  if (A.id === "supernova" || A.id === "kilonova" || A.id === "leap") sfx.supernova(); else sfx.cometBlast();
 }
 // where the boss comes from: the Spindle bursts out of the collision and streaks off to one side, the Maw forms by its corner.
 // The Harrow keeps its own entrance: you are the one who arrived.
@@ -153,7 +155,7 @@ function drawArrival() {
     if (r > 1 && r < far) { ctx.globalAlpha = 0.8; ctx.strokeStyle = "#ffcf7a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.x, c.y + TOP, r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
     return;
   }
-  const nova = A.id === "supernova", col = nova ? "#ffd9a0" : "#dffaff";
+  const nova = A.id === "supernova", col = nova ? "#ffd9a0" : A.id === "kilonova" ? "#fff0c0" : "#dffaff";
   if (!A.out) {
     const c = starCentre(), q = clamp((k - 0.6) / 0.4, 0, 1);
     evGlow(c.x, c.y + TOP, 60 + k * far * 0.7, [[0, rgba(nova ? "#ffcf7a" : "#7fe8ff", 0.7)], [1, "rgba(0,0,0,0)"]], k, true);
@@ -179,7 +181,7 @@ function drawArrival() {
 // the sky of a boss fight and of an act's opening wave: the next act's star, far off. It flickers brighter while the
 // gate to it is open. Looks only.
 function drawStarBackdrop() {
-  if (state === "title" || depot || slide || starAct(wave)) return;
+  if (state === "title" || depot || slide || bonus || starAct(wave)) return;
   const nx = STAR.acts.find(([lo]) => lo > starPos(wave));
   if (!nx) return;
   const a = evt ? 1 - evt.fade : 1;                 // the merged star stays through the fight; its remnant shows as it fades

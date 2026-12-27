@@ -22,15 +22,16 @@ const AREAS = {
   //   depot: true = the SUPPLY DEPOT comes after this wave (on the first expedition; every boss from the
   //          last one of the expedition on has one after it anyway)
   //   alert: two lines shown while this wave's gate is open
+  //   diveName: its name on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
   // ===================================================================
   heatMax: 3,
   route: [
     // ACT I
-    { name: "DYING STAR", area: "field", heat: [], dive: ["swarm", "swift"] },
-    { name: "TWO SUNS", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
-    { name: "SOLAR FLARES", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"] },
-    { name: "SUPERFLARE", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
+    { name: "DYING STAR", diveName: "NEUTRON PAIR", area: "field", heat: [], dive: ["swarm", "swift"] },
+    { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
+    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"] },
+    { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
     { area: "field", heat: [] },
     // ACT II
     { name: "THE CALM", area: "calm", heat: [], depot: true, dive: ["swift", "hot"] },
@@ -40,9 +41,9 @@ const AREAS = {
     { area: "field", heat: [] },
     // ACT III
     { name: "THE DARK", area: "calm", heat: [], depot: true, dive: ["hot", "flock"] },
-    { name: "BLACK HOLE", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
-    { name: "FEEDING HOLE", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
-    { name: "QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
+    { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: ["ANOMALY DETECTED", "LIGHT IS BENDING AHEAD"] },
+    { name: "FEEDING HOLE", diveName: "TIDAL DISRUPTION", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
+    { name: "QUASAR", diveName: "FED QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
     { area: "field", heat: [] },
   ],
   // the three acts, `route.length / 3` waves each. palette: the sky and meteor colors, by name (data/palette.js)
@@ -213,13 +214,15 @@ const AREAS = {
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
     // They pay nothing themselves (bonus 0): the star pays once, at the end of each act.
     { id: "ev_supernova", event: "supernova", name: "DYING STARS", bonus: 0 },
+    { id: "ev_kilonova", event: "kilonova", name: "KILONOVA", bonus: 0 },
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0 },
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
     // RANDOM ENCOUNTERS (random: true): only on dives, beside the corner star, never on a boss wave. How often:
     // encounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
+    // bonusWave: true = only in the bonus wave after a dive's boss (AREAS.bonus)
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
-    { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0.1, fromWave: 16, weight: 3, random: true },
-    { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0.15, fromWave: 16, weight: 3, random: true },
+    { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0, bonusWave: true },
+    { id: "ev_convoy", event: "convoy", name: "CONVOY AMBUSH", bonus: 0, bonusWave: true },
   ],
 
   // ===================================================================
@@ -230,7 +233,7 @@ const AREAS = {
   // THE CORNER STAR: one star follows the run: dying in a top corner (left or right, picked per run), joined by a second star
   // that circles it until the two collide, then in the
   // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js), then low in the middle as a black hole (events.blackhole.spot).
-  // acts: [first sector, last sector, event], counted from 1 again after every CFG.expedition.sectors sectors.
+  // acts: [first sector, last sector, event, its event on dives (none: the same)], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
   //   so there is no gate there (game/star.js). An act's opening wave has no
   //   event: its next star only glows far off. Sector k of an act uses entry k of the event's `stages`.
@@ -240,14 +243,25 @@ const AREAS = {
   //   last piece is picked up. Nothing can hit you meanwhile, and anything left is swept up.
   star: {
     loot: { maxSecs: 10, settleSecs: 0.8 },
-    acts: [[1, 4, "supernova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
+    acts: [[1, 4, "supernova", "kilonova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
     pay: { points: 2500 },
-    arrive: { supernova: 3.2, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
+    arrive: { supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4 }, fade: 1.1, bossSecs: 0.7,
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
-  // LEGENDARY DROPS: one per dive (CFG.expedition.dive sectors). The first derelict you meet carries it in a glowing gold
-  // container, or the first convoy you get across hands it over. Miss it and the dive's next derelict or convoy has it.
+  // BONUS WAVES: one after every dive's boss, before the depot. No wave number, no star, no boss.
+  //   order: they take turns, dive by dive (a dive mission can ask for one: `bonusWave` in data/salvage.js)
+  //   types: name   area: its sector   rocks: x the meteors of a normal wave   raiders: x its aliens
+  // It ends when a derelict's containers are all open (or it has drifted off) or a convoy is across, and the aliens are beaten.
+  bonus: {
+    order: ["derelict", "convoy"],
+    types: {
+      derelict: { name: "DERELICT FREIGHTER", area: "calm", rocks: 0.5, raiders: 0 },
+      convoy:   { name: "CONVOY AMBUSH", area: "calm", rocks: 0.4, raiders: 0.55 },
+    },
+  },
+  // LEGENDARY DROPS: one per dive, in its bonus wave. A derelict carries it in a glowing gold container, a convoy you get
+  // across hands it over.
   // It lasts for the rest of the run. The game picks one of the types at random; max: how many of a type a run can stack.
   legendary: {
     max: 3, col: "#ffd23a",
@@ -267,8 +281,19 @@ const AREAS = {
     // reach = the share of growRMax it can reach, glow = how bright it is at least,
     // sling = its own numbers over the slingshot's below (the quasar throws you hard enough to outrun the Gyre)
     blackhole: { spot: [0.5, 96], launch: 0.22,
-      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2 }, { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25 }, { size: 16, max: 24, reach: 1, glow: 1, jets: true,
+      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2, dive: { star: { orbit: [125, 78], secs: 9 } } },
+        { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25, dive: { star: { orbit: [118, 74], secs: 9, ribbon: true } } },
+        { size: 16, max: 24, reach: 1, glow: 1, jets: true, dive: { star: { orbit: [112, 72], secs: 12, ribbon: true, laps: 5 } },
         sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, near: 1.5, nearPx: 22, outPull: 0.1, drag: 0.35, decay: 50 } }],
+      // THE TIDAL DISRUPTION (dives only, game/tidal.js): a neutron star in orbit round the hole. dive.star in a stage: orbit = [px wide, px high]
+      // (from the middle), secs = s a lap, ribbon = the hole is pulling plasma off it, laps = every lap charges the next jets, and after this many it falls in.
+      // first: s the star is harmless and has no ribbon   growSecs: s the ribbon takes to reach the hole   wind: radians it winds round on its way in
+      // w: px across. Star and ribbon cost a shield or a ship; the ribbon kills aliens and burns small meteors (your kills)
+      // graze: like the pulsar's beams, at most `most` charges a lap   fed: x the jets' width and burn time after a lap; last: x again for the final one
+      // fallSecs: s it takes to fall in   meal: meal points the hole gets for it
+      tidal: { first: 2.5, coreR: 5, fling: 130, growSecs: 3.5, wind: 3.6, w: 7, graze: { w: 9, every: 0.35, charge: 1, most: 5 },
+        fed: { w: 1.6, on: 1.4, last: 1.5 }, fallSecs: 2.2, meal: 12,
+        lore: "A NEUTRON STAR THAT CAME TOO CLOSE. THE SIDE NEAR THE HOLE FALLS HARDER THAN THE FAR SIDE, SO IT IS PULLED OUT INTO A RIBBON OF BURNING PLASMA. EVERY LAP FEEDS THE JETS. THE RIBBON SWEEPS THE SLINGSHOT LANE, SO TIME YOUR PASS." },
       // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
       // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
       // They cost a ship or a shield, kill aliens (your kills) and burn small meteors; bigger ones are shoved along at push px/s/s
@@ -371,17 +396,36 @@ const AREAS = {
       // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
       quiet: 0.9,
       lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. FIRST ONE THROWS A SUPERFLARE, THEN THE OTHER. ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU." },
+    // THE KILONOVA (the dying stars' act on dives): two neutron stars circle each other in the middle of the field, tighter every sector, and
+    // send out ripples in space. In the act's last sector they merge.
+    // spot: their middle, as shares of the field   coreR: px, touching one costs a shield or a ship   first: s it is harmless for
+    // stages, by sector of the act: orbit = [how far out they circle (share of the field's short side), s a turn takes],
+    //   ripple = s between ripples, pull = px/s/s on your ship near the middle (none: 0), merge = this is the sector they merge in
+    // boss: the boss fight right after: the one star they became, high up, still sending ripples. y = px from the top edge
+    kilonova: { spot: [0.5, 0.47], coreR: 5, first: 2.5, fling: 120, launch: 0.86,
+      stages: [{ orbit: [0.27, 13], ripple: 6 }, { orbit: [0.22, 9.5], ripple: 5, pull: 45 }, { orbit: [0.17, 6.5], ripple: 4.2, pull: 65 }, { orbit: [0.16, 6], ripple: 3.8, pull: 80, merge: true }],
+      boss: { orbit: [0, 6], ripple: 6.5, remnant: true, y: 24, riseSecs: 2 },
+      pull: { reach: [0.6, 150, 280], rock: 0.4 },   // reach: [share of the field's short side, least, most px]; rock: x the ship's pull on meteors
+      // RIPPLES: a crest runs out at speed px/s. While it passes, within half px of it, it shoves your ship outward at ship px/s/s:
+      // fly along with it and it carries you longer, up to over px/s past your top speed (fading at decay px/s each second).
+      // rock: px/s a meteor gets. stars: px the stars behind it are moved. most: ripples at once. They never hurt.
+      ripple: { speed: 230, half: 16, ship: 420, over: 80, drag: 0.5, decay: 60, rock: 14, stars: 5, most: 5 },
+      // THE MERGER: a countdown (base + per raider in the wave, clamped [min, max] s). For the last warn s they fall together, the ripples come
+      // faster, down to fastest s apart, and a ring marks how far the blast is deadly: deadly x the field's short side.
+      // Then a shell of gold runs out at speed px/s. Inside the ring it costs a shield or a ship; outside it only shoves (push px/s).
+      merge: { fuse: [24, 1.6, 32, 55], warn: 7, fastest: 0.6, deadly: 0.42, speed: 260, push: 70, rock: 30, gems: 3 },
+      lore: "TWO DEAD STARS, EACH HEAVIER THAN A SUN AND SMALLER THAN A CITY, CIRCLING CLOSER WITH EVERY TURN. SPACE ITSELF RIPPLES ROUND THEM, AND A GOOD PILOT CAN RIDE THE CREST. WHEN THEY MEET, THE BLAST FORGES GOLD, PLATINUM AND IRIDIUM. BE OUTSIDE THE RING." },
     // a huge wreck drifts across. Its cargo containers break open when shot: scrap, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
-    // a RANDOM ENCOUNTER on dives (never a boss wave).
-    //   arrive: [min, max] s into the wave before it comes in (how often: CFG.expedition.depths).
+    // only in bonus waves (AREAS.bonus).
+    //   arrive: [min, max] s into the wave before it comes in.
     //   droneCol: Flitters only ever come out of PURPLE containers, and purple containers always hold them.
     //   caches: how many upgrade caches a wreck carries (different ones), picked by weight from CACHES below.
     derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
-      arrive: [3, 12], warnSecs: 3,
+      arrive: [2, 3], warnSecs: 3,
       // what its containers hold. cargo: points   salvage: a ship part (data/salvage.js)   drones: a larva swarm
       // cache: an upgrade cache (below); the first one is the dive's LEGENDARY while it is still out there
-      crates: ["cargo", "cargo", "cargo", "cargo", "drones", "drones", "salvage", "cache", "cache"],
+      crates: ["cargo", "cargo", "cargo", "drones", "drones", "drones", "salvage", "cache", "cache"],
       crateCols: ["#d0802c", "#2c9fd0", "#c84040", "#b8c0cc", "#4caf5c"], droneCol: "#9a4ae8",
       cargo: 250, drones: 4, bump: 0.45,
       // UPGRADE CACHES. Timed ones last secs and stack with everything else (mods = stat mods while it lasts, like
@@ -400,7 +444,7 @@ const AREAS = {
     // meteors, raiders and Flitters that hit it do damage. Get it across (or clear the wave) for points and the dive's legendary drop.
     //   drops: every [min, max] s (first after `first` s), up to `most` times, it throws out a SUPPLY POD you fly into. kinds = the
     //   derelict's cacheTypes ids by weight. life: s before it fades.
-    convoy: { speed: 15, w: 40, h: 14, hp: 24, arrive: [3, 10], warnSecs: 3, aimShare: 0.5,
+    convoy: { speed: 15, w: 40, h: 14, hp: 24, arrive: [2, 3], warnSecs: 3, aimShare: 0.5,
       drops: { first: 6, every: [12, 18], most: 2, life: 12, speed: 22, drag: 1.2, pickR: 7,
         kinds: { barrier: 3, charge: 3, heavy: 1, scope: 1 } },
       rockDmg: [2, 1, 1, 3, 4, 5], shotDmg: 1, ramDmg: 2, cometDmg: 3,   // rockDmg by meteor size: big, medium, small, XL, HUGE, COLOSSAL

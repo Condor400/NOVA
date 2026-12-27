@@ -97,6 +97,7 @@ const SOUNDS = {
   evPulsarWarn:        [{ tone: 1800, dur: 0.05, wave: "square", vol: 0.014 }, { tone: 1800, dur: 0.05, wave: "square", vol: 0.014, at: 0.16 }, { tone: 2400, dur: 0.08, wave: "square", vol: 0.018, at: 0.32 }],
   evPulsarBeam:        [{ tone: 90, dur: 0.6, wave: "sawtooth", vol: 0.04, slide: 130 }, { tone: 2200, dur: 0.45, wave: "sine", vol: 0.014, slide: 1800 }, { noise: 0.5, vol: 0.02, filter: 3000 }],
   evNovaTick:          [{ tone: 1100, dur: 0.07, wave: "square", vol: 0.03 }, { tone: 550, dur: 0.07, wave: "triangle", vol: 0.03, at: 0.07 }],
+  evRipple:            [{ tone: 58, dur: 0.5, wave: "sine", vol: 0.05, slide: 96 }, { tone: 230, dur: 0.35, wave: "sine", vol: 0.012, slide: 340 }],
   evSupernova:         [{ noise: 1.3, vol: 0.1, filter: 900 }, { tone: 62, dur: 1.3, wave: "sawtooth", vol: 0.06, slide: 24 }, { tone: 900, dur: 0.45, wave: "sine", vol: 0.04, slide: 70 }],
   evCrate:             [{ noise: 0.12, vol: 0.045, filter: 2400 }, { tone: 480, dur: 0.1, wave: "square", vol: 0.025, slide: 900, at: 0.03 }],
   evCache:             [{ arp: [523, 659, 784, 1047, 1319, 1568], dur: 0.09, wave: "square", vol: 0.03, step: 0.06 }],
@@ -225,7 +226,7 @@ const SOUND_EVENTS = {
   charged: "abilityCharged", life: "extraLife", lucky: "lastLight",
   wave: "waveClear", rankUp: "rankUp", achievement: "achievement", over: "gameOver",
   // sector events (b38)
-  portal: "evPortal", swallow: "evSwallow", pulsarWarn: "evPulsarWarn", pulsarBeam: "evPulsarBeam", novaTick: "evNovaTick", supernova: "evSupernova",
+  portal: "evPortal", swallow: "evSwallow", pulsarWarn: "evPulsarWarn", pulsarBeam: "evPulsarBeam", novaTick: "evNovaTick", supernova: "evSupernova", ripple: "evRipple",
   crate: "evCrate", cache: "evCache", bump: "evBump", convoyHit: "evConvoyHit", convoyLost: "evConvoyLost", convoySafe: "evConvoySafe", horn: "evHorn",
 };
 

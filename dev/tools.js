@@ -124,6 +124,9 @@ function devFinishWave() {
   for (const e of raiders) explode(e.x, e.y, "#ffffff", 8, 30);
   raiders = []; eshots = []; flitters = []; flitQ = 0; boss = null; bossT = 0; raidersLeft = 0;
 }
+// fly a bonus wave now, the derelict and the convoy in turn; this wave's gate comes after it
+let devBonusN = 0;
+function devBonus() { if (devAlive()) { clearing = true; startBonus(AREAS.bonus.order[devBonusN++ % AREAS.bonus.order.length]); } }
 function devSpawnRaider(kind) {
   if (state !== "play") return;
   const n = raiders.length;

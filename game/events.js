@@ -20,7 +20,7 @@
    lights use the "lighter" blend so they add up like real light. */
 
 let evt = null;              // the running event: { id, E, T, name, t, fade, won, ... }
-let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: a derelict adrift or (b75) a convoy. Never both in one wave
+let enc = null;              // b56: a RANDOM ENCOUNTER beside the wave's event: wormholes, or a bonus wave's derelict or convoy
 const PULSAR = CFG.pulsar;   // its spot, spin, beams and timing
 const EV_FADE = 1;           // s to fade out after the wave is won
 
@@ -42,9 +42,9 @@ function startEvent() {
     h = rollWaveEvent();
     if (h) { areaHeat = areaHeat.concat([h]); sector = sectorOf(area, areaHeat); if (runSt) runSt.wa = statArea(); }
   }
-  if (h && h.random) enc = evMake(h.event, h.name);     // an older save (or the dev EVENT button) that carried a derelict or convoy
+  if (h && h.random) enc = evMake(h.event, h.name);     // the dev EVENT button
   else if (h) evt = evMake(h.event, h.name);
-  else if (starInFight(wave)) evt = evMake("supernova", "");   // the dying star keeps flaring through the boss fight (no heat row: the boss's banner and stats stay as they are)
+  else if (starInFight(wave)) evt = evMake(starInFight(wave), "");   // the dying star keeps flaring (or the kilonova's ember rippling) through the boss fight (no heat row: the boss's banner and stats stay as they are)
   if (evt && h) { codexSee("event." + h.event); statPower("event " + h.event); }
   if (!enc) enc = rollEncounter();
 }
@@ -61,14 +61,13 @@ function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.be
 // the star's last breath before a superflare: the heartbeat goes silent
 const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
 // RANDOM ENCOUNTERS: only on dives, never on a boss wave. One roll a wave (encounter in CFG.expedition.depths), then one of
-// the heat rows marked random (weight, fromWave), never the same one two waves running: a wave gets a
-// derelict or a convoy, never both. It turns up arrive[0..1] s into the wave.
-let encLast = null;
+// the heat rows marked random (weight, fromWave). One with
+// `arrive` turns up arrive[0..1] s into the wave. The derelict and the convoy only come in bonus waves (game/bonus.js).
 function rollEncounter() {
   const M = missionAt(wave);
   if (M && M.encounter) return isBossWave(wave) ? null : makeEncounter(AREAS.heat.find(x => x.event === M.encounter));   // a mission that brings its own
   if (isBossWave(wave) || Math.random() >= diveRules(wave).encounter) return null;
-  const pool = AREAS.heat.filter(x => x.event && x.random && x.event !== encLast && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
+  const pool = AREAS.heat.filter(x => x.event && x.random && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
   if (!pool.length) return null;
   return makeEncounter(weightedPick(pool, x => x.weight || 1));
 }
@@ -76,11 +75,10 @@ function makeEncounter(h) {
   if (!h) return null;
   const E = AREAS.events[h.event], v = evMake(h.event, h.name);
   if (v && E.arrive) v.wait = rnd(E.arrive[0], E.arrive[1]);
-  if (v) encLast = h.event;
   if (v && !E.arrive) { codexSee("event." + h.event); statPower("event " + h.event); }
   return v;
 }
-function endEvent() { evt = null; enc = null; evBoosts = {}; statsDirty(); }
+function endEvent() { evt = null; enc = null; bonus = null; evBoosts = {}; statsDirty(); }
 // one running event's frame; false once it has faded out (or an encounter never arrived before the wave was won)
 function tickEvent(v, dt) {
   v.t += dt;
@@ -402,6 +400,7 @@ const EV_TYPES = {
       v.jet = { ph: "off", t: E.jet.first, a: 0, len: [0, 0] };   // the quasar's two jets
       v.motes = [];
       for (let i = 0; i < 220; i++) v.motes.push({ r: 1.3 + Math.pow(Math.random(), 1.5) * 4.6, a: rnd(0, Math.PI * 2), s: rnd(0.85, 1.15), b: Math.random() < 0.15 });
+      if (v.stage.star) { TIDAL.start(v); codexSee("tidal"); }
       sfx.swallow();
     },
     place(v, E) { v.x = FW * E.spot[0]; v.y = PH - E.spot[1]; },   // every frame: the field can change size
@@ -414,7 +413,8 @@ const EV_TYPES = {
       const pull = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k : 0 }; };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
       for (const q of particles) { const g = pull(q.x, q.y); if (g.f) { q.vx += g.ux * E.particle * g.f * dt; q.vy += g.uy * E.particle * g.f * dt; if (g.d < v.h) q.life = 0; } }
-      if (v.stage.jets) this.jets(v, E.jet, dt, live);
+      if (v.stage.star) TIDAL.update(v, E, dt, live);
+      if (v.stage.jets) this.jets(v, v.jetNow || E.jet, dt, live);
       if (!live) return;
       const eat = (x, y, col, n) => this.swallow(v, E, x, y, col, n);
       // your ship: pulled, and the horizon is a hit that throws you clear
@@ -488,6 +488,7 @@ const EV_TYPES = {
         // the jet you are nearest to comes round to you, the short way; its disk turns with it
         j.from = v.tilt; j.a = Math.atan2(ship.y - v.y, ship.x - v.x);
         const d = j.a - Math.PI / 2 - v.tilt; j.to = v.tilt + Math.atan2(Math.sin(2 * d), Math.cos(2 * d)) / 2;
+        J = v.jetNow = TIDAL.jet(v, v.E);            // stronger when a captured star has just fed it
         j.ph = "warn"; j.t = J.warn; sfx.pulsarWarn();
       }
       if (j.ph === "warn") {
@@ -673,7 +674,8 @@ const EV_TYPES = {
     },
     front(v, E) {
       const x = v.x, y = v.y + TOP, h = v.h, gl = this.glow(v, E), a = v.fade * gl, sh = h * (E.shadow || 1);
-      if (v.stage.jets) { this.drawJets(v, E.jet); evGlow(x, y, h * 4.5, [[0, "rgba(255,230,180,0.55)"], [0.45, "rgba(255,140,90,0.22)"], [1, "rgba(120,40,220,0)"]], a * (0.8 + 0.2 * hivePulse), true); }   // a quasar: its disk blazes
+      if (v.stage.star) TIDAL.draw(v, E);
+      if (v.stage.jets) { this.drawJets(v, v.jetNow || E.jet); evGlow(x, y, h * 4.5, [[0, "rgba(255,230,180,0.55)"], [0.45, "rgba(255,140,90,0.22)"], [1, "rgba(120,40,220,0)"]], a * (0.8 + 0.2 * hivePulse), true); }   // a quasar: its disk blazes
       // b63 (Connor): beyond the horizon it is completely black: a solid shadow (shadow x the horizon), drawn at
       // full strength from the start, so it blots out the stars and lensed light behind it
       ctx.globalAlpha = v.fade; ctx.fillStyle = "#000000";
@@ -1575,7 +1577,7 @@ const EV_TYPES = {
     crateAt(v, c) { return { x: v.x + c.ox, y: v.y + c.oy, w: 10, h: 6 }; },
     update(v, E, dt, live) {
       if (v.wait > 0) { v.wait -= dt; return; }
-      if (!v.told) {                                 // b56: it arrives (a random encounter, so say so now)
+      if (!v.told) {                                 // it arrives
         v.told = true; codexSee("event.derelict"); statPower("event derelict");
         if (live) { bannerText = "DERELICT ADRIFT"; bannerText2 = "SHOOT THE CONTAINERS OPEN"; bannerTimer = 1.8; sfx.horn(); }
       }
@@ -1748,7 +1750,7 @@ const EV_TYPES = {
       this.pods(v, E, dt);
       if (v.st === "wait") {
         if (!live) return;
-        if ((v.wait -= dt) <= 0) {                   // b75: a random encounter, so it says so as it comes in
+        if ((v.wait -= dt) <= 0) {                   // it arrives
           v.wait = 0; v.st = "run"; sfx.horn();
           codexSee("event.convoy"); statPower("event convoy");
           bannerText = "CONVOY INBOUND"; bannerText2 = "PROTECT THE HAULER"; bannerTimer = 1.8;

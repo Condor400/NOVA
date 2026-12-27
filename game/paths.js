@@ -51,6 +51,7 @@ function weightedPick(list, w) {
   for (const x of list) { r -= w(x); if (r < 0) return x; }
   return list[list.length - 1];
 }
+const rowName = w => { const r = routeRow(w); return w > EXPED.sectors && r.diveName || r.name; };      // the wave's name on the route
 // does this ship have what the heat takes away?
 function heatOk(h) {
   if (!h) return false;
@@ -224,10 +225,11 @@ function updateSlide(dt) {
 }
 // a wave's banner: its name on the route, then what is dangerous about it. An act's first wave names the act
 function routeBanner() {
-  const row = routeRow(wave), act = actOf(wave), first = !actStep(wave);
-  bannerText = first ? (isDiveStart(wave) ? "DIVE " + diveOf(wave) : act.name) + "  WAVE " + wave : "WAVE " + wave + "  " + (row.name || area.name);
+  if (bonus) { bonusBanner(); return; }
+  const act = actOf(wave), first = !actStep(wave);
+  bannerText = first ? (isDiveStart(wave) ? "DIVE " + diveOf(wave) : act.name) + "  WAVE " + wave : "WAVE " + wave + "  " + (rowName(wave) || area.name);
   bannerText2 = diveMission && isDiveStart(wave) ? "MISSION: " + diveMission.M.name
-    : [first ? row.name : "", area.name, ...areaHeat.filter(h => !h.event).map(h => h.name)].filter(Boolean).join(" + ");
+    : [first ? rowName(wave) : "", area.name, ...areaHeat.filter(h => !h.event).map(h => h.name)].filter(Boolean).join(" + ");
   bannerTimer = first ? 3 : 2.2;
 }
 
@@ -286,10 +288,10 @@ function drawGates() {
       else for (let k = -2; k <= 2; k++) pip((cx + (vert ? -dx * Math.abs(k) : k)), (cy + (vert ? k : -dy * Math.abs(k))) + TOP, 1);
     }
     // the label: the wave's name, its area, multiplier and heat
-    const row = routeRow(wave + 1), al = vert ? g.side : "center", lx = g.side === "left" ? 26 : g.side === "right" ? FW - 26 : FW / 2;
+    const al = vert ? g.side : "center", lx = g.side === "left" ? 26 : g.side === "right" ? FW - 26 : FW / 2;
     let ly = (vert ? Math.round(r.y + r.h / 2) - 22 : 26) + TOP;
     const line = (t, c) => { text(t, lx, ly, c, 1, al); ly += 8; };
-    line("WAVE " + (wave + 1), "#ffffff"); line(row.name || g.area.name, EVENT_COL); line(g.area.name, col);
+    line("WAVE " + (wave + 1), "#ffffff"); line(rowName(wave + 1) || g.area.name, EVENT_COL); line(g.area.name, col);
     const mt = "SCORE " + mulText(g.mods.score), pw = g.heat.length * 5, tw = mt.length * 4;
     const x0 = al === "left" ? lx : al === "right" ? lx - tw - pw - (pw ? 2 : 0) : Math.round(lx - (tw + pw + (pw ? 2 : 0)) / 2);
     text(mt, x0, ly, "#ffffff");

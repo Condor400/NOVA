@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 132,
+	balance: 135,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1617,7 +1617,7 @@ const NOVA_CONFIG = {
 	// depths: the extra rules of the first expedition, of the next `sectors` sectors, and so on (the last row covers everything deeper).
 	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
 	//   moreHeat   heat modifiers added to every wave but the boss's, from its row's `dive` list (AREAS.route)
-	//   encounter  chance per sector of a random encounter beside the corner star (0: none)
+	//   encounter  chance per sector of a random encounter (wormholes) beside the corner star (0: none)
 	//   escort     elite aliens that fly in with each mini boss
 	//   pair       true: both mini bosses lead the wave, the second one pairSecs after the first
 	expedition: {
@@ -1626,8 +1626,8 @@ const NOVA_CONFIG = {
 		pairSecs: 4,
 		depths: [
 			{ atOnce: 0, moreHeat: 0, encounter: 0, escort: 0, pair: false },
-			{ atOnce: 2, moreHeat: 1, encounter: 0.7, escort: 1, pair: false },
-			{ atOnce: 2, moreHeat: 2, encounter: 0.9, escort: 0, pair: true },
+			{ atOnce: 2, moreHeat: 1, encounter: 0.25, escort: 1, pair: false },
+			{ atOnce: 2, moreHeat: 2, encounter: 0.3, escort: 0, pair: true },
 		],
 	},
 
