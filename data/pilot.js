@@ -81,7 +81,7 @@ const PILOT = {
     { id: "comet", name: "COMET BREAKER", tier: 0, desc: "SHOOT DOWN A COMET" },
     { id: "ore", name: "ORE STRIKE", tier: 1, desc: "SHOOT DOWN AN ORE-RICH COMET" },
     { id: "prospector", name: "PROSPECTOR", tier: 0, desc: `COLLECT 3 ${CURRENCY} IN ONE SECTOR` },
-    { id: "secondwind", name: "SECOND WIND", tier: 0, desc: "LAST LIGHT SAVES YOUR SHIP" },
+    { id: "secondwind", name: "SAVED", tier: 0, desc: "LAST LIGHT SAVES YOUR SHIP" },
     { id: "clean", name: "CLEAN SECTOR", tier: 0, desc: "CLEAR A SECTOR WITHOUT LOSING A SHIP" },
     // waves: this many cleared in a row without losing a ship. The last one comes again every that many waves (30, 45 ...).
     { id: "survivor", name: "SURVIVOR", tier: 2, waves: 5, desc: "CLEAR 5 WAVES IN A ROW WITHOUT LOSING A SHIP" },
