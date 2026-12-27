@@ -314,6 +314,38 @@ const SIG_FX = {
     },
   },
 
+  // THUNDERBIRD (Condor): a stream of light off each wingtip, opening and closing with the wing beat, and a glow between
+  // them; a hit spreads great wings of light over the whole blast, with feathers that drift off them
+  thunderbird: {
+    trail(s, T) {
+      const x0 = s.fxPX == null ? s.x : s.fxPX, y0 = s.fxPY == null ? s.y : s.fxPY;
+      const ddx = wdx(s.x - x0), ddy = wdy(s.y - y0), d = Math.hypot(ddx, ddy), { dx, dy } = sigDir(s), px = -dy, py = dx;
+      const n = Math.min(40, Math.max(1, Math.round(d / T.step)));
+      let w = T.amp;
+      const put = (f, side, o) => sigPart({ x: wrapX(x0 + ddx * f - dx * T.back + px * side), y: wrapY(y0 + ddy * f - dy * T.back + py * side), vx: 0, vy: 0, life: T.life, ramp: T.ramp, add: 1, ...o });
+      for (let k = 0; k < n; k++) {                            // evenly spaced along the path, so the streams have no gaps
+        s.fxSpin = (s.fxSpin || 0) + d / n / T.wave * Math.PI * 2;
+        w = T.amp * (1 - T.flap * (0.5 - 0.5 * Math.cos(s.fxSpin)));
+        for (const m of [-1, 1]) put(k / n, m * w, { vx: px * m * T.drift, vy: py * m * T.drift });
+        if (Math.random() < T.veil) put(k / n, rnd(-1, 1) * w * 0.8, { life: T.life * 0.6, alpha: 0.35 });
+      }
+      if (Math.random() < T.sparks) {
+        const m = Math.random() < 0.5 ? -1 : 1, v = rnd(6, 20) * m;
+        put(1, m * w, { vx: px * v, vy: py * v, life: T.life * 1.4, drag: 1, crackle: 1 });
+      }
+    },
+    boom(s, x, y, B) {
+      const { a } = sigDir(s);
+      sigShape("flash", x, y, B.flashSecs, { r: 4, ramp: B.ramp });
+      sigShape("ring", x, y, B.ringSecs, { r0: 3, r1: B.ringR, ramp: B.ringRamp, n: 40 });
+      sigShape("wings", x, y, B.wingSecs, { a, r: B.wingR, ramp: B.ramp, top: 1 });
+      for (let i = 0; i < B.feathers; i++) {                   // off both wings, swept back
+        const ang = a + (i % 2 ? 1 : -1) * rnd(0.8, 2.4), v = rnd(B.speed * 0.4, B.speed);
+        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.6, B.life), ramp: B.ramp, drag: B.drag, streak: 0.06, add: 1, top: 1 });
+      }
+    },
+  },
+
   // NOVA CANNON's normal round: a quick violet pop, a ring that shows the splash reach, and globs of plasma that keep
   // some of the round's way
   novaPlasma: {

@@ -145,6 +145,16 @@ const FINE_SHOTS = {
     else if (b < 5.8 && f < lead && f > lead - th) dab(b > 3.4 ? C.tip : f > lead - 0.5 ? C.head : C.wing);
     else if (b < 6.6 && f < lead + 0.7 && f > lead - th - 0.9) dab(C.glow, 0.3);
   } },
+  // broad wings that beat slowly, their tips split into three feathers, and a fanned tail
+  raptor: { r: 13, frames: 12, fps: 23, paint(f, w, x, y, C, L, n) {
+    const b = Math.abs(w), sweep = 0.32 + 0.26 * Math.sin(n / 12 * Math.PI * 2), lead = 2.2 - b * sweep - b * b * 0.012, th = 4.3 - b * 0.16, q = lead - f;     // q: how far behind the wing's front edge
+    const tail = f < -2.5 && f > -6.4 && b < 0.5 + (-2.5 - f) * 0.5;
+    if (Math.hypot((f - 0.4) / 5, w / 1.15) < 1) dab(f < -2.4 ? C.wing : C.head);
+    else if (b < 6.4 && q > 0 && q < th) dab(q < 0.8 ? C.head : q < th * 0.62 ? C.wing : C.tip);
+    else if (b >= 6.4 && b < 10.6 - Math.floor(q / 1.35) * 0.9 && q > 0 && q < 3.9 && q % 1.35 < 0.95) dab(q < 1.35 ? C.wing : C.tip);     // the feathers
+    else if (tail) dab(f < -5.2 ? C.tip : C.wing);
+    else if (b < 11 && q > -0.8 && q < th + 0.9) dab(C.glow, 0.3);
+  } },
   // the field of a magnet, r = R sin^2 of the angle off its axis, which turns; half a turn looks like the start
   magnetar: { r: 8, round: true, frames: 16, fps: 36, paint(f, w, x, y, C, L, n) {
     const d = Math.hypot(x, y), t = Math.atan2(y, x) - n / 16 * Math.PI, q = Math.sin(t) * Math.sin(t);
