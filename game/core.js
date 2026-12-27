@@ -83,7 +83,7 @@ function spriteHitRadius(ship) {
   }
   return r * d.fromSprite;
 }
-// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, charms: [ids], mastery: lv, buffs }
+// o: { ship, runBoons: {id: lv}, upgrades: {id: rank}, charms: [ids], mastery: lv, buffs, boosts, legends: {id: n} }
 // Armory upgrades and mastery perks go into their own pile first: the ship's growth
 // (ships[].growth) scales the growth stats in it, capped by CFG.growth.cap.
 const GROWTH = CFG.growth || { stats: [], cap: {} }, GROW_STAT = new Set(GROWTH.stats);
@@ -113,6 +113,7 @@ function computeStats(o) {
   for (const id of o.charms || []) if (CHARM[id]) addMods(acc, CHARM[id].mods, 1, "charm " + id);
   const CT = AREAS.events.derelict.cacheTypes || {};
   for (const id in o.boosts || {}) if (CT[id] && CT[id].mods) addMods(acc, CT[id].mods, 1, "cache " + id);   // b56: derelict upgrade caches
+  for (const id in o.legends || {}) if (LEGEND[id]) addMods(acc, LEGEND[id].mods, o.legends[id], "legendary " + id);
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
@@ -148,6 +149,9 @@ function shipRatings(ship) {
 // the stats of the ship you fly right now, worked out once a frame (statsDirty() forces it sooner)
 let statCache = null, statFrame = -1, frameNo = 0;
 let evBoosts = {};          // b56: timed upgrade caches from a derelict, { id: { t: s left, max } } (game/events.js)
+// the run's LEGENDARY drops (AREAS.legendary, found in game/events.js): { type: how many }, and the last dive that gave one
+const LEGEND = AREAS.legendary.types;
+let legends = {}, legendDive = 0;
 function S() {
   if (statCache && statFrame === frameNo) return statCache;
   statFrame = frameNo;
@@ -155,7 +159,8 @@ function S() {
 }
 // what S() works the stats out from; buffs = depot items (the depot's before/after line passes one more)
 const statOpts = buffs => ({ ship: hullNow(), runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-  upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs, boosts: state === "title" ? null : evBoosts });
+  upgrades: prShop.r, charms: prRun.charms, mastery: masteryLv(hullNow().id), buffs, boosts: state === "title" ? null : evBoosts,
+  legends: state === "title" ? null : legends });
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own plus this run's cards
 const bl = id => ((hullNow().boons || {})[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);

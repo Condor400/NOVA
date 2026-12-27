@@ -22,7 +22,7 @@
    ===================================================================== */
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 128,
+	balance: 129,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -63,6 +63,8 @@ const NOVA_CONFIG = {
 		shotLife: { base: 0.75, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through small meteors
+		boltRearm: { base: 1, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm)
+		boltDamage: { base: 0, min: 0, round: "floor" }, // extra damage per signature bolt hit
 		// ability slot
 		charges: { base: 1, min: 1, round: "round", label: "CHARGES" }, // ability charges held at once
 		chargeNeed: { base: 36, min: 22, round: "floor" }, // breaks (kill points) to fill one charge
@@ -1673,7 +1675,7 @@ const NOVA_CONFIG = {
 	// depths: the extra rules of the first expedition, of the next `sectors` sectors, and so on (the last row covers everything deeper).
 	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
 	//   moreHeat   heat modifiers added to every wave but the boss's, from its row's `dive` list (AREAS.route)
-	//   encounter  chance per sector of a random encounter beside the corner star (0: AREAS.encounterRoll decides)
+	//   encounter  chance per sector of a random encounter beside the corner star (0: none)
 	//   escort     elite aliens that fly in with each mini boss
 	//   pair       true: both mini bosses lead the wave, the second one pairSecs after the first
 	expedition: {
