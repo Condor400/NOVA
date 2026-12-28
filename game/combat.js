@@ -223,7 +223,7 @@ function collide() {
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
     const W = s.w, T = s.c, B = shotSplash(W, T);   // T: a signature shot's own numbers (weapons[].charged)              // W: the main gun's traits
     if (i >= 0 && rocks[i].meal) { mawFeed(rocks[i], s); s.life = 0; continue; }   // b23: the Maw's meal: shots drive it into the mouth
-    if (i >= 0 && (!s.so || rocks[i].size === SMALL)) {
+    if (i >= 0 && (!s.so || isLeast(rocks[i].size))) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
       s.hit = 1;
       const n0 = rocks.length - 1;                     // the pieces land at the end of the list
@@ -233,7 +233,7 @@ function collide() {
       if (s.burst) sigBoom(s);   // signature shot impact: its own explosion (game/sigfx.js)
       if (B) { splashAt(s.x, s.y, B.splash, null, B, T ? null : new Set(rocks.slice(Math.max(0, n0)))); if (T && !(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
-      if (!(sz === SMALL && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
+      if (!(isLeast(sz) && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
       continue;
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1 + (s.pad || 0));

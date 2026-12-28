@@ -5,6 +5,7 @@
 // ---------- meteors ----------
 const ROCK_SEEDS = 6;                          // different shapes for each size
 function makeRock(size, x, y, dirHint, iron) {
+  if (size === SMALL && noSmalls()) size = 1;
   const [lo, hi2] = ROCK_SPEED[size];
   const a = dirHint != null ? dirHint + rnd(-MET.aimSpread, MET.aimSpread) : Math.random() * Math.PI * 2;
   const v = rnd(lo, hi2) * SEC().rockSpeed;          // SWIFT ROCKS heat (data/areas.js)
@@ -100,7 +101,7 @@ function refillSize() {
   if (wave >= H.from && u < C.refill + H.refill) return HUGE;
   return wave >= MET.xlFromWave && Math.random() < MET.refillXL ? XL : 0;
 }
-// break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble a small one; returns the new pieces.
+// break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble the smallest; returns the new pieces.
 // into: the sizes it leaves instead ([]: only dust)
 function breakRock(i, hitVX, hitVY, into) {
   const r = rocks[i];
@@ -122,9 +123,9 @@ function breakRock(i, hitVX, hitVY, into) {
   }
   return kids;
 }
-// a big or XL meteor bursts straight into small pieces (a comet hit it): no points
+// a big or XL meteor bursts straight into small pieces, or a few mediums on a screen without small ones (a comet hit it): no points
 function shatterRock(i) {
-  const r = rocks[i], p = pal(), n = MET.shatterPieces[r.size] || 4, a0 = rnd(0, Math.PI * 2);
+  const r = rocks[i], p = pal(), n = (noSmalls() ? MET.noSmall : MET).shatterPieces[r.size] || 4, a0 = rnd(0, Math.PI * 2);
   rocks.splice(i, 1);
   explode(r.x, r.y, p.rock, 30, 70); explode(r.x, r.y, p.rockHi, 14, 50);
   blast(r.x, r.y, ROCK_SIZES[r.size] / 2, [p.rockHi, p.rock], r.size >= XL ? 2 : 0);
@@ -137,10 +138,11 @@ function shatterRock(i) {
 }
 // the player broke meteor i (with a shot, an orbiter, an ability or by ramming it): points and XP
 function scoreBreak(i, vx, vy, into) {
-  const r = rocks[i], sz = r.size, mul = speedMul();
-  const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
-  const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock(r.x, r.y);
-  breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
+  const r = rocks[i], sz = r.size, mul = speedMul(), last = sz === 1 && noSmalls(), n = last ? MET.noSmall.counts : 1;   // last: it stands in for its small pieces too
+  const pts = Math.round((last ? MET.noSmall.points : ROCK_POINTS[sz]) * (r.iron ? IRON_MULT : 1) * mul);
+  const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(n);
+  for (let k = 0; k < n; k++) { medalRock(r.x, r.y); breakTimes.push(time); }
+  while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
   if (breakTimes.length >= SLIDE_COUNT) unlock("slide");
   const kids = breakRock(i, vx, vy, into);
   const st = S();
@@ -149,7 +151,7 @@ function scoreBreak(i, vx, vy, into) {
     if (k >= 0) scoreBreak(k, 0, 0);
   }
   const nShard = st.shatterShards, sh = CFG.shatterShot;
-  if (sz === SMALL && nShard > 0 && how !== "spark") {             // Fracture Rounds: sparks that break small pieces
+  if (isLeast(sz) && nShard > 0 && how !== "spark") {             // Fracture Rounds: sparks that break the smallest pieces
     const a0 = rnd(0, Math.PI * 2);
     for (let k = 0; k < nShard; k++) { const a = a0 + k * Math.PI * 2 / nShard + rnd(-0.3, 0.3);
       shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, life: sh.life, o: 1, sp: 1, so: sh.smallOnly ? 1 : 0, look: sh.look }); }
@@ -168,6 +170,7 @@ function settleRock(r, dt) {
 function updateRocks(dt) {
   for (let i = rocks.length - 1; i >= 0; i--) {
     const r = rocks[i];
+    if (r.size === SMALL && noSmalls()) { rocks.splice(i, 1); continue; }   // from a run saved on another screen or version
     if (r.flash > 0) r.flash -= dt;
     if (r.meal && !(boss && boss.kind === "maw" && boss.inhale > 0)) r.meal = false;   // b23: only while the Maw is inhaling
     if (r.spat > 0 && (r.spat -= dt) <= 0) { r.vx *= r.spatKeep || 0.25; r.vy *= r.spatKeep || 0.25; }   // b76: a spat-back meteor slows to a drift
