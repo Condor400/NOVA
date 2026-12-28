@@ -233,7 +233,7 @@ A run record holds:
 | `fu` | Fuel: [tank burned in seconds of full throttle, seconds flown with a dry tank, times run dry]. |
 | `p`, `lo`, `x` | Picks as text, the loadout as text, medals and other counts (older format, kept). |
 | `c`, `xp`, `xl`, `rk1` | Iridium banked (Nova Shards before b40), XP earned, extra ships from score, pilot rank at the end. |
-| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. Source "broker" = bought at a depot (b42; from balance 169 kept only once the next finale is won, see `dg`), "mission" = won on a mission. |
+| `cr` | Salvage crates picked up (b41): [source, ship id, part id, 0 lost / 1 kept / 2 scrap]. From balance 195 the depot after sector 15 banks them on arrival. Source "broker" = bought at a depot (b42; from balance 169 kept only once the next finale is won, see `dg`), "mission" = won on a mission. |
 | `mi` | Missions taken: [ship id, part ids joined by + (one part before balance 146), the sector it was taken after, 1 won / 0 not]. Going on without a mission has empty ids; `wn` then says if sector 30 was won. |
 | `gm` | Iridium (gems before b131): [earned into the purse, spent from the purse, banked into the vault after bonuses, lost at game over or quit, withdrawn from the vault at launch or at the bank]. |
 | `gi`, `vi`, `vb` | v 5: iridium picked up by what dropped it, iridium paid straight into the vault during the run (`rank`, `challenge`), and the vault at the end. |

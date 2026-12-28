@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 194,
+	balance: 195,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1883,7 +1883,7 @@ const NOVA_CONFIG = {
 	economy: {
 		// Iridium is the one currency (its name: CURRENCY at the top of this file). What you pick up sits in your PURSE and is lost at game over or if you
 		// quit; BANK it at a Supply Depot to move it to the VAULT, which is safe and pays the Hangar.
-		// Only the depot after sector 15 has a bank, and beating the last boss of a mission banks it all.
+		// Only the depot after sector 15 has a bank (it takes your ship parts by itself), and beating the last boss of a mission banks it all.
 		currency: CURRENCY,
 		rankName: "PILOT RANK",
 		unit: "SECTOR",

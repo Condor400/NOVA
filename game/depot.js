@@ -38,6 +38,7 @@ function openDepotSector(back) {
   jobSettle(); depot.jobs = isLastDepot(wave) ? [] : jobOffer(); depot.taken = -1; depotTab = 0;
   clearing = true; clearTimer = 0;
   clearHostiles(false);
+  depotCrates();
   bannerText = area.depot ? area.name : "SUPPLY DEPOT"; bannerText2 = ""; bannerTimer = 2.2;
 }
 function updateDepot(dt) {
@@ -122,6 +123,14 @@ function depotBuy(it) {
   depotSay(depotName(it) + (it.waves ? " FITTED UNTIL WAVE " + depotTimed[it.give] : " BOUGHT")); beep(988, 0.08); beep(1318, 0.12);
 }
 function depotSay(m) { depotMsg = m; depotMsgT = 2; }
+// the depot with the bank takes your crates' ship parts to the Hangar as you arrive. Iridium stays aboard until you BANK it
+function depotCrates() {
+  if (!canBank() || !pursePart.length) return;
+  const n = depot.banked = bankParts().length;
+  if (!n) return;
+  pilotToast({ kind: "part", text: n + (n > 1 ? " SHIP PARTS BANKED" : " SHIP PART BANKED"), sub: "", col: "#b8ff6a" });
+  menuWriteSave();                                 // so a RESUME can't bring the banked parts back aboard
+}
 // BANK: purse iridium into the vault (game/economy.js)
 function depotBank(n) {
   if (!canBank()) return;

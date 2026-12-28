@@ -2,7 +2,7 @@
 /* NOVA: the expedition
    A run is an expedition of CFG.expedition.sectors sectors that ends on the
    Harrow. Beating it is a win, kept on the pilot's record whatever comes next.
-   At the depot after it you GO HOME (everything you carry is banked and the
+   The depot after it banks your crates as you arrive. There you GO HOME (everything you carry is banked and the
    run ends on the victory screen) or take on the second half of the game: a
    MISSION of CFG.expedition.dive sectors, for parts of the prototype or the
    flagship (SALVAGE.missions in data/salvage.js). Its last boss completes the
@@ -112,7 +112,7 @@ function finaleBoss() {
 // the expedition counts CFG.expedition.haul times
 function goHome() {
   sweepLoot(false);
-  const full = isRunEnd(wave), extra = full ? haulExtra() : 0, parts = pursePart.length, before = prBankN;
+  const full = isRunEnd(wave), extra = full ? haulExtra() : 0, parts = pursePart.length + (depot && depot.banked | 0), before = prBankN;   // depot.banked: crates banked as you arrived
   bank(gemPurse, extra);
   homeRun = { gems: prBankN - before, extra, full, mission: missionWon, won: missionParts, parts, secs: runSt ? runSt.d : 0, lost: runSt ? Object.values(runSt.dc).reduce((s, v) => s + v, 0) : 0,
     best: !!(runSt && runSt.wb) && wave === EXPED.sectors, wins: winsOf(prRun.s2).n, ship: hullNow().name };
