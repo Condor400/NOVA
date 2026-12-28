@@ -23,6 +23,7 @@ const CODEX = [
   ...ELITE.affixes.map(a => cxEntry("elite." + a.id, "ELITE ALIEN", a.name + " ELITE", a.col, a)),
   ...AREAS.types.map(a => cxEntry("area." + a.id, "AREA", a.name, a.col, a, "", 1)),
   cxEntry("flare", "COSMIC EVENT", "SOLAR FLARE", "#ffb347", AREAS.events.supernova.flare, "", 1),
+  cxEntry("ember", "COSMIC EVENT", "RED GIANT", "#ff6a3a", AREAS.events.supernova.giant, "", 1),
   cxEntry("jet", "COSMIC EVENT", "QUASAR", "#d8b0ff", AREAS.events.blackhole.jet, "", 1),
   cxEntry("tidal", "COSMIC EVENT", "TIDAL DISRUPTION", "#ffb347", AREAS.events.blackhole.tidal, "", 1),
   ...AREAS.heat.filter(h => h.event && AREAS.events[h.event]).map(h => cxEntry("event." + h.event, "SECTOR EVENT", h.short || h.name, AREAS.eventCol, AREAS.events[h.event], "", 1)),

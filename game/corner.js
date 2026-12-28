@@ -1,8 +1,8 @@
 "use strict";
-/* NOVA: what the star in the corner fires into the field (waves 7, 9, 12 and 13)
-   A stage of the neutron star (CFG.pulsar.stages) or the black hole (AREAS.events.blackhole.stages) with `corner` sits in a
-   top corner, like the dying suns. Its `attack` is run here, by kind:
-     fan     a STARQUAKE: rows of glowing shards spread over the whole field, each row in the gaps of the one before
+/* NOVA: what a star in the corner fires into the field
+   The red giant throws its embers from here (waves 7 to 9, `attack` in AREAS.events.supernova.stages). So does a stage of the neutron star
+   (CFG.pulsar.stages) or the black hole (AREAS.events.blackhole.stages) with `corner`, which no wave uses right now. By kind:
+     fan     rows of glowing shards or embers spread over the whole field, each row in the gaps of the one before
      stream  the hole spits a stream of plasma that sweeps across your ship
      flares  a magnetar's giant flare: a few narrow wedges, one after the other, each marked where your ship was
      hurl    the hole slings hot meteors at your ship

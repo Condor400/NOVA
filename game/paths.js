@@ -16,7 +16,8 @@ let diveMission = null;              // the dive mission you are on: { ship, at:
 // ---------- the current sector ----------
 const actOf = w => AREAS.acts[Math.floor((starPos(w) - 1) / (EXPED.sectors / AREAS.acts.length))] || AREAS.acts[0];
 const actStep = w => (starPos(w) - 1) % (EXPED.sectors / AREAS.acts.length);     // its place in the act, from 0
-const ACT_PAL = new Map(AREAS.acts.map(a => [a, PALETTES.find(p => p.name === a.palette) || PALETTES[0]]));
+const ACT_PAL = Object.fromEntries(PALETTES.filter(p => p.name).map(p => [p.name, p]));
+function actPal(w) { const a = actOf(w); return ACT_PAL[w > EXPED.sectors && a.divePalette || a.palette] || PALETTES[0]; }
 // fold an area, its heat and the dive mission's rules into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
@@ -40,7 +41,7 @@ setArea(AREAS.start, []);
 const CALM = sectorOf(AREA[AREAS.start] || AREAS.types[0], []);
 // the title screen always plays the calm field
 const SEC = () => state === "title" ? CALM : sector;
-const areaPal = () => state === "title" ? PALETTES[0] : ACT_PAL.get(actOf(wave));      // each act has its own colors
+const areaPal = () => state === "title" ? PALETTES[0] : actPal(wave);      // each act has its own colors
 const mulText = m => "X" + (Math.round(m * 100) / 100);
 
 // ---------- the route ----------
@@ -61,14 +62,14 @@ function heatOk(h) {
 const routeRow = w => AREAS.route[(starPos(w) - 1) % AREAS.route.length];
 // wave w on the route: { side: where its wormhole opens, area, heat, mods }. Dives add heat from the row's `dive` list
 function routeAt(w) {
-  const row = routeRow(w), heat = row.heat.map(id => HEAT[id]).filter(heatOk);
+  const row = routeRow(w), deep = w > EXPED.sectors, heat = (deep && row.diveHeat || row.heat).map(id => HEAT[id]).filter(heatOk);
   let more = isBossWave(w) ? 0 : diveRules(w).moreHeat;
   for (const h of (row.dive || []).map(id => HEAT[id])) {
     if (more <= 0 || heat.length >= AREAS.heatMax) break;
     if (!heatOk(h) || heat.includes(h)) continue;
     heat.push(h); more--;
   }
-  const a = AREA[row.area] || AREA[AREAS.start];
+  const a = AREA[deep && row.diveArea || row.area] || AREA[AREAS.start];
   return { side: row.gate, area: a, heat, mods: sectorOf(a, heat) };
 }
 function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => h.id)); }

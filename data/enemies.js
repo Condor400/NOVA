@@ -286,7 +286,7 @@ const ENEMY_DATA = {
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
       matron: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
       beetle: { hp: 18, hpStep: 4, points: 1500, gems: 1, xp: 10 },
-      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. NEITHER ONE WAITS FOR YOU TO COME TO IT." },
+      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, UNDER THE RED SUN. NEITHER ONE WAITS FOR YOU TO COME TO IT." },
     gyre: { name: "THE GYRE", arrive: "saucerArrive", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
