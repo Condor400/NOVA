@@ -45,7 +45,7 @@ function update(dt) {
       if (centerClear() || respawnWait > PLR.respawn.maxWait) {      // wait for its spot to be clear
         lives--; ship = newShip(); statLaunch(); shots = []; fireTimer = PLR.respawn.fireDelay; wingTimer = 0;
         if (shipShieldReady()) { guardUp = true; guardSrc = "ship"; }   // the new ship comes with its shield up
-        if (!SEC().noOrbiters) fillOrbiters();     // and its full set of orbiters (unless NO RESUPPLY)
+        fillOrbiters();                              // and its full set of orbiters
         for (const f of flitters) explode(f.x, f.y, ENEMY_COL.flitter[0], 4, 20);
         flitters = [];                             // the flock scatters while you were gone
         state = "play";
@@ -134,7 +134,7 @@ function nextSector(fresh) {
   if (wave >= 20) unlock("wave20");
   spriteCache.size > 3000 && spriteCache.clear(); spawnWave(!!fresh);
   medalSectorStart();
-  if (!SEC().noOrbiters) fillOrbiters();           // lost orbiters return for the new sector (unless NO RESUPPLY)
+  fillOrbiters();                                  // lost orbiters return for the new sector
   menuWriteSave();                                 // RESUME picks up from here if the app is closed (game/menu.js)
 }
 

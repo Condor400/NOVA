@@ -98,21 +98,22 @@ const SALVAGE = {
   // on top of the route's heat and the deeper sectors' own rules. Beat the last boss and its parts go straight onto the blueprint.
   //   parts: the parts it pays   name, desc: shown when you pick it (desc: at most 50 letters)
   //   any heat key of data/areas.js (bonus, raiders, raiderDelay, rocks, rockSpeed, shotSpeed, flitters, elites,
-  //   noOrbiters ...), plus:
+  //   ...), plus:
   //   comets, xl   more comets / XL meteors in each sector
   //   atOnce       more aliens on screen at once, on top of CFG.expedition.depths
-  //   encounter    this encounter turns up in every sector but the boss's, a pulsar's and a black hole's: "wormholes"
+  //   encounter    this encounter turns up in every sector but the boss's, a pulsar's and a black hole's: "wormholes", "convoy"
+  //   boltLoad     x the hits it takes to load a signature bolt
   //   blocks       its three blocks of five sectors, in order (AREAS.star.blocks): the last one at full strength. They replace the route's
-  //                dive waves, with no heat added on top (none: the route's)
+  //                dive waves (none: the route's)
   //   bonusWave    what its bonus waves hold: "derelict" or "convoy" (none: they take turns)
   missions: {
     hull_harbinger: { list: [
-      { parts: ["hull", "relay"],  name: "GHOST SHIPS",       desc: "LARVAE, BIGGER AND FASTER WAVES, DERELICTS", bonus: 0.4, bonusWave: "derelict", flitters: 2, raiders: 1.2, raiderDelay: 0.75 },
-      { parts: ["engine", "gun"],  name: "DARK RUN",          desc: "MORE AND FASTER METEORS, 3 TIMES THE ELITES", bonus: 0.5, rockSpeed: 1.35, rocks: 1.2, elites: 3 },
-      { parts: ["vanes", "core"],  name: "CUT OUT ITS HEART", desc: "WORMHOLES, FASTER SHOTS, ONE MORE ALIEN", bonus: 0.6, encounter: "wormholes", shotSpeed: 1.2, atOnce: 1 } ] },
+      { parts: ["hull", "relay"],  name: "GHOST SHIPS",       desc: "DERELICTS, ONE MORE FLOCK OF LARVAE", bonus: 0.4, bonusWave: "derelict", flitters: 1 },
+      { parts: ["engine", "gun"],  name: "DARK RUN",          desc: "3 TIMES THE ELITES", bonus: 0.5, elites: 3 },
+      { parts: ["vanes", "core"],  name: "CUT OUT ITS HEART", desc: "WORMHOLES, BOLTS LOAD 25% FASTER", bonus: 0.6, encounter: "wormholes", boltLoad: 0.75 } ] },
     hull_arrow: { list: [
-      { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "MUCH FASTER SHOTS, CONVOYS", bonus: 0.6, bonusWave: "convoy", blocks: ["drift", "flares", "storm"], shotSpeed: 1.35 },
-      { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "MORE COMETS, ALIENS COME FASTER", bonus: 0.55, blocks: ["drift", "flares", "storm"], comets: 2, raiderDelay: 0.7 },
-      { parts: ["bridge", "core"],   name: "THE LAST FLAGSHIP", desc: "LOST ORBITERS STAY LOST, MORE ELITES", bonus: 0.75, blocks: ["drift", "flares", "storm"], noOrbiters: true, elites: 2 } ] },
+      { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "CONVOYS, A HAULER TO GUARD ON CALM WAVES", bonus: 0.6, bonusWave: "convoy", encounter: "convoy", blocks: ["drift", "flares", "storm"] },
+      { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "MORE COMETS", bonus: 0.55, blocks: ["drift", "flares", "storm"], comets: 2 },
+      { parts: ["bridge", "core"],   name: "THE LAST FLAGSHIP", desc: "TWICE THE ELITES", bonus: 0.75, blocks: ["drift", "flares", "storm"], elites: 2 } ] },
   },
 };

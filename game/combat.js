@@ -99,8 +99,8 @@ function collectGem(g, swept) {
   g.life = 0; g.got = 1; popup(g.x, g.y - 6, addScore(gemPoints(), "gem")); statPower("gem"); sfx.gem(); achCount("gems", CFG.achievementGoals.gems, "gems");
   medalGem(); gemGot(g.src);
   // points and the currency (into the purse), and it brings back gemOrbiter of the orbiters the ship lost this
-  // sector (not under NO RESUPPLY)
-  if (!SEC().noOrbiters) for (let k = 0; k < st.gemOrbiter && restoreOrbiter(); k++);
+  // sector
+  for (let k = 0; k < st.gemOrbiter && restoreOrbiter(); k++);
   explode(g.x, g.y, pal().gem, 8, 30);
 }
 // extra damage from the main gun's traits: TWIN LASER point blank, REPEATER vs bosses and elites

@@ -18,16 +18,14 @@ const actOf = w => AREAS.acts[Math.floor((starPos(w) - 1) / (EXPED.sectors / ARE
 const actStep = w => (starPos(w) - 1) % (EXPED.sectors / AREAS.acts.length);     // its place in the act, from 0
 const ACT_PAL = Object.fromEntries(PALETTES.filter(p => p.name).map(p => [p.name, p]));
 function actPal(w) { const a = actOf(w), b = blockOf(w); return ACT_PAL[b ? STAR.blocks[b.id].palette : w > EXPED.sectors && a.divePalette || a.palette] || PALETTES[0]; }
-// fold an area, its heat, the dive mission's rules and sector w's depth (CFG.expedition.depths) into one set of numbers. w 0: no depth
+// fold an area, its heat, the dive mission's rules, sector w's depth (CFG.expedition.depths) and its row's bonus into one set of numbers. w 0: no depth
 function sectorOf(a, heat, w = 0) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
-    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, atOnce: a.atOnce | 0, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
-  for (const h of [...heat, ...(diveMission ? [diveMission.M] : []), ...(w ? [depthRow(w)] : [])]) {
+    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, atOnce: a.atOnce | 0, rockSpeed: 1, shotSpeed: 1, bonus: 0 };
+  for (const h of [...heat, ...(diveMission ? [diveMission.M] : []), ...(w ? [depthRow(w), { bonus: rowBonus(w) }] : [])]) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
     for (const k of ["flitters", "comets", "xl"]) if (h[k]) m[k] += h[k];
-    if (h.noShield) m.noShield = true;
-    if (h.noOrbiters) m.noOrbiters = true;
   }
   m.score = Math.round(m.score * (1 + m.bonus) * 20) / 20;     // to the nearest 0.05
   return m;
@@ -54,23 +52,12 @@ function weightedPick(list, w) {
 // a wave of a mission's block (AREAS.star.blocks): its own name, area and heat. null on its boss's wave, and where there are none
 function blockRow(w) { const b = blockOf(w); return b && STAR.blocks[b.id].rows[b.k] || null; }
 const rowName = w => { const r = routeRow(w), B = blockRow(w); if (B) return B.name; return w > EXPED.sectors && r.diveName || r.name; };      // the wave's name on the route
-// does this ship have what the heat takes away?
-function heatOk(h) {
-  if (!h) return false;
-  if (h.needs === "shield") return S().shield > 0;
-  if (h.needs === "orbiters") return shipOrbiters().length > 0;
-  return true;
-}
 const routeRow = w => AREAS.route[(starPos(w) - 1) % AREAS.route.length];
-// wave w on the route: { side: where its wormhole opens, area, heat, mods }. Dives add heat from the row's `dive` list
+// the wave's own share of the score multiplier (`bonus`, on dives `diveBonus`)
+const rowBonus = w => { const B = blockRow(w), row = routeRow(w); return (B ? B.bonus : w > EXPED.sectors ? row.diveBonus : row.bonus) || 0; };
+// wave w on the route: { side: where its wormhole opens, area, heat, mods }
 function routeAt(w) {
-  const row = routeRow(w), deep = w > EXPED.sectors, B = blockRow(w), heat = (B ? B.heat : deep && row.diveHeat || row.heat).map(id => HEAT[id]).filter(heatOk);
-  let more = B || isBossWave(w) ? 0 : diveRules(w).moreHeat;
-  for (const h of (row.dive || []).map(id => HEAT[id])) {
-    if (more <= 0 || heat.length >= AREAS.heatMax) break;
-    if (!heatOk(h) || heat.includes(h)) continue;
-    heat.push(h); more--;
-  }
+  const row = routeRow(w), deep = w > EXPED.sectors, B = blockRow(w), heat = (B ? B.heat : deep && row.diveHeat || row.heat).map(id => HEAT[id]);
   const a = AREA[B ? B.area : deep && row.diveArea || row.area] || AREA[AREAS.start];
   return { side: row.gate, area: a, heat, mods: sectorOf(a, heat, w) };
 }
