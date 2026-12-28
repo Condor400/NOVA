@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 191,
+	balance: 192,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1221,7 +1221,7 @@ const NOVA_CONFIG = {
 			look: "wingLaser",
 			hp: 1,
 			shield: 1,
-			r: 4
+			r: 3.4
 		},
 		// the wingman flown by NOVA PRIME: slower, tougher, long-range plasma rounds
 		{

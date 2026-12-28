@@ -81,17 +81,15 @@ const SPRITES = {
 
 	ship_wingman: {
 		rows: [
-			".....W.....",
-			".....A.....",
-			"....WAD....",
-			"....AGD....",
-			"...WAGMD...",
-			"..WAMMMMD..",
-			".WAMMcMMMD.",
-			"WAMMDEDMMDK",
-			"AMK.KEK.KDK",
-			".K...E...K.",
-			"..........."
+			"....W....",
+			"...WAD...",
+			"...AGD...",
+			"..WAGMD..",
+			".WAMcMMD.",
+			"WAMDEDMDK",
+			"AMK.E.KDK",
+			".K.....K.",
+			"........."
 		],
 		colors: { W: "#ffffff", A: "#e2ffe8", M: "#8fd4a4", D: "#4c8a62", K: "#24402e", G: "#1f6a46", c: "#2ab86a", E: "#ffb04a" }
 	},
@@ -262,7 +260,7 @@ const SPRITES = {
 	},
 
 	ship_sparrowFleet: {
-		rows: [ // the Wingman's shapes (data/allies.js)
+		rows: [ // Alternate Sparrow, 11 x 11
 			".....A.....",
 			".....W.....",
 			".....W.....",
