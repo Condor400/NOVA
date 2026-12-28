@@ -352,10 +352,11 @@ const ENEMY_DATA = {
     // b82 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
     // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,
     // drifting (orbit, wander at wanderRate). When its cooldown (gap [s], firstRun for the first) is up and you are within
-    // range px it DECLOAKS: tell s (red ring, it brakes to tellSlow x and aims at you, leading by lead x its
+    // range px it DECLOAKS: tell s (red ring, it brakes to tellSlow x at tellBrake /s, so the line it shows stays put, and aims at you, leading by lead x its
     // flight time, but holds its line for the last lock s: move then and it misses), then LUNGES in a straight
-    // line at lunge px/s for lungeMin..lungeMax s (it flies about overshoot px past where it aimed). Solid from the
-    // tell on: its ram hurts you, and your shots hit it. After a lunge it is DAZED dazeSecs at dazeSlow x speed, visible,
+    // line at lunge px/s for lungeMin..lungeMax s (it flies about overshoot px past where it aimed). Your shots
+    // hit it from the tell on, but only the lunge itself hurts you. It won't decloak where your drift would pass within clear px
+    // of it during the tell + clearSecs, unless it has waited patience s for a better spot. After a lunge it is DAZED dazeSecs at dazeSlow x speed, visible,
     // then cloaks again over cloakSecs. Ramming you also ends the lunge (it breaks off and is dazed). A lunge that hits a
     // meteor smashes it, does rockDmg to the Stalker and dazes it rockDaze s instead.
     // Below half hp: rageLunges lunges in a row (the next one aims again for rageTell s, leading by rageLead, and holds its
@@ -368,13 +369,13 @@ const ENEMY_DATA = {
       flee: { sound: "stalkerVanish", flicker: 0.8, secs: 1.5, drift: 55 },
       hp: 12, hpStep: 4, r: 6, hitPad: 1, enter: 150, points: 2000, gems: 1, xp: 15, barY: 0.6,
       top: 150, turn: 3.0, accel: 220, band: [95, 130], orbit: 0.45, wander: 0.6, wanderRate: 0.35, enterSecs: 1.0,
-      range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, lock: 0.4, rageTell: 0.8, rageLock: 0.45, rageLead: 0, tellSlow: 0.25, lead: 0,
+      range: 170, gap: [2.4, 3.4], firstRun: [1.8, 2.6], tell: 0.7, lock: 0.4, rageTell: 0.8, rageLock: 0.45, rageLead: 0, tellSlow: 0.25, tellBrake: 9, clear: 34, clearSecs: 0.4, patience: 1.5, lead: 0,
       lunge: 300, overshoot: 50, lungeMin: 0.35, lungeMax: 0.9, dazeSecs: 2.6, dazeSlow: 0.25, cloakSecs: 0.4,
       rockDmg: 2, rockDaze: 3.4, rageLunges: 2, rageGap: 0.75,
       holeAvoid: 0.8, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
       lore: "A RAVAGER THE HIVE KEPT FEEDING UNTIL ITS SHELL LEARNED TO BEND LIGHT. YOU WON'T SEE A STALKER, ONLY A SHIMMER CIRCLING YOU, AND YOUR SHOTS GO RIGHT THROUGH IT. THEN IT SHOWS ITSELF, FLARES RED AND LUNGES.",
       weak: [
-        "HOLD YOUR FIRE WHILE IT IS CLOAKED. SHOTS PASS THROUGH IT, AND IT CAN'T TOUCH YOU EITHER.",
+        "HOLD YOUR FIRE WHILE IT IS CLOAKED. SHOTS PASS THROUGH IT. ONLY ITS LUNGE CAN HURT YOU.",
         "IT LOCKS ITS LINE JUST BEFORE IT LUNGES. SLIP ASIDE THEN, AND IT FLIES PAST.",
         "AFTER A LUNGE IT HANGS DAZED. TURN AND SHOOT. BADLY HURT, IT LUNGES TWICE FIRST.",
         "PUT A METEOR IN ITS WAY. HITTING ONE HURTS IT AND DAZES IT FOR LONGER.",
