@@ -31,7 +31,7 @@ function diveRules(w) {
 // what the second half adds, for the exit page
 function diveWarning(w) {
   const D = diveRules(w);
-  return [D.atOnce ? "+" + D.atOnce + (D.atOnce > 1 ? " ALIENS" : " ALIEN") : "", D.moreHeat ? "+" + D.moreHeat + " HEAT" : "",
+  return [D.atOnce > 0 ? "+" + D.atOnce + (D.atOnce > 1 ? " ALIENS" : " ALIEN") : "", D.moreHeat ? "+" + D.moreHeat + " HEAT" : "",
     D.pair ? "PAIRED MINI BOSSES" : D.escort ? "MINI BOSS ESCORTS" : ""].filter(Boolean).join(", ");
 }
 
