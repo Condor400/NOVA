@@ -656,9 +656,15 @@ function beetleBody(g, G, x, y) {
 }
 
 // ======================= b82 THE STALKER =======================
-// states: in -> stalk (cloaked) -> tell (decloaked, red ring, aiming) -> lunge -> daze -> stalk ...
+// states: in -> stalk (cloaked) -> tell (decloaked, red ring, aiming; touching it does nothing) -> lunge -> daze -> stalk ...
 // g.cloak: 1 fully cloaked .. 0 fully seen (eases at cloakSecs). Cloaked, it is phased: shots pass through, it can't ram.
 const stalkerSolid = g => g.st === "tell" || g.st === "lunge" || g.st === "daze" || g.st === "in";
+// would your drift carry you onto it within secs? (it won't show itself there)
+function stalkerInPath(g, G, secs) {
+  const dx = wdx(g.x - ship.x), dy = wdy(g.y - ship.y), v2 = ship.vx * ship.vx + ship.vy * ship.vy;
+  const t = v2 > 1 ? clamp((dx * ship.vx + dy * ship.vy) / v2, 0, secs) : 0;   // when you pass nearest to it
+  return Math.hypot(dx - ship.vx * t, dy - ship.vy * t) < G.clear;
+}
 ALPHA_TYPES.stalker = {
   spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), band: rnd(G.band[0], G.band[1]), side: Math.random() < 0.5 ? -1 : 1, nz: rnd(0, 50),
     cool: rnd(G.firstRun[0], G.firstRun[1]), cloak: 0, left: 0, la: 0 }); },
@@ -695,7 +701,8 @@ ALPHA_TYPES.stalker = {
       const t = g.nz + time * G.wanderRate, nz = Math.sin(t * 0.9) * 0.6 + Math.sin(t * 2.1 + 1) * 0.4;
       const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) + g.side * G.orbit + nz * G.wander;
       want = Math.atan2(wdy(ship.y + Math.sin(a) * g.band - g.y), wdx(ship.x + Math.cos(a) * g.band - g.x));
-      if (g.cool <= 0 && d < G.range) { g.st = "tell"; g.stT = G.tell; g.left = G.rageLunges && g.rage ? G.rageLunges : 1; tellSound(); }
+      if (g.cool <= 0 && d < G.range) g.wait = (g.wait || 0) + dt;
+      if (g.cool <= 0 && d < G.range && (g.wait > G.patience || !stalkerInPath(g, G, G.tell + G.clearSecs))) { g.wait = 0; g.st = "tell"; g.stT = G.tell; g.left = G.rageLunges && g.rage ? G.rageLunges : 1; tellSound(); }
     } else if (g.st === "tell") {                          // decloaked: it brakes and aims (the red ring)
       g.tell = true; g.tellK = 1 - g.stT / (g.left > 0 && g.tellLen ? g.tellLen : G.tell);
       top *= G.tellSlow; want = g.stT <= (g.tellLen > 0 ? G.rageLock : G.lock) ? g.la : bossAim(g, G.lunge, g.tellLen > 0 ? G.rageLead : G.lead);
@@ -725,13 +732,16 @@ ALPHA_TYPES.stalker = {
     }
     if (g.st !== "lunge") {
       want = alphaSteer(g, G, want);
-      hiveTurn(g, want, turn, top, G.accel, dt);
+      if (g.st === "tell") {                               // it stops hard, or its leftover speed would carry the line it shows you sideways
+        const k = 1 - Math.exp(-G.tellBrake * dt);
+        g.vx += (Math.cos(want) * top - g.vx) * k; g.vy += (Math.sin(want) * top - g.vy) * k;
+      } else hiveTurn(g, want, turn, top, G.accel, dt);
       if (Math.hypot(g.vx, g.vy) > 4) g.a = Math.atan2(g.vy, g.vx);
       if (g.st === "tell") g.a = g.la;                     // its mandibles point down the line it will take
     } else g.a = g.la;
     g.x += g.vx * dt; g.y += g.vy * dt;
-    // its ram: only while it is solid (tell, lunge); hitting you ends the lunge and it breaks off, dazed
-    if (live && g.in && (g.st === "lunge" || g.st === "tell") && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, realShip().x, realShip().y) < G.r + shipR() - 1) {   // b83: your real ship, not a Holo Decoy
+    // its ram: only while it lunges; hitting you ends the lunge and it breaks off, dazed
+    if (live && g.in && g.st === "lunge" && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, realShip().x, realShip().y) < G.r + shipR() - 1) {   // b83: your real ship, not a Holo Decoy
       stalkerDaze(g, G, G.dazeSecs);
       const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x));
       g.vx = Math.cos(a) * 60; g.vy = Math.sin(a) * 60;
