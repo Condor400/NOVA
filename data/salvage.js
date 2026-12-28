@@ -4,7 +4,7 @@
    Ships are no longer bought. Every frame but the SPARROW starter is rebuilt from
    named parts found in SALVAGE CRATES during missions.
    - A crate holds one part. It rides in your PURSE with your iridium (at risk:
-     game over or quitting loses it) until you BANK at a Supply Depot.
+     game over or quitting loses it) until you reach the depot after sector 15, which banks it, or win the game.
    - Each fleet frame has 5 parts: hull and engine ("any": from any crate) and
      its gun + two signature parts ("affinity": only from its favoured source).
    - A part you already have becomes SCRAP when banked. Scrap or vault iridium can

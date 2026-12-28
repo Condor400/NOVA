@@ -135,7 +135,7 @@ onEcon(type => { if (runSt && (type === "bankParts" || type === "crate" || type 
 
 // ---------- salvage (b41): ships rebuilt from named parts (data/salvage.js) ----------
 // Banked parts per ship: salv.parts[shipId] = [partId...]; the tracked blueprint: salv.track.
-// Parts found this run ride in the purse (pursePart) until a BANK, and are lost with it.
+// Parts found this run ride in the purse (pursePart) until a BANK, and are lost with it. The depot after sector 15 banks them as you arrive (depotCrates in game/depot.js).
 // A ship is BUILT once it is in prShop.own (assembled, or owned before b41: no refunds or removals).
 const SALV_KEY = "arcade." + GAME_ID + ".salvage";
 let salv = { parts: {}, track: "" };
