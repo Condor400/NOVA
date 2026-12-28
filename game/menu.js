@@ -14,9 +14,9 @@ const MENU = {
     const lost = state === "dying";
     const lv = lost ? lives - 1 : lives;
     if (lv <= 0) return null;
-    if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, ss: lost ? 0 : sigStreak };   // in a bonus wave: RESUME starts it again
+    if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, sm: sigMeter };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, ss: lost ? 0 : sigStreak, pr: prSaveRun(),
+      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, sm: sigMeter, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -40,7 +40,7 @@ const MENU = {
     orbiters = [];                                   // the ship's orbiters still flying; an old save gets the ship's full set
     const list = shipOrbiters();                     // keep only ones that still match the ship's list (older saves: its full set)
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
-    sigStreak = clamp(s.ss | 0, 0, SIG_STREAK_MAX);
+    sigMeter = Math.max(0, +s.sm || 0);
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
     missionLoad(s.mis);
     setRoute(wave);
@@ -110,7 +110,7 @@ const MENU = {
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
       "Hold FIRE to keep firing. The button beside it calls your WINGMAN or GUNSHIP. The one farther up, away from FIRE, uses your ABILITY. Your ally is ready when you launch and recharges on a timer once it has gone. One still flying when you clear a wave comes through the wormhole with you, with the time it has left. It is locked in boss sectors.",
       "#SIGNATURE BOLTS",
-      "Each ship's gun has a SIGNATURE BOLT that leaves from its wings. FAST METEORS destroyed in a row switch it on: the first starts it slowly, and each one after makes it come sooner, up to " + SIG_STREAK_MAX + " in a row. The pips at the top right show your streak. Let a fast meteor get away and you drop a step. Lose a ship and the streak is gone.",
+      "Each ship's gun has a SIGNATURE BOLT that leaves from its wings. Every round of yours that hits an alien or a boss fills the SIG meter at the top right. When it is full, the next round takes a bolt with it. Misses, waiting and losing a ship take nothing away. Bolts, allies, orbiters and abilities don't fill it.",
       "#YOUR ABILITY",
       "Every ship has one ability of its own. The SPARROW and the CONDOR are the exceptions: they start with " + abilityById(CFG.loadout.starter).name + ", open more as your Pilot Rank rises, and fly with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and time or kills never bring one back. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more. All of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
       "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. With no room for another use, one use's worth of cores waits until you fire.",
@@ -136,7 +136,7 @@ const MENU = {
       "No wormhole leads to a boss: the star changes, and the boss comes out of it. The last sector before each boss pays bonus points.",
       "#BONUS WAVES",
       "Beat the boss of SECTOR 20 or 25 and a BONUS WAVE follows: no star, no boss, and a derelict or a convoy, in turn. CONVOY AMBUSH: keep a friendly hauler alive until it crosses (or you beat every alien) for points, and for a ship part if it gets there undamaged. It throws out a supply pod or two on the way. Your own shots scrape it a little, so watch your aim. DERELICT FREIGHTER: shoot its containers open for points, a ship part and UPGRADE CACHES (heavy rounds, long scope, afterburner, a shield cell or a power cell). PURPLE containers hold hostile drones, every time.",
-      "LEGENDARY DROPS: each bonus wave has one, and it lasts for the rest of the run. It is in the glowing GOLD container of a derelict, or a convoy hands it over when it gets across safely. It is a STARFORGED CYCLER (your gun fires faster) or a SIGNATURE CORE (signature bolts are ready sooner and hit harder).",
+      "LEGENDARY DROPS: each bonus wave has one, and it lasts for the rest of the run. It is in the glowing GOLD container of a derelict, or a convoy hands it over when it gets across safely. It is a STARFORGED CYCLER (your gun fires faster) or a SIGNATURE CORE (signature bolts take fewer hits to load and hit harder).",
       "#WORMHOLES",
       "A pair of linked WORMHOLES turns up in sectors 3, 6, 8 and 11. Past sector 15 one can turn up on the calm waves and round the merging stars, never near a pulsar or a black hole. It opens, closes and opens again somewhere else: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
       "#EARN YOUR POWER",
@@ -180,7 +180,7 @@ const MENU = {
       "#ELITE ALIENS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", an alien sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, SPLITTING ones break into two Drones, and CLOAKED ones are hard to see until they are close. Elites pay double points and XP . Hive Lanes and ELITE GUARD heat bring more of them.",
       "#SUPPLY DEPOTS",
-      "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. You can buy " + CFG.loadout.perShop + " items at a stop, but only " + CFG.loadout.perExit + " after SECTOR 15. The other two also sell STREAK LOCK, which keeps your SIGNATURE streak when a fast meteor gets away, and ALLY OVERHAUL, which recharges your ally twice as fast. Both last 5 waves. Their GEAR page holds BLANK parts, abilities and weapons: test items that cost " + CURRENCY + " but do nothing yet. A part bought there is yours once you beat SECTOR " + EXPED.sectors + ", or SECTOR " + LAST_SECTOR + " if you bought it after " + EXPED.sectors + ". Lose the run before that and it is lost. Only the depot after SECTOR 15 has a bank. It takes the ship parts from your crates by itself, but you choose whether to BANK your " + CURRENCY + ", and you can also WITHDRAW until you carry " + CFG.loadout.withdraw + ". LEAVE takes you on to the next wave.",
+      "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. You can buy " + CFG.loadout.perShop + " items at a stop, but only " + CFG.loadout.perExit + " after SECTOR 15. The other two also sell ALLY OVERHAUL, which recharges your ally twice as fast for 5 waves. Their GEAR page holds BLANK parts, abilities and weapons: test items that cost " + CURRENCY + " but do nothing yet. A part bought there is yours once you beat SECTOR " + EXPED.sectors + ", or SECTOR " + LAST_SECTOR + " if you bought it after " + EXPED.sectors + ". Lose the run before that and it is lost. Only the depot after SECTOR 15 has a bank. It takes the ship parts from your crates by itself, but you choose whether to BANK your " + CURRENCY + ", and you can also WITHDRAW until you carry " + CFG.loadout.withdraw + ". LEAVE takes you on to the next wave.",
       "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot fits its reward for free. The last depot has none.",
       "#CODEX",
       "The CODEX is in this menu, in a game or out of one, and on the PILOT page. It has the story and the WEAKNESS of every boss and alien. A boss's entry opens one sector before the fight. A gold dot on the menu button means a new entry is waiting.",

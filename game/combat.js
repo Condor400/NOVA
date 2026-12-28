@@ -238,7 +238,7 @@ function collide() {
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1 + (s.pad || 0));
     if (e) {
-      s.hit = 1;
+      s.hit = 1; sigHit(s);
       const flew = s.l0 ? s.l0 - s.life : 0;
       e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
       if (s.burst) sigBoom(s);  // signature shot impact
@@ -254,10 +254,10 @@ function collide() {
       if (s.pr > 0) s.pr--; else s.life = 0;           // ACCELERATOR: a kill doesn't stop it
       killEnemy(e, true); continue;
     }
-    if (alphaShot(s, W, T)) continue;            // b65/b70: the alpha (game/alphas.js); b87: ability bolts hit the Gyre
+    if (alphaShot(s, W, T)) { sigHit(s); continue; }            // b65/b70: the alpha (game/alphas.js); b87: ability bolts hit the Gyre
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y)) { if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (B) splashAt(s.x, s.y, B.splash, null, B); s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y)) { sigHit(s); if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (B) splashAt(s.x, s.y, B.splash, null, B); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
     if (c) { killComet(c, true, true, (T && T.gemBonus) || (W && W.gemBonus) || 0);   // MINING LASER and its CORE DRILL: more iridium
@@ -265,7 +265,7 @@ function collide() {
     if (evShot(s)) { s.life = 0; continue; }           // b38: a derelict's containers and hull (game/events.js)
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
     if (m) { killMine(m, true); s.life = 0; continue; }
-    for (const f of flitters) if (flitHit(f, s.x, s.y, CFG.hits.flitterShot)) { killFlitter(f, true); s.life = 0; break; }
+    for (const f of flitters) if (flitHit(f, s.x, s.y, CFG.hits.flitterShot)) { sigHit(s); killFlitter(f, true); s.life = 0; break; }
   }
   statBy = ""; abCtx = null;
   let landed = 0;                                    // run stats: main-gun shots that hit something
@@ -434,7 +434,7 @@ function addScore(n, src) {
 function killShip(cause) {
   statHit(cause);
   ship.alive = false; state = "dying"; dieTimer = PLR.deathSecs; respawnWait = 0;
-  waveLost = true; cleanRun = 0; medalShipLost(); if (sigStreak) statStreak(3); sigStreak = 0;
+  waveLost = true; cleanRun = 0; medalShipLost();
   drive = null; evBoosts = {}; statsDirty();
   if (lives <= 1) { lance = null; nova = null; seekers = []; miniNovas = []; arcField = null; arcFxs = []; customFx = []; clearB83(); }   // with ships left, allies and abilities stay out (updateDying)
   explode(ship.x, ship.y, pal().pl, 30, 55);
@@ -455,7 +455,7 @@ function startGame(order = null) {
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; magShoves = []; wells = []; clearing = false; paused = false;
-  fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1; sigStreak = 0;
+  fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1; sigMeter = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   lastLightTimer = 0;
   abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();

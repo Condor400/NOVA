@@ -1070,7 +1070,7 @@ function drawStasis(p) {
 }
 
 // ---------- OVERDRIVE (type overdrive) ----------
-// For A.secs the gun's signature bolts come at any streak, from both wings at once, the gun fires A.gapMul
+// For A.secs the gun's signature bolts need no hits and come from both wings at once, the gun fires A.gapMul
 // x as far apart, and A.extraShots more of your shots may be in flight (fire() in game/player.js).
 let abOver = null;
 function useOverdrive(A) {

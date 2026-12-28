@@ -18,10 +18,10 @@ let depotIntel = [];           // the boss kinds whose counter item you bought, 
 let depotJob = null;           // the contract you took: { id, n, done }, paid at the next depot
 
 function depotRunStart() { gemPurse = 0; runBuffs = {}; depotShop = [0, 0]; depotTimed = {}; depotParts = []; depot = null; depotOpen = false; depotTab = 0; depotIntel = []; depotJob = null; }
-// is an item with waves (give: "streak" or "ally") working now? Its item, or null
+// is an item with waves (give: "ally") working now? Its item, or null
 const depotTimedOn = give => depotTimed[give] >= wave ? DEPOT.items.find(it => it.give === give) || null : null;
-// what is on sale at this stop (no STREAK LOCK for a gun without signature bolts)
-const depotServices = () => DEPOT.items.filter(it => it.sold !== false && !it.gear && (it.exit !== false || !isExit(wave)) && (it.give !== "streak" || sigGun()));
+// what is on sale at this stop
+const depotServices = () => DEPOT.items.filter(it => it.sold !== false && !it.gear && (it.exit !== false || !isExit(wave)));
 // and on its GEAR page (empty: this stop has no such page)
 const depotGear = () => DEPOT.items.filter(it => it.gear && it.wave === wave);
 function gemGot(src) { earn(1, src || "other"); }   // src: what dropped it (run stats). earn() is in game/economy.js

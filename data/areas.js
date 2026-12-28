@@ -109,11 +109,10 @@ const AREAS = {
   // last boss of the expedition, where you can bank and choose a mission.
   // LEAVE DEPOT brings you back up to the next wave.
   // Iridium you collect is counted on the HUD and carried between stops.
-  //   items: what is on sale. give: life, use, streak, ally or core   max: buys per run
+  //   items: what is on sale. give: life, use, ally or core   max: buys per run
   //   cost: iridium. Extra ships and ability uses have no cost here: their prices and the limit at
   //   each stop are CFG.loadout and abilities[].price
   //   waves: it works for this many waves after the stop, and is sold once a stop:
-  //     streak  a fast meteor that gets away takes nothing off the signature streak (losing a ship still ends it)
   //     ally    the wingman or gunship recharges speed x as fast
   //   exit: false = not sold at the depot before a mission (nor is the parts broker there)
   //   sold: false = never on sale, only a contract's pay
@@ -129,7 +128,6 @@ const AREAS = {
     items: [
       { id: "repair", name: "HULL REPAIR", desc: "+1 SPARE SHIP", max: 6, give: "life" },
       { id: "charge", name: "ABILITY USE", desc: "ONE MORE USE OF YOUR ABILITY", max: 99, give: "use" },
-      { id: "streak", name: "STREAK LOCK", desc: "FOR 5 WAVES A MISSED METEOR CAN'T LOWER YOUR STREAK", cost: 4, max: 9, give: "streak", waves: 5, exit: false },
       { id: "ally", name: "ALLY OVERHAUL", desc: "FOR 5 WAVES YOUR ALLY RECHARGES TWICE AS FAST", cost: 4, max: 9, give: "ally", waves: 5, speed: 2, exit: false },
       { id: "core", name: "ABILITY CORE", desc: "ONE ABILITY CORE", max: 99, give: "core", sold: false },
       { id: "blankPart1", name: "BLANK SHIP PART 1", desc: "NO EFFECT YET. A PART", cost: 8, max: 1, gear: true, part: true, wave: 10 },
@@ -256,7 +254,7 @@ const AREAS = {
     max: 3, col: "#ffd23a",
     types: {
       cycler: { name: "STARFORGED CYCLER", desc: "FIRE RATE +15% THIS RUN", mods: { fireGap: { mul: 0.87 } } },
-      core:   { name: "SIGNATURE CORE", desc: "BOLTS READY 30% SOONER, +1 DAMAGE", mods: { boltRearm: { mul: 0.7 }, boltDamage: { add: 1 } } },
+      core:   { name: "SIGNATURE CORE", desc: "BOLTS TAKE 30% FEWER HITS, +1 DAMAGE", mods: { boltRearm: { mul: 0.7 }, boltDamage: { add: 1 } } },
     },
   },
   eventCol: "#d58cff",
