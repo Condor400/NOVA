@@ -93,7 +93,7 @@ function devAlphaHitbox(g) {
     for (const e of g.eggs) devRing(e.x, e.y, G.eggR, red);
     g.sacs.forEach((c, k) => { if (c.hp > 0) { const P = matronSacPos(g, G, k); devRing(P.x, P.y, G.sacR + 1 + (G.sacPad || 0), red); } });
   } else devRing(g.x, g.y, R, red);
-  if (g.kind === "gyre" && g.in || g.kind === "matron" && g.st !== "reel" && g.stun <= 0 || g.kind === "beetle" && !beetleSpent(g) || g.kind === "stalker" && (g.st === "lunge" || g.st === "tell")) devRing(g.x, g.y, G.r, "#c060ff");
+  if (g.kind === "gyre" && g.in || g.kind === "matron" && g.st !== "reel" && g.stun <= 0 || g.kind === "beetle" && !beetleSpent(g) || g.kind === "stalker" && g.st === "lunge") devRing(g.x, g.y, G.r, "#c060ff");
 }
 function devDrawInfo() {
   const g = fieldCtx, on = [];
