@@ -14,7 +14,7 @@ const ENEMY_DATA = {
   // ai: cruise (flies across, turns now and then), weave (cruise + bob
   // up and down), lancer (blinks, then dashes at you).
   // fire.aim: "player" (at you, +/- spread) or "random". spread can
-  // tighten per wave / per point scored (needle) down to spreadMin.
+  // tighten per wave (needle) down to spreadMin.
   // fire.range: only fires while you are this close (px); speed: x shot speed.
   // Needles: range 100, shots x1.4: they hold fire until close, then shoot fast.
   // Every gun raider works like the Needle: it only fires within its
@@ -71,7 +71,7 @@ const ENEMY_DATA = {
                  "IT ONLY FIRES UP CLOSE, AND A RED RING GROWS ROUND IT FIRST. CHANGE COURSE WHEN YOU SEE IT.",
                  "FOUR OR MORE CIRCLE YOU AS A SWARM AND FIRE IN TURN. THIN THEM OUT AND IT BREAKS UP.",
                ],
-               fire: { gap: [0.8, 1.2], aim: "player", range: 150, speed: 1.3, spread: 0.45, spreadPerWave: 0.04, spreadPerScore: 1 / 60000, spreadMin: 0.05,
+               fire: { gap: [0.8, 1.2], aim: "player", range: 150, speed: 1.3, spread: 0.45, spreadPerWave: 0.03, spreadMin: 0.05,
                        tell: 0.4,
                        // b10: before wave early.until its shots fly at x speed (not x1.4)
                        early: { until: 8, speed: 1.15 } },
@@ -118,7 +118,7 @@ const ENEMY_DATA = {
                                 // b71 FEINT (Connor): from fromWave, a tell may be a bluff (chance): at `at` of the tell its
                                 // mandibles snap shut and it peels off sideways for peel s, then comes back and the next
                                 // tell (cool s later) is always real
-                                feint: { chance: 0.4, at: 0.6, peel: 0.8, cool: 0.5, fromWave: 6 } } } },
+                                feint: { chance: 0.4, at: 0.6, peel: 0.8, cool: 0.5, fromWave: 8 } } } },
     layer:   { name: "OVERSEER", ai: "hive", r: 6, speed: 30, points: 600,  xp: 5, hp: 2, fromWave: 7, weight: 1, stat: "warden",
                sprite: "layer", shell: { hits: 1, fromWave: 7 },
                lore: "THE OVERSEER THINKS FOR THE ONES THAT CAN'T. SWARMS NEAR IT FLY FASTER AND TIGHTER, TIED TO IT BY A PULSING THREAD.",
@@ -133,7 +133,7 @@ const ENEMY_DATA = {
     // b71 MENDER (Connor, from the rework doc): support caste. It hangs back (band) near the pack and every mend.every s
     // it threads a cyan tendril (mend.beam s) to the most hurt alien within mend.range px and grows back one hit it lost
     // (a cracked shell, an elite's shield): never past what it was born with. No gun. Kill it first.
-    mender:  { name: "MENDER",  ai: "hive", r: 5, speed: 36, points: 700,  xp: 5, hp: 1, fromWave: 6, weight: 0.6,
+    mender:  { name: "MENDER",  ai: "hive", r: 5, speed: 36, points: 700,  xp: 5, hp: 1, fromWave: 8, weight: 0.6,
                sprite: "mender", shell: { hits: 1, fromWave: 10 },
                mend: { every: 2.6, range: 80, beam: 0.45, first: [1.5, 2.5] },
                move: { band: [120, 165], orbit: 0.3, wander: 0.8, wanderRate: 0.3, turn: 2.0, accel: 60, sep: 18, avoid: 14, pack: 0.5,
@@ -171,8 +171,8 @@ const ENEMY_DATA = {
   swarms: { rally: { kind: "layer", range: 160, need: 1, speed: 1.15, coh: 1.3 },
             draw: { speed: 1.2 } },
   regroup: { fromWave: 4, castes: ["manta", "skimmer", "layer", "mender"], secs: 2.2, speed: 1.25, cool: 6, away: 1.7 },
-  // Needles are rolled first: odds = base + perWave x (wave-1) + score x perScore, clamped
-  needleOdds: { base: 0.1, perWave: 0.06, perScore: 1 / 60000, min: 0.1, max: 0.5 },
+  // Needles are rolled first: odds = base + perWave x (wave-1), clamped
+  needleOdds: { base: 0.1, perWave: 0.03, min: 0.1, max: 0.5 },
   // ===================================================================
   // ELITE RAIDERS: now and then a raider comes with an affix. Odds:
   // chance + perWave x (wave - fromWave), up to max, times the area's and
@@ -182,7 +182,7 @@ const ENEMY_DATA = {
   //   split: Mantas it breaks into   cloak: see-through unless this close (px)
   // ===================================================================
   elites: {
-    fromWave: 6, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2,
+    fromWave: 7, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2,
     affixes: [
       { id: "shield", name: "SHIELDED", col: "#62eaff", hp: 2,
         lore: "A VETCH GROWN A SECOND SHELL OF HARDENED LIGHT. THE RING SOAKS TWO HITS BEFORE THE BODY FEELS ANYTHING. CONCENTRATE FIRE.",
@@ -222,7 +222,7 @@ const ENEMY_DATA = {
   //   affixes: the commander's elite affix is one of these
   // ===================================================================
   formation: {
-    fromWave: 6, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [6, 2]],
+    fromWave: 8, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [8, 2]],
     spacing: 24, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
     // b71 SCREEN (Connor, from the rework doc): once on screen, the wing slides round to fly between the Overseer and you,
     // on an arc r px in front of it toward you, spread rad apart; the arc swings at turn rad/s and wingmen ease into

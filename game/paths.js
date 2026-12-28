@@ -20,7 +20,7 @@ const ACT_PAL = new Map(AREAS.acts.map(a => [a, PALETTES.find(p => p.name === a.
 // fold an area, its heat and the dive mission's rules into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
-    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
+    gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, atOnce: a.atOnce | 0, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
   for (const h of diveMission ? [...heat, diveMission.M] : heat) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];

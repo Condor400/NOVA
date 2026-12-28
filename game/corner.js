@@ -63,7 +63,7 @@ const CORNER = {
     const c = Math.cos(a), s = Math.sin(a), R = (v.h || v.coreR) + 2;
     v.shards.push({ x: v.x + c * R, y: v.y + s * R, vx: c * A.speed, vy: s * A.speed, sd: Math.random() * 99 });
   },
-  // shards fly straight. One costs a shield or your ship, kills aliens (your kills) and burns small meteors; bigger ones stop it
+  // shards fly straight. One costs a shield or your ship, kills aliens (your kills) and burns up small and medium meteors; bigger ones stop it
   fly(v, A, dt) {
     for (const s of v.shards) {
       s.x += s.vx * dt; s.y += s.vy * dt;
@@ -73,7 +73,7 @@ const CORNER = {
         const r = rocks[i];
         if (wdist(r.x, r.y, s.x, s.y) > ROCK_SIZES[r.size] / 2 - 1 + A.r) continue;
         spark(s.x, s.y, v.cols[1], 6, 45); s.gone = true;
-        if (r.size === SMALL) scoreBreak(i, s.vx * 0.2, s.vy * 0.2); else r.flash = 0.05;
+        if (!isBigRock(r.size)) scoreBreak(i, s.vx * 0.2, s.vy * 0.2, []); else r.flash = 0.05;
         break;
       }
       if (s.gone) continue;
@@ -102,7 +102,11 @@ const CORNER = {
           spark(ship.x, ship.y, v.cols[1], 14, 60); popup(ship.x, ship.y - 10, "FUEL LOST"); shipSfx("hit"); statPower("magnetar flare");
         }
       }
-      for (const r of rocks) if (hit(r.x, r.y)) { r.vx += ux * A.rock; r.vy += uy * A.rock; }        // its field throws rock, so rock is no cover
+      for (let i = rocks.length - 1; i >= 0; i--) {  // rock is no cover: small and medium meteors burn up, bigger ones are nudged along
+        const r = rocks[i];
+        if (!hit(r.x, r.y)) continue;
+        if (isBigRock(r.size)) { r.vx += ux * A.rock; r.vy += uy * A.rock; } else scoreBreak(i, ux * 40, uy * 40, []);
+      }
       for (const s of eshots) if (hit(s.x, s.y)) s.life = 0;
       for (const f of flitters.slice()) if (hit(f.x, f.y)) killFlitter(f, true);
     }
@@ -115,7 +119,7 @@ const CORNER = {
     const full = rocks.length >= rockTarget() * MET.maxPieces;
     q.lanes.forEach((a, i) => {
       const size = full ? SMALL : A.sizes[i], c = Math.cos(a), s = Math.sin(a), R = v.h + ROCK_SIZES[size] / 2 + 2, r = makeRock(size, v.x + c * R, v.y + s * R);
-      r.vx = c * A.speed; r.vy = s * A.speed; r.hurl = A.fly; r.hurlTo = A.after; rocks.push(r);
+      r.vx = c * A.speed; r.vy = s * A.speed; r.hurl = A.fly; rocks.push(r);
       spark(r.x, r.y, "#ffb347", 8, 60);
     });
     v.gulp = 0.35;
@@ -123,14 +127,15 @@ const CORNER = {
   },
   // meteors on their way out of the hole: too fast for its pull, and they flatten the aliens in their way (your kills)
   hurled(dt) {
-    for (const r of rocks) {
+    for (let i = rocks.length - 1; i >= 0; i--) {
+      const r = rocks[i];
       if (!(r.hurl > 0)) continue;
       r.hurl -= dt;
       const rad = ROCK_SIZES[r.size] / 2 - 1;
       if (Math.random() < dt * 60) particles.push({ x: r.x + rnd(-rad, rad) * 0.6, y: r.y + rnd(-rad, rad) * 0.6, vx: r.vx * 0.1, vy: r.vy * 0.1, life: 0.45, color: pickN(["#fff3c4", "#ffb347", "#ff6a3a"]) });
       for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && wdist(e.x, wrapY(e.y), r.x, r.y) < rad + enemyRadius(e)) { spark(e.x, wrapY(e.y), "#ffb347", 12, 60); killEnemy(e, true); }
       for (const f of flitters.slice()) if (wdist(f.x, f.y, r.x, r.y) < rad + 2) killFlitter(f, true);
-      if (r.hurl <= 0) { const sp = Math.hypot(r.vx, r.vy); if (sp > r.hurlTo) { r.vx *= r.hurlTo / sp; r.vy *= r.hurlTo / sp; } }
+      if (r.hurl <= 0) breakRock(i, 0, 0, []);       // burnt out: they don't stay on the field
     }
   },
 

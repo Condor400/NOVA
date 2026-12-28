@@ -514,7 +514,7 @@ const EV_TYPES = {
         for (let i = rocks.length - 1; i >= 0; i--) {
           const r = rocks[i];
           if (!in_(r.x, r.y, ROCK_SIZES[r.size] / 2 - 2)) continue;
-          if (r.size === SMALL) scoreBreak(i, dx * 40, dy * 40); else { r.vx += dx * J.push * dt; r.vy += dy * J.push * dt; r.flash = 0.05; }
+          if (!isBigRock(r.size)) scoreBreak(i, dx * 40, dy * 40, []); else { r.vx += dx * J.push * dt; r.vy += dy * J.push * dt; r.flash = 0.05; }
         }
         for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && in_(e.x, wrapY(e.y), enemyRadius(e))) { spark(e.x, wrapY(e.y), "#ffcf7a", 10, 50); killEnemy(e, true); }
         for (const f of flitters.slice()) if (in_(f.x, f.y, 2)) killFlitter(f, true);
@@ -775,12 +775,12 @@ const EV_TYPES = {
     },
     spinUp(v) { if (v.stage.spread) this.take(v); v.ph = "warn"; v.pt = PULSAR.warn; v.beats = PULSAR.warnBeats; v.flare = 1; sfx.pulsarWarn(); },
     fire(v) { v.ph = "on"; v.pt = v.stage.on; v.surge = 1; v.grow = 0; v.grazes = 0; sfx.pulsarBeam(); },
-    trace(v, k) {                                    // beam k: how far out it runs, to its length or past the corners, or to the first big/medium meteor
+    trace(v, k) {                                    // beam k: how far out it runs, to its length or past the corners, or to the first big meteor (or larger)
       let L = Math.hypot(FW, PH), hit = null;
       if (v.ph === "on") L = Math.min(L, v.grow);
       if (!v.stage.wave) { const an = this.angle(v, k, 0); L = Math.min(L, rayEdge(v.x, v.y, Math.cos(an), Math.sin(an))); }
       for (const o of rocks) {
-        if (o.size === SMALL) continue;
+        if (!isBigRock(o.size)) continue;
         const rad = ROCK_SIZES[o.size] / 2 - 1, q = this.near(v, k, o.x, o.y);
         if (q.r - rad >= L || q.r > rad * 2 && Math.abs(q.d) > rad * 1.6) continue;
         for (let r = Math.max(0, q.r - rad); r < Math.min(L, q.r + rad); r += 2) {
@@ -853,10 +853,10 @@ const EV_TYPES = {
         const { L, hit } = this.trace(v, k);
         if (v.ph !== "on") continue;
         const W = this.half(v, k), on = (x, y, rad) => { const q = this.near(v, k, x, y); return q.r > 1 && q.r < L && Math.abs(q.d) < W + rad ? q : null; };
-        // small meteors in the light burn up; the meteor blocking it cracks after a while
-        const burn = (i, q, push) => { if (pay) scoreBreak(i, q.nx * push, q.ny * push); else breakRock(i, q.nx * push, q.ny * push); };
+        // small and medium meteors in the light burn up; the one blocking it burns down a size after a while
+        const burn = (i, q, push) => { const into = burnInto(rocks[i].size); if (pay) scoreBreak(i, q.nx * push, q.ny * push, into); else breakRock(i, q.nx * push, q.ny * push, into); };
         for (let i = rocks.length - 1; i >= 0; i--) {
-          const r = rocks[i], q = r.size === SMALL && on(r.x, r.y, 3);
+          const r = rocks[i], q = !isBigRock(r.size) && on(r.x, r.y, ROCK_SIZES[r.size] / 2 - 1);
           if (q) { spark(r.x, r.y, "#bff4ff", 5, 40); burn(i, q, 30); }
         }
         if (hit) {
@@ -1317,7 +1317,7 @@ const EV_TYPES = {
       while (tries++ < 30 && (ship && wdist(x, y, ship.x, ship.y) < MET.shipClear + ROCK_SIZES[XL] / 2 || this.suns(v).some(s => Math.hypot(x - s.x, y - s.y) < this.starR(s, E) + ROCK_SIZES[XL] / 2)));
       const dx = FW * rnd(0.3, 0.7) - x, dy = PH * rnd(0.35, 0.6) - y, d = Math.hypot(dx, dy) || 1, sp = clamp(d / secs, C.speed[0], C.speed[1]);
       const r = makeRock(Math.random() < C.xl ? XL : 0, x, y);
-      r.vx = dx / d * sp; r.vy = dy / d * sp;
+      r.vx = dx / d * sp; r.vy = dy / d * sp; r.free = secs;                 // it has to be there in time
       rocks.push(r);
     },
     step(v, E, dt, live, hold) {

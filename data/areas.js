@@ -71,7 +71,7 @@ const AREAS = {
   // AREAS
   //   score:   score multiplier for the sector (before heat)
   //   rocks:   x big meteors on the field     xl: + XL meteors
-  //   raiders: x raiders to down              raiderDelay: x time between raiders
+  //   raiders: x raiders to down              raiderDelay: x time between raiders      atOnce: + raiders on screen at once
   //   gems:    x odds a comet is ore-rich     comets: comets this sector (0 = the usual odds)
   //   elites:  x elite raider odds (data/enemies.js elites)
   //   depot:   the Supply Depot, not a wave (see depot below)   lore: its Codex entry
@@ -93,7 +93,7 @@ const AREAS = {
       desc: "FEW ROCKS, LARVA SWARMS", score: 1.25, rocks: 0.6, flitters: 2,
       lore: "A TEAR WHERE THE STARS BEND WRONG. LARVAE POUR OUT OF IT IN SWARMS. FLEET SURVEYS SAY SOMETHING LARGE FEEDS AT ITS EDGE." },
     { id: "calm", name: "QUIET SPACE", short: "QUIET SPACE", col: "#a8c8e8",
-      desc: "HARDLY AN ALIEN IN SIGHT", score: 1, rocks: 0.8, raiders: 0.5, raiderDelay: 1.3,
+      desc: "HARDLY AN ALIEN IN SIGHT", score: 1, rocks: 0.8, raiders: 0.5, raiderDelay: 1.3, atOnce: -1,
       lore: "THE BLAST SWEPT THIS SECTOR CLEAN. A FEW STRAGGLERS, A PASSING COMET, AND ON EVERY SCANNER THE SAME FAINT PULL FROM SOMEWHERE AHEAD." },
     { id: "depot", name: "SUPPLY DEPOT", short: "SUPPLY DEPOT", col: "#6ffff0", depot: true,
       desc: `SPEND ${CURRENCY} ON UPGRADES`, score: 1,
@@ -266,13 +266,13 @@ const AREAS = {
       // corner: it sits in a top corner, `inset` in from both edges (a share of the field's short side, least px, most px): 1 = the first dying
       //   star's corner, -1 = the other one. shotReach, shotBend: over the ones below, so only shots that pass right by it turn
       // attack: what it does to the field from there (game/corner.js), the first after first s, then every every[0..1] s, marked warn s ahead
-      //   hurl: slings meteors of these sizes (0 big, 1 medium, 2 small) at your ship, spread radians apart, at speed px/s; after fly s they slow to after px/s
+      //   hurl: slings meteors of these sizes (0 big, 1 medium, 2 small) at your ship, spread radians apart, at speed px/s; after fly s they burn out
       //   stream: n lumps of plasma, one every gap s, sweeping over arc radians across your ship. speed px/s, r px, cause: its name in the run stats
       // jet: over the jets' numbers below
       inset: [0.2, 56, 110],
       stages: [
         { size: 8, max: 13, reach: 0.35, glow: 0.4, corner: -1, shotReach: 0.3, shotBend: 350,
-          attack: { kind: "hurl", first: 4, every: [6.5, 9], warn: 1.3, n: 1, sizes: [2, 1, 2], spread: 0.26, speed: 200, fly: 2.2, after: 50 },
+          attack: { kind: "hurl", first: 4, every: [6.5, 9], warn: 1.3, n: 1, sizes: [2, 1, 2], spread: 0.26, speed: 200, fly: 2.6 },
           dive: { corner: 0, glow: 0.2, shotReach: 0, shotBend: 0, attack: null, star: { orbit: [125, 78], secs: 9 } } },
         { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25, corner: -1, shotReach: 0.3, shotBend: 350,
           attack: { kind: "stream", first: 4, every: [5.5, 7.5], warn: 1.1, n: 16, gap: 0.1, arc: 0.95, speed: 185, r: 4, cause: "plasma stream" },
@@ -292,7 +292,7 @@ const AREAS = {
         lore: "A NEUTRON STAR THAT CAME TOO CLOSE. THE SIDE NEAR THE HOLE FALLS HARDER THAN THE FAR SIDE, SO IT IS PULLED OUT INTO A RIBBON OF BURNING PLASMA. EVERY LAP FEEDS THE JETS. THE RIBBON SWEEPS THE SLINGSHOT LANE, SO TIME YOUR PASS." },
       // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
       // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
-      // They cost a ship or a shield, kill aliens (your kills) and burn small meteors; bigger ones are shoved along at push px/s/s
+      // They cost a ship or a shield, kill aliens (your kills) and burn up small and medium meteors; bigger ones are shoved along at push px/s/s
       jet: { first: 5, every: [6, 9], warn: 1.7, on: 1.8, w: 12, push: 90,
         lore: "FEED A BLACK HOLE FASTER THAN IT CAN SWALLOW AND IT BECOMES A QUASAR, OUTSHINING A WHOLE GALAXY. WHAT IT CAN'T EAT IT SPITS OUT OF ITS POLES IN JETS. WATCH THE DASHED LINE AND BE ELSEWHERE." },
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
@@ -332,17 +332,17 @@ const AREAS = {
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
     // a neutron star in a top corner: a plain one that throws shards, then a pulsar, its two beams cutting the field into lanes, then a magnetar
-    // that throws giant flares. Big and medium meteors block
-    // the beams (and crack after crackSecs). Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
+    // that throws giant flares. Big and larger meteors block
+    // the beams, and burn down one size after crackSecs (a big one is gone). Medium and small ones burn to dust at once. Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
-      coreR: 5, beamW: 3, crackSecs: 1.4,
+      coreR: 5, beamW: 3, crackSecs: 0.7,
       // its kills are YOURS now: aliens, larvae and meteors the beams destroy pay points
       payKills: true,
       // GRAZE: fly within w px of a live beam's edge without touching it and your tank refills:
       // `fuel` of a full tank every `every` s of grazing, at most `most` times a burn
       graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
-      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT CRACKS AND THROWS SHARDS OF ITS CRUST ACROSS THE SKY. AS A PULSAR ITS TWISTING BEAMS CUT THE FIELD INTO LANES, AND ONLY ROCK STOPS THEM. AS A MAGNETAR IT HAS NO BEAMS LEFT, BUT IT LETS GO IN GIANT FLARES THAT THROW ROCK AND SHIPS BACK." },
+      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT CRACKS AND THROWS SHARDS OF ITS CRUST ACROSS THE SKY. AS A PULSAR ITS TWISTING BEAMS CUT THE FIELD INTO LANES, AND ONLY BIG ROCK STOPS THEM, FOR A MOMENT. AS A MAGNETAR IT HAS NO BEAMS LEFT, BUT IT LETS GO IN GIANT FLARES THAT THROW ROCK AND SHIPS BACK." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
