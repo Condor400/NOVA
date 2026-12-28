@@ -131,7 +131,8 @@ function splashHits(x, y, r, skip, spare) {
     killEnemy(e, true);
   }
 }
-// COLLAPSE WELLS (charged.well, the Harbinger's COLLAPSE BOLT): a tiny black hole that draws in medium meteors and aliens, then pops
+// WELLS (charged.well): a signature bolt's pull. It draws in medium meteors and aliens, then the splash goes off. The Harbinger's
+// COLLAPSE BOLT leaves a black hole that holds them; a NOVA BOLT gives one short, hard tug at every hit and flies on
 let wells = [];
 function startWell(x, y, R, skip, T) {
   if (wells.length >= T.well.most) popWell(wells.shift());

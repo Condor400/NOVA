@@ -380,24 +380,38 @@ const SIG_FX = {
   // plasma and two rings (cyan inside violet, the outer one to the splash reach), with sparks
   novaBolt: {
     boom(s, x, y, B) {
-      const R = (s.c || {}).splash || B.ringR, delay = B.collapseSecs;
+      if (s.c && s.c.well) return;                           // it pulls first: open and pop below draw it
       sigShape("collapse", x, y, B.collapseSecs, { r: B.collapseR, ramp: B.ramp });
+      this.burst(x, y, (s.c || {}).splash || B.ringR, B, B.collapseSecs);
+    },
+    // the pull: two rings close in from its reach, and light streaks straight in
+    open(x, y, G, B) {
+      for (const f of [0.85, 0.5]) sigShape("collapse", x, y, G.secs, { r: G.reach * f, ramp: B.ringRamp, n: Math.round(G.reach * f) });
+      for (let i = 0; i < B.specks; i++) {
+        const a = i / B.specks * Math.PI * 2 + rnd(-0.1, 0.1), d = rnd(0.55, 1) * G.reach, v = d / G.secs;
+        sigPart({ x: wrapX(x + Math.cos(a) * d), y: wrapY(y + Math.sin(a) * d), vx: -Math.cos(a) * v, vy: -Math.sin(a) * v, life: G.secs, ramp: B.inRamp, streak: 0.025, add: 1, top: 1 });
+      }
+    },
+    pop(x, y, R, B) { this.burst(x, y, R, B, 0); },
+    burst(x, y, R, B, delay) {
       sigShape("fireball", x, y, B.fireSecs, { r: R * B.fireR, ramp: B.fireRamp, delay });
       sigShape("ring", x, y, B.ringSecs, { r0: 2, r1: R, ramp: B.ringRamp, n: Math.round(R * 2), thick: 1, delay, top: 1 });
       sigShape("ring", x, y, B.ringSecs * 1.3, { r0: 1, r1: R * 0.6, ramp: B.ramp, n: Math.round(R * 1.3), delay, top: 1 });
-      sigShape("flash", x, y, B.flashSecs, { r: 4, ramp: B.ramp, delay });
+      sigShape("flash", x, y, B.flashSecs, { r: Math.max(4, R * 0.25), ramp: B.ramp, delay });
       for (let i = 0; i < B.sparks; i++) {
         const ang = rnd(0, Math.PI * 2), v = rnd(30, B.speed);
-        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(0.25, 0.5), ramp: B.ringRamp, drag: 3, add: 1, top: 1, wait: B.collapseSecs });
+        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(0.25, 0.5), ramp: B.ringRamp, drag: 3, add: 1, top: 1, wait: delay });
       }
     },
   },
 };
 
-// ---------- the COLLAPSE BOLT's hole (startWell and popWell in game/combat.js) ----------
+// ---------- a bolt's pull and the blast after it (startWell and popWell in game/combat.js) ----------
+// SIG_FX's own open and pop where it has them (the Nova Bolt), else the COLLAPSE BOLT's hole
 function sigWell(x, y, T) {
   const F = SFX_CFG[T.fx], B = F && F.on && F.boom, G = T.well;
   if (!B || !B.on) return;
+  if (SIG_FX[T.fx].open) { SIG_FX[T.fx].open(x, y, G, B); return; }
   sigShape("well", x, y, G.secs, { r: B.holeR, ramp: B.ramp, spin: rnd(0, Math.PI * 2) });
   for (let i = 0; i < B.specks * G.secs; i++) {               // matter spiralling in, each speck gone as it gets there
     const wait = rnd(0, G.secs * 0.75), a = rnd(0, Math.PI * 2), d = rnd(0.35, 0.8) * G.reach, life = Math.min(G.secs - wait, rnd(0.25, 0.45)), v = (d - B.holeR) / life;
@@ -407,8 +421,11 @@ function sigWell(x, y, T) {
 function sigWellPop(x, y, R, T) {
   const F = SFX_CFG[T.fx], B = F && F.on && F.boom;
   if (!B || !B.on) { explode(x, y, T.burst || "#ffffff", 10, R * 3.5); return; }
-  sigShape("flash", x, y, B.flashSecs, { r: 5, ramp: B.ramp });
+  if (SIG_FX[T.fx].pop) { SIG_FX[T.fx].pop(x, y, R, B); return; }
+  sigShape("flash", x, y, B.flashSecs, { r: R * 0.3, ramp: B.ramp });
+  sigShape("fireball", x, y, B.ringSecs * 0.7, { r: R * 0.5, ramp: B.fireRamp });
   sigShape("ring", x, y, B.ringSecs, { r0: 2, r1: R, ramp: B.ramp, n: Math.round(R * 2), thick: 1, top: 1 });
+  sigShape("ring", x, y, B.ringSecs * 1.3, { r0: 1, r1: R * 0.6, ramp: B.ramp, n: Math.round(R * 1.3), top: 1 });
   for (let i = 0; i < B.sparks; i++) {
     const a = i / B.sparks * Math.PI * 2 + rnd(-0.2, 0.2), v = rnd(B.speed * 0.5, B.speed);
     sigPart({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.25, 0.45), ramp: B.ramp, drag: 3, streak: 0.03, add: 1, top: 1 });
@@ -542,7 +559,7 @@ const SIG_SHAPES = {
   },
   collapse(f, k, t) {                                    // a ring of light pulled in to the impact point
     const r = Math.max(1, f.r * (1 - k * k));
-    ctx.globalAlpha = 0.5 + k * 0.5; pixRing(f.x, f.y, r, sigRamp(f.ramp, 1 - k), 14, 1, t * 20);
+    ctx.globalAlpha = 0.5 + k * 0.5; pixRing(f.x, f.y, r, sigRamp(f.ramp, 1 - k), f.n || 14, 1, t * (f.n ? 4 : 20));
   },
 };
 function drawSigFx(top) {

@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 213,
+	balance: 214,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -376,6 +376,9 @@ const NOVA_CONFIG = {
 		//                 ring       its splash is a magnetic ring instead, that runs out to the splash reach in secs. What it reaches and
 		//                            doesn't kill is shoved outward at up to shove px/s, easing off over shoveSecs, but never toward your
 		//                            ship. sound: as it bursts
+		//                 well       it pulls before its splash: for secs s it draws in medium meteors and aliens within reach px at up
+		//                            to pull px/s (never onto your ship, and never a boss or its parts), then the splash goes off.
+		//                            most = how many of them at once. sound: as it opens; pop: as it goes off
 		//                 toEdge     true = it always reaches the screen edge (see edgeWrapKeep below)
 		//                 flySound   a longer sound started with the bolt; it always plays to its own end, so give
 		//                            it a fade-out and about the flight's length; leave it out for none
@@ -476,7 +479,8 @@ const NOVA_CONFIG = {
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
-				splash: 24
+				splash: 38,
+				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" }
 			}
 		},
 
@@ -510,7 +514,8 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// NOVA PRIME: rounds of violet plasma that burst on impact, and a NOVA BOLT from the wings that explodes
+		// NOVA PRIME: rounds of violet plasma that burst on impact, and a NOVA BOLT from the wings that sucks in
+		// what is close for an instant, then explodes
 		nova: {
 			name: "NOVA CANNON",
 			look: "novaPlasma",
@@ -538,7 +543,8 @@ const NOVA_CONFIG = {
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
-				splash: 24,
+				splash: 38,
+				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
 				seek: { range: 180, turn: 1.6 }
 			}
 		},
@@ -567,7 +573,8 @@ const NOVA_CONFIG = {
 				pierceHits: 2,
 				pad: 1.5,
 				toEdge: true,
-				splash: 24,
+				splash: 38,
+				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
 				seek: { range: 180, turn: 1.6 }
 			}
 		},
@@ -634,9 +641,8 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// HARBINGER: light bolts, and a COLLAPSE BOLT from the wings that turns toward its target and opens a tiny black hole
-		// where it hits. well: it stays open secs s and draws in medium meteors and aliens within reach px at pull px/s (never onto
-		// your ship, and never a boss or its parts), then pops: the splash. most = holes open at once
+		// HARBINGER: light bolts, and a COLLAPSE BOLT from the wings that turns toward its target and opens a small black hole
+		// where it hits, which crushes what it draws in (charged.well)
 		hunter: {
 			name: "HUNTER CANNON",
 			look: "bolt",
@@ -660,8 +666,8 @@ const NOVA_CONFIG = {
 				dmg: 1,
 				pad: 1,
 				toEdge: true,
-				splash: 24,
-				well: { secs: 0.8, reach: 48, pull: 75, most: 4, sound: "collapseOpen", pop: "collapsePop" },
+				splash: 40,
+				well: { secs: 0.8, reach: 74, pull: 100, most: 4, sound: "collapseOpen", pop: "collapsePop" },
 				seek: { range: 140, turn: 4.5 }
 			}
 		},
@@ -960,13 +966,14 @@ const NOVA_CONFIG = {
 			},
 			boom: {
 				on: true,
-				holeR: 6,
-				specks: 70,
-				flashSecs: 0.12,
-				ringSecs: 0.3,
-				sparks: 14,
-				speed: 110,
-				ramp: ["#ffffff", "#ffe6b0", "#ff9ae0", "#b050ff", "#5a20b0"]
+				holeR: 9,
+				specks: 90,
+				flashSecs: 0.14,
+				ringSecs: 0.4,
+				sparks: 24,
+				speed: 170,
+				ramp: ["#ffffff", "#ffe6b0", "#ff9ae0", "#b050ff", "#5a20b0"],
+				fireRamp: ["#ffffff", "#ffd0f0", "#d060ff", "#7a28d0", "#2a0a58"]
 			}
 		},
 		// SPARROW SKYLARK: two aurora ribbons weaving behind its wingtips (step = px between dots, amp = px each
@@ -1037,24 +1044,27 @@ const NOVA_CONFIG = {
 			}
 		},
 		// NOVA BOLT (Prime, Pulse): its star look is novaFx above; this is only its impact: light
-		// falls in for an instant, then the star goes off: a ball of plasma (fireR x the splash reach), a violet ring
-		// out to the reach with a cyan one inside it, and sparks. ringR = the ring without a splash, px
+		// streaks in from as far as it pulls (specks of it) while it pulls, then the star goes off: a ball of plasma (fireR x the
+		// splash reach), a violet ring out to the reach with a cyan one inside it, and sparks.
+		// Without a pull: collapseSecs, collapseR. ringR = the ring without a splash, px
 		novaBolt: {
 			on: true,
 			boom: {
 				on: true,
 				collapseSecs: 0.07,
 				collapseR: 7,
-				flashSecs: 0.12,
-				fireSecs: 0.26,
-				fireR: 0.6,
-				ringSecs: 0.34,
+				specks: 26,
+				flashSecs: 0.14,
+				fireSecs: 0.34,
+				fireR: 0.62,
+				ringSecs: 0.4,
 				ringR: 12,
-				sparks: 16,
-				speed: 110,
+				sparks: 26,
+				speed: 170,
 				ramp: ["#ffffff", "#bff6ff", "#62eaff", "#2a7cff"],
 				fireRamp: ["#ffffff", "#c8f8ff", "#b48cff", "#7a3cff", "#38108a"],
-				ringRamp: ["#ffffff", "#d0b0ff", "#a070ff", "#6a4cff"]
+				ringRamp: ["#ffffff", "#d0b0ff", "#a070ff", "#6a4cff"],
+				inRamp: ["#38108a", "#6a4cff", "#62eaff", "#ffffff"]
 			}
 		},
 		// NOVA CANNON's normal round: a small violet pop, with a ring out to its splash reach and a few globs of plasma
@@ -1297,7 +1307,7 @@ const NOVA_CONFIG = {
 			hp: 1,
 			shield: 2,
 			r: 5,
-			sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3, splash: 24 }
+			sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3, splash: 32 }
 		},
 		// the wingman flown by PULSE: small, quick and fragile, short-range twin lasers
 		{
@@ -1337,7 +1347,7 @@ const NOVA_CONFIG = {
 			shield: 1,
 			shieldRegen: 3,
 			r: 3,
-			sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6, splash: 24 }
+			sig: { every: 8, dmg: 1, pierce: 2, speedMul: 1.2, lifeMul: 1.6, splash: 32 }
 		},
 		// GUNSHIP: an Aegis one size up. Slow and heavy, takes a beating, twin cannons and splash shells
 		{
@@ -1803,7 +1813,7 @@ const NOVA_CONFIG = {
 		cometShip: 4, // added to your ship's radius (minus 1) for a comet hit
 		flitterShot: 3.5, // a shot this close to a Flitter downs it
 		flitterShip: 1, // added to your ship's radius for a Flitter hit
-		wellClear: 26, // a COLLAPSE BOLT's hole never draws anything nearer to your ship than this
+		wellClear: 26, // a signature bolt's pull never draws anything nearer to your ship than this
 		bossShip: -2, // added to your ship's radius against a boss hull (negative = forgiving)
 	},
 

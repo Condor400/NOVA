@@ -91,6 +91,8 @@ const TUNE_GUN_SETS = [
     tuneGunOn("charged.seek", "homing", tuneOf("seek"), "BOLTS TURN TO ENEMIES"),
     tuneGunVal("charged.seek.range", "homing range", 10, 10, 600, tuneOf("seek.range"), "PX FROM THE BOLT", { needs: "charged.seek" }),
     tuneGunVal("charged.seek.turn", "homing turn", 0.1, 0.1, 10, tuneOf("seek.turn"), "1 IS 57 DEGREES A SECOND", { needs: "charged.seek" }),
+    tuneGunVal("charged.well.reach", "pull reach", 2, 0, 200, 0, "PX IT DRAWS ENEMIES FROM", { needs: "charged.well" }),
+    tuneGunVal("charged.well.secs", "pull secs", 0.02, 0.02, 3, 0.02, "S OF PULL BEFORE THE BLAST", { needs: "charged.well" }),
     tuneGunVal("charged.crumble", "crumble", 0.05, 0, 1, tuneOf("crumble"), "CHANCE A PIECE BREAKS"),
     tuneGunVal("charged.gemBonus", "iridium +", 0.05, 0, 1, tuneOf("gemBonus"), "CHANCE OF 1 MORE A COMET"),
   ]],
