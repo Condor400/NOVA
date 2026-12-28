@@ -1708,7 +1708,7 @@ const NOVA_CONFIG = {
 	// field. Best values on iPad are multiples of 0.5 (1, 1.5, 2): a 2x iPad
 	// display has 2 device pixels per point, so these keep edges sharp.
 	// ===================================================================
-	pixelScale: 1.5,
+	pixelScale: 1.8,
 
 	// Duo inner display: use this scale when the window's short side
 	// falls within duoScreen (screen points). Rechecked on resize.
