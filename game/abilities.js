@@ -774,7 +774,7 @@ function wingShoot(w, A, dt) {
   if (!sig && A.splash) Object.assign(s0, { w: { splash: A.splash, fx: A.fx, burst: A.burst }, fx: A.fx || null, burst: A.burst || null });   // a round that bursts, like the NOVA CANNON's
   if (sig) {
     Object.assign(s0, { look: C.look || A.look, fx: C.fx || null, burst: C.burst || null, dmg: s0.dmg + (A.sig.dmg | 0), pr: A.sig.pierce | 0, pad: C.pad || 0,
-      c: A.sig.splash || A.sig.seek ? { splash: A.sig.splash, ring: A.sig.ring, seek: A.sig.seek, crumble: A.sig.crumble, fx: C.fx, burst: C.burst } : null,   // its blast (splashAt) and what else it does
+      c: A.sig.splash || A.sig.seek ? { splash: A.sig.splash, ring: A.sig.ring, well: C.well, seek: A.sig.seek, crumble: A.sig.crumble, fx: C.fx, burst: C.burst } : null,   // its blast (splashAt) and what else it does; the pull is the bolt's own
       nvFx: C.name === "NOVA BOLT" ? 1 : 0, nvPhase: rnd(0, Math.PI * 2), nvEmit: 0.025 });
     playSound(C.sound, 0.6);
   } else if (A.gunSound) playSound(A.gunSound, 1, A.gunVol || 1); else sfx.orbShot();
