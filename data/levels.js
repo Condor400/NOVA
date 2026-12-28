@@ -9,21 +9,22 @@
 const LEVELS = {
   // ===================================================================
   // METEORS
-  // size index: 0 big, 1 medium, 2 small, 3 XL, 4 HUGE, 5 COLOSSAL (new sizes go on the end so saves still load)
+  // size index: 0 big, 1 medium, 2 the old small meteor (nothing makes it any more; its place is kept so saves still load), 3 XL, 4 HUGE, 5 COLOSSAL (new sizes go on the end so saves still load)
   // ===================================================================
   meteors: {
     sizes: [24, 13, 7, 36, 50, 66],                    // px across
-    points: [25, 50, 100, 20, 15, 10],
+    points: [25, 150, 100, 20, 15, 10],
+    countsAs: [1, 2, 1, 1, 1, 1],                      // meteor pieces one counts as (XP, medals, challenges)
     speed: [[14, 30], [26, 46], [38, 66], [8, 18], [6, 13], [4, 9]],   // px/s
     names: ["big", "mid", "small", "xl", "huge", "colossal"],
     hp: [1, 1, 1, 1, 2, 3],                            // hits to break (b67: HUGE takes 2, COLOSSAL 3; the extra hits chip it)
     // b67 (Connor: bigger meteors, but they shouldn't always break into every piece): what each size breaks into.
     // One list per size: [piece size, chance] per piece; the first is always 1 so something is left. A missed
-    // piece crumbles to dust (no points). small: [] (it crumbles).
+    // piece crumbles to dust (no points). []: it crumbles.
     split: [
-      [[1, 1], [1, 0.7]],                              // big      -> medium + 70% another medium
-      [[2, 1], [2, 0.6]],                              // medium   -> small + 60% another small
-      [],                                              // small    -> dust
+      [[1, 1], [1, 0.35]],                             // big      -> medium + 35% another medium
+      [],                                              // medium   -> dust
+      [],                                              // (the old small one)
       [[0, 1], [0, 0.5]],                              // XL       -> big + 50% another big
       [[3, 1], [0, 0.3]],                              // HUGE     -> XL + 30% a big
       [[4, 1], [0, 0.4]],                              // COLOSSAL -> HUGE + 40% a big
@@ -45,13 +46,7 @@ const LEVELS = {
     spawn: { field: true, laneClear: 34, sides: false },
     aimSpread: 0.9,                                    // rad: a piece heads off within this of the way it was sent
     splitAngle: 0.8, hitPush: 0.08,                    // rad between the two pieces; share of the shot's speed that pushes them
-    shatterPieces: [2, 0, 0, 3, 4, 5], shatterSpeed: 1,   // a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many smalls, at x their speed
-    // noSmall: on these screens ("large": an iPad or a computer, "duo", "small": phones) there are no small meteors: a medium one crumbles
-    // to dust, and Fracture Rounds' sparks and a torn star's ribbon break it. Splashes and collapse wells only ever touch small ones.
-    //   twin: chance a big one leaves a second medium (instead of `split`'s)
-    //   points: what a medium one pays there   counts: meteor pieces it counts as (XP, medals, challenges)
-    //   shatterPieces: a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many mediums
-    noSmall: { screens: ["large"], twin: 0.35, points: 150, counts: 2, shatterPieces: [1, 0, 0, 2, 2, 3] },
+    shatterPieces: [1, 0, 0, 2, 2, 3], shatterSpeed: 1,   // a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many mediums, at x their speed
     // settle: a meteor that gravity, a blast or a flare has pushed past its size's top speed (`speed` above) loses this share of the
     // extra every second, so it slows back to a drift instead of keeping every push. 0: it never slows
     settle: 0.9,

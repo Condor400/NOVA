@@ -337,7 +337,7 @@ const ENEMY_DATA = {
     //   raider shot, leading you by lead).
     //   charge: chargeGap s after that. It braces for brace s, its lane drawn in red, turning at braceTurn, and holds its line
     //   for the last lock s: move then. It charges at charge px/s to overshoot px past where you were (runMin..runMax px). It
-    //   bursts small and middling meteors; a big one does rockDmg to it and dazes it rockDaze s. Otherwise it skids for skidSecs
+    //   bursts medium meteors; a big one does rockDmg to it and dazes it rockDaze s. Otherwise it skids for skidSecs
     //   (skidDrag: how fast it stops). It can't turn or hurt you while it skids or is dazed.
     // Shots on its face (shellArc rad) glance off only while it charges. The rear vent (ventArc rad of straight behind) takes
     // ventMul x. Below half hp: rageTop x speed, rageGap x its waits, rageShots more rounds.

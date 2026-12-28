@@ -5,7 +5,6 @@
 // ---------- meteors ----------
 const ROCK_SEEDS = 6;                          // different shapes for each size
 function makeRock(size, x, y, dirHint, iron) {
-  if (size === SMALL && noSmalls()) size = 1;
   const [lo, hi2] = ROCK_SPEED[size];
   const a = dirHint != null ? dirHint + rnd(-MET.aimSpread, MET.aimSpread) : Math.random() * Math.PI * 2;
   const v = rnd(lo, hi2) * SEC().rockSpeed;          // SWIFT ROCKS heat (data/areas.js)
@@ -101,7 +100,7 @@ function refillSize() {
   if (wave >= H.from && u < C.refill + H.refill) return HUGE;
   return wave >= MET.xlFromWave && Math.random() < MET.refillXL ? XL : 0;
 }
-// break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble the smallest; returns the new pieces.
+// break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble a medium one; returns the new pieces.
 // into: the sizes it leaves instead ([]: only dust)
 function breakRock(i, hitVX, hitVY, into) {
   const r = rocks[i];
@@ -112,7 +111,7 @@ function breakRock(i, hitVX, hitVY, into) {
   explode(r.x, r.y, p.rockHi, 4 + (2 - t) * 3, 20 + Math.max(t, 0) * 10);
   blast(r.x, r.y, ROCK_SIZES[r.size] / 2, [p.rockHi, p.rock, p.rockHi, p.rockLo], r.size >= HUGE ? 2.5 : r.size === XL ? 1.2 : 0);
   if (t <= 0) sfx.big(); else if (t === 1) sfx.mid(); else sfx.small();
-  if (r.size !== SMALL) {
+  if ((MET.split[r.size] || []).length) {
     const dir = Math.atan2(r.vy + (hitVY || 0) * MET.hitPush, r.vx + (hitVX || 0) * MET.hitPush);
     const sizes = into || rockPieces(r.size), n = sizes.length, off = r.size >= HUGE ? ROCK_SIZES[r.size] / 4 : 0;
     sizes.forEach((kid, k) => {
@@ -123,23 +122,23 @@ function breakRock(i, hitVX, hitVY, into) {
   }
   return kids;
 }
-// a big or XL meteor bursts straight into small pieces, or a few mediums on a screen without small ones (a comet hit it): no points
+// a big or XL meteor bursts straight into mediums (a comet hit it): no points
 function shatterRock(i) {
-  const r = rocks[i], p = pal(), n = (noSmalls() ? MET.noSmall : MET).shatterPieces[r.size] || 4, a0 = rnd(0, Math.PI * 2);
+  const r = rocks[i], p = pal(), n = MET.shatterPieces[r.size] || 1, a0 = rnd(0, Math.PI * 2);
   rocks.splice(i, 1);
   explode(r.x, r.y, p.rock, 30, 70); explode(r.x, r.y, p.rockHi, 14, 50);
   blast(r.x, r.y, ROCK_SIZES[r.size] / 2, [p.rockHi, p.rock], r.size >= XL ? 2 : 0);
   sfx.big();
   for (let k = 0; k < n; k++) {
     const a = a0 + k * Math.PI * 2 / n, d = ROCK_SIZES[r.size] / 4;
-    const c = makeRock(SMALL, wrapX(r.x + Math.cos(a) * d), wrapY(r.y + Math.sin(a) * d), a, r.iron);
+    const c = makeRock(MID, wrapX(r.x + Math.cos(a) * d), wrapY(r.y + Math.sin(a) * d), a, r.iron);
     c.vx *= MET.shatterSpeed; c.vy *= MET.shatterSpeed; rocks.push(c);
   }
 }
 // the player broke meteor i (with a shot, an orbiter, an ability or by ramming it): points and XP
 function scoreBreak(i, vx, vy, into) {
-  const r = rocks[i], sz = r.size, mul = speedMul(), last = sz === 1 && noSmalls(), n = last ? MET.noSmall.counts : 1;   // last: it stands in for its small pieces too
-  const pts = Math.round((last ? MET.noSmall.points : ROCK_POINTS[sz]) * (r.iron ? IRON_MULT : 1) * mul);
+  const r = rocks[i], sz = r.size, mul = speedMul(), n = MET.countsAs[sz];
+  const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
   const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(n);
   for (let k = 0; k < n; k++) { medalRock(r.x, r.y); breakTimes.push(time); }
   while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
@@ -151,14 +150,14 @@ function scoreBreak(i, vx, vy, into) {
     if (k >= 0) scoreBreak(k, 0, 0);
   }
   const nShard = st.shatterShards, sh = CFG.shatterShot;
-  if (isLeast(sz) && nShard > 0 && how !== "spark") {             // Fracture Rounds: sparks that break the smallest pieces
+  if (sz === MID && nShard > 0 && how !== "spark") {             // Fracture Rounds: sparks that break medium ones
     const a0 = rnd(0, Math.PI * 2);
     for (let k = 0; k < nShard; k++) { const a = a0 + k * Math.PI * 2 / nShard + rnd(-0.3, 0.3);
-      shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, life: sh.life, o: 1, sp: 1, so: sh.smallOnly ? 1 : 0, look: sh.look }); }
+      shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, life: sh.life, o: 1, sp: 1, so: sh.midOnly ? 1 : 0, look: sh.look }); }
   }
   return sz;
 }
-// what a star's beam, flare or shard leaves of a meteor: it burns down one size, and big, medium and small ones are gone (no pieces)
+// what a star's beam, flare or shard leaves of a meteor: it burns down one size, and big and medium ones are gone (no pieces)
 const burnInto = size => size === XL ? [0] : size > XL ? [size - 1] : [];
 // a meteor pushed past its size's top speed slows back to it (MET.settle). Not while something is throwing or carrying it
 function settleRock(r, dt) {
@@ -170,16 +169,11 @@ function settleRock(r, dt) {
 function updateRocks(dt) {
   for (let i = rocks.length - 1; i >= 0; i--) {
     const r = rocks[i];
-    if (r.size === SMALL && noSmalls()) { rocks.splice(i, 1); continue; }   // from a run saved on another screen or version
     if (r.flash > 0) r.flash -= dt;
     if (r.meal && !(boss && boss.kind === "maw" && boss.inhale > 0)) r.meal = false;   // b23: only while the Maw is inhaling
     if (r.spat > 0 && (r.spat -= dt) <= 0) { r.vx *= r.spatKeep || 0.25; r.vy *= r.spatKeep || 0.25; }   // b76: a spat-back meteor slows to a drift
     settleRock(r, dt);
-    if (r.size === SMALL) {                         // small meteors leave the field instead of wrapping
-      r.x += r.vx * dt; r.y += r.vy * dt;
-      const m = ROCK_SIZES[SMALL] / 2 + 1;
-      if (r.x < -m || r.x > FW + m || r.y < -m || r.y > PH + m) { rocks.splice(i, 1); continue; }
-    } else { r.x = wrapX(r.x + r.vx * dt); r.y = wrapY(r.y + r.vy * dt); }
+    r.x = wrapX(r.x + r.vx * dt); r.y = wrapY(r.y + r.vy * dt);
     r.spin = ((r.spin + r.spinV * dt) % SPIN_FRAMES + SPIN_FRAMES) % SPIN_FRAMES;
   }
 }
@@ -1212,9 +1206,9 @@ function drawBossStun() {
 
 // ---------- comets (fast meteors that streak across once, from wave 2) ----------
 // Each wave rolls COMET.chance by the waves since the last one, and each comet may be followed by
-// another (COMET.again). It smashes through medium and small meteors, raiders,
+// another (COMET.again). It smashes through medium meteors, raiders,
 // Flitters and your ship without stopping; a big or XL meteor stops it and both burst (the big one
-// straight into small pieces). Some are ore-rich (gemChance): a glowing blue trail, sparks, more iridium.
+// straight into mediums). Some are ore-rich (gemChance): a glowing blue trail, sparks, more iridium.
 let cometDue = false, cometLeft = 0, cometMore = 0, cometBack = [], lastCometWave = 0, blastRings = [];
 const COMET_BLUE = ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"];
 function planComet() {                             // at each new wave: does one come this wave?
@@ -1301,7 +1295,7 @@ function cometSmash(c) {
       if (again) cometBack.push({ t: rnd(COMET.resend[0], COMET.resend[1]), ore: c.ore });
       return;
     }
-    breakRock(i, c.vx * 0.3, c.vy * 0.3);            // medium and small: it smashes through
+    breakRock(i, c.vx * 0.3, c.vy * 0.3);            // medium: it smashes through
   }
   for (const e of raiders.slice())
     if (raiderSafe(e) && Math.hypot(wdx(e.x - c.x), wdy(e.y - c.y)) < enemyRadius(e) + SM.raider) { cometBlast(e.x, wrapY(e.y), 0.7); killEnemy(e, false); }

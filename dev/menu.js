@@ -53,7 +53,6 @@ function devButtons() {
     y += 19;
     third(y, 0, "BIG", () => devSpawnRock(0), { off: !run });
     third(y, 1, "MEDIUM", () => devSpawnRock(1), { off: !run });
-    third(y, 2, "SMALL", () => devSpawnRock(SMALL), { off: !run });
     y += 19;
     third(y, 0, "IRON BIG", () => devSpawnRock(0, true), { off: !run });
     third(y, 1, CURRENCY, devSpawnGem, { off: !alive });

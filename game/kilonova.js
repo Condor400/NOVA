@@ -141,7 +141,7 @@ EV_TYPES.kilonova = {
       for (let i = rocks.length - 1; i >= 0; i--) {
         const r = rocks[i], h = at(r.x, r.y);
         if (!h) continue;
-        if (h === 1 && !isBigRock(r.size)) {         // small and medium ones burn to dust
+        if (h === 1 && !isBigRock(r.size)) {         // medium ones burn to dust
           explode(r.x, r.y, "#ffc23a", 8, 40); addScore(ROCK_POINTS[r.size], "meteor"); statKill(ROCK_NAMES[r.size] + " meteor"); rocks.splice(i, 1); continue;
         }
         const l = Math.hypot(r.x - v.x, r.y - v.y) || 1; r.vx += (r.x - v.x) / l * M.rock; r.vy += (r.y - v.y) / l * M.rock;

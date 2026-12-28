@@ -61,7 +61,7 @@ const MENU = {
     statsDirty();
     Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // clear of a pulsar or a black hole
     spawnWave(); routeBanner();
-    if (s.rocks) rocks = s.rocks.map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
+    if (s.rocks) rocks = s.rocks.filter(q => (q[0] | 0) !== OLD_SMALL).map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : (MET.hp[size] || 1), flash: 0 }));
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));
     if (s.between) {                                 // saved after the wave was won: wait at its gate again
@@ -92,7 +92,7 @@ const MENU = {
       "#CHALLENGES AND MASTERY",
       "You always have three challenges. Progress carries over between missions, and finishing one pays XP and vault " + CURRENCY + " and brings a new one.",
       "The XP you earn in a ship also levels that ship's MASTERY (shown as M1 to M10 in the Hangar). Each level adds a small perk to that ship only.",
-      "At MASTERY 10 a ship can buy its one permanent upgrade, on its INFO page in the HANGAR. " + CFG.shipUpgrades.map(u => u.name + ": " + SHIPS.filter(h => upgradesFor(h).includes(u)).map(h => h.name).join(", ")).join(". ") + ". KINETIC PLATING is always on: small and medium meteors break on the hull and on orbiters. When a black hole throws you to hyper speed, the hull glows and regular aliens break on it too.",
+      "At MASTERY 10 a ship can buy its one permanent upgrade, on its INFO page in the HANGAR. " + CFG.shipUpgrades.map(u => u.name + ": " + SHIPS.filter(h => upgradesFor(h).includes(u)).map(h => h.name).join(", ")).join(". ") + ". KINETIC PLATING is always on: medium meteors break on the hull and on orbiters. When a black hole throws you to hyper speed, the hull glows and regular aliens break on it too.",
       "#NOVA FLEET",
       "There are no boon cards in a mission: each Nova frame carries its own boons. COMET and PULSE are agile; WRAITH favors drift and precision; AEGIS and STARFORGE are armored specialist frames. SPARROW and CONDOR carry few boons of their own: parts, bought and leveled in the SHIPYARD, add the rest.",
       "Each frame also has a GROWTH rate (shown on its INFO page): how much it gains from mastery in speed, thrust, fuel, turning, fire rate and range. The SPARROW starter grows at the normal rate, NOVA PRIME (the endgame flagship) grows the most, and the strong fleet frames grow slower. Shields, spare ships and drones never scale.",
@@ -101,8 +101,8 @@ const MENU = {
     ] },
     { title: "HOW TO PLAY", text: [
       "#GOAL",
-      "Each sector sends the Vetch, an alien hive, at you: reduce the ALIENS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Shoot down the FAST METEORS that streak across: they carry " + CURRENCY + ", which gives points, goes in your purse (bank it at a depot) and brings back an orbiter you lost. Small pieces fly off the edge for good.",
-      "Big meteors split into two medium ones, and medium ones into two small ones that crumble away. On an iPad there are no small ones: a medium one crumbles away.",
+      "Each sector sends the Vetch, an alien hive, at you: reduce the ALIENS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Shoot down the FAST METEORS that streak across: they carry " + CURRENCY + ", which gives points, goes in your purse (bank it at a depot) and brings back an orbiter you lost.",
+      "Big meteors split into a medium one, sometimes two, and medium ones crumble away.",
       "#CONTROLS",
       "NOVA fills the whole screen. The see-through stick and buttons float over the bottom of it.",
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
@@ -155,9 +155,8 @@ const MENU = {
       { name: "HUGE METEOR", pts: ROCK_POINTS[HUGE] + "   FROM WAVE " + MET.huge.from, fps: 7, scale: 1, art: () => menuSpin(HUGE), lines: ["VAST AND SLOW. TAKES " + MET.hp[HUGE] + " HITS. BREAKS INTO AN XL METEOR, SOMETIMES WITH A BIG ONE BESIDE IT."] },
       { name: "XL METEOR", pts: ROCK_POINTS[XL] + "   FROM WAVE " + MET.xlFromWave, fps: 8, scale: 1, art: () => menuSpin(XL), lines: ["HUGE AND SLOW. SPLITS INTO A BIG METEOR, SOMETIMES TWO."] },
       { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO A MEDIUM METEOR, OFTEN TWO."] },
-      { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. ON AN IPAD IT CRUMBLES AWAY AND PAYS " + MET.noSmall.points + ". ON A PHONE IT SPLITS INTO A SMALL METEOR, OFTEN TWO."] },
-      { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["ONLY ON A PHONE. QUICK AND HARD TO HIT. CRUMBLES AWAY. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
-      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. SHOOT IT DOWN AND IT ALWAYS LEAVES " + CURRENCY + ". A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO PIECES, AND ANOTHER FAST METEOR COMES IN ITS PLACE. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE TWICE AS MUCH."] },
+      { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. ONE HIT AND IT CRUMBLES AWAY."] },
+      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. SHOOT IT DOWN AND IT ALWAYS LEAVES " + CURRENCY + ". A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND MEDIUM METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO PIECES, AND ANOTHER FAST METEOR COMES IN ITS PLACE. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE TWICE AS MUCH."] },
       { name: CURRENCY, pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal(), false, true), lines: ["THE RAREST METAL THERE IS, AND THE FLEET'S CURRENCY. CARRIED BY COMETS, MINI BOSSES, BIG ELITES AND BOSSES. EACH PIECE ALSO BRINGS BACK AN ORBITER YOUR SHIP LOST THIS SECTOR. WHEN THE WAVE IS WON, WHAT IS LEFT FLIES TO YOU."] },
     ] },
     { title: "ALIENS", cards: [

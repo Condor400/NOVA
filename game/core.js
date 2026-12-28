@@ -13,17 +13,14 @@ const START_LIVES = PLR.startLives, MAX_LIVES = PLR.maxLives, EXTRA_LIFE_EVERY =
 const STICK_DEAD = CTL.stickDead, STICK_THRUST = CTL.stickThrust, STICK_FULL = CTL.stickFull, STICK_MAX = CTL.stickMax;
 const SENS = CTL.sensitivity;               // stick drag scale (shared/touch.js): same thumb travel on every device
 
-// meteors (size index: 0 big, 1 medium, 2 small, 3 XL, 4 HUGE, 5 COLOSSAL; new sizes go last so older saves still load)
+// meteors (size index: 0 big, 1 medium, 2 the old small one, 3 XL, 4 HUGE, 5 COLOSSAL; new sizes go last so older saves still load)
 const ROCK_SIZES = MET.sizes, ROCK_POINTS = MET.points, ROCK_SPEED = MET.speed, ROCK_NAMES = MET.names;
-const SMALL = 2, XL = 3, HUGE = 4, COLOSSAL = 5, ROCK_MAX = ROCK_SIZES.length - 1;
-const rockTier = size => size >= XL ? XL - 1 - size : size;  // 0 big ... 2 small; XL -1, HUGE -2, COLOSSAL -3 (bigger blast)
+const MID = 1, OLD_SMALL = 2, XL = 3, HUGE = 4, COLOSSAL = 5, ROCK_MAX = ROCK_SIZES.length - 1;
+const rockTier = size => size >= XL ? XL - 1 - size : size;  // 0 big, 1 medium; XL -1, HUGE -2, COLOSSAL -3 (bigger blast)
 const rockSpin = size => rnd(-6, 6) * (Math.max(rockTier(size), -1.3) + 1.5) * 0.6;   // the giants turn slowly
 const isBigRock = size => size === 0 || size >= XL;          // big and up: cover, Maw meals, comet stoppers, field slots
 // the sizes a breaking meteor leaves (MET.split): every piece after the first only has a chance to survive
-const rockPieces = size => (MET.split[size] || []).filter(([kid, ch], k) => (kid !== SMALL || !noSmalls()) && (k === 0 || Math.random() < (kid === 1 && noSmalls() ? MET.noSmall.twin : ch))).map(([kid]) => kid);
-// this screen has no small meteors (MET.noSmall), and is this size the smallest one here?
-const noSmalls = () => MET.noSmall.screens.includes(screenKind());
-const isLeast = size => size === SMALL || size === 1 && noSmalls();
+const rockPieces = size => (MET.split[size] || []).filter(([, ch], k) => k === 0 || Math.random() < ch).map(([kid]) => kid);
 const IRON_WAVE = MET.ironFromWave, IRON_HP = MET.ironHp, IRON_MULT = MET.ironMult;
 const MINE_LIFE = 9, MINE_ARM = 0.5, MINE_POINTS = 50;      // old mines: nothing lays them any more (kept for old saves)
 const MAX_ORBITERS = ORB.max;
@@ -361,15 +358,11 @@ function statScene() {
       raiders.length, rocks.length, eshots.filter(s => s.life > 0).length, boss ? boss.kind : alphaList().map(g => g.kind).join("+"), Math.round(runSt.d - runSt.st0)];
   } catch (e) { return []; }
 }
-// the kind of screen, by the window's short side: "duo", "small" (phones) or "large" (an iPad or a computer)
-function screenKind() {
-  const short = Math.min(window.innerWidth, window.innerHeight), d = CFG.duoScreen, sm = CFG.smallScreen;
-  return d && short >= d.shortMin && short <= d.shortMax ? "duo" : sm && short <= sm.shortMax ? "small" : "large";
-}
 // the device and field a run is played on
 function statScreen() {
-  const w = window.innerWidth, h = window.innerHeight;
-  return [screenKind(), Math.round(FW), Math.round(PH), pixelCss(), w, h];
+  const w = window.innerWidth, h = window.innerHeight, short = Math.min(w, h), d = CFG.duoScreen, sm = CFG.smallScreen;
+  const dev = d && short >= d.shortMin && short <= d.shortMax ? "duo" : sm && short <= sm.shortMax ? "small" : "large";
+  return [dev, Math.round(FW), Math.round(PH), pixelCss(), w, h];
 }
 // defence events (see ev above)
 function statOrbLost(cause) { if (runSt) { runSt.ev[1]++; cause = String(cause || "?").toLowerCase(); runSt.olt[cause] = (runSt.olt[cause] || 0) + 1; } }

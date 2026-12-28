@@ -14,7 +14,7 @@
    lobs the egg sacs off its back at where you are heading. An egg lands, flickers and bursts into a ring of globs and
    a larva swarm; shoot it first and it just pops. Every hit on it counts; bursting a sac on its back hurts it more.
    THE SIEGE BEETLE: a living battering ram. It marches at you firing heavy rounds, then plants its feet, shows its
-   lane in red and charges down it through small and middling meteors. Its lowered face turns shots only while it
+   lane in red and charges down it through medium meteors. Its lowered face turns shots only while it
    charges. Afterwards it skids, too worn out to turn, with the vent on its back open; a big meteor stops it cold.
    b82 (Connor): the mini bosses are the fast hunters, the Gyre and THE STALKER (a cloaked Ravager alpha: it circles you
    as a shimmer your shots pass through, then decloaks, flares red and lunges; after each lunge it hangs dazed and solid,
@@ -599,7 +599,7 @@ ALPHA_TYPES.beetle = {
     if (live && g.st !== "in" && !beetleSpent(g) && alphaTouch(g, G)) hurtReal("beetle");
   },
 };
-// down its lane at charge px/s: small and middling meteors burst in front of it, a big one or a neutron star stops it
+// down its lane at charge px/s: medium meteors burst in front of it, a big one or a neutron star stops it
 function beetleCharge(g, G, dt, live) {
   const c = Math.cos(g.a), s = Math.sin(g.a), step = G.charge * dt;
   g.vx = c * G.charge; g.vy = s * G.charge; g.x += g.vx * dt; g.y += g.vy * dt; g.run -= step;
