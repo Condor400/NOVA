@@ -60,13 +60,15 @@ function rollWaveEvent() {
 function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.beat(v, v.E, flip); }
 // the star's last breath before a superflare: the heartbeat goes silent
 const evHush = () => !!(evt && evt.T.hush && evt.T.hush(evt, evt.E));
-// RANDOM ENCOUNTERS: only on dives, on calm waves or under a star with room for one: never beside a pulsar, a black hole or a boss. One roll a wave (encounter, calmEncounter in CFG.expedition.depths), then one of
+// RANDOM ENCOUNTERS: on the expedition where the route sets one (`encounter`). On dives, on calm waves or under a star with room for one: never beside a pulsar, a black hole or a boss. One roll a wave (encounter, calmEncounter in CFG.expedition.depths), then one of
 // the heat rows marked random (weight, fromWave). One with
 // `arrive` turns up arrive[0..1] s into the wave. The derelict and the convoy only come in bonus waves (game/bonus.js).
 function rollEncounter() {
   const M = missionAt(wave), a = starAct(wave), D = diveRules(wave);
   if (isBossWave(wave) || a && !STAR.roomy.includes(a.event)) return null;
   if (M && M.encounter) return makeEncounter(AREAS.heat.find(x => x.event === M.encounter));   // a mission that brings its own
+  const set = wave <= EXPED.sectors && routeRow(wave).encounter;
+  if (set) return makeEncounter(AREAS.heat.find(x => x.event === set));
   if (Math.random() >= (a ? D.encounter : D.calmEncounter)) return null;
   const pool = AREAS.heat.filter(x => x.event && x.random && (x.fromWave || 1) <= wave && AREAS.events[x.event]);
   if (!pool.length) return null;
