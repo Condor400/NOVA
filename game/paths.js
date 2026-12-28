@@ -154,7 +154,7 @@ function takePath(g, hole) {
   // the ship comes in from the opposite edge of the new sector
   const ex = dx < 0 ? FW - E : dx > 0 ? E : clamp(sx, E, FW - E);
   // from below into a black hole's sector: it sits there, so the ship flies on past it to the launch spot
-  const next = starAct(wave + 1), deep = next && next.event === "blackhole";
+  const next = starAct(wave + 1), deep = next && next.event === "blackhole" && !cornerOf("blackhole", wave + 1);
   const ey = dy < 0 ? (deep ? launchSpot("blackhole").y : PH - E) : clamp(sy, E, PH - E);
   setArea(g.area.id, g.heat.map(h => h.id)); codexSee("area." + g.area.id);
   statPath(g, paths && paths.gates, g.side);

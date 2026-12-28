@@ -84,8 +84,9 @@ const TIDAL = {
   // the jets' numbers for the next burn: fed by the star, they are wider and burn longer. The warning never gets shorter
   jet(v, E) {
     const f = v.fed; v.fed = 0;
-    if (!f) return E.jet;
-    const F = E.tidal.fed; return { ...E.jet, w: E.jet.w * F.w, on: E.jet.on * F.on * (f > 1 ? F.last : 1), fed: true };
+    const J = { ...E.jet, ...v.stage.jet };
+    if (!f) return J;
+    const F = E.tidal.fed; return { ...J, w: J.w * F.w, on: J.on * F.on * (f > 1 ? F.last : 1), fed: true };
   },
   draw(v, E) {
     const s = v.tide, T = E.tidal;

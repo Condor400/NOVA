@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: the corner star
-   One star follows the run: a dying star in a top corner (its event id is supernova), joined by a second, the two circling the field, then a PULSAR in the middle of the field
-   (CFG.pulsar.spot), then a BLACK HOLE low in the middle (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its last sector is
+   One star follows the run: a dying star in a top corner (its event id is supernova), joined by a second, the two circling the field, then a PULSAR,
+   then a BLACK HOLE (AREAS.star.acts in data/areas.js), each in a top corner on the expedition (game/corner.js) and out in the field on dives. Each act runs up to a boss. When its last sector is
    cleared no gate opens: the star changes, and the boss comes out of it. The two dying stars
    collide, and the one star they become stays for the boss's fight and flares through it (starInFight). With the boss
    gone it collapses and goes SUPERNOVA (the scene "collapse", harmless), and its remnant hangs in the sky of the next act's opening wave. The events themselves are in
@@ -108,9 +108,10 @@ function updateArrival(dt) {
   if (A.t >= secs) arriveNext();
   return false;
 }
-// where the next act's star shows, far off: the pulsar where the two stars met, the black hole at the bottom
+// where the next act's star shows, far off: the pulsar where the two stars met, the black hole in its corner (at the bottom on dives)
 function nextStarSpot() {
   const nx = STAR.acts.find(([lo]) => lo > starPos(wave));
+  if (nx && nx[2] === "blackhole" && cornerOf("blackhole", wave - starPos(wave) + nx[0])) return cornerSpot(cornerOf("blackhole", wave - starPos(wave) + nx[0]), holeInset());
   return nx && nx[2] === "blackhole" ? { x: FW * AREAS.events.blackhole.spot[0], y: PH - 20 } : { x: crashSpot().x, y: 46 };
 }
 // ---------- the supernova's remnant: it hangs round the young neutron star in the sky of the act's opening wave. Looks only ----------
