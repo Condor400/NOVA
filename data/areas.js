@@ -21,6 +21,8 @@ const AREAS = {
   //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
   //   depot: true = the SUPPLY DEPOT comes after this wave, on the expedition and on a mission
   //          (the last wave of the expedition always has one)
+  //   encounter: "wormholes" = a linked pair of wormholes opens in this wave, every run. Only on the expedition: dives roll for theirs
+  //          (`heat` below). Keep it off waves with a superflare, where a pair would carry you out of cover
   //   alert: true = the wormhole to this wave opens with a warning sound
   //   diveName, diveArea, diveHeat: its name, area and heat on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
@@ -30,17 +32,17 @@ const AREAS = {
     // ACT I
     { name: "DYING STAR", diveName: "NEUTRON PAIR", area: "field", heat: [], dive: ["swarm", "swift"] },
     { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
-    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"] },
+    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"], encounter: "wormholes" },
     { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
     { area: "field", heat: [] },
     // ACT II
-    { name: "THE CALM", area: "calm", heat: [], dive: ["swift", "hot"] },
+    { name: "THE CALM", area: "calm", heat: [], dive: ["swift", "hot"], encounter: "wormholes" },
     { name: "RED SUN", diveName: "MAGNETIC FIELD", area: "field", heat: [], diveArea: "comet", diveHeat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: true },
-    { name: "EMBERS", diveName: "PULSAR", area: "ore", heat: ["rush"], diveHeat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
+    { name: "EMBERS", diveName: "PULSAR", area: "ore", heat: ["rush"], diveHeat: ["rush", "elite"], gate: "right", dive: ["swarm"], encounter: "wormholes" },
     { name: "EMBER STORM", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["hot"], diveHeat: ["dense", "hot"], gate: "top", dive: ["elite"] },
     { area: "field", heat: [], depot: true },
     // ACT III
-    { name: "THE LULL", diveName: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"] },
+    { name: "THE LULL", diveName: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"], encounter: "wormholes" },
     { name: "SHOCKWAVE", diveName: "CAPTURED STAR", area: "ore", heat: ["elite"], diveArea: "comet", diveHeat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: true },
     { name: "TWIN SHOCKWAVES", diveName: "TIDAL DISRUPTION", area: "field", heat: ["rush"], diveArea: "raid", diveHeat: ["drones", "swift"], gate: "right", dive: ["hot"] },
     { name: "TWIN SUPERFLARES", diveName: "FED QUASAR", area: "field", heat: ["swarm", "hot"], diveArea: "rift", diveHeat: ["swarm", "rush", "hot"], gate: "top" },
@@ -195,7 +197,7 @@ const AREAS = {
     { id: "ev_kilonova", event: "kilonova", name: "KILONOVA", bonus: 0 },
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0 },
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
-    // RANDOM ENCOUNTERS (random: true): only on dives, on calm waves (21, 26) and under a star with room for them (star.roomy). How often:
+    // RANDOM ENCOUNTERS (random: true). On the expedition only the waves with `encounter` in the route have one. On dives they are rolled: on calm waves (21, 26) and under a star with room for them (star.roomy). How often:
     // encounter and calmEncounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
     // bonusWave: true = only in a bonus wave (AREAS.bonus)
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
