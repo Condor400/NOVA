@@ -56,6 +56,11 @@ function rollWaveEvent() {
   return a ? AREAS.heat.find(x => x.event === a.event) : null;
 }
 
+// the first of two superflares (or shockwaves) has gone off: the wave stays open until the second one has too, even with every alien down
+function flareHolds() {
+  const v = evt && evt.id === "supernova" && evt.pair && !evt.won ? evt : null;
+  return !!v && (v.ph === "blast" || v.twin.ph === "blast" || !!v.twin.stage.blast);
+}
 // the hive's heartbeat (game/main.js) reaches the events: the pulsar fires on it, the dying star throbs to it
 function evBeat(flip) { for (const v of evRuns()) if (v.T.beat && !v.won) v.T.beat(v, v.E, flip); }
 // the star's last breath before a superflare: the heartbeat goes silent

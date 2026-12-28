@@ -663,19 +663,12 @@ function eliteFly(e, dt) {
   if (A.speed && e.dash <= 0) { const k = A.speed - 1; e.x += e.vx * dt * k; e.y = wrapY(e.y + e.vy * dt * k); }
   if (A.fire) e.shoot -= dt * (1 / A.fire - 1);
 }
-// how visible a CLOAKED elite is (1 = fully)
-function eliteAlpha(e) {
-  const A = AFFIX[e.elite];
-  if (!A || !A.cloak) return 1;
-  const d = ship && ship.alive ? wdist(ship.x, ship.y, e.x, wrapY(e.y)) : 999;
-  return d < A.cloak ? 1 : e.aim > 0 || e.flash > 0 ? 0.7 : 0.12 + 0.08 * Math.sin(time * 9 + e.x);
-}
 const enemyRadius = e => raiderDef(e.kind).r;
 const raiderOn = e => e.x > -8 && e.x < FW + 8;
 const raiderSafe = e => !e.escort && raiderOn(e) && e.age > RAID.safeSecs && !(e.deploy > 0);   // a relay flying out can't be hit          // fairness: nothing hits or is hit on the way in
 function raiderShot(e, a, spd = RAID.shotSpeed) {   // always one shot; none while the sky already holds enough
   if (eshots.length >= enemyShotsMax()) return;
-  spd *= SEC().shotSpeed;                          // HOT SHOTS heat
+  spd *= SEC().shotSpeed;                          // a mission with faster shots
   sfx.eshot();
   eshots.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife, k: e.kind });
 }

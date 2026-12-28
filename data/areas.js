@@ -31,21 +31,21 @@ const AREAS = {
   route: [
     // ACT I
     { name: "DYING STAR", diveName: "NEUTRON PAIR", area: "field", heat: [] },
-    { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
-    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"], encounter: "wormholes" },
+    { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: ["swift"], gate: "left" },
+    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite"], encounter: "wormholes" },
     { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
     { area: "field", heat: [] },
     // ACT II
-    { name: "THE CALM", area: "calm", heat: [], dive: ["swift", "hot"], encounter: "wormholes" },
-    { name: "RED SUN", diveName: "MAGNETIC FIELD", area: "field", heat: [], diveArea: "comet", diveHeat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: true },
+    { name: "THE CALM", area: "calm", heat: [], dive: ["swift"], encounter: "wormholes" },
+    { name: "RED SUN", diveName: "MAGNETIC FIELD", area: "field", heat: [], diveArea: "comet", diveHeat: [], gate: "left", dive: ["swarm", "elite"], alert: true },
     { name: "EMBERS", diveName: "PULSAR", area: "ore", heat: ["rush"], diveHeat: ["rush", "elite"], gate: "right", dive: ["swarm"], encounter: "wormholes" },
-    { name: "EMBER STORM", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["hot"], diveHeat: ["dense", "hot"], gate: "top", dive: ["elite"] },
+    { name: "EMBER STORM", diveName: "LIGHTNING TETHERS", area: "rift", heat: [], diveHeat: ["dense"], gate: "top", dive: ["elite"] },
     { area: "field", heat: [], depot: true },
     // ACT III
-    { name: "THE LULL", diveName: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"], encounter: "wormholes" },
+    { name: "THE LULL", diveName: "THE DARK", area: "calm", heat: [], encounter: "wormholes" },
     { name: "SHOCKWAVE", diveName: "CAPTURED STAR", area: "ore", heat: ["elite"], diveArea: "comet", diveHeat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: true },
-    { name: "TWIN SHOCKWAVES", diveName: "TIDAL DISRUPTION", area: "field", heat: ["rush"], diveArea: "raid", diveHeat: ["drones", "swift"], gate: "right", dive: ["hot"] },
-    { name: "TWIN SUPERFLARES", diveName: "FED QUASAR", area: "field", heat: ["swarm", "hot"], diveArea: "rift", diveHeat: ["swarm", "rush", "hot"], gate: "top" },
+    { name: "TWIN SHOCKWAVES", diveName: "TIDAL DISRUPTION", area: "field", heat: ["rush"], diveArea: "raid", diveHeat: ["drones", "swift"], gate: "right" },
+    { name: "TWIN SUPERFLARES", diveName: "FED QUASAR", area: "field", heat: ["swarm"], diveArea: "rift", diveHeat: ["swarm", "rush"], gate: "top" },
     { area: "field", heat: [] },
   ],
   // the three acts, `route.length / 3` waves each. palette: the sky and meteor colors, by name (data/palette.js)
@@ -180,8 +180,7 @@ const AREAS = {
   // ===================================================================
   heat: [
     { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3 },
-    { id: "hot", name: "HOT SHOTS", bonus: 0.25, shotSpeed: 1.3 },
-    { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.35 },
+    { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.25 },
     { id: "rush", name: "HIVE RUSH", bonus: 0.2, raiderDelay: 0.7 },
     { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3 },
     { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1 },
@@ -240,7 +239,7 @@ const AREAS = {
         { name: "FAINT SIGNAL", area: "calm", heat: [] },
         { name: "DRIFTING STAR", area: "field", heat: ["swarm"] },
         { name: "BENT LIGHT", area: "ore", heat: ["rush"] },
-        { name: "DEEP WELL", area: "rift", heat: ["hot", "elite"] }] },
+        { name: "DEEP WELL", area: "rift", heat: ["elite"] }] },
       flares: { event: "pulsar", palette: "act2", rows: [
         { name: "STATIC", area: "calm", heat: [] },
         { name: "FIRST FLARE", area: "field", heat: ["rush"] },
@@ -411,8 +410,8 @@ const AREAS = {
       { grow: 0.2, giant: true, attack: { kind: "fan", first: 5, every: [7, 9], warn: 1.5, n: 2, gap: 0.8, lanes: 6, speed: 125, r: 4, cause: "ember" } },
       { grow: 0.5, giant: true, attack: { kind: "fan", first: 4.5, every: [6.5, 8], warn: 1.4, n: 3, gap: 0.7, lanes: 7, speed: 135, r: 4, cause: "ember" } },
       { grow: 0.8, giant: true, attack: { kind: "fan", first: 4, every: [5.5, 7], warn: 1.3, n: 3, gap: 0.6, lanes: 9, speed: 150, r: 4, cause: "ember" } },
-      { grow: 0.3, flares: [14, 18], twin: 1, orbit: [1, 60], blast: true, soft: true, fuse: 30 },
-      { grow: 0.45, flares: [13, 17], twin: 1, orbit: [1, 52], blast: true, soft: true, fuse: 32, pair: true },
+      { grow: 0.3, flares: [14, 18], twin: 1, orbit: [1, 60], blast: true, soft: true, fuse: 24 },
+      { grow: 0.45, flares: [13, 17], twin: 1, orbit: [1, 52], blast: true, soft: true, fuse: 26, pair: true },
       { grow: 0.6, flares: [12, 16], twin: 1, orbit: [1, 44], blast: true, pair: true, crash: true }],
       orbit: { from: -0.8, rise: 7, wide: 0.64, y: 4, tilt: 24, depth: 0.15, ease: 4, holdAt: 3 },
       boss: [{ grow: 0.4, flares: [4, 7] }, { grow: 0.6, giant: true }, { grow: 0.4, merged: true }],
@@ -429,7 +428,7 @@ const AREAS = {
       // burns off `fuel` of your tank. It never costs a ship, and it does nothing to a boss.
       flare: { arc: 0.4, warn: 1.7, speed: 230, push: 90, fuel: 0.5,
         lore: "THE DYING STARS SPIT FIRE. A BURNING WEDGE SHOWS WHERE THE NEXT FLARE WILL GO: GET OUT OF IT, OR BEHIND A BIG ROCK. ONE OF THEM KEEPS FLARING WHILE THE SPINDLE HUNTS YOU, AND THE FIRE DOESN'T BOTHER THE SPINDLE AT ALL." },
-      fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
+      fuse: [20, 0.3, 25, 30],          // seconds: base + per raider in the wave, clamped [min, max]
       warn: 6, speed: 260,
       // b64 (Connor): it sits in one of the TOP CORNERS, and it is bigger: radius size[0] + size[1] as it swells
       size: [58, 32],
@@ -463,7 +462,7 @@ const AREAS = {
       // faster, down to fastest s apart, and a ring marks how far the blast is deadly: deadly x the field's short side.
       // Then a shell of gold runs out at speed px/s. Inside the ring it costs a shield or a ship; outside it only shoves (push px/s).
       // whirl: how much faster they turn by the time they touch.
-      merge: { fuse: [24, 1.6, 32, 55], warn: 7, whirl: 22, fastest: 0.6, deadly: 0.42, speed: 260, push: 70, rock: 30, gems: 3 },
+      merge: { fuse: [20, 0.3, 25, 30], warn: 7, whirl: 22, fastest: 0.6, deadly: 0.42, speed: 260, push: 70, rock: 30, gems: 3 },
       lore: "TWO DEAD STARS, EACH HEAVIER THAN A SUN AND SMALLER THAN A CITY, CIRCLING CLOSER WITH EVERY TURN. SPACE ITSELF RIPPLES ROUND THEM, AND A GOOD PILOT CAN RIDE THE CREST. WHEN THEY MEET, THE BLAST FORGES GOLD, PLATINUM AND IRIDIUM. BE OUTSIDE THE RING." },
     // a huge wreck drifts across. Its cargo containers break open when shot: scrap, hostile drones
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.

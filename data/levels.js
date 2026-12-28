@@ -57,9 +57,9 @@ const LEVELS = {
   // RAIDER WAVES
   // ===================================================================
   raiders: {
-    perWave: 4, perWaveStep: 2, perWaveMax: 40,        // raiders to down: 4, +2 a wave (x field size), up to 40
-    atOnce: [[12, 5], [8, 4], [4, 3], [2, 2], [1, 1]], // [from wave, raiders on screen at once]
-    shotsAtOnce: [[10, 3], [7, 2], [1, 1]],            // [from wave, enemy shots on screen at once] (bosses and elites like the Matron have their own)
+    perWave: 4, perWaveStep: 0.6, perWaveMax: 16,      // raiders to down: 4, +0.6 a wave (x field size), up to 16
+    atOnce: [[10, 3], [4, 2], [1, 1]],                 // [from wave, raiders on screen at once]
+    shotsAtOnce: [[7, 2], [1, 1]],                     // [from wave, enemy shots on screen at once] (bosses and elites like the Matron have their own)
     shotSpeed: 105, shotLife: 1.5,
     groupWave: 3, group3Wave: 7, groupChance: 0.45,    // group-capable raiders may come 2 (wave 3) or 2-3 (wave 7) at once
     safeSecs: 0.4,                                     // after entering: can't hit or be hit
@@ -69,7 +69,7 @@ const LEVELS = {
     // they stay until you down them. Leave them alive and the wave stacks up: every stackEvery seconds without
     // a raider kill lets one more on screen than atOnce, up to stackMax more (a kill resets it). Never more
     // than the wave still needs.
-    stackEvery: 6, stackMax: 3,
+    stackEvery: 8, stackMax: 2,
     firstDelayMax: 1.5,                                // the first raider of a wave comes within this many seconds
     crowdedDelay: 0.7,                                 // the next one comes this much sooner while 2+ are on screen
     killDelayMax: 1,                                   // after a raider kill the next one comes within this many seconds

@@ -71,7 +71,7 @@ const ENEMY_DATA = {
                  "IT ONLY FIRES UP CLOSE, AND A RED RING GROWS ROUND IT FIRST. CHANGE COURSE WHEN YOU SEE IT.",
                  "FOUR OR MORE CIRCLE YOU AS A SWARM AND FIRE IN TURN. THIN THEM OUT AND IT BREAKS UP.",
                ],
-               fire: { gap: [0.8, 1.2], aim: "player", range: 150, speed: 1.3, spread: 0.45, spreadPerWave: 0.03, spreadMin: 0.05,
+               fire: { gap: [0.8, 1.2], aim: "player", range: 150, speed: 1.3, spread: 0.45, spreadPerWave: 0.03, spreadMin: 0.14,
                        tell: 0.4,
                        // b10: before wave early.until its shots fly at x speed (not x1.4)
                        early: { until: 8, speed: 1.15 } },
@@ -172,14 +172,14 @@ const ENEMY_DATA = {
             draw: { speed: 1.2 } },
   regroup: { fromWave: 4, castes: ["manta", "skimmer", "layer", "mender"], secs: 2.2, speed: 1.25, cool: 6, away: 1.7 },
   // Needles are rolled first: odds = base + perWave x (wave-1), clamped
-  needleOdds: { base: 0.1, perWave: 0.03, min: 0.1, max: 0.5 },
+  needleOdds: { base: 0.1, perWave: 0.03, min: 0.1, max: 0.33 },
   // ===================================================================
   // ELITE RAIDERS: now and then a raider comes with an affix. Odds:
   // chance + perWave x (wave - fromWave), up to max, times the area's and
   // heat's "elites". Elites pay points x pointsMul and XP x xpMul.
   // Group raiders (Mantas, Skimmers in formation) are never elite.
   //   hp: extra hits   speed: x flying speed   fire: x time between shots
-  //   split: Mantas it breaks into   cloak: see-through unless this close (px)
+  //   split: Mantas it breaks into
   // ===================================================================
   elites: {
     fromWave: 7, chance: 0.06, perWave: 0.01, max: 0.3, pointsMul: 2, xpMul: 2,
@@ -202,12 +202,6 @@ const ENEMY_DATA = {
           "TWO DRONES BURST OUT WHERE IT DIES. KILL IT FROM A DISTANCE.",
           "THE DRONES HAVE NO SHELLS. ONE HIT EACH.",
         ] },
-      { id: "cloak", name: "CLOAKED", col: "#a58cff", cloak: 46,
-        lore: "ITS SHELL BENDS STARLIGHT LIKE OIL ON WATER. YOU WILL SEE THE SHIMMER, THEN THE SHOT. IT SHOWS ITSELF UP CLOSE.",
-        weak: [
-          "HARD TO SEE, NOT HARD TO HIT. YOUR SHOTS LAND ON THE SHIMMER.",
-          "FLY CLOSE AND ITS CLOAK FAILS. A HIT LIGHTS IT UP TOO.",
-        ] },
     ],
   },
   // ===================================================================
@@ -223,7 +217,7 @@ const ENEMY_DATA = {
   // ===================================================================
   formation: {
     fromWave: 8, chance: 0.3, maxChance: 0.6, leader: "layer", wing: "manta", wings: [[14, 4], [10, 3], [8, 2]],
-    spacing: 24, extraAtOnce: 2, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift", "cloak"],
+    spacing: 24, extraAtOnce: 1, breakSecs: 3, breakSlow: 0.6, bonus: 1500, affixes: ["shield", "swift"],
     // b71 SCREEN (Connor, from the rework doc): once on screen, the wing slides round to fly between the Overseer and you,
     // on an arc r px in front of it toward you, spread rad apart; the arc swings at turn rad/s and wingmen ease into
     // their slots at ease /s. Get an angle on the Overseer, or punch through the wing.
