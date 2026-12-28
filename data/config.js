@@ -205,7 +205,7 @@ const NOVA_CONFIG = {
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
-			boons: {},
+			boons: { barrel: 1, fuel: 30, refill: 30 },
 			sprite: "ship_sparrow9",
 			orbiters: ["shield1"]
 		},
@@ -221,7 +221,7 @@ const NOVA_CONFIG = {
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
-			boons: { velocity: -8, gyro: -10 },
+			boons: { barrel: 2, shield: 1 fuel:40, refill: 20 },
 			sprite: "ship_condor",
 			orbiters: ["shield2"]
 		},
