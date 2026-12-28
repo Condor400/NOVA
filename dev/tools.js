@@ -85,15 +85,15 @@ function devAlphaHitbox(g) {
   if (!alphaSolid(g)) devRing(g.x, g.y, R, dim);
   else if (g.kind === "beetle") {
     const v = Math.PI - G.ventArc;
-    devRing(g.x, g.y, R, dim, g.a - G.shellArc, g.a + G.shellArc);
+    devRing(g.x, g.y, R, g.st === "charge" ? dim : red, g.a - G.shellArc, g.a + G.shellArc);
     devRing(g.x, g.y, R, red, g.a + G.shellArc, g.a + v); devRing(g.x, g.y, R, red, g.a - v, g.a - G.shellArc);
     devRing(g.x, g.y, R, dbl, g.a + v, g.a + Math.PI + G.ventArc);
   } else if (g.kind === "matron") {
-    devRing(g.x, g.y, R, g.open > 0 ? red : dim);
-    if (g.open > 0) devRing(g.x, g.y, G.coreR + 1, dbl);
+    devRing(g.x, g.y, R, red);
+    for (const e of g.eggs) devRing(e.x, e.y, G.eggR, red);
     g.sacs.forEach((c, k) => { if (c.hp > 0) { const P = matronSacPos(g, G, k); devRing(P.x, P.y, G.sacR + 1 + (G.sacPad || 0), red); } });
   } else devRing(g.x, g.y, R, red);
-  if (g.kind === "gyre" && g.in || g.kind === "stalker" && (g.st === "lunge" || g.st === "tell")) devRing(g.x, g.y, G.r, "#c060ff");
+  if (g.kind === "gyre" && g.in || g.kind === "matron" && g.st !== "reel" && g.stun <= 0 || g.kind === "beetle" && !beetleSpent(g) || g.kind === "stalker" && (g.st === "lunge" || g.st === "tell")) devRing(g.x, g.y, G.r, "#c060ff");
 }
 function devDrawInfo() {
   const g = fieldCtx, on = [];
