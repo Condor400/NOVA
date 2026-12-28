@@ -78,7 +78,7 @@ const TUNE_GUN_SETS = [
   ]],
   ["BOLT", true, [
     tuneGunOn("charged.only", "bolts only", 0, "NO NORMAL ROUNDS"),
-    tuneGunVal("charged.rearm", "rearm", 0.05, 0, 20, 0, (w, h, st) => "READY EVERY " + devNum((w.charged.rearm || 0) * st.fireGap / STAT_DEFS.fireGap.base) + " S AT FULL STREAK", { needs: "!charged.only" }),
+    tuneGunVal("charged.rearm", "rearm", 0.05, 0, 20, 0, (w, h, st) => sigNeed(w) + " HITS, AT MOST EVERY " + devNum((w.charged.rearm || 0) * st.fireGap / STAT_DEFS.fireGap.base) + " S", { needs: "!charged.only" }),
     tuneGunVal("charged.speedMul", "speed x", 0.05, 0.1, 4, 1, tuneSpeedNote(true)),
     tuneGunVal("charged.lifeMul", "life x", 0.05, 0.1, 5, 1, tuneRangeNote(true)),
     tuneGunVal("charged.dmg", "damage", 1, 0, 20, 0, (w, h, st) => "HITS FOR " + (st.damage + (w.charged.dmg | 0))),

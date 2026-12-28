@@ -25,13 +25,13 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 200,
+	balance: 201,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
 	     2. Boons            boons
 	     3. Ships            ships, shipHeadings, exhaust
-	     4. Weapons          weapons, sigStreak, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
+	     4. Weapons          weapons, sigMeter, wingBolts, flySoundMax, edgeWrapKeep, alphaSeek, novaFx, sigFx, looks, orbiterShot, shatterShot
 	     5. Abilities        abilities (wingmen first), wingmanRules, abilityBoss, gemHome
 	     6. Upgrades         shipUpgrades, growth
 	     7. Device scaling   pixelScale, pixelScaleDuo, duoScreen, pixelScaleSmall, smallScreen, graphics
@@ -65,7 +65,7 @@ const NOVA_CONFIG = {
 		shotLife: { base: 0.75, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through small meteors
-		boltRearm: { base: 1, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm)
+		boltRearm: { base: 1, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm) and the hits it takes (sigMeter)
 		boltDamage: { base: 0, min: 0, round: "floor" }, // extra damage per signature bolt hit
 		// ability slot
 		useMax: { base: 3, min: 1, round: "round", label: "USES HELD" }, // ability uses held at once
@@ -360,10 +360,10 @@ const NOVA_CONFIG = {
 		//   room        this many more of its normal rounds can be on screen than the ship's SHOTS stat
 		//   alternate   px: shots leave from left and right of the nose in turn (on a sprite without gun muzzles)
 		//   A ship sprite's N pixels are gun muzzles: with 2+ the gun fires from them in turn.
-		//   charged     the gun's SIGNATURE BOLT. A fast meteor streak switches it on (see sigStreak below). It re-arms on its own clock, firing or not, and leaves from
+		//   charged     the gun's SIGNATURE BOLT. Hits on aliens and bosses load it (see sigMeter below), and it leaves from
 		//               under a wing (see wingBolts below) together with the next round, left and right in turn.
-		//                 rearm      seconds to re-arm at the base fire gap on a full streak (a faster-firing ship re-arms faster)
-		//                 only       true = the gun fires nothing but these bolts (no rearm or streak needed)
+		//                 rearm      least seconds between two bolts at the base fire gap (a faster-firing ship re-arms faster)
+		//                 only       true = the gun fires nothing but these bolts (no rearm or hits needed)
 		//                 name       shown in the Hangar
 		//                 look, sound, seek, crumble, gemBonus   used instead of the gun's
 		//                 speedMul / lifeMul   x the gun's
@@ -713,11 +713,11 @@ const NOVA_CONFIG = {
 		}
 	},
 
-	// SIGNATURE STREAK: fast meteors shot down in a row switch the signature bolts on and speed them up.
-	//   rate  how fast they re-arm at a streak of 0, 1, 2... x the gun's own rearm speed. 0 = no bolts, 1 = its
-	//         full speed. The last entry is the longest streak that counts.
-	// A fast meteor that gets away takes drop off the streak, and losing a ship ends it. OVERDRIVE brings bolts at any streak.
-	sigStreak: { rate: [0, 0.25, 0.45, 0.65, 0.85, 1], drop: 1 },
+	// SIGNATURE METER: rounds from the ship's own gun that hit an alien or a boss fill it, and a full one loads a signature bolt.
+	//   share  the hits it takes, as a share of the rounds the gun fires in its charged.rearm seconds (rounded, at least 1).
+	//          Lower = fewer hits a bolt. Bolts never leave closer together than rearm, whatever this is.
+	// OVERDRIVE brings bolts without it.
+	sigMeter: { share: 0.5 },
 
 	// SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. out = how far along the
 	// wing, 0 = the middle, 1 = the wingtip, on the widest row of the ship's sprite. To place them by hand
@@ -1161,7 +1161,7 @@ const NOVA_CONFIG = {
 	//   wing    WINGMAN: allied fighters fly in and hunt for secs (count, recharge, speed, avoid, gap, range...)
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
-	//   overdrive OVERDRIVE: signature bolts from both wings at once, at any streak, and faster fire for secs (gapMul, boltRate...)
+	//   overdrive OVERDRIVE: signature bolts from both wings at once, no hits needed, and faster fire for secs (gapMul, boltRate...)
 	// A run flies with ONE ability, picked in the LAUNCH BAY: the ship's starter, or one of its others
 	// (ships[].starter and abilities in section 3) once your Pilot Rank reaches its `rank` (left out: always open). Each
 	// firing takes a use; uses are bought (loadout below) or made from ability cores, and never recharge. The other
@@ -1190,7 +1190,7 @@ const NOVA_CONFIG = {
 	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perLaunch: 2, perShop: 8, perExit: 2, lifePrices: [3, 4, 5], usePrice: 5, useCores: 2 },
 	// TEST FLIGHT (game/testflight.js): secs long, among the aliens and meteors of wave `wave`. aliens: at least this
 	// many are always still to come. A fast meteor comes after firstComet s, then every cometGap s. It starts with a
-	// full signature streak and every ability use.
+	// full signature meter and every ability use.
 	testFlight: { secs: 60, wave: 6, aliens: 8, firstComet: 6, cometGap: 13 },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
@@ -1587,8 +1587,8 @@ const NOVA_CONFIG = {
 			fit: 0.47,
 			grow: 1.5
 		},
-		// OVERDRIVE: for secs the gun fires gapMul x as far apart and its signature bolts come at any streak, re-arming
-		// at boltRate x their full-streak speed and leaving both wings at once (bothWings); up to extraShots more of your shots may be in flight.
+		// OVERDRIVE: for secs the gun fires gapMul x as far apart and its signature bolts need no hits, re-arming
+		// at boltRate x their usual speed and leaving both wings at once (bothWings); up to extraShots more of your shots may be in flight.
 		{
 			id: "overdrive",
 			price: 5,
@@ -2020,7 +2020,7 @@ const NOVA_CONFIG = {
 		},
 		overdrive: {
 			desc: "SIGNATURE BOLTS IN PAIRS, FASTER FIRE",
-			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: SIGNATURE BOLTS LEAVE BOTH WINGS AT ONCE, WITH NO STREAK NEEDED, AND EVERYTHING FIRES A LITTLE FASTER. BEST SAVED FOR A BOSS OR MINI BOSS."
+			help: "YOUR GUN RUNS HOT FOR A FEW SECONDS: SIGNATURE BOLTS LEAVE BOTH WINGS AT ONCE, WITH NO HITS NEEDED, AND EVERYTHING FIRES A LITTLE FASTER. BEST SAVED FOR A BOSS OR MINI BOSS."
 		},
 	},
 

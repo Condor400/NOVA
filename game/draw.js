@@ -421,14 +421,12 @@ function drawHUD(p) {
   // second row, under the HUD: raiders left
   if (inGame) {
     const by = TOP + 3, sig = sigGun();
-    if (sig) {                                       // the signature streak, at the right end: one pip a fast meteor
-      const x0 = FW - (HUD_TAP ? HUD_IN : 0) - 4 - SIG_STREAK_MAX * 4, hot = time < sigFlash && Math.floor(time * 12) % 2;
-      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x0 - 16, by - 3, SIG_STREAK_MAX * 4 + 17, 9);   // readable over a star
-      text("SIG", x0 - 14, by - 1, depotTimedOn("streak") ? "#b8ff6a" : sigStreak ? "#ffffff" : "#888888");   // green: STREAK LOCK
-      for (let i = 0; i < SIG_STREAK_MAX; i++) {
-        ctx.fillStyle = i < sigStreak ? (hot ? "#ffffff" : sig.burst || "#ffffff") : "#3a3a44";
-        ctx.fillRect(x0 + i * 4, by - 1, 3, 5);
-      }
+    if (sig) {                                       // the signature meter, at the right end: it blinks while a bolt is loaded
+      const w = 19, x0 = FW - (HUD_TAP ? HUD_IN : 0) - 5 - w, on = boltReady(gunWeapon()), hot = on && Math.floor(time * 8) % 2;
+      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x0 - 16, by - 3, w + 18, 9);   // readable over a star
+      text("SIG", x0 - 14, by - 1, on ? "#ffffff" : "#888888");
+      ctx.fillStyle = "#3a3a44"; ctx.fillRect(x0, by - 1, w, 5);
+      ctx.fillStyle = hot ? "#ffffff" : sig.burst || "#ffffff"; ctx.fillRect(x0, by - 1, on ? w : Math.floor(sigLevel() * w), 5);
     }
     if (testFly) { text("TEST FLIGHT 0:" + String(Math.ceil(Math.max(0, testFly.t))).padStart(2, "0"), FW / 2, by - 1, testFly.t < 10 ? "#ff9a3a" : "#62eaff", 1, "center"); return; }
     if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");

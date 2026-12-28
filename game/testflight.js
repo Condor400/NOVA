@@ -21,7 +21,7 @@ function testLaunch() {
   prResuming = true;                                 // no warp start
   startGame();
   wave = T.wave; setRoute(wave); statsDirty(); makeStars(); spawnWave(); endEvent();
-  nextLife = Infinity; abUses = useCap(); sigStreak = SIG_STREAK_MAX;
+  nextLife = Infinity; abUses = useCap(); sigMeter = sigNeed();   // a bolt ready at once
   bannerText = "TEST FLIGHT"; bannerText2 = T.secs + " SECONDS. NOTHING HERE COUNTS"; bannerTimer = 2.4;
   touchReset();
 }

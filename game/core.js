@@ -246,12 +246,12 @@ let playStart = Date.now();                 // local run timing only
 //        thrusting, % coasting, % nearly still, % holding FIRE, gun fired, gun hit, bolts fired, bolts hit,
 //        ability 1 uses, ability 2 uses, secs with a dry tank]. Only time in the fight counts (not the gates).
 //   m.scr the screen: [device, field width, field height, px size, window width, window height]
-// v 5: the 30-wave game's economy, uses, streak and ally.
+// v 5: the 30-wave game's economy, uses, signature meter and ally.
 //   gi   iridium picked up in the run by what dropped it {harrow, comet, "ore comet", stalker, kilonova...: n}
 //   vi   iridium paid straight into the vault during the run {rank, challenge: n}; vb: the vault when the run ended
 //   au   ability uses by where they came from {free, launch, depot, core, cache: n}; ul: uses left at the end
 //   co   ability cores [picked up, paid by contracts, wasted with no room]
-//   sg   signature streak [[secs of fight at step 0, 1, ...], fast meteors shot, got away, streaks lost with a ship, secs under STREAK LOCK]
+//   sm   signature meter [hits that filled it, times it filled up, secs of fight with it full]
 //   al   the ally [waves cleared after calling it in them, secs it was out, times it was shot down]
 //   jb   depot contracts [id, wave taken, done, needed, paid 1/0]
 //   dg   ship parts bought at depots [item, wave bought after, 1 kept / 0 lost]
@@ -288,7 +288,7 @@ function statNorm(r) {
     m: {}, ss: {}, el: {}, bs: [], bo: null, ab: [[0, 0, 0], [0, 0, 0]], sf: 0, sh: 0, gd: 0, gx: 0, pt: [], dp: [], dv: {}, xl: 0, xw: 0, dvis: 0, fu: [0, 0, 0],
     ev: [0, 0, 0, 0], we: [0, 0, 0, 0], okt: {}, olt: {}, sbs: {},
     by: {}, du: {}, gs: [0, 0, 0, 0], sv: {}, as: [], ao: [], fl: null, st0: 0, wn: [], wb: 0, mi: [],
-    gi: {}, vi: {}, au: {}, co: [0, 0, 0], sg: [[], 0, 0, 0, 0], al: [0, 0, 0], ac: 0, jb: [], dg: [], xb: {} };   // ac: the ally was called this wave
+    gi: {}, vi: {}, au: {}, co: [0, 0, 0], sm: [0, 0, 0], al: [0, 0, 0], ac: 0, jb: [], dg: [], xb: {} };   // ac: the ally was called this wave
   for (const k in d) if (r[k] == null) r[k] = d[k];
   r.v = STAT_V;
   return r;
@@ -338,8 +338,7 @@ function statFlight(dt) {
   f.t += dt; f.v += v * dt; f.vp += v / S().topSpeed * dt; f.vm = Math.max(f.vm, v);
   if (ship.thrust > 0) f.th += dt; else if (v >= STAT_STILL) f.co += dt; else f.st += dt;
   if (touchFireHeld()) f.fi += dt;
-  runSt.sg[0][sigStreak] = (runSt.sg[0][sigStreak] || 0) + dt;
-  if (depotTimedOn("streak")) runSt.sg[4] += dt;
+  if (sigGun() && sigFull()) runSt.sm[2] += dt;
   if (wingLive()) runSt.al[1] += dt;
   for (const { fly } of runSt.ao) { fly[0] += dt; fly[1] += v * dt; fly[2] += v / S().topSpeed * dt; if (ship.thrust > 0) fly[3] += dt; if (touchFireHeld()) fly[4] += dt; }
 }
@@ -455,7 +454,7 @@ function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target),
 // v 5 counters (see above)
 const statInto = (field, key, n) => { if (runSt && n > 0) runSt[field][key] = (runSt[field][key] || 0) + n; };
 function statCore(i, n = 1) { if (runSt) runSt.co[i] += n; }           // 0 picked up, 1 from a contract, 2 wasted
-function statStreak(i) { if (runSt) runSt.sg[i]++; }                   // 1 a fast meteor shot, 2 one got away, 3 a streak lost with the ship
+function statSig(full) { if (runSt) { runSt.sm[0]++; if (full) runSt.sm[1]++; } }   // a hit went into the signature meter; full: it was the last one
 function statAllyLost() { if (runSt) runSt.al[2]++; }
 // a contract taken (one row a stop, the last one picked counts), then its progress
 function statJob(id, need) {
@@ -514,7 +513,7 @@ function statsEnd(finalScore, end, was) {
     m: r.m, ss: r.ss, el: r.el, bs: r.bs, ab: r.ab, sf: r.sf, sh: r.sh, gd: r.gd, gx: r.gx, pt: r.pt, dp: r.dp, dv: r.dv, xl: r.xl, xw: r.xw, xp, rk1: rk,
     dvis: r.dvis | 0, fu: [Math.round(r.fu[0] * 10) / 10, Math.round(r.fu[1] * 10) / 10, r.fu[2] | 0],
     ev: r.ev.slice(0, STAT_EV), okt: r.okt, olt: r.olt, sbs: r.sbs, by: statRound(r.by), du: r.du, gs: r.gs, sv: r.sv, as: r.as, wn: r.wn, mi: r.mi, gm: (r.gm || [0, 0, 0, 0, 0]).slice(0, 5), cr: (r.cr || []).slice(0, 60),
-    gi: r.gi, vi: r.vi, vb: prBankN, au: r.au, ul: was ? was.uses | 0 : abUses, co: r.co, sg: [Array.from(r.sg[0], v => Math.round(v || 0)), ...r.sg.slice(1, 4), Math.round(r.sg[4])],
+    gi: r.gi, vi: r.vi, vb: prBankN, au: r.au, ul: was ? was.uses | 0 : abUses, co: r.co, sm: [r.sm[0], r.sm[1], Math.round(r.sm[2])],
     al: [r.al[0], Math.round(r.al[1]), r.al[2]], jb: r.jb, dg: r.dg, xb: statRound(r.xb), mx };
   try {
     let a = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
