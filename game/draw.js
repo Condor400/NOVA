@@ -469,8 +469,9 @@ const exhNoise = (i, j) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5
 
 // the ship's engine flame behind a ship at (x, y) in play space, heading a, thrust 0..1, hull hid (default: the ship flown)
 // (also drawn by the asset viewer's EXHAUST button, dev/assets/viewer.js)
+// tint: a color in place of the flame's cyan
 // One plume per nozzle: a white-hot core, then cyan, violet, and a dithered deep-violet tip, all plain fillRects.
-function drawExhaust(x, y, a, thrust, p, hid) {
+function drawExhaust(x, y, a, thrust, p, hid, tint) {
   thrust = clamp(thrust, 0, 1);
   if (thrust <= 0) return;
   const X = CFG.exhaust, mounts = exhaustMounts(hid), sc = mounts.length > 1 ? X.twin : 1;
@@ -481,6 +482,7 @@ function drawExhaust(x, y, a, thrust, p, hid) {
   const ox = Math.round((x - out / 2) * K) / K + oh, oy = Math.round((y - out / 2) * K) / K + oh;
   const fr = Math.floor(time * 30);                // flicker frames
   const fl = PALETTE.colors.flame.map(c => colorOf(c, p));   // [cyan, white, violet]
+  if (tint) fl[0] = tint;
   mounts.forEach((m, mi) => {
     const L = sc * (X.len[0] + (X.len[1] - X.len[0]) * thrust) * (1 - X.flicker + 2 * X.flicker * exhNoise(fr, mi));
     const W = sc * (X.width[0] + (X.width[1] - X.width[0]) * thrust);
@@ -711,7 +713,7 @@ for (const s of seekers) {
     const small = holeScale();                     // on its way through a wormhole (game/wormhole.js)
     if (small < 1) { ctx.save(); ctx.translate(ship.x * (1 - small), (ship.y + TOP) * (1 - small)); ctx.scale(small, small); }
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
-    if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p);
+    if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p, undefined, ship.draft > 0 ? DRAFT.col : null);
     if (hyperRam()) { glowBall(ship.x, ship.y, shipR() + 9, "#ffb43a", 1.6); pixRing(ship.x, ship.y, shipR() + 3, Math.floor(time * 10) % 2 ? "#ffffff" : "#ffd23a", 20, 1, time * 6); }   // hyper ram: safe to hit aliens
     if (!blink) drawWrapped(shipSprite(p, ship.a, null, null, true), ship.x, ship.y);
     if (!blink && boltReady(gunWeapon()) && !gunWeapon().charged.only && Math.floor(time * 8) % 2) {   // an armed signature bolt glows on its wing: it goes with the next round

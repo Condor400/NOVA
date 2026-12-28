@@ -72,13 +72,19 @@ function launchSpot(id = evt && evt.id) {
 }
 function newShip() {
   return { ...launchSpot(), vx: 0, vy: 0, a: 0, thrust: 0, inv: INVULN_TIME, warping: 0, alive: true,
-    fuel: S().fuel, fuelWait: 0, dry: false };                // every new ship starts with a full tank
+    fuel: S().fuel, fuelWait: 0, dry: false, draft: 0 };                // every new ship starts with a full tank
 }
 // ---------- fuel (CFG.fuel) ----------
 // Throttle above cruise burns the tank; at or below cruise it refills (fastest when
 // coasting). Run it dry and the throttle is held at cruise until the tank is back to
 // `restart` full, so you can always steer and limp along, just not at full burn.
 const FUEL = CFG.fuel;
+// close to an ally the engine burns less, and for a moment after (CFG.wingmanRules.draft); s.draft = s of it left
+const DRAFT = CFG.wingmanRules.draft;
+function updateDraft(s, dt) {
+  if (wingmen.some(w => wingDrafts(w) && wdist(w.x, w.y, s.x, s.y) < DRAFT.radius)) s.draft = DRAFT.secs;
+  else if (s.draft > 0) s.draft = Math.max(0, s.draft - dt);
+}
 // Braking is cheap: thrust against your drift burns only (1 - brakeSave) as much,
 // scaled by how squarely the nose points against it, so a flip-and-burn stop
 // doesn't drain the tank. Once the drift turns around the burn is full price.
@@ -94,7 +100,7 @@ function fuelThrottle(s, want, dt, st) {
   if (s.fuel > cap) s.fuel = cap;                       // the tank shrank (it never does today, but stats can)
   const thr = s.dry ? Math.min(want, FUEL.cruise) : want;
   if (thr > FUEL.cruise) {                              // burning
-    const use = Math.min(s.fuel, thr * brakeCost(s) * dt);
+    const use = Math.min(s.fuel, thr * brakeCost(s) * (s.draft > 0 ? DRAFT.burn : 1) * dt);
     s.fuel -= use; s.fuelWait = FUEL.delay;
     statFuel(use, 0, s.fuel <= 0);
     if (s.fuel <= 0) { s.fuel = 0; s.dry = true; beep(180, 0.09); }
@@ -239,6 +245,7 @@ function updateShip(dt) {
     }
     return;
   }
+  updateDraft(s, dt);
   steer(dt);
   if (warpRequest) doWarp(warpRequest);
   warpRequest = false;
