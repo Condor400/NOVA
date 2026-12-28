@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: magnetic extras for the neutron star (EV_TYPES.pulsar in game/events.js runs them)
    CURVED SHOTS (stage.field, wave 22): its field bends every shot sideways, and flips every few seconds.
-   TETHERS (stage.tether, wave 24): lightning grabs meteors, swings them round the star and throws them.
+   TETHERS (stage.tether, wave 24 and the magnetar block of a mission): lightning grabs meteors, swings them round the star and throws them.
    THE CRUST (any stage with burst, waves 9 and 24): it cracks open before a magnetic burst.
    Tuning: `dive` in the stages of CFG.pulsar, data/config.js. */
 const MAGNETAR = {
@@ -64,8 +64,12 @@ const MAGNETAR = {
         q.ph = "swing"; q.t = T.swing; q.R = Math.hypot(dx, dy); q.a = Math.atan2(dy, dx); q.w = (dx * r.vy - dy * r.vx) / (q.R * q.R);
       }
       if (q.ph === "swing") {
-        const to = clamp(q.R, T.orbit[0], Math.min(T.orbit[1], evShort() / 2 - 24));
-        q.w += clamp(v.dir * T.speed / q.R - q.w, -T.spinUp * dt, T.spinUp * dt);
+        const cor = v.stage.corner, to = clamp(q.R, T.orbit[0], Math.min(T.orbit[1], cor ? evShort() * 0.75 : evShort() / 2 - 24));
+        if (cor) {                                   // from a corner it swings to and fro over the field, turning back short of the edges
+          const m = clamp((ROCK_SIZES[r.size] / 2 + 14) / q.R, 0.1, 0.6), lo = CORNER.lo(v) + m, hi = CORNER.lo(v) + Math.PI / 2 - m;
+          q.way = q.a < lo ? 1 : q.a > hi ? -1 : q.way || (q.a < (lo + hi) / 2 ? 1 : -1);
+        }
+        q.w += clamp((q.way || v.dir) * T.speed / q.R - q.w, -T.spinUp * dt, T.spinUp * dt);
         const most = T.speed / q.R * 1.1; q.w = clamp(q.w, -most, most); q.a += q.w * dt; q.R += clamp(to - q.R, -60 * dt, 60 * dt);
         r.x = wrapX(v.x + Math.cos(q.a) * q.R); r.y = wrapY(v.y + Math.sin(q.a) * q.R);
         r.vx = -Math.sin(q.a) * q.w * q.R; r.vy = Math.cos(q.a) * q.w * q.R;
@@ -88,7 +92,7 @@ const MAGNETAR = {
     for (const r of rocks) {
       if (r.size > 1 || v.teth.some(q => q.r === r)) continue;
       const d = Math.hypot(r.x - v.x, r.y - v.y);
-      if (d < 30 || d > T.reach || ship && ship.alive && wdist(r.x, r.y, ship.x, ship.y) < T.clear) continue;
+      if (d < (v.stage.corner ? T.orbit[0] : 30) || d > T.reach || ship && ship.alive && wdist(r.x, r.y, ship.x, ship.y) < T.clear) continue;
       const k = d + (r.size === 0 ? 1000 : 0);
       if (k < bd) { bd = k; best = r; }
     }

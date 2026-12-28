@@ -1,17 +1,17 @@
 "use strict";
 /* NOVA: what a star in the corner fires into the field
    The red giant throws its embers from here (waves 7 to 9, `attack` in AREAS.events.supernova.stages). So does a stage of the neutron star
-   (CFG.pulsar.stages) or the black hole (AREAS.events.blackhole.stages) with `corner`, which no wave uses right now. By kind:
+   (CFG.pulsar.stages) or the black hole (AREAS.events.blackhole.stages) with `corner`, used on Nova Prime's missions. By kind:
      fan     rows of glowing shards or embers spread over the whole field, each row in the gaps of the one before
      stream  the hole spits a stream of plasma that sweeps across your ship
      flares  a magnetar's giant flare: a few narrow wedges, one after the other, each marked where your ship was
      hurl    the hole slings hot meteors at your ship
    The pulsar's beams and the quasar's jets are in game/events.js. */
 
-// is the star of event `id` in a corner in sector w? (0 no, 1 its own corner, -1 the other one). Dives keep their own places
+// is the star of event `id` in a corner in sector w? (0 no, 1 its own corner, -1 the other one)
 function cornerOf(id, w = wave) {
   const a = starAct(w), E = id === "pulsar" ? PULSAR : id === "blackhole" ? AREAS.events.blackhole : null;
-  return E && w <= EXPED.sectors && a && a.event === id ? E.stages[Math.min(a.k, E.stages.length - 1)].corner || 0 : 0;
+  return E && a && a.event === id ? stageAt(E, a, w).corner || 0 : 0;
 }
 // inset: px in from both edges
 const cornerSpot = (side, inset) => ({ x: (star.side === "left") === (side > 0) ? inset : FW - inset, y: inset });

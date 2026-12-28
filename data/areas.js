@@ -230,6 +230,30 @@ const AREAS = {
       { from: 12, to: 14, event: "supernova", stage: 7, scene: "supernova", dive: "blackhole" },
     ],
     roomy: ["supernova", "kilonova"],
+    // BLOCKS: a mission with `blocks` (data/salvage.js) flies three of these in its order instead of the route's dive waves. A block is a
+    // calm wave, three waves that build one idea, then the boss.
+    //   event    what its three waves hold. Their stages are blocks.<id> of that event (CFG.pulsar, events.kilonova), easiest first
+    //   palette  the sky and meteor colors, by name
+    //   rows     its four waves: name, area and heat like the route's. early: the last one's name when it stops short
+    // Only a mission's last block reaches the third stage. The other two repeat the second: short = the stages they use
+    short: [0, 1, 1],
+    blocks: {
+      pulsar: { event: "pulsar", palette: "act2", rows: [
+        { name: "FAINT SIGNAL", area: "calm", heat: [] },
+        { name: "LIGHTHOUSE", area: "field", heat: ["swarm"] },
+        { name: "TWIN BEAMS", area: "ore", heat: ["rush"] },
+        { name: "RAPID PULSAR", early: "CROSSED BEAMS", area: "rift", heat: ["hot", "elite"] }] },
+      magnetar: { event: "pulsar", palette: "act3", rows: [
+        { name: "STATIC", area: "calm", heat: [] },
+        { name: "GIANT FLARES", area: "field", heat: ["rush"] },
+        { name: "LIGHTNING", area: "ore", heat: ["swarm"] },
+        { name: "MAGNETAR", early: "CHAIN LIGHTNING", area: "field", heat: ["dense", "elite"] }] },
+      kilonova: { event: "kilonova", palette: "nova", rows: [
+        { name: "TWO LIGHTS", area: "calm", heat: [] },
+        { name: "RIPPLES", area: "ore", heat: ["swift"] },
+        { name: "CLOSER ORBIT", area: "raid", heat: ["elite"] },
+        { name: "KILONOVA", early: "DEATH SPIRAL", area: "field", heat: ["swarm", "dense"] }] },
+    },
     pay: { points: 2500 },
     arrive: { burst: 2.4, supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4, collapse: 4 }, fade: 1.1, bossSecs: 0.7,
     collapse: { sink: 0.5, dark: 0.72, flash: 0.88, r: 78, fade: 2.4, y: 46, size: 0.42, spread: 6 },
@@ -426,11 +450,12 @@ const AREAS = {
     // and faster every sector, and send out ripples in space from its middle. In the act's last sector they merge.
     // spot: their middle, as shares of the field   coreR: px, touching one costs a shield or a ship   first: s it is harmless for
     // launch: how far down the field a new ship starts (share of its height): [inside their orbit, while they fall together and after]
-    // stages, by sector of the act: orbit = [how far out they circle (1 = right on the field's edges), s a turn takes],
+    // stages, by sector of the act (blocks: the same for a mission's block, star.blocks): orbit = [how far out they circle (1 = right on the field's edges), s a turn takes],
     //   ripple = s between ripples, pull = px/s/s on your ship near the middle (none: 0), merge = this is the sector they merge in
     // boss: the boss fight right after: the one star they became, high up, still sending ripples. y = px from the top edge
     kilonova: { spot: [0.5, 0.47], coreR: 5, first: 2.5, fling: 120, launch: [0.7, 0.9],
       stages: [{ orbit: [0.92, 26], ripple: 6 }, { orbit: [0.87, 22], ripple: 5, pull: 45 }, { orbit: [0.82, 19], ripple: 4.2, pull: 65 }, { orbit: [0.77, 17], ripple: 3.8, pull: 80, merge: true }],
+      blocks: { kilonova: [{ orbit: [0.92, 26], ripple: 6 }, { orbit: [0.84, 20], ripple: 4.8 }, { orbit: [0.77, 17], ripple: 3.8, merge: true }] },   // on missions: no pull
       boss: { orbit: [0, 6], ripple: 6.5, remnant: true, y: 24, riseSecs: 2 },
       pull: { reach: [0.6, 150, 280], rock: 0.4 },   // reach: [share of the field's short side, least, most px]; rock: x the ship's pull on meteors
       // RIPPLES: a crest runs out at speed px/s. While it passes, within half px of it, it shoves your ship outward at ship px/s/s:

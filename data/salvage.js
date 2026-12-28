@@ -102,6 +102,8 @@ const SALVAGE = {
   //   comets, xl   more comets / XL meteors in each sector
   //   atOnce       more aliens on screen at once
   //   encounter    this encounter turns up in every sector but the boss's, a pulsar's and a black hole's: "wormholes"
+  //   blocks       its three blocks of five sectors, in order (AREAS.star.blocks): the last one at full strength. They replace the route's
+  //                dive waves, with no heat added on top (none: the route's)
   //   bonusWave    what its bonus waves hold: "derelict" or "convoy" (none: they take turns)
   missions: {
     hull_harbinger: { list: [
@@ -109,8 +111,8 @@ const SALVAGE = {
       { parts: ["engine", "gun"],  name: "DARK RUN",          desc: "MORE AND FASTER METEORS, 3 TIMES THE ELITES", bonus: 0.5, rockSpeed: 1.35, rocks: 1.2, elites: 3 },
       { parts: ["vanes", "core"],  name: "CUT OUT ITS HEART", desc: "WORMHOLES, FASTER SHOTS, ONE MORE ALIEN", bonus: 0.6, encounter: "wormholes", shotSpeed: 1.2, atOnce: 1 } ] },
     hull_arrow: { list: [
-      { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "BIGGER WAVES, MUCH FASTER SHOTS, CONVOYS", bonus: 0.6, bonusWave: "convoy", raiders: 1.2, shotSpeed: 1.35, atOnce: 1 },
-      { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "COMETS, GIANT METEORS, ALIENS COME FASTER", bonus: 0.55, comets: 2, xl: 1, raiderDelay: 0.7, atOnce: 1 },
-      { parts: ["bridge", "core"],   name: "THE LAST FLAGSHIP", desc: "LOST ORBITERS STAY LOST, ELITES, BIGGER WAVES", bonus: 0.75, noOrbiters: true, elites: 2, raiders: 1.2, atOnce: 1 } ] },
+      { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "BIGGER WAVES, MUCH FASTER SHOTS, CONVOYS", bonus: 0.6, bonusWave: "convoy", blocks: ["kilonova", "magnetar", "pulsar"], raiders: 1.2, shotSpeed: 1.35, atOnce: 1 },
+      { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "MORE COMETS, ALIENS COME FASTER", bonus: 0.55, blocks: ["pulsar", "kilonova", "magnetar"], comets: 2, raiderDelay: 0.7, atOnce: 1 },
+      { parts: ["bridge", "core"],   name: "THE LAST FLAGSHIP", desc: "LOST ORBITERS STAY LOST, ELITES, BIGGER WAVES", bonus: 0.75, blocks: ["magnetar", "pulsar", "kilonova"], noOrbiters: true, elites: 2, raiders: 1.2, atOnce: 1 } ] },
   },
 };

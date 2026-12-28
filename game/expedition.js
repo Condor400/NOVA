@@ -46,13 +46,13 @@ function missionLoad(s) {
   diveMission = null;
   if (!Array.isArray(s) || !missionsOf(s[0])) return;
   const M = missionFor(s[0], s[1]), at = s[2] | 0;
-  if (M && isExit(at) && wave >= at && wave <= at + EXPED.dive) diveMission = { ship: s[0], at, M };
+  if (M && isExit(at) && wave >= at && wave <= at + EXPED.dive) { diveMission = { ship: s[0], at, M }; blocks = M.blocks || null; }
 }
 const partNames = (ship, M) => M.parts.map(p => salvPart(ship, p).name).join(" + ");
 // leave the depot for sectors 16 to 30, on a mission or (no ship) without one
 function dive(ship) {
   const M = ship ? missionNext(ship) : null;
-  diveMission = M ? { ship, at: wave, M } : null;
+  diveMission = M ? { ship, at: wave, M } : null; blocks = M && M.blocks || null;
   if (runSt) runSt.mi.push(M ? [ship, M.parts.join("+"), wave, 0] : ["", "", wave, 0]);      // [""]: on without a mission
   exitOpen = false; depotLeave();
 }
@@ -80,7 +80,7 @@ let homeRun = null;          // the victory screen's numbers, after GO HOME; nul
 let exitOpen = false;        // the depot's GO HOME or MISSION page is up
 let missionWon = "", missionParts = [];   // the mission this run completed, and the parts it paid
 let winText = "", winText2 = "";          // the win a finale boss just gave, shown until the next wave
-function expeditionStart() { winText = winText2 = ""; homeRun = null; exitOpen = false; diveMission = null; missionWon = ""; missionParts = []; legends = {}; legendAt = 0; }
+function expeditionStart() { winText = winText2 = ""; homeRun = null; exitOpen = false; diveMission = null; blocks = null; missionWon = ""; missionParts = []; legends = {}; legendAt = 0; }
 
 // ---------- the pilot's record, by ship: { n: wins, best: fastest first win in s (0 = none), deep: deepest sector } ----------
 const winsOf = id => pilot.wins[id] || { n: 0, best: 0, deep: 0 };
