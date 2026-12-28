@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 200,
+	balance: 201,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1840,9 +1840,10 @@ const NOVA_CONFIG = {
 		],
 	},
 
-	// THE NEUTRON STAR: on dives (waves 22 to 24) it is out in the field, with what each stage's `dive` changes. Without that a stage is its
+	// THE NEUTRON STAR: on Nova Prime's missions it sits in a top corner, by the rows in `blocks` (AREAS.star.blocks). On other dives (waves 22 to 24) it is out in the field, with what each stage's `dive` changes. Without that a stage is its
 	// corner version: a neutron star that throws fans of shards, then a pulsar with two beams, then a magnetar with giant flares. No wave uses
 	// those right now.
+	//   blocks     the same rows for a mission's blocks, easiest first
 	// The beams rest, spin up on the hive's heartbeat (the warning), burn, then rest again.
 	//   spot       where it sits on dives, as a share of the field's width and height
 	//   inset      px in from both edges when it sits in a corner
@@ -1884,7 +1885,7 @@ const NOVA_CONFIG = {
 	//     tether   LIGHTNING TETHERS: from first s on, one every every[0..1] s, at most `most` at once, grabs a medium meteor (or a big one)
 	//              within reach px, not within clear px of your ship. It takes grab s, then swings the meteor round for swing s at speed px/s, between
 	//              orbit[0] and orbit[1] px out (spinUp: how fast it gets going). It blazes for the last warn s, then throws it at throw px/s; after fly s
-	//              it slows to after px/s. A meteor on a tether or just thrown kills aliens. Breaking it cuts the tether
+	//              it slows to after px/s. From a corner the meteor swings to and fro over the field like a pendulum. A meteor on a tether or just thrown kills aliens. Breaking it cuts the tether
 	//     colors   [deep, main, light] of its beams and halo
 	pulsar: {
 		spot: [0.5, 0.5],
@@ -1907,6 +1908,22 @@ const NOVA_CONFIG = {
 				dive: { body: 0, corner: 0, dust: null, attack: null, burst: { every: [5.5, 7], warn: 1.6, speed: 260, ship: 70, rock: 45, far: 0.6 }, tether: { first: 3, most: 2, every: [2.5, 4], reach: 260, clear: 60, grab: 0.9, swing: 4.5, warn: 0.7, orbit: [80, 170], speed: 170, spinUp: 2.5, throw: 190, fly: 1.6, after: 60 } },
 			},
 		],
+		blocks: {
+			pulsar: [
+				{ spin: 5, body: 22, dust: [0.42, 110, 190], corner: 1, beams: 1, spread: 0.55, beamW: 11, sweep: 0, sway: [0.03, 6], wave: { amp: 0.015, len: 240, rate: 0.25 }, twist: { len: 44, rate: 4 }, on: 4, off: [2.4, 3.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
+				{ spin: 5, body: 22, dust: [0.42, 110, 190], corner: 1, beams: 2, spread: 0.55, beamW: 11, sweep: 0.08, sway: [0.05, 6], wave: { amp: 0.015, len: 240, rate: 0.25 }, twist: { len: 44, rate: 4 }, on: 4, off: [1.6, 2.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
+				{ spin: 8, body: 22, dust: [0.42, 110, 190], corner: 1, beams: 2, spread: 0.55, beamW: 11, sweep: 0.1, sway: [0.05, 6], wave: { amp: 0.015, len: 240, rate: 0.25 }, twist: { len: 44, rate: 5 }, on: 2.4, off: [1.2, 1.7], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
+			],
+			magnetar: [
+				{ spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
+					attack: { kind: "flares", first: 3.5, every: [6, 8], warn: 1.3, n: 2, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
+				{ spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
+					tether: { first: 3, most: 2, every: [2.5, 4], reach: 480, clear: 60, grab: 0.9, swing: 5, warn: 0.7, orbit: [140, 340], speed: 170, spinUp: 1.6, throw: 190, fly: 1.6, after: 60 } },
+				{ spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
+					attack: { kind: "flares", first: 6, every: [6.5, 8.5], warn: 1.2, n: 3, gap: 0.75, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 },
+					tether: { first: 3, most: 2, every: [3, 4.5], reach: 480, clear: 60, grab: 0.9, swing: 5, warn: 0.7, orbit: [140, 340], speed: 170, spinUp: 1.6, throw: 190, fly: 1.6, after: 60 } },
+			],
+		},
 	},
 
 	// ===================================================================

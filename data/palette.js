@@ -50,6 +50,7 @@ const PALETTE = {
     { name: "act2", rock:"#454e54", rockHi:"#86949c", rockLo:"#23292d", crater:"#101417", pl:"#eaffff", plHi:"#6fffe0", star:"#5ab4e0", gem:"#ff4fd8", hud:"#72e4f4", flit:"#72cfff", manta:"#68dfff", nebula:["#0a2c44", "#0c3a3a"] },
     { name: "act3", rock:"#4b4851", rockHi:"#8f8b98", rockLo:"#27252c", crater:"#121115", pl:"#f6eaff", plHi:"#c86cff", star:"#8a5ad8", gem:"#ff4fd8", hud:"#c49aff", flit:"#ff79d8", manta:"#e08aff", nebula:["#1c0e38", "#08060f"] },
     { name: "ember", rock:"#524545", rockHi:"#968482", rockLo:"#2b2323", crater:"#151010", pl:"#fff0ea", plHi:"#ff9a5a", star:"#c86a5a", gem:"#ff4fd8", hud:"#ff9a7a", flit:"#ffb06a", manta:"#ffa04a", nebula:["#420c12", "#2a0818"] },
+    { name: "nova", rock:"#474a56", rockHi:"#898ea0", rockLo:"#24262f", crater:"#101117", pl:"#f2f4ff", plHi:"#ffd98a", star:"#6a8ae0", gem:"#ff4fd8", hud:"#9fbcff", flit:"#b09aff", manta:"#8fb4ff", nebula:["#101c4c", "#24103c"] },
     { name: "white", rock:"#4e4d4a", rockHi:"#9a9890", rockLo:"#292826", crater:"#131312", pl:"#ffffff", plHi:"#ffe9a8", star:"#d8cfb0", gem:"#ff4fd8", hud:"#ffe6a8", flit:"#ffb88a", manta:"#ffd07a", nebula:["#33291a", "#1c2438"] },
   ],
   // how rich the nebula is in each wave of an act, the boss's last (1 = the colors above)

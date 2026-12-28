@@ -17,7 +17,7 @@ let diveMission = null;              // the dive mission you are on: { ship, at:
 const actOf = w => AREAS.acts[Math.floor((starPos(w) - 1) / (EXPED.sectors / AREAS.acts.length))] || AREAS.acts[0];
 const actStep = w => (starPos(w) - 1) % (EXPED.sectors / AREAS.acts.length);     // its place in the act, from 0
 const ACT_PAL = Object.fromEntries(PALETTES.filter(p => p.name).map(p => [p.name, p]));
-function actPal(w) { const a = actOf(w); return ACT_PAL[w > EXPED.sectors && a.divePalette || a.palette] || PALETTES[0]; }
+function actPal(w) { const a = actOf(w), b = blockOf(w); return ACT_PAL[b ? STAR.blocks[b.id].palette : w > EXPED.sectors && a.divePalette || a.palette] || PALETTES[0]; }
 // fold an area, its heat and the dive mission's rules into one set of numbers
 function sectorOf(a, heat) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
@@ -51,7 +51,9 @@ function weightedPick(list, w) {
   for (const x of list) { r -= w(x); if (r < 0) return x; }
   return list[list.length - 1];
 }
-const rowName = w => { const r = routeRow(w); return w > EXPED.sectors && r.diveName || r.name; };      // the wave's name on the route
+// a wave of a mission's block (AREAS.star.blocks): its own name, area and heat. null on its boss's wave, and where there are none
+function blockRow(w) { const b = blockOf(w); return b && STAR.blocks[b.id].rows[b.k] || null; }
+const rowName = w => { const r = routeRow(w), B = blockRow(w); if (B) return !blockOf(w).full && B.early || B.name; return w > EXPED.sectors && r.diveName || r.name; };      // the wave's name on the route
 // does this ship have what the heat takes away?
 function heatOk(h) {
   if (!h) return false;
@@ -62,14 +64,14 @@ function heatOk(h) {
 const routeRow = w => AREAS.route[(starPos(w) - 1) % AREAS.route.length];
 // wave w on the route: { side: where its wormhole opens, area, heat, mods }. Dives add heat from the row's `dive` list
 function routeAt(w) {
-  const row = routeRow(w), deep = w > EXPED.sectors, heat = (deep && row.diveHeat || row.heat).map(id => HEAT[id]).filter(heatOk);
-  let more = isBossWave(w) ? 0 : diveRules(w).moreHeat;
+  const row = routeRow(w), deep = w > EXPED.sectors, B = blockRow(w), heat = (B ? B.heat : deep && row.diveHeat || row.heat).map(id => HEAT[id]).filter(heatOk);
+  let more = B || isBossWave(w) ? 0 : diveRules(w).moreHeat;
   for (const h of (row.dive || []).map(id => HEAT[id])) {
     if (more <= 0 || heat.length >= AREAS.heatMax) break;
     if (!heatOk(h) || heat.includes(h)) continue;
     heat.push(h); more--;
   }
-  const a = AREA[deep && row.diveArea || row.area] || AREA[AREAS.start];
+  const a = AREA[B ? B.area : deep && row.diveArea || row.area] || AREA[AREAS.start];
   return { side: row.gate, area: a, heat, mods: sectorOf(a, heat) };
 }
 function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => h.id)); }
