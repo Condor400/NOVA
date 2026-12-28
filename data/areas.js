@@ -30,7 +30,7 @@ const AREAS = {
   heatMax: 3,
   route: [
     // ACT I
-    { name: "DYING STAR", diveName: "NEUTRON PAIR", area: "field", heat: [], dive: ["swarm", "swift"] },
+    { name: "DYING STAR", diveName: "NEUTRON PAIR", area: "field", heat: [] },
     { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: ["swift"], gate: "left", dive: ["hot", "elite"] },
     { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite", "hot"], encounter: "wormholes" },
     { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },

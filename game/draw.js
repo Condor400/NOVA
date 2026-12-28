@@ -902,6 +902,7 @@ function drawBox(p) {
       const v = scores[i] != null ? String(scores[i]).padStart(6, "0") : "------";
       text((i + 1) + ". " + v, W / 2, 187 + i * 9, "#d9e8ff", 1, "center");
     }
+    text("VERSION " + CFG.balance, W / 2, 231, "#5d6f86", 1, "center");   // which balance pass this device is running
     text("DRAG TO STEER / HOLD FIRE / TAP AN ABILITY", W / 2, 222, "#8297ad", 1, "center");
   } else if (state === "gameover") {
     if (homeRun) drawVictory();

@@ -34,7 +34,7 @@ function starAct(w) {
   return { event, n, k, at: own ? k + (a.stage | 0) : k, last: p === a.to, scene: own ? a.scene : event };
 }
 // sector w's block on a mission that has them: { id, n: which of the three, k: its place in it from 0, full: it reaches full strength }, or null
-let blocks = null;                          // the mission's, kept to the end of the run (the last boss closes the mission itself)
+let blocks = null;                          // the mission's, or a random set without one (freeBlocks), kept to the end of the run (the last boss closes the mission itself)
 function blockOf(w) {
   if (!blocks || w <= EXPED.sectors || w > LAST_SECTOR) return null;
   const len = EXPED.dive / blocks.length, n = Math.floor((w - EXPED.sectors - 1) / len);

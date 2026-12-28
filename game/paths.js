@@ -18,11 +18,11 @@ const actOf = w => AREAS.acts[Math.floor((starPos(w) - 1) / (EXPED.sectors / ARE
 const actStep = w => (starPos(w) - 1) % (EXPED.sectors / AREAS.acts.length);     // its place in the act, from 0
 const ACT_PAL = Object.fromEntries(PALETTES.filter(p => p.name).map(p => [p.name, p]));
 function actPal(w) { const a = actOf(w), b = blockOf(w); return ACT_PAL[b ? STAR.blocks[b.id].palette : w > EXPED.sectors && a.divePalette || a.palette] || PALETTES[0]; }
-// fold an area, its heat and the dive mission's rules into one set of numbers
-function sectorOf(a, heat) {
+// fold an area, its heat, the dive mission's rules and sector w's depth (CFG.expedition.depths) into one set of numbers. w 0: no depth
+function sectorOf(a, heat, w = 0) {
   const m = { score: a.score || 1, rocks: a.rocks || 1, xl: a.xl | 0, raiders: a.raiders || 1, raiderDelay: a.raiderDelay || 1,
     gems: a.gems || 1, comets: a.comets | 0, flitters: a.flitters | 0, elites: a.elites || 1, atOnce: a.atOnce | 0, rockSpeed: 1, shotSpeed: 1, noShield: false, noOrbiters: false, bonus: 0 };
-  for (const h of diveMission ? [...heat, diveMission.M] : heat) {
+  for (const h of [...heat, ...(diveMission ? [diveMission.M] : []), ...(w ? [depthRow(w)] : [])]) {
     m.bonus += h.bonus || 0;
     for (const k of ["rocks", "raiders", "raiderDelay", "rockSpeed", "shotSpeed", "elites"]) if (h[k]) m[k] *= h[k];
     for (const k of ["flitters", "comets", "xl"]) if (h[k]) m[k] += h[k];
@@ -32,12 +32,12 @@ function sectorOf(a, heat) {
   m.score = Math.round(m.score * (1 + m.bonus) * 20) / 20;     // to the nearest 0.05
   return m;
 }
-function setArea(id, heatIds) {
+function setArea(id, heatIds, w = wave) {
   area = AREA[id] || AREA[AREAS.start] || AREAS.types[0];
   areaHeat = (heatIds || []).map(h => HEAT[h]).filter(Boolean);
-  sector = sectorOf(area, areaHeat);
+  sector = sectorOf(area, areaHeat, w);
 }
-setArea(AREAS.start, []);
+setArea(AREAS.start, [], 0);
 const CALM = sectorOf(AREA[AREAS.start] || AREAS.types[0], []);
 // the title screen always plays the calm field
 const SEC = () => state === "title" ? CALM : sector;
@@ -72,9 +72,9 @@ function routeAt(w) {
     heat.push(h); more--;
   }
   const a = AREA[B ? B.area : deep && row.diveArea || row.area] || AREA[AREAS.start];
-  return { side: row.gate, area: a, heat, mods: sectorOf(a, heat) };
+  return { side: row.gate, area: a, heat, mods: sectorOf(a, heat, w) };
 }
-function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => h.id)); }
+function setRoute(w) { const g = routeAt(w); setArea(g.area.id, g.heat.map(h => h.id), w); }
 
 // ---------- the way out ----------
 const GATE_DIR = { left: [-1, 0], top: [0, -1], right: [1, 0], bottom: [0, 1] };
@@ -159,7 +159,7 @@ function takePath(g, hole) {
   // from below into a black hole's sector: it sits there, so the ship flies on past it to the launch spot
   const next = starAct(wave + 1), deep = next && next.event === "blackhole" && !cornerOf("blackhole", wave + 1);
   const ey = dy < 0 ? (deep ? launchSpot("blackhole").y : PH - E) : clamp(sy, E, PH - E);
-  setArea(g.area.id, g.heat.map(h => h.id)); codexSee("area." + g.area.id);
+  setArea(g.area.id, g.heat.map(h => h.id), wave + 1); codexSee("area." + g.area.id);
   statPath(g, paths && paths.gates, g.side);
   statPick("path", g.area.name + (g.heat.length ? " +" + g.heat.map(h => h.name).join("+") : ""));
   paths = null;
