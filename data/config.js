@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 215,
+	balance: 216,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -210,7 +210,8 @@ const NOVA_CONFIG = {
 			orbiters: ["shield1"]
 		},
 
-		// CONDOR: the Sparrow's heavy counterpart, on the Aegis's design. Slower to move and turn, with a level II shield
+		// CONDOR: the Sparrow's heavy counterpart, on the Aegis's design. Its mass (heavy, see physics) makes it slower to
+		// pick up speed and to stop or change direction; top speed and turning are the Sparrow's. It has a level II shield
 		// drone from the start; its parts add the rest (data/parts.js), the ship's own shield with a level 2 core
 		{
 			name: "CONDOR",
@@ -221,7 +222,7 @@ const NOVA_CONFIG = {
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
-			boons: { barrel: 2, shield: 1, fuel: 40, refill: 20 },
+			boons: { barrel: 2, fuel: 40, refill: 20 },
 			sprite: "ship_condor",
 			orbiters: ["shield2"]
 		},
