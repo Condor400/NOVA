@@ -1163,7 +1163,7 @@ const MISSILE_ART = {
 		],
 		cols: { W: "#fffbe0", G: "#ffcf5a", d: "#a8640c", S: "#a8b4c4", s: "#5c6878" }
 	},
-	hunterBolt: { // HARBINGER Hunter Bolt: a forked Harrow seeker with one eye, that blinks
+	hunterBolt: { // Hunter Bolt (on no gun right now): a forked Harrow seeker with one eye, that blinks
 		art: [
 			["V.....v", "VV...vv", "PV...vP", ".VVWvv.", ".PWEWP.", "..VWv..", "..PvP..", ".P.v.P."],
 			["V.....v", "VV...vv", "PV...vP", ".VVEvv.", ".PEWEP.", "..VEv..", "..PvP..", ".P.v.P."]

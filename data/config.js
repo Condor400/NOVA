@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 197,
+	balance: 198,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -634,7 +634,9 @@ const NOVA_CONFIG = {
 			}
 		},
 
-		// HARBINGER: light bolts, and a HUNTER BOLT from the wings that turns toward its target
+		// HARBINGER: light bolts, and a COLLAPSE BOLT from the wings that turns toward its target and opens a tiny black hole
+		// where it hits. well: it stays open secs s and draws in small meteors and aliens within reach px at pull px/s (never onto
+		// your ship, and never a boss or its parts), then pops: the splash. most = holes open at once
 		hunter: {
 			name: "HUNTER CANNON",
 			look: "bolt",
@@ -646,19 +648,20 @@ const NOVA_CONFIG = {
 			gapMul: 0.95,
 			room: 1,
 			charged: {
-				name: "HUNTER BOLT",
-				look: "hunterBolt",
-				sound: "novaBolt",
-				flySound: "flyHunterBolt",
-				fx: "hunterBolt",
+				name: "COLLAPSE BOLT",
+				look: "collapse",
+				sound: "collapseBolt",
+				flySound: "flyCollapse",
+				fx: "collapse",
 				burst: "#d58cff",
-				rearm: 1.3,
+				rearm: 1.6,
 				speedMul: 0.95,
 				lifeMul: 1.6,
 				dmg: 1,
-				pierceHits: 1,
 				pad: 1,
 				toEdge: true,
+				splash: 24,
+				well: { secs: 0.8, reach: 48, pull: 75, most: 4, sound: "collapseOpen", pop: "collapsePop" },
 				seek: { range: 140, turn: 4.5 }
 			}
 		},
@@ -913,7 +916,7 @@ const NOVA_CONFIG = {
 				chipRamp: ["#a08060", "#806040", "#5a4030"]
 			}
 		},
-		// HARBINGER HUNTER BOLT: a chain of claw marks (one every claw px, r px wide) left hanging on its path, so you
+		// HUNTER BOLT (on no gun right now): a chain of claw marks (one every claw px, r px wide) left hanging on its path, so you
 		// can read every turn it makes; a hit rakes three claw slashes across it
 		hunterBolt: {
 			on: true,
@@ -938,6 +941,32 @@ const NOVA_CONFIG = {
 				drag: 4,
 				life: 0.5,
 				ramp: ["#ffffff", "#ffd0ff", "#ff7af0", "#c040e0", "#7020a8", "#3a1060"]
+			}
+		},
+		// HARBINGER COLLAPSE BOLT: light torn off behind it winds in on itself (step = px between dots, amp = px each side at
+		// first, wave = px per turn); a hit opens a black disc holeR px wide with a bright ring round it, matter spirals in
+		// (specks a second), and when it shuts it pops: a flash, a ring out to the splash's reach and sparks
+		collapse: {
+			on: true,
+			launch: { on: true, drop: 0.06, puffs: 8, speed: 36, life: 0.35, ramp: ["#ffffff", "#ffe0ff", "#d58cff", "#8a3ce0", "#3a1070"], smoke: ["#4a3a6a", "#30224c", "#1a1030"] },
+			trail: {
+				on: true,
+				gap: 0.016,
+				step: 1,
+				amp: 4,
+				wave: 22,
+				life: 0.3,
+				ramp: ["#ffffff", "#f0c8ff", "#c070ff", "#7a34e0", "#3a1878"]
+			},
+			boom: {
+				on: true,
+				holeR: 6,
+				specks: 70,
+				flashSecs: 0.12,
+				ringSecs: 0.3,
+				sparks: 14,
+				speed: 110,
+				ramp: ["#ffffff", "#ffe6b0", "#ff9ae0", "#b050ff", "#5a20b0"]
 			}
 		},
 		// SPARROW SKYLARK: two aurora ribbons weaving behind its wingtips (step = px between dots, amp = px each
@@ -1103,11 +1132,12 @@ const NOVA_CONFIG = {
 		hunterBolt: {
 			style: "missile",
 			glow: "#c040e0",
-			fps: 6, // HARBINGER: a forked Harrow seeker with one eye, that blinks
+			fps: 6, // HUNTER BOLT (on no gun right now): a forked Harrow seeker with one eye, that blinks
 			flame: ["#ffffff", "#ff9af0", "#c040e0", "#7020a8"],
 			flameLen: 6,
 			flameW: 0
 		},
+		collapse: { style: "hole", rim: "#ffe6ff", disc: "#d58cff", hot: "#ffd9a0", glow: "#7a34e0" }, // HARBINGER: a small black hole in its glowing disc
 		pulseOrb: { style: "ring", core: "#ffffff", ring: "#ff4fd8", glow: "#ff9af0" },
 		ore: { style: "ore", head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
 	},
@@ -1771,6 +1801,7 @@ const NOVA_CONFIG = {
 		cometShip: 4, // added to your ship's radius (minus 1) for a comet hit
 		flitterShot: 3.5, // a shot this close to a Flitter downs it
 		flitterShip: 1, // added to your ship's radius for a Flitter hit
+		wellClear: 26, // a COLLAPSE BOLT's hole never draws anything nearer to your ship than this
 		bossShip: -2, // added to your ship's radius against a boss hull (negative = forgiving)
 	},
 
