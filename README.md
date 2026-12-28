@@ -36,7 +36,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `data/salvage.js` | Ship blueprints (named parts), crate sources and favoured frames, scrap, fabricate and assembly prices, and the missions that pay Harbinger and Nova Prime parts. |
 | `data/shipyard.js` | `SHIPYARD`: paint jobs, color swatches, trims, stripe colors and the mastery levels that earn stripes. |
 | `data/parts.js` | `SHIP_PARTS`: the Sparrow's and the Condor's parts (`parts`, by ship), with their stats, levels, iridium prices and art. |
-| `data/allies.js` | `ALLIES`: the ranks, signature bolts, bolt prices and shapes of the Wingman and the Gunship, and the art of the Wingman's shapes (`shapeArt`, 11 x 11 like the Wingman; the Sparrow's own parts are 9 x 9). |
+| `data/allies.js` | `ALLIES`: the ranks, signature bolts, bolt prices and shapes of the Wingman and the Gunship. |
 | `game/allies.js` | Ally rank points, buying and picking bolts, and the Shipyard's BOLTS, RANK and SHAPE pages. |
 | `game/parts.js` | Buying, leveling and fitting parts, the stats and art of a fitted ship, and the Shipyard's PARTS page. |
 | `game/prep.js` | The LAUNCH BAY before every run: pick the ability, withdraw vault iridium, buy extra ships and ability uses, and on its INTEL AND JOBS page counter items for the first bosses and a contract. |

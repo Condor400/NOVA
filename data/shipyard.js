@@ -27,8 +27,8 @@ const SHIPYARD = {
 		ship_wingman: {
 			ally: true, name: "WINGMAN",
 			stock: { hull: "#8fd4a4", glow: "#2ab86a", trim: "#5dff8a", glass: "#1f6a46", engine: "#ffb04a" }, stockJob: "ESCORT",
-			edge: [[5, 12], [12, 18], [16, 23]], wing: [6, 16], tip: 12, tail: 24,
-			wingStripes: [3, 8], noseStripe: [7, 3], tailStripe: [22, 4]
+			edge: [[5, 10], [10, 15], [13, 19]], wing: [6, 13], tip: 10, tail: 20,
+			wingStripes: [2, 6], noseStripe: [6, 3], tailStripe: [18, 4]
 		},
 		ship_gunship: {
 			ally: true, name: "GUNSHIP",
