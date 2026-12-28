@@ -147,7 +147,7 @@
   }
 
   // b70: the Brood Matron and the Siege Beetle (matronBody / beetleBody in game/alphas.js). ANIMATE turns them
-  // round; SHEET: headings, the tell, a hit, and the Matron with its core open / the Beetle with its vent lit.
+  // round; SHEET: headings, the tell, a hit, and the Matron with its sacs thrown / the Beetle skidding, its vent lit.
   const AL = ENEMY_DATA.alphas || {};
   const alphaView = (k, bodyFn, make, info) => {
     const D = AL[k];
@@ -167,13 +167,13 @@
       sounds: [["ARRIVE", "comet"], ["HIT", "raiderHit"], ["GLANCE", "bump"], ["DOWN", "big"]] });
   };
   if (typeof matronBody === "function") alphaView("matron", matronBody,
-    (D, h, ph) => ({ x: 0, y: 0, hd: h, open: ph === "open" ? D.openSecs * 0.7 : 0, stun: 0, st: "drift", sacs: Array.from({ length: D.sacs }, (_, i) => ({ hp: i === 1 && ph === "hit" ? 1 : D.sacHp, hatch: 3, flash: 0 })).map(s => ph === "open" ? Object.assign(s, { hp: 0 }) : s) }),
-    D => ["core hp " + D.hp + " (+" + D.hpStep + " a return)  ·  " + D.sacs + " sacs x " + D.sacHp + " hits  ·  hatches " + D.hatchN + " larvae every " + D.hatchEvery.join("-") + " s",
-          "pop all sacs: core open " + D.openSecs + " s (core hits x" + D.coreMul + ")  ·  ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, core open"]);
+    (D, h, ph) => ({ x: 0, y: 0, hd: h, stun: 0, st: "hunt", eggs: [], sacs: Array.from({ length: D.sacs }, (_, i) => ({ hp: ph === "open" ? 0 : i === 1 && ph === "hit" ? 1 : D.sacHp, flash: 0 })) }),
+    D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  hunts you at " + D.top + " px/s  ·  " + D.sacs + " sacs x " + D.sacHp + " hits, thrown as eggs every " + D.gap.join("-") + " s",
+          "an egg bursts into " + D.globs + " globs and " + D.hatchN + " larvae  ·  ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, sacs thrown"]);
   if (typeof beetleBody === "function") alphaView("beetle", beetleBody,
-    (D, h, ph) => ({ a: h, st: ph === "open" ? "tell" : "walk", recoil: 0 }),
-    D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  face turns " + D.turn + " rad/s  ·  front " + Math.round(D.shellArc * 114.6) + " deg glances  ·  rear vent x" + D.ventMul,
-          "ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, vent lit (firing)"]);
+    (D, h, ph) => ({ a: h, st: ph === "open" ? "skid" : "march" }),
+    D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  face turns " + D.turn + " rad/s  ·  charges at " + D.charge + " px/s, its front glancing shots  ·  rear vent x" + D.ventMul,
+          "ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, vent lit (skidding)"]);
   // b82: the Stalker (stalkerBody); SHEET's last frame shows it cloaked (only its shimmer)
   if (typeof stalkerBody === "function") alphaView("stalker", stalkerBody,
     (D, h, ph) => ({ a: h, nz: 0, cloak: ph === "open" ? 1 : 0, st: ph === "open" ? "stalk" : "in" }),

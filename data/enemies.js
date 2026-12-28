@@ -284,9 +284,9 @@ const ENEMY_DATA = {
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
     // with its elite numbers on top (hp, hpStep every hpEvery waves, points, iridium, xp). It never retreats.
     bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
-      matron: { hp: 4, hpStep: 1, points: 1500, gems: 1, xp: 10 },
-      beetle: { hp: 6, hpStep: 2, points: 1500, gems: 1, xp: 10 },
-      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. EACH ONE FALLS TO A TRICK, NOT TO HITS." },
+      matron: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
+      beetle: { hp: 18, hpStep: 4, points: 1500, gems: 1, xp: 10 },
+      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, WHERE THE NEUTRON STAR TURNS. NEITHER ONE WAITS FOR YOU TO COME TO IT." },
     gyre: { name: "THE GYRE", arrive: "saucerArrive", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
@@ -306,51 +306,54 @@ const ENEMY_DATA = {
         "IT WANTS TO BE BEHIND YOU. KEEP TURNING TO FACE IT.",
         "YOUR ABILITIES HURT IT. NO OTHER MINI BOSS FEELS THEM.",
       ] },
-    // b70 THE BROOD MATRON (doc: tests target choice): slow and heavy, it keeps band [px] from you, drifting round you
-    // (orbit rad, wander rad at wanderRate), top px/s, turn / faceTurn rad/s, accel px/s/s, backOff x speed when you get close.
-    //   sacs egg sacs (sacHp hits each, sacR px, sacOut px from its middle, sacAng rad apart round its back). Each hatches a
-    //   larva swarm of hatchN every hatchEvery [s] (firstHatch for the first, hatchStep s apart), while fewer than larvaCap
-    //   larvae fly. Its swarms grow into Drones like any other (BROOD BREAKER medal: down it before one does).
-    //   Shots on its body glance off while any sac is left. Popping a sac pays sacPoints and stuns it stunSecs (no moving,
-    //   hatching or spitting). The last one opens its core for openSecs (hits on the core do coreMul x, the body 1 x; it
-    //   moves at openSlow x); when the time runs out all its sacs grow back.
-    //   spit: in range px, tell s, one slow heavy glob (shotSpeed x a raider shot, leading you by lead), gap [s]
-    //   below half hp: rageHatch x hatch speed, rageGap x spit gap
+    // THE BROOD MATRON: hunts you. It swims at where you will be chaseLead s from now (top px/s, turn and faceTurn rad/s,
+    // accel), speeding up and slowing by lurch x at lurchRate. Its body hurts to touch; after that it backs off for reelSecs.
+    //   sacs egg sacs on its back (sacHp hits each, sacR px, sacPad px of slack, sacOut px from its middle, sacAng rad apart).
+    //   Bursting one does sacDmg on top of the shot, pays sacPoints and stuns it stunSecs. One comes back regrow s after it was
+    //   thrown or burst.
+    //   eggs: within range px, every gap [s] (firstThrow for the first): tell s (red ring, moving at tellSlow x), then it lobs a
+    //   sac to where you will be (lead x its flight time, 1 = exactly). It flies eggFly s, sits eggFuse s, then bursts into
+    //   globs shots all round (shotSpeed x a raider shot, globLife x a boss shot's life) and hatchN larvae (while fewer than
+    //   larvaCap fly). A shot within eggR px pops it for eggPoints.
+    //   below half hp: rageTop x speed, rageGap x gap, rageGrow x regrowing, rageEggs at once (eggSpread px apart)
     matron: { name: "THE BROOD MATRON", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
-      hp: 5, hpStep: 2, r: 8, enter: 60, points: 2500, gems: 1, xp: 15, barY: 0.7,
-      // stunSecs: stars wheel over it while it is stunned. sacPad: px of slack
-      // on sac hits; staggerSecs: any hit on it (a sac, or a shot glancing off its hide) freezes its turning that long.
-      top: 24, turn: 0.9, faceTurn: 0.6, accel: 50, band: [120, 150], orbit: 0.3, wander: 0.7, wanderRate: 0.15, backOff: 1.8, enterSecs: 2,
-      sacs: 3, sacHp: 2, sacR: 2, sacPad: 1, sacOut: 7, sacAng: 1.0, sacPoints: 300, hatchN: 3, hatchEvery: [7, 9], firstHatch: [2, 3], hatchStep: 1.8, larvaCap: 18,
-      stunSecs: 2.5, staggerSecs: 0.5, openSecs: 6, coreR: 3, coreMul: 2, openSlow: 0.3,
-      range: 190, tell: 0.6, shotSpeed: 0.85, lead: 0.3, gap: [3.2, 4.5], firstSpit: [2.5, 3.5], rageHatch: 1.5, rageGap: 0.75,
+      hp: 20, hpStep: 4, r: 8, enter: 80, points: 2500, gems: 1, xp: 15, barY: 0.7,
+      top: 62, turn: 1.7, faceTurn: 2.2, accel: 90, chaseLead: 0.4, lurch: 0.35, lurchRate: 3.5, enterSecs: 1.5, reelSecs: 2.5,
+      sacs: 3, sacHp: 2, sacR: 2, sacPad: 1, sacOut: 7, sacAng: 1.0, sacDmg: 1, sacPoints: 300, regrow: 7, stunSecs: 0.8,
+      range: 260, tell: 0.55, tellSlow: 0.5, gap: [1.8, 2.6], firstThrow: [1, 1.8], lead: 0.8,
+      eggFly: 0.9, eggFuse: 0.7, eggR: 4.5, eggPoints: 100, eggSpread: 55, globs: 6, shotSpeed: 0.7, globLife: 0.6, hatchN: 3, larvaCap: 12,
+      rageTop: 1.2, rageGap: 0.85, rageGrow: 1.5, rageEggs: 2,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "THE HIVE'S MOTHERS DON'T FIGHT. THEY BREED. A MATRON HANGS BACK FROM THE FIGHT WITH EGG SACS SWELLING ON HER BACK, AND EVERY FEW SECONDS ONE SPLITS AND A LARVA SWARM SPILLS OUT. HER HIDE TURNS YOUR SHOTS.",
+      lore: "A MOTHER THAT HUNTS FOR HER YOUNG. A MATRON SWIMS STRAIGHT AT WHATEVER SMELLS OF FOOD AND THROWS HER EGGS AHEAD OF HER, SO THE BROOD HATCHES AROUND THE MEAL.",
       weak: [
-        "SHOOT THE EGG SACS ON HER BACK. EACH ONE YOU BURST STUNS HER.",
-        "BURST THEM ALL AND HER CORE OPENS FOR A FEW SECONDS. HITS ON THE CORE COUNT DOUBLE.",
-        "ANY HIT STOPS HER TURNING FOR A MOMENT. KEEP FIRING AS YOU CIRCLE BEHIND HER.",
-        "ABILITIES DON'T HURT HER.",
+        "SHE NEVER STOPS COMING, BUT YOU ARE FASTER. KEEP MOVING AND SHOOT HER AS SHE CHASES.",
+        "A RED RING MARKS WHERE HER EGG LANDS. LEAVE, OR SHOOT THE EGG BEFORE IT BURSTS.",
+        "BURST THE SACS ON HER BACK: IT HURTS HER MORE, STUNS HER, AND THAT EGG NEVER FLIES.",
+        "ABILITIES DON'T HURT HER, BUT THEIR SHOTS POP HER EGGS.",
       ] },
-    // b70 THE SIEGE BEETLE (doc: Shellback alpha): its armoured face turns to you at turn rad/s (slower than you can circle it;
-    // rageTurn x below half hp). Hits within shellArc rad of its face glance off; the sides do 1 x, the rear vent
-    // (within ventArc rad of straight behind) ventMul x. It walks (top px/s, walkTurn, accel) to band [px], sidling
-    // round you (orbit, wander). Its shot: when you are within range px and aimArc rad of its face and gap [s] is up
-    // (firstShot for the first): tell s (its face stops turning), then shots heavy rounds shotGap s apart straight down
-    // its face (shotSpeed x a raider shot), each kicking it back kick px/s, then recoilSecs before its face turns again.
+    // THE SIEGE BEETLE: marches at you (top px/s, walkTurn, accel; its face turns at turn rad/s) and sidles round you within
+    // near px. Its attacks take turns, when you are within range px and aimArc rad of its face:
+    //   heavy round: gap [s] after a charge (firstShot for the first), tell s, then shots rounds shotGap s apart (shotSpeed x a
+    //   raider shot, leading you by lead).
+    //   charge: chargeGap s after that. It braces for brace s, its lane drawn in red, turning at braceTurn, and holds its line
+    //   for the last lock s: move then. It charges at charge px/s to overshoot px past where you were (runMin..runMax px). It
+    //   bursts small and middling meteors; a big one does rockDmg to it and dazes it rockDaze s. Otherwise it skids for skidSecs
+    //   (skidDrag: how fast it stops). It can't turn or hurt you while it skids or is dazed.
+    // Shots on its face (shellArc rad) glance off only while it charges. The rear vent (ventArc rad of straight behind) takes
+    // ventMul x. Below half hp: rageTop x speed, rageGap x its waits, rageShots more rounds.
     beetle: { name: "THE SIEGE BEETLE", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
-      hp: 8, hpStep: 3, r: 8, enter: 70, points: 2500, gems: 1, xp: 15, barY: 1,
-      turn: 1.15, rageTurn: 1.25, shellArc: 1.15, ventArc: 0.8, ventMul: 2,
-      top: 24, walkTurn: 1.5, accel: 40, band: [80, 115], orbit: 0.35, wander: 0.6, wanderRate: 0.3, enterSecs: 2,
-      range: 200, aimArc: 0.35, tell: 0.7, shots: 1, rageShots: 1, shotGap: 0.35, shotSpeed: 0.9, kick: 30, recoilSecs: 0.9,
-      gap: [2.4, 3.4], firstShot: [2, 3], rageGap: 0.8,
+      hp: 18, hpStep: 4, r: 8, enter: 80, points: 2500, gems: 1, xp: 15, barY: 1,
+      top: 46, turn: 1.8, walkTurn: 2, accel: 70, near: 70, enterSecs: 1.5,
+      range: 240, aimArc: 0.35, tell: 0.5, shots: 1, rageShots: 1, shotGap: 0.35, shotSpeed: 1, lead: 0.5, gap: [0.8, 1.4], firstShot: [0.8, 1.4],
+      chargeGap: 0.9, brace: 0.95, braceTurn: 2.4, lock: 0.4, charge: 230, overshoot: 70, runMin: 130, runMax: 300, skidSecs: 1.7, skidDrag: 3,
+      shellArc: 1.0, ventArc: 0.8, ventMul: 2, rockDmg: 2, rockDaze: 3, rageTop: 1.2, rageGap: 0.7,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "A SHELLBACK THE HIVE KEPT FEEDING. ITS FACE IS ONE SLAB OF CHITIN THAT TURNS YOUR SHOTS LIKE RAIN, AND IT ALWAYS TURNS THAT FACE TO YOU. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES.",
+      lore: "A SHELLBACK THE HIVE KEPT FEEDING UNTIL IT COULD KNOCK HOLES IN STATIONS. IT LOWERS ITS FACE, PICKS A LINE AND RUNS, AND METEORS BREAK ON IT LIKE GLASS. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES.",
       weak: [
-        "SHOTS BOUNCE OFF ITS FACE. HIT ITS SIDES, OR THE GLOWING VENT ON ITS BACK FOR DOUBLE.",
-        "IT TURNS SLOWER THAN YOU CAN CIRCLE IT.",
-        "WHEN THE RED RING SHOWS IT STOPS TURNING UNTIL IT HAS FIRED. GO ROUND IT THEN.",
-        "ABILITIES DON'T HURT IT.",
+        "RED LINES SHOW THE LANE IT WILL CHARGE DOWN. ONCE THEY FLASH IT CAN'T CHANGE COURSE: STEP OUT.",
+        "AFTER A CHARGE IT SKIDS AND CAN'T TURN. HIT THE GLOWING VENT ON ITS BACK FOR DOUBLE.",
+        "PUT A BIG METEOR IN ITS LANE. IT HURTS ITSELF AND HANGS DAZED.",
+        "SHOTS BOUNCE OFF ITS FACE ONLY WHILE IT CHARGES. ABILITIES DON'T HURT IT.",
       ] },
     // b82 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
     // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,

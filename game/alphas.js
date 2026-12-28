@@ -10,12 +10,12 @@
    turn rate) but faster and with a wider turn, works round behind you, and when it has you lined up its rim cores
    spin up (the red tell), it fires a short aimed burst and boosts past. Then it must swing round: that wide turn is
    your window.
-   b70 THE BROOD MATRON: a slow, heavy mother that hangs back. Three egg sacs on its back each hatch a larva swarm
-   every few seconds (left alone, swarms grow into Drones). Shots on its body glance off while a sac is left; pop a
-   sac and it reels; pop all three and its core opens for a few seconds. Miss the window and the sacs grow back.
-   b70 THE SIEGE BEETLE: a domed beetle that always turns its armoured face to you. Hits on the front glance off;
-   the sides hurt it and the glowing rear vent hurts it double. It turns slower than you can circle it, and it stops
-   turning while it charges and fires its one heavy shot: that is when you swing round behind it.
+   THE BROOD MATRON: a hunter that never lets up. It swims straight at you in lurches (its body hurts to touch) and
+   lobs the egg sacs off its back at where you are heading. An egg lands, flickers and bursts into a ring of globs and
+   a larva swarm; shoot it first and it just pops. Every hit on it counts; bursting a sac on its back hurts it more.
+   THE SIEGE BEETLE: a living battering ram. It marches at you firing heavy rounds, then plants its feet, shows its
+   lane in red and charges down it through small and middling meteors. Its lowered face turns shots only while it
+   charges. Afterwards it skids, too worn out to turn, with the vent on its back open; a big meteor stops it cold.
    b82 (Connor): the mini bosses are the fast hunters, the Gyre and THE STALKER (a cloaked Ravager alpha: it circles you
    as a shimmer your shots pass through, then decloaks, flares red and lunges; after each lunge it hangs dazed and solid,
    and a lunge into a meteor hurts it). The Matron and the Beetle became BIG ELITES (ENEMY_DATA.alphas.bigElites): they
@@ -88,7 +88,7 @@ function alphaEscort(n) {
     if (raiders[at] && !raiders[at].elite) makeElite(raiders[at]);
   }
 }
-const ALPHA_RUNS = ["fire", "ram", "lunge"];   // the states that are an attack run (run stats)
+const ALPHA_RUNS = ["fire", "ram", "lunge", "charge", "throw"];   // the states that are an attack run (run stats)
 function updateAlpha(dt) {
   if (alphaT > 0 && state === "play" && !clearing) { alphaT -= dt; if (alphaT <= 0 && !alphaMate) spawnAlpha(); }
   for (const a of alphaList()) flyAlpha(a, dt);
@@ -167,8 +167,8 @@ function alphaSteer(g, G, want) {
   return Math.atan2(Math.sin(want) * (1 - w) + ay, Math.cos(want) * (1 - w) + ax);
 }
 // one aimed alpha shot (never held back by the aliens' shot limit)
-function alphaFire(g, a, spd, big) {
-  eshots.push({ x: g.x, y: g.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: g.kind, big: big || 0 });
+function alphaFire(g, a, spd, big, life = 1) {
+  eshots.push({ x: g.x, y: g.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife * life, k: g.kind, big: big || 0 });
   sfx.eshot();
 }
 // b87: the alpha your abilities can hurt right now (its entry has abilities: true), or null
@@ -176,6 +176,8 @@ const alphaAb = () => alphaList().find(g => g.in && g.D.abilities) || null;
 // a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities. true if it was used up.
 const alphaShot = (s, W, T) => alphaList().some(g => alphaShotAt(g, s, W, T));
 function alphaShotAt(g, s, W, T) {
+  const block = ALPHA_TYPES[g.kind].block;           // something of its own in the way (the Matron's eggs; ability bolts pop them too)
+  if (block && block(g, g.D, s)) { s.life = 0; return true; }
   if (!g.in || (s.ab && !g.D.abilities)) return false;
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; "glance": sparked off; a number: that many x damage
   const mine = statBy === "gun" || statBy === "sig";    // run stats: your own rounds that came close, and that hit
@@ -189,8 +191,8 @@ function alphaShotAt(g, s, W, T) {
   if (res === "glance") { spark(s.x, s.y, "#ffffff", 4, 40, 0.25); sfx.bump(); return true; }
   if (s.burst) sigBoom(s);
   const B = shotSplash(W, T); if (B) splashAt(s.x, s.y, B.splash, null, B);
-  if (res.sac) { matronSacHit(g, g.D, res.sac, s); return true; }
-  alphaDamage(g, ((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true)) * res);
+  const dmg = (s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true);
+  alphaDamage(g, res.sac ? dmg + matronSacHit(g, g.D, res.sac, dmg) : dmg * res);
   return true;
 }
 function alphaDamage(g, dmg) {
@@ -244,6 +246,7 @@ function alphaHurt() { for (const g of alphaList()) if (!ALPHA_TYPES[g.kind].own
 function drawAlpha() { alphaList().forEach(drawOneAlpha); }
 function drawOneAlpha(g) {
   const G = g.D, T = ALPHA_TYPES[g.kind], m = G.r * 2 + 4;
+  if (T.under) T.under(g, G);                        // what it has on the field: the Matron's eggs, the Beetle's lane
   if (g.jump) { gyreStreak(g, G, G.flee); return; }
   for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {
     const x = g.x + ox, y = g.y + oy;
@@ -258,6 +261,8 @@ function drawOneAlpha(g) {
     ctx.fillStyle = T.barRed && T.barRed(g) ? "#ff3048" : ENEMY_COL[g.kind][0]; ctx.fillRect(x, y, Math.round(w * clamp(g.hp / g.max, 0, 1)), 1);
   }
 }
+// is it touching your real ship (not a Holo Decoy), with nothing shielding you?
+const alphaTouch = (g, G) => g.in && ship.inv <= 0 && !paths && !novaShield() && ship.warping <= 0 && wdist(g.x, g.y, realShip().x, realShip().y) < G.r + shipR() - 1;
 const ALPHA_TYPES = {};
 
 // ======================= THE GYRE =======================
@@ -381,34 +386,68 @@ function gyreBody(g, G, x, y) {
   ctx.globalAlpha = 1;
 }
 
-// ======================= b70 THE BROOD MATRON =======================
-// its sacs sit round its back (sacAng rad either side of straight behind it), sacOut px from its middle
+// ======================= THE BROOD MATRON =======================
+// states: in -> hunt -> tell (red ring: an egg is coming) -> hunt ...; reel (backing off after it touched you).
+// Its sacs sit round its back (sacAng rad either side of straight behind it), sacOut px from its middle. They are its
+// eggs: a thrown or burst one grows back regrow s later.
 const matronHead = g => g.hd || 0;
 function matronSacPos(g, G, k) {
   const a = matronHead(g) + Math.PI + (k - (G.sacs - 1) / 2) * G.sacAng;
   return { x: g.x + Math.cos(a) * G.sacOut, y: g.y + Math.sin(a) * G.sacOut };
 }
-function matronGrowSacs(g, G) {
-  g.sacs = []; for (let k = 0; k < G.sacs; k++) g.sacs.push({ hp: G.sacHp, hatch: rnd(G.firstHatch[0], G.firstHatch[1]) + k * G.hatchStep, flash: 0 });
-}
-const matronSacsLeft = g => g.sacs.filter(s => s.hp > 0).length;
-function matronSacHit(g, G, sac, s) {
-  sac.hp -= 1; sac.flash = 0.1; sfx.raiderHit();
-  g.stag = Math.max(g.stag || 0, G.staggerSecs || 0);   // b79: every hit makes it falter
-  if (sac.hp > 0) return;
+function matronEmpty(sac, G) { sac.hp = 0; sac.grow = G.regrow; }
+// a shot hit a sac: returns the extra damage a burst one does to her
+function matronSacHit(g, G, sac, dmg) {
+  sac.hp -= dmg; sac.flash = 0.1;
+  if (sac.hp > 0) return 0;
   const P = matronSacPos(g, G, g.sacs.indexOf(sac));
+  matronEmpty(sac, G);
   explode(P.x, P.y, ENEMY_COL.flitter[0], 14, 45); explode(P.x, P.y, "#ffffff", 6, 25); sfx.chip();
   popup(P.x, P.y - 6, addScore(G.sacPoints, "alpha"));
-  g.stun = G.stunSecs; g.tell = false; g.st = "drift"; g.stT = 0;   // it reels: no move, no spit
-  if (!matronSacsLeft(g)) {                          // the last one: its core opens
-    g.open = G.openSecs;
+  g.stun = G.stunSecs;                               // it reels: no move, no throw
+  if (g.st === "tell") { g.st = "hunt"; g.cool = G.gap[0]; }
+  return G.sacDmg;
+}
+// lobs up to n eggs at where you will be when they land (the second one off to a side)
+function matronThrow(g, G, n) {
+  const T = aimPt(), side = Math.random() < 0.5 ? -1 : 1;
+  for (let k = 0; k < n; k++) {
+    const i = g.sacs.findIndex(s => s.hp > 0);
+    if (i < 0) return;
+    const P = matronSacPos(g, G, i), a = Math.atan2(T.vy, T.vx) + Math.PI / 2 * side, off = k * G.eggSpread;
+    const x = T.x + T.vx * G.eggFly * G.lead + Math.cos(a) * off, y = T.y + T.vy * G.eggFly * G.lead + Math.sin(a) * off;
+    matronEmpty(g.sacs[i], G);
+    g.eggs.push({ x0: P.x, y0: P.y, dx: wdx(x - P.x), dy: wdy(y - P.y), x: P.x, y: P.y, t: 0 });
   }
+  sfx.flock();
+}
+function matronEggs(g, G, dt) {
+  for (const e of g.eggs) {
+    e.t += dt;
+    const k = Math.min(1, e.t / G.eggFly);
+    e.x = wrapX(e.x0 + e.dx * k); e.y = wrapY(e.y0 + e.dy * k);
+    if (e.t < G.eggFly + G.eggFuse) continue;
+    e.dead = true;
+    const spd = RAID.shotSpeed * G.shotSpeed * SEC().shotSpeed, a0 = rnd(0, Math.PI * 2);
+    for (let i = 0; i < G.globs; i++) alphaFire({ x: e.x, y: e.y, kind: g.kind }, a0 + i / G.globs * Math.PI * 2, spd, 0, G.globLife);
+    explode(e.x, e.y, ENEMY_COL.flitter[0], 16, 55); explode(e.x, e.y, "#ffffff", 6, 30);
+    if (flitters.length + G.hatchN <= G.larvaCap && !clearing) g.broods.push(makeSwarm(e.x, e.y, G.hatchN, 0, 0));
+  }
+  g.eggs = g.eggs.filter(e => !e.dead);
 }
 ALPHA_TYPES.matron = {
   ownMedal: true,                                    // BROOD BREAKER: none of its brood grew into a Drone
-  spawn(g, G) { Object.assign(g, { hd: Math.atan2(g.vy, g.vx), band: rnd(G.band[0], G.band[1]), side: Math.random() < 0.5 ? -1 : 1, nz: rnd(0, 50),
-    stun: 0, open: 0, cool: rnd(G.firstSpit[0], G.firstSpit[1]), broods: [] }); matronGrowSacs(g, G); },
-  barRed: g => g.open > 0,
+  spawn(g, G) { Object.assign(g, { hd: Math.atan2(g.vy, g.vx), nz: rnd(0, 6.3), stun: 0, cool: rnd(G.firstThrow[0], G.firstThrow[1]), broods: [], eggs: [],
+    sacs: Array.from({ length: G.sacs }, () => ({ hp: G.sacHp, grow: 0, flash: 0 })) }); },
+  // a shot that meets an egg, in the air or on the ground, pops it
+  block(g, G, s) {
+    const e = g.eggs.find(e => !e.dead && wdist(s.x, s.y, e.x, e.y) < G.eggR + (s.pad || 0));
+    if (!e) return false;
+    e.dead = true;
+    explode(e.x, e.y, ENEMY_COL.flitter[0], 10, 40); explode(e.x, e.y, "#ffffff", 4, 20); sfx.chip();
+    popup(e.x, e.y - 6, addScore(G.eggPoints, "alpha"));
+    return true;
+  },
   hit(g, G, s) {
     const pad = s.pad || 0;
     for (let k = 0; k < g.sacs.length; k++) {
@@ -416,82 +455,86 @@ ALPHA_TYPES.matron = {
       const P = matronSacPos(g, G, k);
       if (wdist(s.x, s.y, P.x, P.y) < G.sacR + 1 + (G.sacPad || 0) + pad) return { sac };
     }
-    if (wdist(s.x, s.y, g.x, g.y) >= alphaShotR(G) + pad) return 0;
-    g.stag = Math.max(g.stag || 0, G.staggerSecs || 0);   // b79: a hit on its body (even a glance) makes it falter
-    return g.open > 0 ? (wdist(s.x, s.y, g.x, g.y) < G.coreR + 1 + pad ? G.coreMul : 1) : "glance";   // shut: its hide turns shots
+    return wdist(s.x, s.y, g.x, g.y) < alphaShotR(G) + pad ? 1 : 0;
   },
+  under: matronEggsDraw,
   body: (g, G, x, y) => matronBody(g, G, x, y),
   update(g, G, dt, live) {
-    for (const s of g.sacs) if (s.flash > 0) s.flash -= dt;
     if (g.stun > 0) g.stun -= dt;
-    if (g.stag > 0) g.stag -= dt;
-    if (g.open > 0) { g.open -= dt; if (g.open <= 0) { matronGrowSacs(g, G); explode(g.x, g.y, ENEMY_COL.flitter[0], 10, 30); sfx.flock(); } }
+    for (const s of g.sacs) {
+      if (s.flash > 0) s.flash -= dt;
+      if (s.hp <= 0 && (s.grow -= dt * (g.rage ? G.rageGrow : 1)) <= 0) s.hp = G.sacHp;
+    }
+    matronEggs(g, G, dt);
     // its brood: a swarm of its own that matured spoils BROOD BREAKER
     g.broods = g.broods.filter(fl => { if (fl.grew) g.touched = true; return flitters.some(f => !f.dead && f.fl === fl); });
-    const busy = g.stun > 0 || g.open > 0;
-    // hatching: each sac in turn lets a larva swarm go
-    if (!busy && g.st !== "in" && state === "play" && !clearing) for (let k = 0; k < g.sacs.length; k++) {
-      const sac = g.sacs[k]; if (sac.hp <= 0) continue;
-      sac.hatch -= dt * (g.rage ? G.rageHatch : 1);
-      if (sac.hatch <= 0) {
-        sac.hatch = rnd(G.hatchEvery[0], G.hatchEvery[1]);
-        const P = matronSacPos(g, G, k), a = matronHead(g) + Math.PI + rnd(-0.6, 0.6);
-        if (flitters.length < G.larvaCap) { g.broods.push(makeSwarm(P.x, P.y, G.hatchN, Math.cos(a) * 18, Math.sin(a) * 18)); sfx.flock(); explode(P.x, P.y, ENEMY_COL.flitter[2], 5, 20); }
-      }
-    }
-    // the spit: tell, then one slow aimed glob
     g.tell = false;
-    const shotSpd = RAID.shotSpeed * G.shotSpeed * SEC().shotSpeed, d = live ? wdist(g.x, g.y, ship.x, ship.y) : 999;
-    if (live && !busy && g.st !== "in") {
+    const T = aimPt(), dx = live ? wdx(T.x - g.x) : 0, dy = live ? wdy(T.y - g.y) : 0, d = Math.hypot(dx, dy);
+    // swimming: a surge, then a glide, straight for you
+    let want = Math.atan2(g.vy, g.vx), top = G.top * (g.rage ? G.rageTop : 1) * (1 + G.lurch * Math.sin(g.nz + g.t * G.lurchRate));
+    if (g.st === "in") {
+      want = g.in ? want : Math.atan2(PH / 2 - g.y, FW / 2 - g.x);
+      if (g.t > G.enterSecs) g.st = "hunt";
+    } else if (!live) { g.st = "hunt"; want += 0.5; top *= 0.5; }
+    else if (g.st === "reel") {                      // it touched you: it backs off before it hunts again
+      want = Math.atan2(-dy, -dx);
+      if (g.stT <= 0) g.st = "hunt";
+    } else {
+      want = Math.atan2(dy + T.vy * G.chaseLead, dx + T.vx * G.chaseLead);
+      if (g.st === "throw") g.st = "hunt";
       if (g.st === "tell") {
-        g.tell = true; g.tellK = 1 - g.stT / G.tell;
-        if (g.stT <= 0) { alphaFire(g, bossAim(g, shotSpd, G.lead), shotSpd, 1); g.st = "drift"; g.cool = rnd(G.gap[0], G.gap[1]) * (g.rage ? G.rageGap : 1); }
-      } else if ((g.cool -= dt) <= 0 && d < G.range) { g.st = "tell"; g.stT = G.tell; tellSound(); }
+        g.tell = true; g.tellK = 1 - g.stT / G.tell; top *= G.tellSlow;
+        if (g.stT <= 0) { matronThrow(g, G, g.rage ? G.rageEggs : 1); g.st = "throw"; g.cool = rnd(G.gap[0], G.gap[1]) * (g.rage ? G.rageGap : 1); }
+      } else if (g.stun <= 0 && (g.cool -= dt) <= 0 && d < G.range && g.sacs.some(s => s.hp > 0)) { g.st = "tell"; g.stT = G.tell; tellSound(); }
     }
-    // movement: heavy and slow, it keeps its distance band and drifts round you
-    let want, top = G.top;
-    if (g.st === "in") { want = g.in ? Math.atan2(g.vy, g.vx) : Math.atan2(PH / 2 - g.y, FW / 2 - g.x); if (g.t > G.enterSecs) g.st = "drift"; }
-    else if (live) {
-      const t = g.nz + time * G.wanderRate, nz = Math.sin(t * 0.9) * 0.6 + Math.sin(t * 1.7 + 2) * 0.4;
-      const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) + g.side * G.orbit + nz * G.wander;
-      const gx = ship.x + Math.cos(a) * g.band, gy = ship.y + Math.sin(a) * g.band;
-      want = Math.atan2(wdy(gy - g.y), wdx(gx - g.x));
-      if (d < G.band[0] * 0.7) top *= G.backOff;     // too close: it hurries off
-    } else want = Math.atan2(g.vy, g.vx) + 0.5;
-    if (busy) top *= g.open > 0 ? G.openSlow : 0.1;  // reeling or open: barely moves
-    if (g.st === "tell") top *= 0.4;
+    if (g.stun > 0) { top = 0; g.tell = false; }
     want = alphaSteer(g, G, want);
-    const held = g.stun > 0 || g.stag > 0;           // b79: stunned or faltering, it can't turn (its sacs hold still)
-    hiveTurn(g, want, held ? 0 : G.turn, top, G.accel, dt);
+    hiveTurn(g, want, g.stun > 0 ? 0 : G.turn, top, G.accel, dt);
     g.x += g.vx * dt; g.y += g.vy * dt;
-    // it faces where it flies, turning slowly (so its sacs swing round behind it)
-    if (!held && Math.hypot(g.vx, g.vy) > 4) g.hd += clamp(angTo(g.hd, Math.atan2(g.vy, g.vx)), -G.faceTurn * dt, G.faceTurn * dt);
+    if (g.stun <= 0 && Math.hypot(g.vx, g.vy) > 4) g.hd += clamp(angTo(g.hd, Math.atan2(g.vy, g.vx)), -G.faceTurn * dt, G.faceTurn * dt);
+    if (live && g.stun <= 0 && g.st !== "in" && g.st !== "reel" && alphaTouch(g, G)) {
+      g.st = "reel"; g.stT = G.reelSecs; g.tell = false; hurtReal("matron");
+    }
   },
-  die(g) {                                           // its brood dies with it
+  die(g) {                                           // its eggs and its brood die with it
+    for (const e of g.eggs) explode(e.x, e.y, ENEMY_COL.flitter[0], 8, 30);
     for (const f of flitters) if (!f.dead && g.broods.includes(f.fl)) { f.dead = true; explode(f.x, f.y, ENEMY_COL.flitter[2], 4, 16); }
     flitters = flitters.filter(f => !f.dead);
   },
 };
+// the eggs: a red ring closes on the spot each one will land on, and the egg flickers faster until it bursts
+function matronEggsDraw(g, G) {
+  const F = ENEMY_COL.flitter;
+  for (const e of g.eggs) {
+    const land = e.t >= G.eggFly, k = clamp(e.t / (G.eggFly + G.eggFuse), 0, 1), on = Math.floor(e.t * (land ? 18 : 8)) % 2;
+    const tx = wrapX(e.x0 + e.dx), ty = wrapY(e.y0 + e.dy);
+    pixRing(tx, ty, G.eggR + 2 + (1 - k) * 10, on ? "#ffffff" : "#ff3048", 20, 1, time * 2);
+    if (FINE > 1) { if (land && on) fineDisc(e.x, e.y, G.eggR - 0.5, "#ffffff"); else drawCentered(sprite(land ? "alpha_sacBig" : "alpha_sac", pal(), false, true), e.x, e.y); continue; }
+    const px = Math.round(e.x), py = Math.round(e.y) + TOP, r = land ? 3 : 2;
+    ctx.fillStyle = land && on ? "#ffffff" : F[0]; ctx.fillRect(px - r + 1, py - r, r * 2 - 1, r * 2 + 1); ctx.fillRect(px - r, py - r + 1, r * 2 + 1, r * 2 - 1);
+    ctx.fillStyle = F[2]; ctx.fillRect(px - 1, py - 1, 1, 1);
+  }
+}
 // a swollen chitin body (an oval along its heading), a crest, its core at the front, and its egg sacs on its back
 function matronBody(g, G, x, y) {
   if (FINE > 1) return matronFine(g, G, x, y);
   const C = G.col, hit = g.flash > 0, h = matronHead(g), c = Math.cos(h), s = Math.sin(h), cx = Math.round(x), cy = Math.round(y) + TOP;
-  const rx = G.r + 1, ry = G.r * 0.68, open = g.open > 0, stun = g.stun > 0;
+  const rx = G.r + 1, ry = G.r * 0.68, stun = g.stun > 0;
   for (let j = -rx; j <= rx; j++) for (let i = -rx; i <= rx; i++) {   // the body, turned to its heading
     const u = i * c + j * s, v = -i * s + j * c, q = (u / rx) ** 2 + (v / ry) ** 2;
     if (q > 1) continue;
     ctx.fillStyle = hit ? "#ffffff" : q > 0.72 ? "#cbb8ff" : (u < -2 && ((u + v * 2) & 3) === 0) ? "#4a3a7a" : "#2c2350";
     ctx.fillRect(cx + i, cy + j, 1, 1);
   }
-  // the core at its front: a slit while shut, wide and flickering while open
+  // the core at its front: a slit, wide and red while it warns of an egg
   const fx = Math.round(cx + c * (G.r * 0.45)), fy = Math.round(cy + s * (G.r * 0.45)), on = Math.floor(time * 14) % 2;
-  if (open) { ctx.fillStyle = on ? "#ffffff" : C[0]; ctx.fillRect(fx - 2, fy - 2, 5, 5); ctx.fillStyle = "#ff3048"; ctx.fillRect(fx - 1, fy - 1, 3, 3); ctx.fillStyle = "#ffffff"; ctx.fillRect(fx, fy, 1, 1); }
+  if (g.tell) { ctx.fillStyle = on ? "#ffffff" : C[0]; ctx.fillRect(fx - 2, fy - 2, 5, 5); ctx.fillStyle = "#ff3048"; ctx.fillRect(fx - 1, fy - 1, 3, 3); ctx.fillStyle = "#ffffff"; ctx.fillRect(fx, fy, 1, 1); }
   else { ctx.fillStyle = stun ? (on ? "#ffffff" : C[1]) : hivePulse > 0.3 ? "#ffffff" : C[0]; ctx.fillRect(fx - 1, fy, 3, 1); ctx.fillRect(fx, fy - 1, 1, 3); }
-  // egg sacs: glowing larva-green bulbs that swell before they hatch
+  // egg sacs: glowing larva-green bulbs that swell before one is thrown
   for (let k = 0; k < g.sacs.length; k++) {
     const sac = g.sacs[k]; if (sac.hp <= 0) continue;
     const P = matronSacPos(g, G, k), px = Math.round(P.x - g.x + x), py = Math.round(P.y - g.y + y) + TOP;
-    const swell = sac.hatch < 1.2 && !stun && !open ? 1 : 0, r = G.sacR + swell * (on ? 1 : 0);
+    const swell = g.tell ? 1 : 0, r = G.sacR + swell * (on ? 1 : 0);
     const FC = ENEMY_COL.flitter;
     ctx.fillStyle = sac.flash > 0 ? "#ffffff" : sac.hp < G.sacHp ? FC[1] : FC[0];
     ctx.fillRect(px - r + 1, py - r, r * 2 - 1, r * 2 + 1); ctx.fillRect(px - r, py - r + 1, r * 2 + 1, r * 2 - 1);
@@ -504,61 +547,90 @@ function matronBody(g, G, x, y) {
     ctx.fillStyle = (k + Math.floor(time * 8)) % 2 ? "#ffffff" : "#ffe14a";
     ctx.fillRect(sx, sy - 1, 1, 3); ctx.fillRect(sx - 1, sy, 3, 1);
   }
-  // while open: a countdown ring round the core
-  if (open) pixRing(cx, cy - TOP, G.r + 3, C[0], Math.max(4, Math.round(24 * g.open / G.openSecs)), 1, time * 3);
 }
 
-// ======================= b70 THE SIEGE BEETLE =======================
+// ======================= THE SIEGE BEETLE =======================
+// states: in -> march -> tell -> fire -> march (a heavy round), then march -> brace (the lane shows) -> charge -> skid,
+// or daze when a big meteor stopped the charge. g.next: which of the two attacks comes next.
+const beetleSpent = g => g.st === "skid" || g.st === "daze";
 ALPHA_TYPES.beetle = {
-  spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), band: rnd(G.band[0], G.band[1]), side: Math.random() < 0.5 ? -1 : 1, nz: rnd(0, 50),
-    cool: rnd(G.firstShot[0], G.firstShot[1]), n: 0, ft: 0, recoil: 0 }); },
+  spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), side: Math.random() < 0.5 ? -1 : 1, cool: rnd(G.firstShot[0], G.firstShot[1]), n: 0, ft: 0, next: "fire", run: 0 }); },
   hit(g, G, s) {
     if (wdist(s.x, s.y, g.x, g.y) >= alphaShotR(G) + (s.pad || 0)) return 0;
     const off = Math.abs(angTo(g.a, Math.atan2(wdy(s.y - g.y), wdx(s.x - g.x))));   // 0: dead ahead, PI: right behind
-    return off < G.shellArc ? "glance" : off > Math.PI - G.ventArc ? G.ventMul : 1;
+    return g.st === "charge" && off < G.shellArc ? "glance" : off > Math.PI - G.ventArc ? G.ventMul : 1;
   },
+  under: beetleLane,
   body: (g, G, x, y) => beetleBody(g, G, x, y),
   update(g, G, dt, live) {
-    if (g.recoil > 0) g.recoil -= dt;
-    const dx = live ? wdx(ship.x - g.x) : 0, dy = live ? wdy(ship.y - g.y) : 0, d = Math.hypot(dx, dy), toShip = Math.atan2(dy, dx);
-    const shotSpd = RAID.shotSpeed * G.shotSpeed * SEC().shotSpeed;
+    const T = aimPt(), dx = live ? wdx(T.x - g.x) : 0, dy = live ? wdy(T.y - g.y) : 0, d = Math.hypot(dx, dy), toShip = Math.atan2(dy, dx);
+    const shotSpd = RAID.shotSpeed * G.shotSpeed * SEC().shotSpeed, face = (to, turn) => { g.a += clamp(angTo(g.a, to), -turn * dt, turn * dt); };
     g.tell = false;
-    // its face: turns toward you, slower than you can circle it, and not at all while it charges, fires or recoils
-    const locked = g.st === "tell" || g.st === "fire" || g.recoil > 0;
-    if (g.st === "in") { g.a = Math.atan2(g.vy, g.vx); if (g.t > G.enterSecs) g.st = "walk"; }
-    else if (live && !locked) g.a += clamp(angTo(g.a, toShip), -G.turn * (g.rage ? G.rageTurn : 1) * dt, G.turn * (g.rage ? G.rageTurn : 1) * dt);
-    // the heavy shot: tell, then one (two below half hp) slow heavy rounds straight down its face
-    if (live && g.st !== "in") {
-      if (g.st === "walk") { if ((g.cool -= dt) <= 0 && d < G.range && Math.abs(angTo(g.a, toShip)) < G.aimArc) { g.st = "tell"; g.stT = G.tell; tellSound(); } }
-      else if (g.st === "tell") { g.tell = true; g.tellK = 1 - g.stT / G.tell; if (g.stT <= 0) { g.st = "fire"; g.n = G.shots + (g.rage ? G.rageShots : 0); g.ft = 0; } }
-      else if (g.st === "fire") {
-        g.ft -= dt;
-        if (g.ft <= 0 && g.n > 0) {
-          g.n--; g.ft = G.shotGap; alphaFire(g, g.a, shotSpd, 2);
-          g.vx -= Math.cos(g.a) * G.kick; g.vy -= Math.sin(g.a) * G.kick;   // the kick shoves it back
-        }
-        if (g.n <= 0) { g.st = "walk"; g.recoil = G.recoilSecs; g.cool = rnd(G.gap[0], G.gap[1]) * (g.rage ? G.rageGap : 1); }
+    let want = g.a, top = G.top * (g.rage ? G.rageTop : 1);
+    if (g.st === "charge") { beetleCharge(g, G, dt, live); return; }
+    if (g.st === "in") {
+      want = g.in ? Math.atan2(g.vy, g.vx) : Math.atan2(PH / 2 - g.y, FW / 2 - g.x); top = G.enter; g.a = Math.atan2(g.vy, g.vx);
+      if (g.t > G.enterSecs) g.st = "march";
+    } else if (beetleSpent(g)) {                     // worn out: it slides to a stop and can't turn (your window)
+      const k = Math.exp(-G.skidDrag * dt); g.vx *= k; g.vy *= k;
+      if (g.stT <= 0) { g.st = "march"; g.next = "fire"; g.cool = rnd(G.gap[0], G.gap[1]) * (g.rage ? G.rageGap : 1); }
+    } else if (!live) { g.st = "march"; top *= 0.4; }
+    else if (g.st === "march") {                     // straight for you; close in, it sidles round
+      face(toShip, G.turn); want = toShip + (d < G.near ? g.side * 1.8 : 0);
+      if ((g.cool -= dt) <= 0 && d < G.range && Math.abs(angTo(g.a, toShip)) < G.aimArc) {
+        if (g.next === "fire") { g.st = "tell"; g.stT = G.tell; }
+        else { g.st = "brace"; g.stT = G.brace; g.run = clamp(d + G.overshoot, G.runMin, G.runMax); }
+        tellSound();
       }
+    } else if (g.st === "tell") {                    // a heavy round on the march
+      g.tell = true; g.tellK = 1 - g.stT / G.tell; face(toShip, G.turn); want = toShip;
+      if (g.stT <= 0) { g.st = "fire"; g.n = G.shots + (g.rage ? G.rageShots : 0); g.ft = 0; }
+    } else if (g.st === "fire") {
+      face(toShip, G.turn); want = toShip; g.ft -= dt;
+      if (g.ft <= 0 && g.n > 0) { g.n--; g.ft = G.shotGap; alphaFire(g, bossAim(g, shotSpd, G.lead), shotSpd, 2); }
+      if (g.n <= 0) { g.st = "march"; g.next = "charge"; g.cool = G.chargeGap * (g.rage ? G.rageGap : 1); }
+    } else if (g.st === "brace") {                   // feet planted: its lane follows you, then holds for the last lock s
+      g.tell = true; g.tellK = 1 - g.stT / G.brace; top = 0;
+      if (g.stT > G.lock) face(toShip, G.braceTurn);
+      if (g.stT <= 0) { g.st = "charge"; sfx.bump(); beetleCharge(g, G, dt, live); return; }
     }
-    // movement: a slow walk to its distance band, sidling round you; its face does the turning
-    let want = g.a, top = G.top;
-    if (g.st === "in") { want = g.in ? Math.atan2(g.vy, g.vx) : Math.atan2(PH / 2 - g.y, FW / 2 - g.x); top = G.enter; }
-    else if (live) {
-      const t = g.nz + time * G.wanderRate, nz = Math.sin(t * 0.8) * 0.6 + Math.sin(t * 1.9 + 1) * 0.4;
-      const a = Math.atan2(wdy(g.y - ship.y), wdx(g.x - ship.x)) + g.side * G.orbit + nz * G.wander;
-      want = Math.atan2(wdy(ship.y + Math.sin(a) * g.band - g.y), wdx(ship.x + Math.cos(a) * g.band - g.x));
-      if (g.st === "tell" || g.st === "fire") top *= 0.2;   // it plants its feet to fire
-    }
-    want = alphaSteer(g, G, want);
-    hiveTurn(g, want, G.walkTurn, top, G.accel, dt);
+    if (!beetleSpent(g)) hiveTurn(g, alphaSteer(g, G, want), G.walkTurn, top, G.accel, dt);
     g.x += g.vx * dt; g.y += g.vy * dt;
+    if (live && g.st !== "in" && !beetleSpent(g) && alphaTouch(g, G)) hurtReal("beetle");
   },
 };
+// down its lane at charge px/s: small and middling meteors burst in front of it, a big one or a neutron star stops it
+function beetleCharge(g, G, dt, live) {
+  const c = Math.cos(g.a), s = Math.sin(g.a), step = G.charge * dt;
+  g.vx = c * G.charge; g.vy = s * G.charge; g.x += g.vx * dt; g.y += g.vy * dt; g.run -= step;
+  if (Math.random() < dt * 70) particles.push({ x: g.x - c * G.r + rnd(-5, 5), y: g.y - s * G.r + rnd(-5, 5), vx: -g.vx * 0.12 + rnd(-14, 14), vy: -g.vy * 0.12 + rnd(-14, 14), life: 0.4, color: Math.random() < 0.4 ? "#ffffff" : G.col[0] });
+  if (live && alphaTouch(g, G)) hurtReal("beetle");  // it bowls right through you
+  const i = hitRock(wrapX(g.x), wrapY(g.y), G.r - 1);
+  if (i >= 0 && rockTier(rocks[i].size) > 0) breakRock(i, g.vx * 0.4, g.vy * 0.4);
+  else if (i >= 0) {                                 // lured into a big one
+    statBy = "lure"; scoreBreak(i, g.vx * 0.3, g.vy * 0.3);
+    explode(g.x, g.y, G.col[0], 14, 50);
+    beetleStop(g, "daze", G.rockDaze);
+    alphaDamage(g, G.rockDmg); statBy = "";
+    return;
+  }
+  if (g.run <= 0 || alphaStars().some(q => wdist(g.x, g.y, q.x, q.y) < q.r + G.r + 2)) beetleStop(g, "skid", G.skidSecs);
+}
+function beetleStop(g, st, secs) { g.st = st; g.stT = secs; g.vx *= 0.6; g.vy *= 0.6; if (st === "daze") { g.vx *= -0.4; g.vy *= -0.4; } }
+// its lane while it braces: two dotted red lines as wide as it is, solid once it holds its line
+function beetleLane(g, G) {
+  if (g.st !== "brace") return;
+  const c = Math.cos(g.a), s = Math.sin(g.a), held = g.stT <= G.lock, w = G.r, gap = held ? 5 : 9;
+  ctx.fillStyle = held && Math.floor(time * 14) % 2 ? "#ffffff" : "#ff3048";
+  for (let q = G.r + 4 + (time * 60) % gap; q < g.run; q += gap) for (const k of [-w, w]) {
+    pip(wrapX(g.x + c * q - s * k), wrapY(g.y + s * q + c * k) + TOP, 1);
+  }
+}
 // a domed beetle seen from above: a thick armoured front plate (bright), a dark back with a seam, the glowing rear vent
 function beetleBody(g, G, x, y) {
   if (FINE > 1) return beetleFine(g, G, x, y);
   const C = G.col, hit = g.flash > 0, c = Math.cos(g.a), s = Math.sin(g.a), cx = Math.round(x), cy = Math.round(y) + TOP, R = G.r + 1;
-  const on = Math.floor(time * 14) % 2, locked = g.st === "tell" || g.st === "fire" || g.recoil > 0;
+  const on = Math.floor(time * 14) % 2, locked = beetleSpent(g);
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
     const u = i * c + j * s, v = -i * s + j * c, q = (u / R) ** 2 + (v / (R * 0.82)) ** 2;   // u: along its face, v: across
     if (q > 1) continue;
@@ -569,6 +641,11 @@ function beetleBody(g, G, x, y) {
     else if (Math.abs(v) < 0.5) col = "#6a54a8";                                                // the seam down its back
     else col = q > 0.72 ? "#9a86d8" : "#2c2350";
     ctx.fillStyle = col; ctx.fillRect(cx + i, cy + j, 1, 1);
+  }
+  if (g.st === "daze") for (let k = 0; k < 3; k++) { // dazed: stars wheel over it
+    const a = time * 5 + k * 2.094, sx = Math.round(cx + Math.cos(a) * (G.r + 2)), sy = Math.round(cy - G.r + Math.sin(a) * 2);
+    ctx.fillStyle = (k + Math.floor(time * 8)) % 2 ? "#ffffff" : "#ffe14a";
+    ctx.fillRect(sx, sy - 1, 1, 3); ctx.fillRect(sx - 1, sy, 3, 1);
   }
   if (!hit) {                                        // two mandible stubs past its face, and its eye glowing on the beat
     ctx.fillStyle = "#cbb8ff";
@@ -739,29 +816,29 @@ function fineOval(x, y, rx, ry, color) {
   for (let j = -ry; j <= ry; j += q) { const w = Math.round(rx * Math.sqrt(1 - (j / ry) ** 2) * FINE) / FINE; ctx.fillRect(Math.round(x * FINE) / FINE - w, Math.round((y + TOP + j) * FINE) / FINE, 2 * w, q); }
 }
 function matronFine(g, G, x, y) {
-  const C = G.col, p = pal(), h = matronHead(g), open = g.open > 0, stun = g.stun > 0, on = Math.floor(time * 14) % 2;
+  const C = G.col, p = pal(), h = matronHead(g), stun = g.stun > 0, on = Math.floor(time * 14) % 2;
   drawCentered(litSprite("alpha_matron", p, h, g.flash > 0), x, y);
   const F = bodyAt(x, y, h, 3.6);
-  if (open) { fineDisc(F.x, F.y, 2.7, on ? "#ffffff" : C[0]); fineDisc(F.x, F.y, 1.7, "#ff3048"); fineDisc(F.x, F.y, 0.7, "#ffffff"); }
+  if (g.tell) { fineDisc(F.x, F.y, 2.7, on ? "#ffffff" : C[0]); fineDisc(F.x, F.y, 1.7, "#ff3048"); fineDisc(F.x, F.y, 0.7, "#ffffff"); }
   else if (stun) fineDisc(F.x, F.y, 1.5, on ? "#ffffff" : C[1]);
   else if (hivePulse > 0.3) fineDisc(F.x, F.y, 1.5, "#ffffff");
-  for (let k = 0; k < g.sacs.length; k++) {          // the egg sacs, swelling before they hatch, cracked once hit
+  for (let k = 0; k < g.sacs.length; k++) {          // the egg sacs, swelling before one is thrown, cracked once hit
     const sac = g.sacs[k]; if (sac.hp <= 0) continue;
     const P = matronSacPos(g, G, k), px = P.x - g.x + x, py = P.y - g.y + y;
     if (sac.flash > 0) { fineDisc(px, py, G.sacR + 0.5, "#ffffff"); continue; }
-    const swell = sac.hatch < 1.2 && !stun && !open && on;
+    const swell = g.tell && on;
     drawCentered(sprite(sac.hp < G.sacHp ? "alpha_sacHurt" : swell ? "alpha_sacBig" : "alpha_sac", p, false, true), px, py);
   }
   if (stun) fineStars(x, y, G);
-  if (open) pixRing(x, y, G.r + 3, C[0], Math.max(4, Math.round(24 * g.open / G.openSecs)), 1, time * 3);
 }
 function beetleFine(g, G, x, y) {
-  const on = Math.floor(time * 14) % 2, locked = g.st === "tell" || g.st === "fire" || g.recoil > 0, hit = g.flash > 0;
+  const on = Math.floor(time * 14) % 2, locked = beetleSpent(g), hit = g.flash > 0;
   drawCentered(litSprite("alpha_beetle", pal(), g.a, hit), x, y);
+  if (g.st === "daze") fineStars(x, y, G);
   if (hit) return;
   if (locked && on) for (const v of [-1.3, 0, 1.3]) { const V = bodyAt(x, y, g.a, -6.6, v); fineDisc(V.x, V.y, 1.5, "#ffffff"); }   // the vent, open to you
   const E = bodyAt(x, y, g.a, 3.7);
-  if (g.tell) coreFlare(E, 1.4, on ? "#ffffff" : "#ff3048"); else if (hivePulse > 0.3) fineDisc(E.x, E.y, 1, "#ffffff");
+  if (g.tell || g.st === "charge") coreFlare(E, 1.4, on ? "#ffffff" : "#ff3048"); else if (hivePulse > 0.3) fineDisc(E.x, E.y, 1, "#ffffff");
 }
 function stalkerFine(g, G, x, y, seen) {
   const C = G.col, on = Math.floor(time * 14) % 2, hit = g.flash > 0;
