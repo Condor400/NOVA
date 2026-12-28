@@ -247,8 +247,22 @@ const SPRITES = {
 		colors: { A: "#e8faff", M: "#a9c0d6", D: "#69798f", K: "#2c3a52", C: "player", B: "violet", b: "#5c45b4", E: "#ffb04a", F: "#defaff", G: "#0057c3" }
 	},
 
-	ship_sparrowFleet: {
+	ship_sparrow9: {
 		rows: [ // SPARROW
+			"....A....",
+			"....W....",
+			"...WCA...",
+			"..WACMA..",
+			".WMWCADA.",
+			"WMDMDMMDM",
+			"K.DMEKK.K",
+			"...KEK...",
+			"....E...."
+		]
+	},
+
+	ship_sparrowFleet: {
+		rows: [ // the Wingman's shapes (data/allies.js)
 			".....A.....",
 			".....W.....",
 			".....W.....",

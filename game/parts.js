@@ -9,6 +9,7 @@ const FIT_SHIPS = Object.keys(SHIP_PARTS.parts), FIT_SLOTS = SHIP_PARTS.slots.ma
 const FIT_ART = SHIP_PARTS.slots.filter(s => s.art !== false).map(s => s.id);      // the slots that show on the ship
 const FIT_ALL = Object.values(SHIP_PARTS.parts).flat(), FIT_PART = Object.fromEntries(FIT_ALL.map(p => [p.id, p]));
 const PART_SHIP = Object.fromEntries(FIT_SHIPS.flatMap(id => SHIP_PARTS.parts[id].map(p => [p.id, id])));      // { part id: the ship it is for }
+const SHAPE_PARTS = ALLIES.shapeArt.parts, ART_PART = Object.fromEntries([...FIT_ALL, ...SHAPE_PARTS].map(p => [p.id, p]));      // everything with art: the ships' parts, and those of the Wingman's shapes
 const fitChoices = (ship, slot) => SHIP_PARTS.parts[ship].filter(p => p.slot === slot);
 const fitStandard = (ship, slot) => fitChoices(ship, slot).find(p => p.standard).id;
 const partMax = id => FIT_PART[id].grow ? FIT_MAX : 1;
@@ -40,7 +41,7 @@ function partLevelsClean(v) {
 // the fit of a design's picked build; a part you don't own is replaced by the standard one
 const fitOf = d => Object.fromEntries(FIT_SLOTS.map(s => { const id = d.builds[d.build][s], own = partLevel(id) > 0 ? id : fitStandard(PART_SHIP[id], s); return [s, [own, partLevel(own)]]; }));
 const fitWith = (fit, id, lv) => ({ ...fit, [FIT_PART[id].slot]: [id, lv || Math.max(1, partLevel(id))] });
-const fitShip = fit => PART_SHIP[fit[FIT_SLOTS[0]][0]];            // the ship a fit is for
+const fitShip = fit => PART_SHIP[fit[FIT_SLOTS[0]][0]];            // the ship a fit is for (none: a shape of the Wingman's)
 function fitClean(v, ship) {                         // a run's saved fit for this ship (standard where a slot is missing), or null
   if (!v || typeof v !== "object" || !FIT_SHIPS.includes(ship)) return null;
   return Object.fromEntries(FIT_SLOTS.map(s => {
@@ -81,35 +82,35 @@ function shipGun(h, fit = shipFit(h)) {
 // ---------- art ----------
 // The Sparrow's own sprite cut into its standard parts (they have no art of their own), as grids of letters: { slot: rows }. k: dots per pixel (1 plain, 3 fine).
 function fitCut(rows, k) {
-  const n = rows.length, half = (n - 1) / 2, body = k > 1 ? 5 : 1;
-  const zone = (q, y) => y < 4 * k ? "nose" : q > body ? "wings" : y < 7 * k ? "core" : "engine";
+  const n = rows.length, half = (n - 1) / 2, body = k > 1 ? 5 : 1, nose = (n / k - 3) / 2, under = 2 * n / k - 2;       // the core is three pixels long, with as many before it as behind
+  const zone = (q, y) => y < nose * k ? "nose" : q > body ? "wings" : y < (nose + 3) * k ? "core" : "engine";
   const out = Object.fromEntries(FIT_ART.map(s => [s, rows.map((r, y) => Array.from(r, (c, x) => zone(Math.abs(x - half), y) === s ? c : "."))]));
-  if (k > 1) for (let y = 20; y < 28; y++) for (let i = 1; i <= 3; i++)          // the wings run on under the body, so a slimmer engine leaves no gap
+  if (k > 1) for (let y = under; y < under + 8; y++) for (let i = 1; i <= 3; i++)          // the wings run on under the body, so a slimmer engine leaves no gap
     for (const side of [-1, 1]) out.wings[y][half + side * (body + 1 - i)] = out.wings[y][half + side * (body + 1)];
   return out;
 }
 const fitArts = new Map();
 const fitKey = fit => FIT_ART.map(s => fit[s][0]).join();
-const fitPlain = fit => FIT_ART.every(s => FIT_PART[fit[s][0]].standard);      // looks like the ship's own sprite
+const fitPlain = fit => FIT_ART.every(s => ART_PART[fit[s][0]].standard);      // looks like the ship's own sprite
 // { plain, fine }: the ship's rows with these parts; all standard: exactly its own sprite
 function fitArt(fit) {
   const key = fitKey(fit);
   let a = fitArts.get(key);
   if (a) return a;
-  const name = SHIPS.find(h => h.id === fitShip(fit)).sprite, own = { plain: SPR[name].rows, fine: FINE_SPRITES[name].rows };
+  const ship = fitShip(fit), name = ship ? SHIPS.find(h => h.id === ship).sprite : ALLIES.shapeArt.sprite, own = { plain: SPR[name].rows, fine: FINE_SPRITES[name].rows };
   if (fitPlain(fit)) a = own;
   else {
     a = {};
     for (const [kind, k] of [["plain", 1], ["fine", 3]]) {
-      const cut = FIT_ART.some(s => !FIT_PART[fit[s][0]][kind]) && fitCut(own[kind], k), G = own[kind].map(r => Array(r.length).fill("."));
+      const cut = FIT_ART.some(s => !ART_PART[fit[s][0]][kind]) && fitCut(own[kind], k), G = own[kind].map(r => Array(r.length).fill("."));
       for (const s of ["wings", "engine", "core", "nose"]) {
-        const art = FIT_PART[fit[s][0]][kind];
+        const art = ART_PART[fit[s][0]][kind];
         (art ? art.rows : cut[s]).forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== ".") G[y + (art ? art.at : 0)][x] = r[x]; });
       }
       a[kind] = G;
     }
-    const at = FIT_PART[fit.guns[0]].gunAt;
-    const rack = FIT_PART[fit.guns[0]].rackAt;
+    const at = ART_PART[fit.guns[0]].gunAt;
+    const rack = ART_PART[fit.guns[0]].rackAt;
     if (rack) for (const side of [-1, 1]) fitRack(a, side, rack);
     if (at) for (const q of [].concat(at)) for (const side of [-1, 1]) fitGun(a, side, q);
     a = { plain: a.plain.map(r => r.join("")), fine: a.fine.map(r => r.join("")) };
@@ -140,7 +141,7 @@ function fitRack(a, side, at) {
   }
 }
 // where trim and stripes go on a fitted ship: data/shipyard.js, with what its parts say instead
-const fitGuides = fit => Object.assign({}, SHIPYARD.ships[fitShip(fit)], ...FIT_ART.map(s => FIT_PART[fit[s][0]].guides));
+const fitGuides = fit => Object.assign({}, SHIPYARD.ships[fitShip(fit)] || ALLIES.shapeArt.guides, ...FIT_ART.map(s => ART_PART[fit[s][0]].guides));
 
 // ---------- the PARTS page ----------
 const LEGEND_COL = "#ffd23a";
