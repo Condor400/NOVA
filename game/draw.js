@@ -564,13 +564,12 @@ function draw() {
     if (e.age < RAID.safeSecs && Math.floor(time * 16) % 2) continue;
     const R = raiderDef(e.kind);
     const img = sprite((R.sprite || e.kind) + anim, p, R.flip ? e.vx < 0 : false, true);
-    const ey = e.escort ? e.y : wrapY(e.y), A = e.elite ? AFFIX[e.elite] : null, ea = A ? eliteAlpha(e) : 1;
+    const ey = e.escort ? e.y : wrapY(e.y), A = e.elite ? AFFIX[e.elite] : null;
     if (A) {                                       // an elite: a ring in its affix's color (SHIELDED: solid while the shield holds)
-      ctx.globalAlpha = ea;
       if (A.hp && e.hp > R.hp + (e.shell || 0)) pixRing(e.x, ey, enemyRadius(e) + 3, Math.floor(time * 6) % 2 ? "#ffffff" : A.col, 24);
       else if (Math.floor(time * 8 + e.x) % 3) pixRing(e.x, ey, enemyRadius(e) + 2, A.col, 14);
     }
-    if (e.cmd && ea > 0.5) {                       // a formation COMMANDER: a gold chevron over it
+    if (e.cmd) {                                   // a formation COMMANDER: a gold chevron over it
       ctx.fillStyle = Math.floor(time * 4) % 2 ? "#ffffff" : "#ffd23a";
       const cx = Math.round(e.x), cy = Math.round(ey - enemyRadius(e) - 6) + TOP;
       if (FINE > 1) fineChevron(e.x, ey - enemyRadius(e) - 6 + TOP, 0, -1, 2.4);
@@ -579,15 +578,14 @@ function draw() {
     const shl = shellLeft(e);
     if (shl > 0) {                                 // b63: chitin plates (def.shell): a thick rim of shell that cracks off
       const SC = ENEMY_DATA.shellCol || ["#cbb8ff", "#6a54a8"];
-      ctx.globalAlpha = ea;
       pixRing(e.x, ey, enemyRadius(e) + 1.5, SC[1], 16, 2, e.age * 0.6);
       pixRing(e.x, ey, enemyRadius(e) + 1.5, SC[0], 8, 1, e.age * 0.6);
       ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * ea * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a CLOAKED elite is see-through; a broken wingman blinks
+    ctx.globalAlpha = (e.flash > 0 ? 0.4 : 1) * (e.broken > 0 && Math.floor(time * 10) % 2 ? 0.5 : 1);    // a Warden flickers when a shot dents it; a broken wingman blinks
     drawCentered(img, e.x, ey);
     ctx.globalAlpha = 1;
-    if (!e.pylon && hivePulse > 0 && ea > 0.5) {   // b62: its core glows on the hive heartbeat
+    if (!e.pylon && hivePulse > 0) {   // b62: its core glows on the hive heartbeat
       ctx.globalAlpha = hivePulse * 0.7; ctx.fillStyle = "#ffffff";
       const cx = Math.round(e.x), cy = Math.round(ey) + TOP;
       if (FINE > 1) fineDisc(e.x, ey, 1.2, "#ffffff"); else ctx.fillRect(cx - 1, cy, 3, 1), ctx.fillRect(cx, cy - 1, 1, 3);

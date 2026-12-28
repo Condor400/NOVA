@@ -92,10 +92,9 @@ function drawGlows(p) {
   if (!(G > 0) || state === "title") return;
   ctx.globalCompositeOperation = "lighter";
   for (const g of gems) if (g.life >= 1.5) glowAt(g.x, g.y, g.crate || g.core ? 13 : 10, g.crate ? "#ffd23a" : g.core ? CORE_COL : p.gem, G * 0.7);
-  for (const e of raiders) {                         // alien cores, brighter on the hive's heartbeat; a cloaked one gives nothing away
+  for (const e of raiders) {                         // alien cores, brighter on the hive's heartbeat
     if (e.age < RAID.safeSecs) continue;
-    const ea = e.elite ? eliteAlpha(e) : 1;
-    if (ea > 0.5) glowAt(e.x, e.escort ? e.y : wrapY(e.y), enemyRadius(e) * 2.2, raiderCol(e.kind), G * (0.4 + hivePulse * 0.4) * ea);
+    glowAt(e.x, e.escort ? e.y : wrapY(e.y), enemyRadius(e) * 2.2, raiderCol(e.kind), G * (0.4 + hivePulse * 0.4));
   }
   for (const f of flitters) if (f.age >= FLIT_SAFE) glowAt(f.x, f.y, 6, ENEMY_COL.flitter[0], G * 0.5);
   for (const g of alphaList()) if (!(g.cloak > 0.1) && !g.jump) glowAt(g.x, g.y, g.D.r * 2, ENEMY_COL[g.kind][0], G * (0.4 + hivePulse * 0.3));

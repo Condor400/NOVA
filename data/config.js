@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 208,
+	balance: 209,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1838,7 +1838,7 @@ const NOVA_CONFIG = {
 		pairSecs: 4,
 		depths: [
 			{ atOnce: 0, moreHeat: 0, encounter: 0, calmEncounter: 0, escort: 0, pair: false },
-			{ atOnce: -1, raiders: 0.8, rocks: 0.7, xl: -2, moreHeat: 1, encounter: 0.25, calmEncounter: 1, escort: 1, pair: false },
+			{ atOnce: 1, raiders: 1.3, rocks: 0.7, xl: -2, moreHeat: 1, encounter: 0.25, calmEncounter: 1, escort: 1, pair: false },
 			{ atOnce: 2, moreHeat: 2, encounter: 0.3, calmEncounter: 1, escort: 0, pair: true },
 		],
 	},
