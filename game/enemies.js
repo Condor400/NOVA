@@ -100,8 +100,9 @@ function refillSize() {
   if (wave >= H.from && u < C.refill + H.refill) return HUGE;
   return wave >= MET.xlFromWave && Math.random() < MET.refillXL ? XL : 0;
 }
-// break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble a small one; returns the new pieces
-function breakRock(i, hitVX, hitVY) {
+// break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble a small one; returns the new pieces.
+// into: the sizes it leaves instead ([]: only dust)
+function breakRock(i, hitVX, hitVY, into) {
   const r = rocks[i];
   rocks.splice(i, 1);
   const p = pal(), kids = [];
@@ -112,7 +113,7 @@ function breakRock(i, hitVX, hitVY) {
   if (t <= 0) sfx.big(); else if (t === 1) sfx.mid(); else sfx.small();
   if (r.size !== SMALL) {
     const dir = Math.atan2(r.vy + (hitVY || 0) * MET.hitPush, r.vx + (hitVX || 0) * MET.hitPush);
-    const sizes = rockPieces(r.size), n = sizes.length, off = r.size >= HUGE ? ROCK_SIZES[r.size] / 4 : 0;
+    const sizes = into || rockPieces(r.size), n = sizes.length, off = r.size >= HUGE ? ROCK_SIZES[r.size] / 4 : 0;
     sizes.forEach((kid, k) => {
       const a = n < 2 ? dir : dir + MET.splitAngle * (2 * k / (n - 1) - 1);   // spread evenly across +-splitAngle
       const c = makeRock(kid, wrapX(r.x + Math.cos(a) * off), wrapY(r.y + Math.sin(a) * off), a, r.iron); rocks.push(c); kids.push(c);
@@ -135,15 +136,15 @@ function shatterRock(i) {
   }
 }
 // the player broke meteor i (with a shot, an orbiter, an ability or by ramming it): points and XP
-function scoreBreak(i, vx, vy) {
+function scoreBreak(i, vx, vy, into) {
   const r = rocks[i], sz = r.size, mul = speedMul();
   const pts = Math.round(ROCK_POINTS[sz] * (r.iron ? IRON_MULT : 1) * mul);
   const got = addScore(pts, "meteor"); if (mul > 1 || r.iron) popup(r.x, r.y - 6, got); statKill(ROCK_NAMES[sz] + " meteor"); prXP(1); medalRock(r.x, r.y);
   breakTimes.push(time); while (breakTimes.length && breakTimes[0] < time - SLIDE_SECS) breakTimes.shift();
   if (breakTimes.length >= SLIDE_COUNT) unlock("slide");
-  const kids = breakRock(i, vx, vy);
+  const kids = breakRock(i, vx, vy, into);
   const st = S();
-  if (sz === 0 && kids.length && Math.random() < st.chainChance) {   // Fracture Chain: a piece crumbles at once
+  if (sz === 0 && !into && kids.length && Math.random() < st.chainChance) {   // Fracture Chain: a piece crumbles at once
     const k = rocks.indexOf(kids[0]);
     if (k >= 0) scoreBreak(k, 0, 0);
   }
@@ -155,12 +156,22 @@ function scoreBreak(i, vx, vy) {
   }
   return sz;
 }
+// what a star's beam, flare or shard leaves of a meteor: it burns down one size, and big, medium and small ones are gone (no pieces)
+const burnInto = size => size === XL ? [0] : size > XL ? [size - 1] : [];
+// a meteor pushed past its size's top speed slows back to it (MET.settle). Not while something is throwing or carrying it
+function settleRock(r, dt) {
+  if (r.free > 0) { r.free -= dt; return; }
+  if (r.meal || r.spat > 0 || r.hurl > 0) return;
+  const sp = Math.hypot(r.vx, r.vy), top = ROCK_SPEED[r.size][1] * SEC().rockSpeed;
+  if (sp > top) { const k = (top + (sp - top) * Math.exp(-MET.settle * dt)) / sp; r.vx *= k; r.vy *= k; }
+}
 function updateRocks(dt) {
   for (let i = rocks.length - 1; i >= 0; i--) {
     const r = rocks[i];
     if (r.flash > 0) r.flash -= dt;
     if (r.meal && !(boss && boss.kind === "maw" && boss.inhale > 0)) r.meal = false;   // b23: only while the Maw is inhaling
     if (r.spat > 0 && (r.spat -= dt) <= 0) { r.vx *= r.spatKeep || 0.25; r.vy *= r.spatKeep || 0.25; }   // b76: a spat-back meteor slows to a drift
+    settleRock(r, dt);
     if (r.size === SMALL) {                         // small meteors leave the field instead of wrapping
       r.x += r.vx * dt; r.y += r.vy * dt;
       const m = ROCK_SIZES[SMALL] / 2 + 1;
@@ -510,13 +521,13 @@ function swarmKilled(e, byPlayer) {
 }
 let stackT = 0;                                    // seconds since the last raider kill (the wave stacks up: RAID.stackEvery)
 const stackExtra = () => Math.min(RAID.stackMax || 0, Math.floor(stackT / (RAID.stackEvery || 1e9)));
-const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + diveRules(wave).atOnce + crowdExtra() + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
+const raiderMax = () => boss || bossT > 0 ? 0 : Math.min(RAID.atOnce.find(([w]) => wave >= w)[1] + SEC().atOnce + diveRules(wave).atOnce + crowdExtra() + (formWave ? FORM.extraAtOnce : 0) + stackExtra(), Math.max(raiders.length, raidersLeft));   // never more than the wave still needs
 function enemyDelay() { const d = RAID.spawnDelay; return (Math.max(d.min, d.start + wave * d.perWave) + rnd(0, d.random)) * S().raiderDelay * SEC().raiderDelay; }
-const enemyShotsMax = () => Math.min(RAID.shotsAtOnce + Math.floor((wave - 1) / RAID.shotsGrowEvery), RAID.shotsAtOnceMax);
+const enemyShotsMax = () => RAID.shotsAtOnce.find(([w]) => wave >= w)[1];
 const fireSlow = () => wave >= RAID.lateFireWave ? RAID.lateFireSlow : 1;
 function raiderKind() {
   const o = ENEMY_DATA.needleOdds;
-  if (ENEMIES.needle && Math.random() < clamp(o.base + (wave - 1) * o.perWave + runScore() * o.perScore, o.min, o.max)) return "needle";
+  if (ENEMIES.needle && Math.random() < clamp(o.base + (wave - 1) * o.perWave, o.min, o.max)) return "needle";
   const pool = Object.keys(ENEMIES).filter(k => (ENEMIES[k].weight || 0) > 0 && wave >= (ENEMIES[k].fromWave || 1));
   let r = Math.random() * pool.reduce((t, k) => t + ENEMIES[k].weight, 0);
   for (const k of pool) { r -= ENEMIES[k].weight; if (r < 0) return k; }
@@ -696,7 +707,7 @@ function raiderFire(e, R, toShip) {
   const spd = RAID.shotSpeed * (fireEarly(F) ? F.early.speed : F.speed || 1);
   if (F.aim === "player") {
     let err = F.spread || 0;
-    if (F.spreadPerWave || F.spreadPerScore) err = Math.max(F.spreadMin || 0, err - wave * (F.spreadPerWave || 0) - runScore() * (F.spreadPerScore || 0));
+    if (F.spreadPerWave) err = Math.max(F.spreadMin || 0, err - wave * F.spreadPerWave);
     raiderShot(e, toShip + rnd(-err, err), spd);
   } else raiderShot(e, Math.random() * Math.PI * 2, spd);
 }

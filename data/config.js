@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 195,
+	balance: 196,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1827,7 +1827,7 @@ const NOVA_CONFIG = {
 	//     attack   what it fires into the field (game/corner.js): the first after first s, then every every[0..1] s, marked warn s ahead. n shots, gap s apart:
 	//              fan: rows of `lanes` shards over the whole field, every other row in the gaps. speed px/s, r px, cause: its name in the run stats
 	//              flares: wedges arc radians wide, each marked where your ship is, their front at speed px/s. One takes your shield, or shoves you
-	//              push px/s and burns `fuel` of a full tank. It throws meteors outward at rock px/s
+	//              push px/s and burns `fuel` of a full tank. Small and medium meteors burn up in it, bigger ones get rock px/s outward
 	//     beams    how many beams, spread evenly (0: none)
 	//     spread   radians between two beams instead. Every burn takes a new line, one beam on your ship
 	//     beamW    px wide (left out: AREAS.events.pulsar.beamW)
@@ -1871,7 +1871,7 @@ const NOVA_CONFIG = {
 				dive: { body: 9, corner: 0, spread: 0, drift: { speed: 24, span: [0.22, 0.78], turn: 14, bob: [36, 12] }, tilt: 0.55, sway: [0.08, 6], wave: { amp: 0.03, len: 240, rate: 0.25 }, on: 4.5 } },
 			{
 				spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
-				attack: { kind: "flares", first: 3.5, every: [5.5, 7.5], warn: 1.2, n: 3, gap: 0.75, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 60 },
+				attack: { kind: "flares", first: 3.5, every: [5.5, 7.5], warn: 1.2, n: 3, gap: 0.75, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 },
 				dive: { body: 0, corner: 0, dust: null, attack: null, burst: { every: [5.5, 7], warn: 1.6, speed: 260, ship: 70, rock: 45, far: 0.6 }, tether: { first: 3, most: 2, every: [2.5, 4], reach: 260, clear: 60, grab: 0.9, swing: 4.5, warn: 0.7, orbit: [80, 170], speed: 170, spinUp: 2.5, throw: 190, fly: 1.6, after: 60 } },
 			},
 		],

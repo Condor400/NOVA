@@ -74,6 +74,7 @@ const MAGNETAR = {
         const sp = Math.hypot(r.vx, r.vy); if (sp > T.after) { r.vx *= T.after / sp; r.vy *= T.after / sp; }
         continue;
       }
+      r.free = 0.1;                                  // it keeps the tether's speed
       if (q.ph === "thrown" && Math.random() < dt * 50) particles.push({ x: r.x + rnd(-5, 5), y: r.y + rnd(-5, 5), vx: 0, vy: 0, life: 0.4, color: "#6ae0ff" });
       const rad = ROCK_SIZES[r.size] / 2 - 1;        // it flattens the aliens it hits: your kills
       for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && wdist(e.x, wrapY(e.y), r.x, r.y) < rad + enemyRadius(e)) { spark(e.x, wrapY(e.y), "#ffffff", 12, 60); killEnemy(e, true); }

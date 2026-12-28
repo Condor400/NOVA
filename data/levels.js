@@ -21,12 +21,12 @@ const LEVELS = {
     // One list per size: [piece size, chance] per piece; the first is always 1 so something is left. A missed
     // piece crumbles to dust (no points). small: [] (it crumbles).
     split: [
-      [[1, 1], [1, 0.85]],                             // big      -> medium + 85% another medium
-      [[2, 1], [2, 0.8]],                              // medium   -> small + 80% another small
+      [[1, 1], [1, 0.7]],                              // big      -> medium + 70% another medium
+      [[2, 1], [2, 0.6]],                              // medium   -> small + 60% another small
       [],                                              // small    -> dust
-      [[0, 1], [0, 0.8]],                              // XL       -> big + 80% another big
-      [[3, 1], [0, 0.7], [0, 0.35]],                   // HUGE     -> XL + 70% a big + 35% another big
-      [[4, 1], [3, 0.55], [0, 0.45]],                  // COLOSSAL -> HUGE + 55% an XL + 45% a big
+      [[0, 1], [0, 0.5]],                              // XL       -> big + 50% another big
+      [[3, 1], [0, 0.3]],                              // HUGE     -> XL + 30% a big
+      [[4, 1], [0, 0.4]],                              // COLOSSAL -> HUGE + 40% a big
     ],
     // b67: the two new giants on the field. They take a big meteor's slot (the field total doesn't grow).
     //   from: first wave, every: +1 every N waves after, max: most per wave (same on every screen), refill: chance a refill comes as one
@@ -45,7 +45,10 @@ const LEVELS = {
     spawn: { field: true, laneClear: 34, sides: false },
     aimSpread: 0.9,                                    // rad: a piece heads off within this of the way it was sent
     splitAngle: 0.8, hitPush: 0.08,                    // rad between the two pieces; share of the shot's speed that pushes them
-    shatterPieces: [4, 0, 0, 8, 10, 12], shatterSpeed: 1.25,   // a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many smalls, this much faster
+    shatterPieces: [2, 0, 0, 3, 4, 5], shatterSpeed: 1,   // a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many smalls, at x their speed
+    // settle: a meteor that gravity, a blast or a flare has pushed past its size's top speed (`speed` above) loses this share of the
+    // extra every second, so it slows back to a drift instead of keeping every push. 0: it never slows
+    settle: 0.9,
     ironFromWave: Infinity, ironHp: [3, 2, 1, 4, 5, 6], ironMult: 2,   // iron meteors: off (code kept for old saves)
   },
 
@@ -55,9 +58,9 @@ const LEVELS = {
   raiders: {
     perWave: 4, perWaveStep: 2, perWaveMax: 40,        // raiders to down: 4, +2 a wave (x field size), up to 40
     atOnce: [[12, 5], [8, 4], [4, 3], [2, 2], [1, 1]], // [from wave, raiders on screen at once]
-    shotsAtOnce: 1, shotsAtOnceMax: 3, shotsGrowEvery: 4,   // enemy shots on screen: 1, +1 every 4 waves, up to 3
+    shotsAtOnce: [[10, 3], [7, 2], [1, 1]],            // [from wave, enemy shots on screen at once] (bosses and elites like the Matron have their own)
     shotSpeed: 105, shotLife: 1.5,
-    groupWave: 3, group3Wave: 6, groupChance: 0.45,    // group-capable raiders may come 2 (wave 3) or 2-3 (wave 6) at once
+    groupWave: 3, group3Wave: 7, groupChance: 0.45,    // group-capable raiders may come 2 (wave 3) or 2-3 (wave 7) at once
     safeSecs: 0.4,                                     // after entering: can't hit or be hit
     spawnDelay: { start: 3.5, perWave: -0.15, min: 1.2, random: 1.5 },
     lateFireWave: 11, lateFireSlow: 1.35,              // from wave 11 raiders fire 35% less often
