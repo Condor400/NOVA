@@ -112,7 +112,7 @@ Seven **legendary parts** (`legend` in `data/parts.js`) come from the other ship
 
 ## Orbiters
 
-Orbiters are drones that circle your ship and block one hit each. Each ship carries its own, like its boons: `orbiters: ["attack", "shield"]` on the ship in `data/config.js`, at most 2. A ship launches with all of them, and lost ones come back when you respawn and at the start of the next sector (not in a NO RESUPPLY sector). A respawn also puts the shield back up on ships that have one, except in a NO SHIELD sector.
+Orbiters are drones that circle your ship and block one hit each. Each ship carries its own, like its boons: `orbiters: ["attack", "shield"]` on the ship in `data/config.js`, at most 2. A ship launches with all of them, and lost ones come back when you respawn and at the start of the next sector. A respawn also puts the shield back up on ships that have one.
 
 Classes are in `ENEMY_DATA.orbiters.classes` (`data/enemies.js`):
 

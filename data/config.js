@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 211,
+	balance: 212,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1825,7 +1825,6 @@ const NOVA_CONFIG = {
 	// depths: the extra rules of the first expedition, then of the mission (a row past those is only reached from the developer menu).
 	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows (below 0: fewer)
 	//   raiders, rocks, xl   x aliens in a wave, x big meteors, + XL meteors, like an area's (left out: no change)
-	//   moreHeat   heat modifiers added to every wave but the boss's, from its row's `dive` list (AREAS.route)
 	//   encounter  chance of a random encounter (wormholes) on a wave with a star that leaves room for one (AREAS.star.roomy)
 	//   calmEncounter  the same on a calm wave, one with no star and no boss (0: none, 1: always)
 	//   escort     elite aliens that fly in with each mini boss
@@ -1837,9 +1836,9 @@ const NOVA_CONFIG = {
 		homeSecs: 3.5,
 		pairSecs: 4,
 		depths: [
-			{ atOnce: 0, moreHeat: 0, encounter: 0, calmEncounter: 0, escort: 0, pair: false },
-			{ atOnce: 1, raiders: 1.3, rocks: 0.7, xl: -2, moreHeat: 1, encounter: 0.25, calmEncounter: 1, escort: 1, pair: false },
-			{ atOnce: 2, moreHeat: 2, encounter: 0.3, calmEncounter: 1, escort: 0, pair: true },
+			{ atOnce: 0, encounter: 0, calmEncounter: 0, escort: 0, pair: false },
+			{ atOnce: 1, raiders: 1.3, rocks: 0.7, xl: -2, encounter: 0.25, calmEncounter: 1, escort: 1, pair: false },
+			{ atOnce: 2, encounter: 0.3, calmEncounter: 1, escort: 0, pair: true },
 		],
 	},
 

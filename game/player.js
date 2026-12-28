@@ -46,8 +46,8 @@ function makeStars() {
 }
 
 // ---------- ship ----------
-// does the ship's own shield start up here? (every wave and every respawn, unless the sector is NO SHIELD)
-const shipShieldReady = () => S().shield > 0 && !SEC().noShield;
+// does the ship's own shield start up here? (every wave and every respawn)
+const shipShieldReady = () => S().shield > 0;
 // where a new ship launches: the middle of the field, below the pulsar when that sits there, or high up over the black hole.
 // id: the event to launch beside (the running one)
 function launchSpot(id = evt && evt.id) {
@@ -297,7 +297,7 @@ const sigGun = () => { const C = gunWeapon().charged; return C && !C.only ? C : 
 // hits a bolt takes: a share of the rounds the gun fires while it re-arms, so a hit from a slow gun fills more than one from a fast gun
 function sigNeed(w = gunWeapon()) {
   const C = w.charged;
-  return Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * S().boltRearm;
+  return Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * S().boltRearm * ((missionAt(wave) || {}).boltLoad || 1);   // boltLoad: a mission's rule (data/salvage.js)
 }
 const sigFull = () => sigMeter >= sigNeed() - 1e-6;
 // shot s hit an alien or a boss (collide() in game/combat.js). Bolts, allies, orbiters and abilities fill nothing

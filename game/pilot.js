@@ -229,11 +229,11 @@ function medalGem() {
 // the wave is cleared (before the gates open)
 function medalSectorClear() {
   if (!medalRun) return;
-  const heat = areaHeat.length;
+  const star = areaHeat.some(h => h.event), heat = areaHeat.some(h => !h.event);
   if (!waveLost) { medal("clean"); pilotEvent("clean"); }
-  if (heat >= 2) medal("heatrun");
-  if (heat >= 3 && !waveLost) medal("trial");
-  if (heat > 0) pilotEvent("heatClear");
+  if (heat) medal("heatrun");
+  if (heat && !waveLost) medal("trial");
+  if (star) pilotEvent("heatClear");
   pilotEvent("area." + area.id);
 }
 // n waves cleared in a row without losing a ship (game/main.js counts them; RESUME keeps the count)

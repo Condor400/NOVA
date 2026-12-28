@@ -15,8 +15,7 @@ const AREAS = {
   // ===================================================================
   // THE ROUTE: one row per wave of the expedition, in order. A mission goes through the same rows again.
   //   name:  the wave's name, at its wormhole and on its banner (none on a boss's row: the boss is announced instead)
-  //   area:  one of `types` below   heat: ids of the `heat` list below. One your ship lacks the part for
-  //          (NO SHIELD on a ship without one) is left out
+  //   area:  one of `types` below   heat: ids of the `heat` list below
   //   gate:  where the wormhole to it opens: "left", "right" or "top". With no gate the wave starts by itself:
   //          an act's opening wave after the boss (or the depot), and a boss after its act's 4th wave
   //   depot: true = the SUPPLY DEPOT comes after this wave, on the expedition and on a mission
@@ -25,27 +24,26 @@ const AREAS = {
   //          (`heat` below). Keep it off waves with a superflare, where a pair would carry you out of cover
   //   alert: true = the wormhole to this wave opens with a warning sound
   //   diveName, diveArea, diveHeat: its name, area and heat on dives (none: the same)
-  //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
+  //   bonus, diveBonus: added to the wave's score multiplier (0.25 = +25%), on the expedition and on dives: later waves pay more
   // ===================================================================
-  heatMax: 3,
   route: [
     // ACT I
     { name: "DYING STAR", diveName: "NEUTRON PAIR", area: "field", heat: [] },
-    { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: ["swift"], gate: "left" },
-    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: ["rush"], gate: "right", dive: ["elite"], encounter: "wormholes" },
-    { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: ["swarm"], gate: "top", dive: ["dense", "elite"] },
+    { name: "TWO SUNS", diveName: "RIPPLES", area: "ore", heat: [], bonus: 0.25, diveBonus: 0.5, gate: "left" },
+    { name: "SOLAR FLARES", diveName: "DEATH SPIRAL", area: "raid", heat: [], bonus: 0.2, diveBonus: 0.5, gate: "right", encounter: "wormholes" },
+    { name: "SUPERFLARE", diveName: "KILONOVA", area: "field", heat: [], bonus: 0.3, diveBonus: 0.5, gate: "top" },
     { area: "field", heat: [] },
     // ACT II
-    { name: "THE CALM", area: "calm", heat: [], dive: ["swift"], encounter: "wormholes" },
-    { name: "RED SUN", diveName: "MAGNETIC FIELD", area: "field", heat: [], diveArea: "comet", diveHeat: [], gate: "left", dive: ["swarm", "elite"], alert: true },
-    { name: "EMBERS", diveName: "PULSAR", area: "ore", heat: ["rush"], diveHeat: ["rush", "elite"], gate: "right", dive: ["swarm"], encounter: "wormholes" },
-    { name: "EMBER STORM", diveName: "LIGHTNING TETHERS", area: "rift", heat: [], diveHeat: ["dense"], gate: "top", dive: ["elite"] },
+    { name: "THE CALM", area: "calm", heat: [], diveBonus: 0.25, encounter: "wormholes" },
+    { name: "RED SUN", diveName: "MAGNETIC FIELD", area: "field", heat: [], diveArea: "comet", diveBonus: 0.55, gate: "left", alert: true },
+    { name: "EMBERS", diveName: "PULSAR", area: "ore", heat: [], diveHeat: ["elite"], bonus: 0.2, diveBonus: 0.5, gate: "right", encounter: "wormholes" },
+    { name: "EMBER STORM", diveName: "LIGHTNING TETHERS", area: "rift", heat: [], bonus: 0.25, diveBonus: 0.75, gate: "top" },
     { area: "field", heat: [], depot: true },
     // ACT III
-    { name: "THE LULL", diveName: "THE DARK", area: "calm", heat: [], encounter: "wormholes" },
-    { name: "SHOCKWAVE", diveName: "CAPTURED STAR", area: "ore", heat: ["elite"], diveArea: "comet", diveHeat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: true },
-    { name: "TWIN SHOCKWAVES", diveName: "TIDAL DISRUPTION", area: "field", heat: ["rush"], diveArea: "raid", diveHeat: ["drones", "swift"], gate: "right" },
-    { name: "TWIN SUPERFLARES", diveName: "FED QUASAR", area: "field", heat: ["swarm"], diveArea: "rift", diveHeat: ["swarm", "rush"], gate: "top" },
+    { name: "THE LULL", diveName: "THE DARK", area: "calm", heat: [], diveBonus: 0.25, encounter: "wormholes" },
+    { name: "SHOCKWAVE", diveName: "CAPTURED STAR", area: "ore", heat: ["elite"], diveArea: "comet", diveBonus: 0.55, gate: "left", alert: true },
+    { name: "TWIN SHOCKWAVES", diveName: "TIDAL DISRUPTION", area: "field", heat: [], diveArea: "raid", bonus: 0.2, diveBonus: 0.75, gate: "right" },
+    { name: "TWIN SUPERFLARES", diveName: "FED QUASAR", area: "field", heat: [], diveArea: "rift", bonus: 0.55, diveBonus: 0.75, gate: "top" },
     { area: "field", heat: [] },
   ],
   // the three acts, `route.length / 3` waves each. palette: the sky and meteor colors, by name (data/palette.js)
@@ -170,23 +168,14 @@ const AREAS = {
   },
 
   // ===================================================================
-  // HEAT MODIFIERS: extra danger for extra score.
+  // HEAT MODIFIERS: extra danger for extra score. At most one on a wave, and few waves have one: the star is the main event (Connor).
   //   bonus: added to the score multiplier (0.25 = +25%)
-  //   needs: only offered when your ship has it ("shield", "orbiters")
   //   rockSpeed / shotSpeed / raiders / raiderDelay / rocks: multipliers
-  //   noShield: the ship's shield starts down (also after a respawn)   noOrbiters: lost orbiters don't come back this sector (not from iridium or a respawn)
   //   flitters: + Flitter flocks
   //   elites: x elite raider odds
   // ===================================================================
   heat: [
-    { id: "swift", name: "SWIFT ROCKS", bonus: 0.25, rockSpeed: 1.3 },
-    { id: "swarm", name: "SWARM", bonus: 0.3, raiders: 1.25 },
-    { id: "rush", name: "HIVE RUSH", bonus: 0.2, raiderDelay: 0.7 },
-    { id: "dense", name: "DENSE FIELD", bonus: 0.2, rocks: 1.3 },
-    { id: "flock", name: "LARVA BLOOM", bonus: 0.25, flitters: 1 },
-    { id: "bare", name: "NO SHIELD", bonus: 0.3, noShield: true, needs: "shield" },
-    { id: "drones", name: "NO RESUPPLY", bonus: 0.25, noOrbiters: true, needs: "orbiters" },
-    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 3 },
+    { id: "elite", name: "ELITE GUARD", bonus: 0.3, elites: 2 },
     // SECTOR EVENTS (b38): heat entries with event: are never rolled as ordinary heat. They come
     // from the corner star (AREAS.star below), and their rules live in AREAS.events / game/events.js.
     // They pay nothing themselves (bonus 0): the star pays once, at the end of each act.
@@ -233,23 +222,23 @@ const AREAS = {
     // calm wave, three waves that build one idea, then the boss. All three hold the same small neutron star.
     //   event    what its three waves hold. Their stages are blocks.<id> of that event (CFG.pulsar), easiest first
     //   palette  the sky and meteor colors, by name
-    //   rows     its four waves: name, area and heat like the route's
+    //   rows     its four waves: name, area, heat and bonus like the route's
     blocks: {
       drift: { event: "pulsar", palette: "act2", rows: [
         { name: "FAINT SIGNAL", area: "calm", heat: [] },
-        { name: "DRIFTING STAR", area: "field", heat: ["swarm"] },
-        { name: "BENT LIGHT", area: "ore", heat: ["rush"] },
-        { name: "DEEP WELL", area: "rift", heat: ["elite"] }] },
+        { name: "DRIFTING STAR", area: "field", heat: [], bonus: 0.3 },
+        { name: "BENT LIGHT", area: "ore", heat: [], bonus: 0.2 },
+        { name: "DEEP WELL", area: "rift", heat: ["elite"], bonus: 0.25 }] },
       flares: { event: "pulsar", palette: "act2", rows: [
         { name: "STATIC", area: "calm", heat: [] },
-        { name: "FIRST FLARE", area: "field", heat: ["rush"] },
-        { name: "TWIN FLARES", area: "ore", heat: ["swarm"] },
-        { name: "GIANT FLARES", area: "field", heat: ["dense", "elite"] }] },
+        { name: "FIRST FLARE", area: "field", heat: [], bonus: 0.2 },
+        { name: "TWIN FLARES", area: "ore", heat: [], bonus: 0.3 },
+        { name: "GIANT FLARES", area: "field", heat: ["elite"], bonus: 0.2 }] },
       storm: { event: "pulsar", palette: "act2", rows: [
         { name: "LONG ORBIT", area: "calm", heat: [] },
-        { name: "RESTLESS STAR", area: "ore", heat: ["swift"] },
-        { name: "RUNAWAY STAR", area: "raid", heat: ["elite"] },
-        { name: "STARQUAKE", area: "field", heat: ["swarm", "dense"] }] },
+        { name: "RESTLESS STAR", area: "ore", heat: [], bonus: 0.25 },
+        { name: "RUNAWAY STAR", area: "raid", heat: [], bonus: 0.3 },
+        { name: "STARQUAKE", area: "field", heat: [], bonus: 0.5 }] },
     },
     pay: { points: 2500 },
     arrive: { burst: 2.4, supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4, collapse: 4 }, fade: 1.1, bossSecs: 0.7,
