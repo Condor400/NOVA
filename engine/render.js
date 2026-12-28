@@ -330,9 +330,6 @@ function fineRock(size, seed, frame, p) {
 const text = (str, x, y, color, sc = 1, align = "left") => drawText(ctx, str, x, y, color, sc, align);
 
 // draw an image centered at (x, y) in play space, with copies across the wrap edges
-function drawAt(img, x, y) {                  // no wrap copy (small meteors fly off the edge)
-  drawCentered(img, x, y);
-}
 // a sprite centered on (x, y) in play space, no wrap; fine art moves in fine steps
 function drawCentered(img, x, y) {
   const K = img.fine || 1, w = img.width / K, h = img.height / K;

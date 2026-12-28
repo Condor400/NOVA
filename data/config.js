@@ -64,7 +64,7 @@ const NOVA_CONFIG = {
 		shotSpeed: { base: 180, min: 60 }, // px/s
 		shotLife: { base: 0.75, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
-		pierce: { base: 0, min: 0 }, // > 0: shots fly through small meteors
+		pierce: { base: 0, min: 0 }, // > 0: shots fly through medium meteors
 		boltRearm: { base: 1, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm) and the hits it takes (sigMeter)
 		boltDamage: { base: 0, min: 0, round: "floor" }, // extra damage per signature bolt hit
 		// ability slot
@@ -74,7 +74,7 @@ const NOVA_CONFIG = {
 		// defense
 		shield: { base: 0, min: 0 }, // > 0: a shield takes the first hit each wave, and is back up after a respawn
 		extraLives: { base: 0, min: 0, round: "round" }, // spare ships on top of economy.startLives
-		plating: { base: 0, min: 0 }, // > 0: KINETIC PLATING, small and medium meteors break on the hull and on orbiters
+		plating: { base: 0, min: 0 }, // > 0: KINETIC PLATING, medium meteors break on the hull and on orbiters
 		lastLight: { base: 0, min: 0 }, // > 0: negate one hit every N seconds
 		// drones
 		orbiterGap: { base: 0.85, min: 0.2 }, // seconds between orbiter shots
@@ -93,7 +93,7 @@ const NOVA_CONFIG = {
 		chainChance: { base: 0, min: 0, max: 1 }, // chance a broken big meteor's piece also crumbles
 		raiderPoints: { base: 1, min: 0 }, // raider points multiplier
 		needleBonus: { base: 0, min: 0 }, // extra points for a Needle
-		shatterShards: { base: 0, min: 0, round: "round" }, // seeking sparks from each small meteor you break
+		shatterShards: { base: 0, min: 0, round: "round" }, // seeking sparks from each medium meteor you break
 		raiderDelay: { base: 1, min: 0.2 }, // multiplier on the time between raider arrivals
 		bankBonus: { base: 0, min: 0 }, // extra iridium when you bank at a depot (0.1 = +10%)
 	},
@@ -133,7 +133,7 @@ const NOVA_CONFIG = {
 		{ id: "rapid", mods: { fireGap: { pct: -0.01 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
 		{ id: "range", mods: { shotLife: { pct: 0.01 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
 		{ id: "barrel", mods: { shots: { add: 1 } }, max: 5, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
-		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "SMALL METEORS"] },
+		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "MEDIUM METEORS"] },
 		{ id: "chain", mods: { chainChance: { add: 0.01 } }, max: 60, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
 
 		// defense
@@ -352,7 +352,7 @@ const NOVA_CONFIG = {
 		//   pierceHits  the bolt keeps going through this many kills (meteors or raiders)
 		//   closeSecs + closeDmg   extra damage to raiders and bosses while the bolt is this young (point blank)
 		//   heavyDmg    extra damage to bosses and elite raiders
-		//   splash      px: every round bursts on what it hits. Small meteors in it break (not the pieces of the meteor it
+		//   splash      px: every round bursts on what it hits. Medium meteors in it break (not the pieces of the meteor it
 		//               just broke), other raiders in it take 1 damage
 		//   burst + fx  a round's own impact: flash color, and its explosion (a block in sigFx below)
 		//   crumble     chance a big or mid meteor it breaks also crumbles one piece
@@ -371,7 +371,7 @@ const NOVA_CONFIG = {
 		//                 pierceHits kills it flies through
 		//                 pad        px added to its hit size
 		//                 burst      impact flash color
-		//                 splash     px: small meteors in it break, raiders in it take 1 damage; a piercing shot
+		//                 splash     px: medium meteors in it break, raiders in it take 1 damage; a piercing shot
 		//                            splashes at every hit and flies on
 		//                 ring       its splash is a magnetic ring instead, that runs out to the splash reach in secs. What it reaches and
 		//                            doesn't kill is shoved outward at up to shove px/s, easing off over shoveSecs, but never toward your
@@ -635,7 +635,7 @@ const NOVA_CONFIG = {
 		},
 
 		// HARBINGER: light bolts, and a COLLAPSE BOLT from the wings that turns toward its target and opens a tiny black hole
-		// where it hits. well: it stays open secs s and draws in small meteors and aliens within reach px at pull px/s (never onto
+		// where it hits. well: it stays open secs s and draws in medium meteors and aliens within reach px at pull px/s (never onto
 		// your ship, and never a boss or its parts), then pops: the splash. most = holes open at once
 		hunter: {
 			name: "HUNTER CANNON",
@@ -1144,7 +1144,7 @@ const NOVA_CONFIG = {
 
 	// fixed projectiles used by boons and abilities
 	orbiterShot: { look: "drone", lifePad: 0.1 }, // life = range / speed + lifePad
-	shatterShot: { speed: 160, life: 0.3, look: "spark", smallOnly: true },
+	shatterShot: { speed: 160, life: 0.3, look: "spark", midOnly: true },
 
 	// ===================================================================
 	// 5. ABILITIES: the ability button, and the wingmen (first in the list)
@@ -1659,7 +1659,7 @@ const NOVA_CONFIG = {
 		{
 			id: "plating",
 			name: "KINETIC PLATING",
-			desc: "SMALL AND MEDIUM METEORS BREAK ON YOU",
+			desc: "MEDIUM METEORS BREAK ON YOU",
 			icon: "shield",
 			ships: ["hull_dart"], // Comet
 			hulls: ["heavy"], // Aegis, Starforge, Condor
@@ -1863,7 +1863,7 @@ const NOVA_CONFIG = {
 	//     attack   what it fires into the field (game/corner.js): the first after first s, then every every[0..1] s, marked warn s ahead. n shots, gap s apart:
 	//              fan: rows of `lanes` shards over the whole field, every other row in the gaps. speed px/s, r px, cause: its name in the run stats
 	//              flares: wedges arc radians wide, each marked where your ship is, their front at speed px/s. One takes your shield, or shoves you
-	//              push px/s and burns `fuel` of a full tank. Small and medium meteors burn up in it, bigger ones get rock px/s outward
+	//              push px/s and burns `fuel` of a full tank. Medium meteors burn up in it, bigger ones get rock px/s outward
 	//     beams    how many beams, spread evenly (0: none)
 	//     spread   radians between two beams instead. Every burn takes a new line, one beam on your ship
 	//     beamW    px wide (left out: AREAS.events.pulsar.beamW)
@@ -2087,7 +2087,7 @@ const NOVA_CONFIG = {
 		hull_condor: "WHEN THE LAST AEGIS LEFT THE YARD, ITS BUILDERS ASKED WHAT A SPARROW WOULD BE IF IT NEVER HAD TO DODGE. THE CONDOR IS THE ANSWER: AEGIS PLATE ON A FRAME WITH OPEN MOUNTS, SO A PILOT CAN SWAP ITS NOSE, CORE, WINGS AND ENGINES AS FREELY AS A SPARROW'S. IT IS SLOW TO START AND SLOW TO TURN. ITS SIEGE CANNON CRACKS ROCK, ITS THUNDERBIRDS CLEAR WHAT IS LEFT, AND NO TWO IN THE FLEET LOOK ALIKE.",
 
 		// COMET
-		hull_dart: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH SMALL ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT.",
+		hull_dart: "BUILT FOR ONE JOB: GET THERE FIRST. COMET CARRIES ENGINES TWICE THE SIZE A FRAME THIS LIGHT SHOULD, AND ITS RAPID BLASTER FIRES ROUNDS HOT ENOUGH TO PUNCH CLEAN THROUGH LOOSE ROCK. TWO LEVEL II ATTACK DRONES RIDE ALONG TO FINISH WHATEVER IT STARTS. ITS PILOTS NAMED IT AFTER THE ONE THING IN THE BELT THAT MOVES FASTER, AND THEY ARE STILL TRYING TO CATCH IT. THE HULL IS PAPER-THIN, SO THE RULE IN THE COMET WING IS SIMPLE: DON'T GET HIT.",
 
 		// WRAITH
 		hull_glider: "A LONG-RANGE SCOUT THAT RUNS COLD AND QUIET, DRIFTING FOR HOURS ON A SINGLE BURN. WRAITH CREWS CHART THE DEEP FIELDS THE FLEET HAS NOT REACHED YET, AND THE PARTICLE ACCELERATOR ON ITS NOSE REACHES FARTHER THAN ANY OTHER GUN IN SERVICE. MOST WRAITH PILOTS FLY UNDER BOUNTY CONTRACT, AND THE BOUNTIES PAY FOR THE FUEL. IT CARRIES ONLY A BREAKER AND AN ATTACK DRONE, SO ITS PILOTS LEARN TO KILL FROM FAR AWAY, BECAUSE A WRAITH IS ALWAYS FAR FROM HELP.",
@@ -2096,7 +2096,7 @@ const NOVA_CONFIG = {
 		hull_wisp: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION.",
 
 		// AEGIS
-		hull_bulwark: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE SMALL ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT.",
+		hull_bulwark: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE LOOSE ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT.",
 
 		// STARFORGE
 		hull_hauler: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE IRIDIUM OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN IRIDIUM OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. ALIENS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS.",

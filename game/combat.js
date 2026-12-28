@@ -110,7 +110,7 @@ function gunBonus(W, flew, heavy) {
 }
 // what a shot splashes with: its signature bolt's numbers, or for a normal round its gun's (NOVA CANNON). null: no splash
 const shotSplash = (W, T) => { const B = T || W; return B && B.splash ? B : null; };
-// a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): small meteors
+// a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): medium meteors
 // within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look; spare: a Set of meteors it leaves alone
 function splashAt(x, y, r, skip, T, spare) {
   if (T && T.well) { startWell(x, y, r, skip, T); return; }
@@ -123,7 +123,7 @@ function splashAt(x, y, r, skip, T, spare) {
 function splashHits(x, y, r, skip, spare) {
   for (let i = rocks.length - 1; i >= 0; i--) {
     const k = rocks[i];
-    if (k && k.size === SMALL && !k.iron && !(spare && spare.has(k)) && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0);
+    if (k && k.size === MID && !k.iron && !(spare && spare.has(k)) && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0);
   }
   for (const e of raiders.slice()) {
     if (e === skip || !raiderSafe(e) || wdist(x, y, e.x, e.y) >= r + enemyRadius(e)) continue;
@@ -131,7 +131,7 @@ function splashHits(x, y, r, skip, spare) {
     killEnemy(e, true);
   }
 }
-// COLLAPSE WELLS (charged.well, the Harbinger's COLLAPSE BOLT): a tiny black hole that draws in small meteors and aliens, then pops
+// COLLAPSE WELLS (charged.well, the Harbinger's COLLAPSE BOLT): a tiny black hole that draws in medium meteors and aliens, then pops
 let wells = [];
 function startWell(x, y, R, skip, T) {
   if (wells.length >= T.well.most) popWell(wells.shift());
@@ -159,7 +159,7 @@ function popWell(w) {
 function updateWells(dt) {
   const done = [];
   for (const w of wells) {
-    for (const k of rocks) if (k.size === SMALL && !k.iron && !k.meal) wellPull(k, w, dt);
+    for (const k of rocks) if (k.size === MID && !k.iron && !k.meal) wellPull(k, w, dt);
     for (const e of raiders) if (raiderSafe(e) && !e.relay && !e.pylon && !e.escort) wellPull(e, w, dt);
     if ((w.t -= dt) <= 0) done.push(w);
   }
@@ -189,9 +189,9 @@ function updateMagRings(dt) {
     statBy = m.use ? "" : "sig"; abCtx = m.use;
     for (const k of rocks.slice()) {
       const i = rocks.indexOf(k);
-      if (i < 0 || k.meal || m.hit.has(k) || wdist(m.x, m.y, k.x, k.y) - (k.size === SMALL ? 0 : ROCK_SIZES[k.size] / 2) >= m.r) continue;
+      if (i < 0 || k.meal || m.hit.has(k) || wdist(m.x, m.y, k.x, k.y) - ROCK_SIZES[k.size] / 2 >= m.r) continue;
       m.hit.add(k);
-      if (k.size === SMALL && !k.iron) scoreBreak(i, 0, 0); else magShove(k, m);
+      if (k.size === MID && !k.iron) scoreBreak(i, 0, 0); else magShove(k, m);
     }
     for (const e of raiders.slice()) {
       if (m.hit.has(e) || !raiderSafe(e) || wdist(m.x, m.y, e.x, e.y) >= m.r + enemyRadius(e)) continue;
@@ -209,8 +209,8 @@ function updateMagRings(dt) {
   }
   magShoves = magShoves.filter(q => q.t > 0 && (rocks.includes(q.o) || raiders.includes(q.o)));
 }
-// KINETIC PLATING: does meteor i break on the ship and its orbiters without harm? The two smallest sizes do
-const platingBreaks = i => S().plating > 0 && (rocks[i].size === 1 || rocks[i].size === SMALL);
+// KINETIC PLATING: does meteor i break on the ship and its orbiters without harm? Medium ones do
+const platingBreaks = i => S().plating > 0 && rocks[i].size === MID;
 function platingHit(x, y) { explode(x, y, "#ffd23a", 5, 45); explode(x, y, "#ffffff", 3, 30); }
 function collide() {
   // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
@@ -223,17 +223,17 @@ function collide() {
     const i = hitRock(s.x, s.y, 1 + (s.pad || 0), s.skip);   // pad: a NOVA BOLT's bigger hit size
     const W = s.w, T = s.c, B = shotSplash(W, T);   // T: a signature shot's own numbers (weapons[].charged)              // W: the main gun's traits
     if (i >= 0 && rocks[i].meal) { mawFeed(rocks[i], s); s.life = 0; continue; }   // b23: the Maw's meal: shots drive it into the mouth
-    if (i >= 0 && (!s.so || isLeast(rocks[i].size))) {
+    if (i >= 0 && (!s.so || rocks[i].size === MID)) {
       if (chipRock(i)) { s.life = 0; continue; }       // an iron meteor takes more than one hit
       s.hit = 1;
       const n0 = rocks.length - 1;                     // the pieces land at the end of the list
       const sz = scoreBreak(i, s.vx, s.vy);
       const crum = T && T.crumble != null ? T.crumble : W && W.crumble;
-      if (crum && sz !== SMALL && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0);   // MINING LASER: a piece crumbles too
+      if (crum && rocks.length > n0 && Math.random() < crum) scoreBreak(n0, 0, 0);   // MINING LASER: a piece crumbles too
       if (s.burst) sigBoom(s);   // signature shot impact: its own explosion (game/sigfx.js)
       if (B) { splashAt(s.x, s.y, B.splash, null, B, T ? null : new Set(rocks.slice(Math.max(0, n0)))); if (T && !(s.pr > 0)) { s.life = 0; continue; } }   // splash; b54: a piercing shot (Rail, Drill) flies on
       if (s.pr > 0) { s.pr--; s.skip = s.skip || new Set(); for (const k of rocks.slice(Math.max(0, n0))) s.skip.add(k); continue; }   // ACCELERATOR: flies on
-      if (!(isLeast(sz) && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through small meteors
+      if (!(sz === MID && pierce && !s.o)) s.life = 0;   // pierce stat (boons): shots go through medium meteors
       continue;
     }
     const e = raiders.find(e => raiderSafe(e) && wdist(s.x, s.y, e.x, e.y) < enemyRadius(e) + 1 + (s.pad || 0));

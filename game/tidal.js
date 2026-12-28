@@ -60,7 +60,7 @@ const TIDAL = {
     if (!M.ribbon || s.grown <= 0) return;
     const W = T.w / 2, far = M.orbit[0] + 20;
     const on = (x, y, r) => Math.hypot(x - v.x, y - v.y) < far + r && Math.hypot(x - v.x, y - v.y) > v.h && this.near(s, x, y) < W + r;
-    for (let i = rocks.length - 1; i >= 0; i--) { const r = rocks[i]; if (isLeast(r.size) && on(r.x, r.y, 3)) { spark(r.x, r.y, "#ffb347", 5, 40); scoreBreak(i, 0, 0); } }
+    for (let i = rocks.length - 1; i >= 0; i--) { const r = rocks[i]; if (r.size === MID && on(r.x, r.y, 3)) { spark(r.x, r.y, "#ffb347", 5, 40); scoreBreak(i, 0, 0); } }
     for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && on(e.x, wrapY(e.y), enemyRadius(e))) { spark(e.x, wrapY(e.y), "#ffb347", 10, 50); killEnemy(e, true); }
     for (const f of flitters.slice()) if (on(f.x, f.y, 2)) killFlitter(f, true);
     for (const q of eshots) if (on(q.x, q.y, 0)) q.life = 0;

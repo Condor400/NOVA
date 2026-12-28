@@ -294,13 +294,13 @@ const AREAS = {
       // corner: it sits in a top corner, `inset` in from both edges (a share of the field's short side, least px, most px): 1 = the first dying
       //   star's corner, -1 = the other one. shotReach, shotBend: over the ones below, so only shots that pass right by it turn
       // attack: what it does to the field from there (game/corner.js), the first after first s, then every every[0..1] s, marked warn s ahead
-      //   hurl: slings meteors of these sizes (0 big, 1 medium, 2 small) at your ship, spread radians apart, at speed px/s; after fly s they burn out
+      //   hurl: slings meteors of these sizes (0 big, 1 medium) at your ship, spread radians apart, at speed px/s; after fly s they burn out
       //   stream: n lumps of plasma, one every gap s, sweeping over arc radians across your ship. speed px/s, r px, cause: its name in the run stats
       // jet: over the jets' numbers below
       inset: [0.2, 56, 110],
       stages: [
         { size: 8, max: 13, reach: 0.35, glow: 0.4, corner: -1, shotReach: 0.3, shotBend: 350,
-          attack: { kind: "hurl", first: 4, every: [6.5, 9], warn: 1.3, n: 1, sizes: [2, 1, 2], spread: 0.26, speed: 200, fly: 2.6 },
+          attack: { kind: "hurl", first: 4, every: [6.5, 9], warn: 1.3, n: 1, sizes: [1, 1, 1], spread: 0.26, speed: 200, fly: 2.6 },
           dive: { corner: 0, glow: 0.2, shotReach: 0, shotBend: 0, attack: null, star: { orbit: [125, 78], secs: 9 } } },
         { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25, corner: -1, shotReach: 0.3, shotBend: 350,
           attack: { kind: "stream", first: 4, every: [5.5, 7.5], warn: 1.1, n: 16, gap: 0.1, arc: 0.95, speed: 185, r: 4, cause: "plasma stream" },
@@ -312,7 +312,7 @@ const AREAS = {
       // THE TIDAL DISRUPTION (dives only, game/tidal.js): a neutron star in orbit round the hole. dive.star in a stage: orbit = [px wide, px high]
       // (from the middle), secs = s a lap, ribbon = the hole is pulling plasma off it, laps = every lap charges the next jets, and after this many it falls in.
       // first: s the star is harmless and has no ribbon   growSecs: s the ribbon takes to reach the hole   wind: radians it winds round on its way in
-      // w: px across. Star and ribbon cost a shield or a ship; the ribbon kills aliens and burns small meteors (your kills)
+      // w: px across. Star and ribbon cost a shield or a ship; the ribbon kills aliens and burns medium meteors (your kills)
       // graze: like the pulsar's beams, at most `most` charges a lap   fed: x the jets' width and burn time after a lap; last: x again for the final one
       // fallSecs: s it takes to fall in   meal: meal points the hole gets for it
       tidal: { first: 2.5, coreR: 5, fling: 130, growSecs: 3.5, wind: 3.6, w: 7, graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
@@ -320,7 +320,7 @@ const AREAS = {
         lore: "A NEUTRON STAR THAT CAME TOO CLOSE. THE SIDE NEAR THE HOLE FALLS HARDER THAN THE FAR SIDE, SO IT IS PULLED OUT INTO A RIBBON OF BURNING PLASMA. EVERY LAP FEEDS THE JETS. THE RIBBON SWEEPS THE SLINGSHOT LANE, SO TIME YOUR PASS." },
       // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
       // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
-      // They cost a ship or a shield, kill aliens (your kills) and burn up small and medium meteors; bigger ones are shoved along at push px/s/s
+      // They cost a ship or a shield, kill aliens (your kills) and burn up medium meteors; bigger ones are shoved along at push px/s/s
       jet: { first: 5, every: [6, 9], warn: 1.7, on: 1.8, w: 12, push: 90,
         lore: "FEED A BLACK HOLE FASTER THAN IT CAN SWALLOW AND IT BECOMES A QUASAR, OUTSHINING A WHOLE GALAXY. WHAT IT CAN'T EAT IT SPITS OUT OF ITS POLES IN JETS. WATCH THE DASHED LINE AND BE ELSEWHERE." },
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
@@ -330,7 +330,7 @@ const AREAS = {
       crateKeep: 16, cratePush: 40,                // iridium and ship parts are not pulled: a piece this close to the horizon (px) is pushed out at cratePush px/s
       falloff: 1.2,                                // pull x (1 - d/pullR)^falloff
       // it keeps swelling all wave: horizon, reach and pull all top out after ~55 meal points
-      growH: 0.3, growR: 2, growRMax: 110,         // per meal point (small rock 1, big 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
+      growH: 0.3, growR: 2, growRMax: 110,         // per meal point (medium or big rock 2, raider 3, XL 4): + horizon px, + reach px (up to +growRMax)
       growPull: 0.05, growPullMax: 2.2,            // pull x (1 + growPull per px it has grown), at most growPullMax
       fling: 130,                                  // px/s outward after it touches your ship
       // b55 (Connor): a real slingshot. Falling in can push the ship past its top speed; climbing out the pull
@@ -360,7 +360,7 @@ const AREAS = {
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
     // a neutron star, on dives: one that bends shots, then a pulsar, its beams dividing the field, then a magnetar with lightning tethers. Big and larger meteors block
-    // the beams, and burn down one size after crackSecs (a big one is gone). Medium and small ones burn to dust at once. Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
+    // the beams, and burn down one size after crackSecs (a big one is gone). Medium ones burn to dust at once. Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
       coreR: 5, beamW: 3, crackSecs: 0.7,
@@ -437,7 +437,7 @@ const AREAS = {
       // rock then, you stay covered until the front has passed, even if that rock moves or breaks
       lockShadows: true,
       shadowEarly: 0.22,                           // how strongly the shadow wedges show before the last warn s (then full)
-      // b64: the blast kills aliens and larvae caught in the open, and burns up small and medium meteors
+      // b64: the blast kills aliens and larvae caught in the open, and burns up medium meteors
       // (they turn to dust, no pieces): all YOUR kills, with points. Big and XL meteors (the cover) are only pushed.
       payKills: true, burnRocks: true,
       // b64 the countdown on the hive's heartbeat: in the last warn s the star throbs and ticks on every beat,

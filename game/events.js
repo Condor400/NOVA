@@ -454,7 +454,7 @@ const EV_TYPES = {
         r.vx += g.ux * E.rock * g.f * dt; r.vy += g.uy * E.rock * g.f * dt;
         const sp = Math.hypot(r.vx, r.vy); if (sp > 95) { r.vx *= 95 / sp; r.vy *= 95 / sp; }
         r.spinV += v.dir * g.f * dt * 20;
-        if (g.d < v.h + ROCK_SIZES[r.size] * 0.3) { rocks.splice(i, 1); eat(r.x, r.y, pal().rockHi, r.size === SMALL ? 1 : r.size >= XL ? r.size + 1 : 2); }
+        if (g.d < v.h + ROCK_SIZES[r.size] * 0.3) { rocks.splice(i, 1); eat(r.x, r.y, pal().rockHi, r.size >= XL ? r.size + 1 : 2); }
       }
       for (const e of raiders.slice()) {
         if (e.escort || e.boss || e.relay || e.pylon || !raiderOn(e)) continue;
@@ -860,7 +860,7 @@ const EV_TYPES = {
         const { L, hit } = this.trace(v, k);
         if (v.ph !== "on") continue;
         const W = this.half(v, k), on = (x, y, rad) => { const q = this.near(v, k, x, y); return q.r > 1 && q.r < L && Math.abs(q.d) < W + rad ? q : null; };
-        // small and medium meteors in the light burn up; the one blocking it burns down a size after a while
+        // medium meteors in the light burn up; the one blocking it burns down a size after a while
         const burn = (i, q, push) => { const into = burnInto(rocks[i].size); if (pay) scoreBreak(i, q.nx * push, q.ny * push, into); else breakRock(i, q.nx * push, q.ny * push, into); };
         for (let i = rocks.length - 1; i >= 0; i--) {
           const r = rocks[i], q = !isBigRock(r.size) && on(r.x, r.y, ROCK_SIZES[r.size] / 2 - 1);
@@ -1413,13 +1413,13 @@ const EV_TYPES = {
             const r = rocks[i];
             if (!crossing(r.x, r.y)) continue;
             const d = Math.hypot(r.x - v.x, r.y - v.y) || 1;
-            if (!isBigRock(r.size) && (r.size === SMALL || (E.burnRocks && !this.shadowed(v, r.x, r.y, 2)))) {
-              // b64: small and medium meteors in the open burn to dust (no pieces to fly at you), and pay
-              spark(r.x, r.y, "#ffb347", r.size === SMALL ? 4 : 10, 50); explode(r.x, r.y, pal().rockHi, 4, 20);
+            if (!isBigRock(r.size) && E.burnRocks && !this.shadowed(v, r.x, r.y, 2)) {
+              // b64: medium meteors in the open burn to dust (no pieces to fly at you), and pay
+              spark(r.x, r.y, "#ffb347", 10, 50); explode(r.x, r.y, pal().rockHi, 4, 20);
               if (pay) { const pts = ROCK_POINTS[r.size]; addScore(pts, "meteor"); statKill(ROCK_NAMES[r.size] + " meteor"); }
               rocks.splice(i, 1); continue;
             }
-            if (r.size === SMALL || !isBigRock(r.size)) continue;
+            if (!isBigRock(r.size)) continue;
             r.vx += (r.x - v.x) / d * 30; r.vy += (r.y - v.y) / d * 30;
           }
           for (const g of gems) if (crossing(g.x, g.y)) { const d = Math.hypot(g.x - v.x, g.y - v.y) || 1; g.vx += (g.x - v.x) / d * 40; g.vy += (g.y - v.y) / d * 40; }

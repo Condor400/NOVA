@@ -201,7 +201,7 @@
   // meteors: every size, 16 spin frames, any seed
   const sizes = (LEVELS.meteors && LEVELS.meteors.sizes) || [24, 13, 7, 36];
   const sizeName = ["BIG", "MEDIUM", "SMALL", "XL", "HUGE", "COLOSSAL"];
-  sizes.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]).forEach(([s, i]) => add({
+  sizes.map((s, i) => [s, i]).filter(([, i]) => i !== 2).sort((a, b) => b[0] - a[0]).forEach(([s, i]) => add({
     id: "rock:" + i, cat: "METEORS", name: (sizeName[i] || "SIZE " + i) + " METEOR", sub: s + " px  ·  rockSprite() in engine/render.js  ·  " + SPIN_FRAMES + " spin frames", fps: 8, seeded: true,
     render: (p, st) => rockSprite(s, st.seed || 1, (st.frame || 0) % SPIN_FRAMES, p, true),
     sheet: Array.from({ length: SPIN_FRAMES }, (_, f) => ({ frame: f })),

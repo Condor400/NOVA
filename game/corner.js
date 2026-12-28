@@ -63,7 +63,7 @@ const CORNER = {
     const c = Math.cos(a), s = Math.sin(a), R = (v.h || v.coreR) + 2;
     v.shards.push({ x: v.x + c * R, y: v.y + s * R, vx: c * A.speed, vy: s * A.speed, sd: Math.random() * 99 });
   },
-  // shards fly straight. One costs a shield or your ship, kills aliens (your kills) and burns up small and medium meteors; bigger ones stop it
+  // shards fly straight. One costs a shield or your ship, kills aliens (your kills) and burns up medium meteors; bigger ones stop it
   fly(v, A, dt) {
     for (const s of v.shards) {
       s.x += s.vx * dt; s.y += s.vy * dt;
@@ -102,7 +102,7 @@ const CORNER = {
           spark(ship.x, ship.y, v.cols[1], 14, 60); popup(ship.x, ship.y - 10, "FUEL LOST"); shipSfx("hit"); statPower("magnetar flare");
         }
       }
-      for (let i = rocks.length - 1; i >= 0; i--) {  // rock is no cover: small and medium meteors burn up, bigger ones are nudged along
+      for (let i = rocks.length - 1; i >= 0; i--) {  // rock is no cover: medium meteors burn up, bigger ones are nudged along
         const r = rocks[i];
         if (!hit(r.x, r.y)) continue;
         if (isBigRock(r.size)) { r.vx += ux * A.rock; r.vy += uy * A.rock; } else scoreBreak(i, ux * 40, uy * 40, []);
@@ -118,7 +118,7 @@ const CORNER = {
   hurl(v, A, q) {
     const full = rocks.length >= rockTarget() * MET.maxPieces;
     q.lanes.forEach((a, i) => {
-      const size = full ? SMALL : A.sizes[i], c = Math.cos(a), s = Math.sin(a), R = v.h + ROCK_SIZES[size] / 2 + 2, r = makeRock(size, v.x + c * R, v.y + s * R);
+      const size = full ? MID : A.sizes[i], c = Math.cos(a), s = Math.sin(a), R = v.h + ROCK_SIZES[size] / 2 + 2, r = makeRock(size, v.x + c * R, v.y + s * R);
       r.vx = c * A.speed; r.vy = s * A.speed; r.hurl = A.fly; rocks.push(r);
       spark(r.x, r.y, "#ffb347", 8, 60);
     });

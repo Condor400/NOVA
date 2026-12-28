@@ -444,7 +444,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
-				about: "FOUR BARRELS IN TURN, SHOTS PASS SMALL METEORS",
+				about: "FOUR BARRELS IN TURN, SHOTS PASS MEDIUM METEORS",
 				boons: { pierce: 1, chain: 30, compact: 4 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: [2, 4]
 			},
@@ -1095,7 +1095,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
-				about: "FOUR BARRELS IN TURN, SHOTS PASS SMALL METEORS",
+				about: "FOUR BARRELS IN TURN, SHOTS PASS MEDIUM METEORS",
 				boons: { pierce: 1, chain: 30, compact: 3 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: [3, 5]
 			},
