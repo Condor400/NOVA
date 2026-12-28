@@ -209,7 +209,8 @@ const AREAS = {
   // ===================================================================
   // THE CORNER STAR: one star follows the run: dying in a top corner (left or right, picked per run), joined by a second star
   // that circles it until the two collide, then in the
-  // middle of the field while it is a pulsar (CFG.pulsar.spot in data/config.js), then low in the middle as a black hole (events.blackhole.spot).
+  // other top corner or the same one while it is a pulsar (`corner` in CFG.pulsar.stages, data/config.js) and a black hole (events.blackhole.stages).
+  // On dives those two sit out in the field instead (their spot).
   // acts: [first sector, last sector, event, its event on dives (none: the same)], counted from 1 again after every CFG.expedition.sectors sectors.
   //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
   //   so there is no wormhole there (game/star.js). An act's opening wave has no
@@ -254,7 +255,7 @@ const AREAS = {
   events: {
     // a singularity pulls everything in: your ship, meteors, raiders and shots. Touching the
     // horizon is a hit (and flings you clear). Raiders it swallows count as your kills.
-    // spot: [share of the field's width, px up from the bottom edge]. Far enough up that you can fly all the way round it.
+    // spot: [share of the field's width, px up from the bottom edge], on dives (a stage without `corner`). Far enough up that you can fly all the way round it.
     // launch: how far down the field (0 top, 1 bottom) ships launch, and arrive from below, while it is there
     // stages, by sector of its act: size = the horizon it starts at (or bigger, if it had grown past that),
     // max = the biggest it can grow there, pull = x its pull (none: 1), jets = it is a quasar (see jet),
@@ -262,10 +263,24 @@ const AREAS = {
     // reach = the share of growRMax it can reach, glow = how bright it is at least,
     // sling = its own numbers over the slingshot's below (the quasar throws you hard enough to outrun the Gyre)
     blackhole: { spot: [0.5, 96], launch: 0.22,
-      stages: [{ size: 8, max: 13, reach: 0.35, glow: 0.2, dive: { star: { orbit: [125, 78], secs: 9 } } },
-        { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25, dive: { star: { orbit: [118, 74], secs: 9, ribbon: true } } },
-        { size: 16, max: 24, reach: 0.75, glow: 1, pull: 1.25, pullAs: [13, 20], jets: true, dive: { star: { orbit: [112, 72], secs: 12, ribbon: true, laps: 5 } },
-        sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, assistIn: 110, outPull: 0.1, drag: 0.35, decay: 50 } }],
+      // corner: it sits in a top corner, `inset` in from both edges (a share of the field's short side, least px, most px): 1 = the first dying
+      //   star's corner, -1 = the other one. shotReach, shotBend: over the ones below, so only shots that pass right by it turn
+      // attack: what it does to the field from there (game/corner.js), the first after first s, then every every[0..1] s, marked warn s ahead
+      //   hurl: slings meteors of these sizes (0 big, 1 medium, 2 small) at your ship, spread radians apart, at speed px/s; after fly s they slow to after px/s
+      //   stream: n lumps of plasma, one every gap s, sweeping over arc radians across your ship. speed px/s, r px, cause: its name in the run stats
+      // jet: over the jets' numbers below
+      inset: [0.2, 56, 110],
+      stages: [
+        { size: 8, max: 13, reach: 0.35, glow: 0.4, corner: -1, shotReach: 0.3, shotBend: 350,
+          attack: { kind: "hurl", first: 4, every: [6.5, 9], warn: 1.3, n: 1, sizes: [2, 1, 2], spread: 0.26, speed: 200, fly: 2.2, after: 50 },
+          dive: { corner: 0, glow: 0.2, shotReach: 0, shotBend: 0, attack: null, star: { orbit: [125, 78], secs: 9 } } },
+        { size: 13, max: 20, reach: 0.75, glow: 0.7, pull: 1.25, corner: -1, shotReach: 0.3, shotBend: 350,
+          attack: { kind: "stream", first: 4, every: [5.5, 7.5], warn: 1.1, n: 16, gap: 0.1, arc: 0.95, speed: 185, r: 4, cause: "plasma stream" },
+          dive: { corner: 0, shotReach: 0, shotBend: 0, attack: null, star: { orbit: [118, 74], secs: 9, ribbon: true } } },
+        { size: 16, max: 24, reach: 0.75, glow: 1, pull: 1.25, pullAs: [13, 20], jets: true, corner: -1, shotReach: 0.3, shotBend: 350, jet: { every: [4.5, 6.5] },
+          dive: { corner: 0, shotReach: 0, shotBend: 0, jet: null, star: { orbit: [112, 72], secs: 12, ribbon: true, laps: 5 },
+            sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, assistIn: 110, outPull: 0.1, drag: 0.35, decay: 50 } },
+          sling: { max: 1.6, least: 240, close: [75, 190], assist: 520, assistFalloff: 1.4, assistIn: 110, outPull: 0.1, drag: 0.18, decay: 20 } }],
       // THE TIDAL DISRUPTION (dives only, game/tidal.js): a neutron star in orbit round the hole. dive.star in a stage: orbit = [px wide, px high]
       // (from the middle), secs = s a lap, ribbon = the hole is pulling plasma off it, laps = every lap charges the next jets, and after this many it falls in.
       // first: s the star is harmless and has no ribbon   growSecs: s the ribbon takes to reach the hole   wind: radians it winds round on its way in
@@ -279,7 +294,7 @@ const AREAS = {
       // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
       // They cost a ship or a shield, kill aliens (your kills) and burn small meteors; bigger ones are shoved along at push px/s/s
       jet: { first: 5, every: [6, 9], warn: 1.7, on: 1.8, w: 12, push: 90,
-        lore: "FEED A BLACK HOLE FASTER THAN IT CAN SWALLOW AND IT BECOMES A QUASAR, OUTSHINING A WHOLE GALAXY. WHAT IT CAN'T EAT IT SPITS OUT OF ITS POLES IN TWO JETS. WATCH THE DASHED LINE AND BE ELSEWHERE." },
+        lore: "FEED A BLACK HOLE FASTER THAN IT CAN SWALLOW AND IT BECOMES A QUASAR, OUTSHINING A WHOLE GALAXY. WHAT IT CAN'T EAT IT SPITS OUT OF ITS POLES IN JETS. WATCH THE DASHED LINE AND BE ELSEWHERE." },
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
       horizon: 8, horizonMax: 24,                  // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
@@ -316,8 +331,8 @@ const AREAS = {
       // never under its stage's glow
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
-    // a neutron star in the middle of the field: a plain one that pulls, then a pulsar that drifts across, its two beams a wall, then a magnetar
-    // that throws out magnetic bursts. Big and medium meteors block
+    // a neutron star in a top corner: a plain one that throws shards, then a pulsar, its two beams cutting the field into lanes, then a magnetar
+    // that throws giant flares. Big and medium meteors block
     // the beams (and crack after crackSecs). Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
@@ -327,7 +342,7 @@ const AREAS = {
       // GRAZE: fly within w px of a live beam's edge without touching it and your tank refills:
       // `fuel` of a full tank every `every` s of grazing, at most `most` times a burn
       graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
-      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT PULLS AND SWIRLS. AS A PULSAR IT CROSSES THE SKY AND ITS TWISTING BEAMS CUT IT IN TWO, AND ONLY ROCK STOPS THEM. AS A MAGNETAR IT HAS NO BEAMS LEFT, BUT ITS CRUST CRACKS AND ITS FIELD BURSTS OUT, THROWING ROCK AND SHIPS BACK." },
+      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT CRACKS AND THROWS SHARDS OF ITS CRUST ACROSS THE SKY. AS A PULSAR ITS TWISTING BEAMS CUT THE FIELD INTO LANES, AND ONLY ROCK STOPS THEM. AS A MAGNETAR IT HAS NO BEAMS LEFT, BUT IT LETS GO IN GIANT FLARES THAT THROW ROCK AND SHIPS BACK." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,

@@ -40,9 +40,9 @@ const STARFX = {
   },
   // the lone neutron star (waves 6 and 7): a small, dense ball that whirls on a leaning axis. Its crust is specks fixed to the
   // ball, so they stream across it; two hot caps, off the axis, flash round with every turn, and its rim sheds light.
-  // R: px of its disc. o: { roll: how far it has turned, dir: which way, heat: 0..1 brighter }
+  // R: px of its disc. o: { roll: how far it has turned, dir: which way, heat: 0..1 brighter, hue: one of HUES (none: neutron) }
   neutron(x, y, a, R, o = {}) {
-    const [pale, core, main, deep] = this.HUES.neutron, Y = y + TOP, roll = (o.roll || 0) * (o.dir || 1), dir = o.dir || 1, heat = o.heat || 0, lean = 0.42 * dir + 0.06 * Math.sin(time * 0.9);
+    const [pale, core, main, deep] = o.hue || this.HUES.neutron, Y = y + TOP, roll = (o.roll || 0) * (o.dir || 1), dir = o.dir || 1, heat = o.heat || 0, lean = 0.42 * dir + 0.06 * Math.sin(time * 0.9);
     const ca = Math.cos(lean), sa = Math.sin(lean), H = this.hash, small = R < 5;
     // a spot on the ball (lat, lon) -> where it shows, and how squarely it faces us (< 0: round the back)
     const at = (lat, lon, r) => { const c = Math.cos(lat), u = Math.sin(lon) * c * r * 1.05, w = -Math.sin(lat) * r * 0.97; return [x + u * ca - w * sa, Y + u * sa + w * ca, Math.cos(lon) * c]; };
@@ -66,11 +66,11 @@ const STARFX = {
     ctx.save(); ctx.translate(x, Y); ctx.rotate(lean); ctx.scale(1.05, 0.97);     // the ball: it bulges a little at the waist, and its rim is bluer than its face
     evGlow(0, 0, R * 1.12, [[0, "#e6f5ff"], [0.4, core], [0.78, main], [0.88, rgba(main, 0.75)], [1, rgba(main, 0)]], a);
     ctx.restore();
-    for (let i = 0, n = small ? 26 : Math.round(R * R * 5); i < n; i++) {
+    for (let i = 0, n = small ? 26 : Math.min(900, Math.round(R * R * 5)); i < n; i++) {
       const lat = Math.asin(H(i + 900) * 1.9 - 0.95), [px, py, f] = at(lat, H(i + 1300) * 6.283 + roll, R * 0.97), band = Math.sin(lat * 7 + H(i) * 1.4);
       if (f < 0.08) continue;
       ctx.globalAlpha = a * Math.min(1, 0.25 + f); ctx.fillStyle = band > 0.35 ? (i % 3 ? "#ffffff" : pale) : band > -0.35 ? core : i % 2 ? main : deep;
-      pip(px, py, 0.67);
+      pip(px, py, R > 14 ? 1 : 0.67);
     }
     for (const s of [1, -1]) {                       // the hot caps at its magnetic poles
       const [px, py, f] = at(0.62 * s, roll + (s > 0 ? 0 : Math.PI), R * 0.9);

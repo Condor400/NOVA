@@ -138,11 +138,12 @@ const MAGNETAR = {
     return c;
   },
   // k: 0..1 through the warning before a magnetic burst: the star swells, and its crust splits along glowing seams
-  drawCrust(v, k) {
-    const [deep, main, pale] = v.stage.colors, H = STARFX.hash, shake = k > 0.6 ? 0.67 : 0, R = 5 + 7 * Math.min(1, k * 1.6), x = v.x + rnd(-shake, shake), y = v.y + TOP + rnd(-shake, shake), a = v.fade;
+  // body: px of a round star it covers (none: the bright point, which swells)
+  drawCrust(v, k, body = 0) {
+    const [deep, main, pale] = v.stage.colors, H = STARFX.hash, shake = k > 0.6 ? 0.67 : 0, R = body ? body * (1 + 0.1 * k) : 5 + 7 * Math.min(1, k * 1.6), x = v.x + rnd(-shake, shake), y = v.y + TOP + rnd(-shake, shake), a = v.fade;
     evGlow(x, y, R * (3 + 1.5 * k), [[0, rgba(main, 0.8)], [0.3, rgba(main, 0.45)], [0.5, rgba(deep, 0.25)], [1, rgba(deep, 0)]], a * (0.4 + 0.6 * k), true);
     const img = this.crust(v.stage.colors, Math.min(7, Math.floor(k * 8))), w = img.width * R / 36;
-    ctx.globalAlpha = a; ctx.drawImage(img, snap(x - w / 2), snap(y - w / 2), w, w);
+    ctx.globalAlpha = body ? a * Math.min(1, k * 3) : a; ctx.drawImage(img, snap(x - w / 2), snap(y - w / 2), w, w);
     STARFX.add();
     for (let i = 0; i < 110 * k; i++) {              // light and dust jetting out of the cracks
       const q = (H(i) + time * 1.4) % 1, an = (i % 9) / 9 * 6.283 + H(i % 9) * 0.6 + (H(i + 90) - 0.5) * 0.22, r = R + q * R * 2;

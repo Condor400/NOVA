@@ -52,6 +52,12 @@ const shipShieldReady = () => S().shield > 0 && !SEC().noShield;
 // where a new ship launches: the middle of the field, below the pulsar when that sits there, or high up over the black hole.
 // id: the event to launch beside (the running one)
 function launchSpot(id = evt && evt.id) {
+  if (id && cornerOf(id)) {                          // the star is in a corner: mid-field, or the spot farthest from a pulsar's beams
+    const c = [[0.5, 0.55], [0.35, 0.7], [0.65, 0.7], [0.5, 0.82]].map(([fx, fy]) => ({ x: FW * fx, y: PH * fy }));
+    if (!evt || evt.id !== id || !evt.stage.beams || evt.ph === "off") return c[0];
+    const off = p => Math.abs(evt.T.nearest(evt, p.x, p.y).d);
+    return c.reduce((p, q) => off(q) > off(p) ? q : p);
+  }
   if (id === "blackhole") return { x: FW / 2, y: PH * AREAS.events.blackhole.launch };
   if (id === "pulsar" && evt && evt.id === id && evt.at != null) {     // beside a drifting pulsar: the spot farthest from its wall
     let best = null, bd = -1;

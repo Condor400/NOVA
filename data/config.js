@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 192,
+	balance: 193,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1809,10 +1809,11 @@ const NOVA_CONFIG = {
 		],
 	},
 
-	// THE NEUTRON STAR (waves 7 to 9): it sits in the field, first as a plain neutron star that pulls and swirls, then as a
-	// pulsar that drifts across the field, its two beams one twisting, swaying wall that cuts the field in two and slowly turns, then as a magnetar with no beams, that throws out magnetic bursts.
+	// THE NEUTRON STAR (waves 7 to 9): it sits in a top corner, like the dying suns, and fires into the field: a plain neutron star
+	// that throws fans of shards, then a pulsar with two beams, then a magnetar with giant flares. On dives (22 to 24) it is out in the field.
 	// The beams rest, spin up on the hive's heartbeat (the warning), burn, then rest again.
-	//   spot       where it sits, as a share of the field's width and height
+	//   spot       where it sits on dives, as a share of the field's width and height
+	//   inset      px in from both edges when it sits in a corner
 	//   first      s before the first spin-up (touching the star is harmless until then)
 	//   warn       the shortest warning in s; it fires on the warnBeats-th heartbeat after the spin-up starts
 	//   waitMax    s it waits for a heartbeat before it goes on without one
@@ -1821,7 +1822,14 @@ const NOVA_CONFIG = {
 	//   stages     one row per wave of its act:
 	//     spin     how fast the star itself turns, in radians per second (6.28 = one full turn a second); the direction is random
 	//     body     px of its disc when it is drawn as a round, whirling neutron star (left out: a bright point, AREAS.events.pulsar.coreR to touch)
+	//     corner   it sits in a top corner: 1 = the one the first dying star was in, -1 = the other one (0 or left out: at spot)
+	//     hue      its colors, one of STARFX.HUES (left out: neutron)
+	//     attack   what it fires into the field (game/corner.js): the first after first s, then every every[0..1] s, marked warn s ahead. n shots, gap s apart:
+	//              fan: rows of `lanes` shards over the whole field, every other row in the gaps. speed px/s, r px, cause: its name in the run stats
+	//              flares: wedges arc radians wide, each marked where your ship is, their front at speed px/s. One takes your shield, or shoves you
+	//              push px/s and burns `fuel` of a full tank. It throws meteors outward at rock px/s
 	//     beams    how many beams, spread evenly (0: none)
+	//     spread   radians between two beams instead. Every burn takes a new line, one beam on your ship
 	//     beamW    px wide (left out: AREAS.events.pulsar.beamW)
 	//     sweep    how fast the beams turn, in radians per second. 0: they hold still
 	//     drift    it crosses the field and back: speed px/s, between the two shares of the field's width in span, turning
@@ -1854,14 +1862,17 @@ const NOVA_CONFIG = {
 		waitMax: 1.2,
 		light: 1400,
 		fling: 120,
+		inset: 14,
 		stages: [
-			{ spin: 5, body: 9, beams: 0, on: 0, off: [2, 3], pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, swirl: 0.5, shots: 420 }, colors: ["#3a6ae0", "#9fc4ff", "#eaf2ff"],
-				dive: { pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, swirl: 0.5, shots: 0 }, field: { shots: 420, every: 6, warn: 1.2 } } },
-			{ spin: 5, body: 9, dust: [0.42, 110, 190], beams: 2, beamW: 11, drift: { speed: 24, span: [0.22, 0.78], turn: 14, bob: [36, 12] }, tilt: 0.55, sweep: 0.08, sway: [0.08, 6], wave: { amp: 0.03, len: 240, rate: 0.25 }, twist: { len: 44, rate: 4 }, on: 4.5, off: [1.6, 2.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
+			{ spin: 5, body: 22, beams: 0, on: 0, off: [2, 3], corner: 1, pull: { reach: [0.6, 150, 330], ship: 55, rock: 30, gem: 25, swirl: 0, shots: 0 }, colors: ["#3a6ae0", "#9fc4ff", "#eaf2ff"],
+				attack: { kind: "fan", first: 3.5, every: [5.5, 7], warn: 1.3, n: 3, gap: 0.6, lanes: 9, speed: 150, r: 4, cause: "starquake" },
+				dive: { body: 9, corner: 0, attack: null, pull: { reach: [0.42, 110, 190], ship: 100, rock: 45, gem: 30, swirl: 0.5, shots: 0 }, field: { shots: 420, every: 6, warn: 1.2 } } },
+			{ spin: 5, body: 22, dust: [0.42, 110, 190], corner: -1, beams: 2, spread: 0.55, beamW: 11, sweep: 0.08, sway: [0.05, 6], wave: { amp: 0.015, len: 240, rate: 0.25 }, twist: { len: 44, rate: 4 }, on: 4, off: [1.6, 2.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+				dive: { body: 9, corner: 0, spread: 0, drift: { speed: 24, span: [0.22, 0.78], turn: 14, bob: [36, 12] }, tilt: 0.55, sway: [0.08, 6], wave: { amp: 0.03, len: 240, rate: 0.25 }, on: 4.5 } },
 			{
-				spin: 6, beams: 0, colors: ["#a03aff", "#e09aff", "#f8e8ff"],
-				burst: { every: [5.5, 7], warn: 1.6, speed: 260, ship: 70, rock: 45, far: 0.6 },
-				dive: { tether: { first: 3, most: 2, every: [2.5, 4], reach: 260, clear: 60, grab: 0.9, swing: 4.5, warn: 0.7, orbit: [80, 170], speed: 170, spinUp: 2.5, throw: 190, fly: 1.6, after: 60 } },
+				spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
+				attack: { kind: "flares", first: 3.5, every: [5.5, 7.5], warn: 1.2, n: 3, gap: 0.75, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 60 },
+				dive: { body: 0, corner: 0, dust: null, attack: null, burst: { every: [5.5, 7], warn: 1.6, speed: 260, ship: 70, rock: 45, far: 0.6 }, tether: { first: 3, most: 2, every: [2.5, 4], reach: 260, clear: 60, grab: 0.9, swing: 4.5, warn: 0.7, orbit: [80, 170], speed: 170, spinUp: 2.5, throw: 190, fly: 1.6, after: 60 } },
 			},
 		],
 	},
