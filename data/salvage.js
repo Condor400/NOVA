@@ -40,7 +40,7 @@ const SALVAGE = {
     // clear: drops when the last sector of the event's act is cleared (AREAS.star)
     pulsar:    { name: "PULSARS",     ship: "hull_wisp",    chance: 0.5, clear: true },
     kilonova:  { name: "KILONOVAS",   ship: "hull_wisp",    chance: 0.5, clear: true },
-    supernova: { name: "THE DYING STAR", ship: "hull_wisp",    chance: 0.5, clear: true },
+    supernova: { name: "THE DYING STAR", ship: "hull_wisp",    chance: 0.35, clear: true },
   },
 
   // the blueprints, by ship id: [hull, engine, gun, signature, signature]
@@ -58,7 +58,7 @@ const SALVAGE = {
       { id: "gun",     name: "ACCELERATOR",        src: "affinity", icon: "pierce" },
       { id: "scanner", name: "DEEP-FIELD SCANNER", src: "affinity", icon: "eye" },
       { id: "uplink",  name: "CONTRACT UPLINK",    src: "affinity", icon: "raider" } ] },
-    hull_wisp: { from: "PULSARS, THE DYING STAR", parts: [
+    hull_wisp: { from: "THE DYING STAR, PULSARS", parts: [
       { id: "hull",    name: "COMPACT HULL",      src: "any", icon: "shield" },
       { id: "engine",  name: "STRIKE THRUSTERS",  src: "any", icon: "speed" },
       { id: "gun",     name: "TWIN LASER",        src: "affinity", icon: "twin" },

@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 198,
+	balance: 199,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1840,8 +1840,9 @@ const NOVA_CONFIG = {
 		],
 	},
 
-	// THE NEUTRON STAR (waves 7 to 9): it sits in a top corner, like the dying suns, and fires into the field: a plain neutron star
-	// that throws fans of shards, then a pulsar with two beams, then a magnetar with giant flares. On dives (22 to 24) it is out in the field.
+	// THE NEUTRON STAR: on dives (waves 22 to 24) it is out in the field, with what each stage's `dive` changes. Without that a stage is its
+	// corner version: a neutron star that throws fans of shards, then a pulsar with two beams, then a magnetar with giant flares. No wave uses
+	// those right now.
 	// The beams rest, spin up on the hive's heartbeat (the warning), burn, then rest again.
 	//   spot       where it sits on dives, as a share of the field's width and height
 	//   inset      px in from both edges when it sits in a corner

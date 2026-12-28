@@ -22,7 +22,7 @@ const AREAS = {
   //   depot: true = the SUPPLY DEPOT comes after this wave, on the expedition and on a mission
   //          (the last wave of the expedition always has one)
   //   alert: true = the wormhole to this wave opens with a warning sound
-  //   diveName: its name on dives (none: the same)
+  //   diveName, diveArea, diveHeat: its name, area and heat on dives (none: the same)
   //   dive:  heat added on dives, in this order: CFG.expedition.depths[].moreHeat of them, never past heatMax in all.
   // ===================================================================
   heatMax: 3,
@@ -35,22 +35,23 @@ const AREAS = {
     { area: "field", heat: [] },
     // ACT II
     { name: "THE CALM", area: "calm", heat: [], dive: ["swift", "hot"] },
-    { name: "NEUTRON STAR", diveName: "MAGNETIC FIELD", area: "comet", heat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: true },
-    { name: "PULSAR", area: "ore", heat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
-    { name: "MAGNETAR", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["dense", "hot"], gate: "top", dive: ["elite"] },
+    { name: "RED SUN", diveName: "MAGNETIC FIELD", area: "field", heat: [], diveArea: "comet", diveHeat: ["hot"], gate: "left", dive: ["swarm", "elite"], alert: true },
+    { name: "EMBERS", diveName: "PULSAR", area: "ore", heat: ["rush"], diveHeat: ["rush", "elite"], gate: "right", dive: ["swarm"] },
+    { name: "EMBER STORM", diveName: "LIGHTNING TETHERS", area: "rift", heat: ["hot"], diveHeat: ["dense", "hot"], gate: "top", dive: ["elite"] },
     { area: "field", heat: [], depot: true },
     // ACT III
-    { name: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"] },
-    { name: "BLACK HOLE", diveName: "CAPTURED STAR", area: "comet", heat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: true },
-    { name: "FEEDING HOLE", diveName: "TIDAL DISRUPTION", area: "raid", heat: ["drones", "swift"], gate: "right", dive: ["hot"] },
-    { name: "QUASAR", diveName: "FED QUASAR", area: "rift", heat: ["swarm", "rush", "hot"], gate: "top" },
+    { name: "THE LULL", diveName: "THE DARK", area: "calm", heat: [], dive: ["hot", "flock"] },
+    { name: "SHOCKWAVE", diveName: "CAPTURED STAR", area: "ore", heat: ["elite"], diveArea: "comet", diveHeat: ["swift", "elite"], gate: "left", dive: ["swarm"], alert: true },
+    { name: "TWIN SHOCKWAVES", diveName: "TIDAL DISRUPTION", area: "field", heat: ["rush"], diveArea: "raid", diveHeat: ["drones", "swift"], gate: "right", dive: ["hot"] },
+    { name: "TWIN SUPERFLARES", diveName: "FED QUASAR", area: "field", heat: ["swarm", "hot"], diveArea: "rift", diveHeat: ["swarm", "rush", "hot"], gate: "top" },
     { area: "field", heat: [] },
   ],
   // the three acts, `route.length / 3` waves each. palette: the sky and meteor colors, by name (data/palette.js)
+  // divePalette: the same on dives (none: palette)
   acts: [
-    { name: "ACT I", title: "THE DYING STARS", palette: "act1" },
-    { name: "ACT II", title: "THE DEAD STAR", palette: "act2" },
-    { name: "ACT III", title: "THE BLACK HOLE", palette: "act3" },
+    { name: "ACT I", palette: "act1" },
+    { name: "ACT II", palette: "ember", divePalette: "act2" },
+    { name: "ACT III", palette: "white", divePalette: "act3" },
   ],
 
   gate: {
@@ -207,26 +208,31 @@ const AREAS = {
   // more enemies. The running one is shown in the wave banner in EVENT_COL with a star pip and has a
   // Codex entry. Game code: game/events.js (EV_TYPES registry).
   // ===================================================================
-  // THE CORNER STAR: one star follows the run: dying in a top corner (left or right, picked per run), joined by a second star
-  // that circles it until the two collide, then in the
-  // other top corner or the same one while it is a pulsar (`corner` in CFG.pulsar.stages, data/config.js) and a black hole (events.blackhole.stages).
-  // On dives those two sit out in the field instead (their spot).
-  // acts: [first sector, last sector, event, its event on dives (none: the same)], counted from 1 again after every CFG.expedition.sectors sectors.
-  //   Each act ends right before a boss: when its last sector is cleared the star changes and brings the boss in,
-  //   so there is no wormhole there (game/star.js). An act's opening wave has no
-  //   event: its next star only glows far off. Sector k of an act uses entry k of the event's `stages`.
+  // THE SUNS: a dying star follows the expedition, in a top corner (left or right, picked per run). In act I a second one joins it and
+  // the two circle the field. In act II it has swollen into a red giant, alone in its corner. In act III both are back, and at its end they
+  // collide. On dives other stars take their place, out in the field.
+  // acts, one row each, counted from 1 again after every CFG.expedition.sectors sectors:
+  //   from, to   its sectors   event: what they hold   dive: the event on dives instead
+  //   stage      its first sector's entry in the event's `stages`, not on dives, where sector k uses entry k (none: 0)
+  //   scene      how it ends: once its last sector is cleared the star brings the boss in (game/star.js), so there is no wormhole there.
+  //              burst: light gathers in the star and bursts. supernova: the two suns collide. On dives the scene is the event's own
+  // An act's opening wave has no event: its star only glows far off. The boss's sector has the event's `boss` entry of the same act, if any.
   // roomy: the events a random encounter (wormholes) may share a sector with. Never the pulsar or the black hole
   // pay: what clearing the last sector of an act pays (points, before the sector multiplier)
-  // arrive: s each arrival scene takes (collapse: the merged star goes supernova once the Spindle is down; leap: the burst of light after any other boss that opens an act), fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
+  // arrive: s each arrival scene takes (collapse: the merged star goes supernova once the expedition's last boss is down; leap: the burst of light after any other boss that opens an act), fade: s of light (or dark) left over the new field, bossSecs: s until the boss is there
   // collapse: the supernova, a harmless scene. As shares of its time: sink = the star has come down into view, dark = it has fallen in
-  //   on itself, flash = the light breaks out. r = px it has shrunk to before it falls in, fade: s the blast takes to clear over the new field.
-  //   Its remnant hangs in the sky of the act's opening wave: size = how far it reaches (x the field's short side), spread = s it takes to get there
+  //   on itself, flash = the light breaks out. r = px it has shrunk to before it falls in, fade: s the blast takes to clear, before the depot. y = px down the field it blows.
+  //   Its remnant stays in the sky until you leave: size = how far it reaches (x the field's short side), spread = s it takes to get there
   star: {
-    acts: [[1, 4, "supernova", "kilonova"], [7, 9, "pulsar"], [12, 14, "blackhole"]],
+    acts: [
+      { from: 1, to: 4, event: "supernova", stage: 0, scene: "burst", dive: "kilonova" },
+      { from: 7, to: 9, event: "supernova", stage: 4, scene: "burst", dive: "pulsar" },
+      { from: 12, to: 14, event: "supernova", stage: 7, scene: "supernova", dive: "blackhole" },
+    ],
     roomy: ["supernova", "kilonova"],
     pay: { points: 2500 },
-    arrive: { supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4, collapse: 4 }, fade: 1.1, bossSecs: 0.7,
-    collapse: { sink: 0.5, dark: 0.72, flash: 0.88, r: 78, fade: 2.4, size: 0.42, spread: 6 },
+    arrive: { burst: 2.4, supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4, collapse: 4 }, fade: 1.1, bossSecs: 0.7,
+    collapse: { sink: 0.5, dark: 0.72, flash: 0.88, r: 78, fade: 2.4, y: 46, size: 0.42, spread: 6 },
     crash: [0.5, 34],                              // where the two dying stars meet: [share of the field's width, px down]
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
@@ -331,8 +337,7 @@ const AREAS = {
       // never under its stage's glow
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
-    // a neutron star in a top corner: a plain one that throws shards, then a pulsar, its two beams cutting the field into lanes, then a magnetar
-    // that throws giant flares. Big and larger meteors block
+    // a neutron star, on dives: one that bends shots, then a pulsar, its beams dividing the field, then a magnetar with lightning tethers. Big and larger meteors block
     // the beams, and burn down one size after crackSecs (a big one is gone). Medium and small ones burn to dust at once. Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
@@ -342,7 +347,7 @@ const AREAS = {
       // GRAZE: fly within w px of a live beam's edge without touching it and your tank refills:
       // `fuel` of a full tank every `every` s of grazing, at most `most` times a burn
       graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
-      lore: "WHAT THE TWO SUNS LEFT BEHIND WHEN THEY MERGED AND WENT SUPERNOVA: HEAVIER THAN A SUN, TWELVE MILES WIDE. AS A NEUTRON STAR IT CRACKS AND THROWS SHARDS OF ITS CRUST ACROSS THE SKY. AS A PULSAR ITS TWISTING BEAMS CUT THE FIELD INTO LANES, AND ONLY BIG ROCK STOPS THEM, FOR A MOMENT. AS A MAGNETAR IT HAS NO BEAMS LEFT, BUT IT LETS GO IN GIANT FLARES THAT THROW ROCK AND SHIPS BACK." },
+      lore: "A STAR THAT DIED AND FELL IN ON ITSELF: HEAVIER THAN A SUN, TWELVE MILES WIDE. ITS MAGNETIC FIELD BENDS EVERY SHOT. AS A PULSAR ITS TWISTING BEAMS DIVIDE THE FIELD, AND ONLY ROCK STOPS THEM. AS A MAGNETAR IT THROWS METEORS ROUND ON LIGHTNING." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
@@ -355,23 +360,42 @@ const AREAS = {
       open: [5, 8], warn: 1.2, shut: 0.5, gone: [1.5, 2.5],
       burst: { id: "portal", radius: 44, secs: 0.3, push: 40, bossDamage: 0, blastSound: "evPortal" },
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
-    // a dying star in a top corner, and from the act's second sector a second one circling it. Both throw flares. In the
-    // last sector the first counts down to a SUPERFLARE, and twinFuse s after its front has left the field the second one blows.
-    // Clear the wave before the first blows (a medal), or hide in the shadow of a big or XL meteor when the shockwave rolls
-    // across, then get round the rock for the second. It kills outright (no shield saves you), and so does flying off an edge to
-    // come out behind the front. The blast clears raiders it catches.
-    // stages, by sector of the act: grow = how swollen they are (0..1), flares = s between one star's flares, blast = the countdown,
-    //   twin = the second star's size (x the first's; none = it isn't there yet)
-    //   orbit = [how far out the two circle the field (1 = right on its edges), s a full turn takes]: faster each sector
+    // THE DYING STARS. In act I a star in a top corner, and from the second sector a second one circling with it. Both throw flares, and in
+    // the last sector the first counts down to a SUPERFLARE: clear the wave before it blows (a medal), or hide in the shadow of a big or XL
+    // meteor when the shockwave rolls across. It kills outright (no shield saves you), and so does flying off an edge to come out behind the
+    // front. The blast clears raiders it catches. In act II one of them is a red giant that throws rows of embers. In act III both are back:
+    // first with SHOCKWAVES, superflares that only cost a shield, then with a real one each.
+    // stages, a row per sector: act I, act II, act III (star.acts above)
+    //   grow = how swollen they are (0..1), flares = s between one star's flares (none: it throws none)
+    //   twin = the second star's size (x the first's; none = it isn't there)
+    //   orbit = [how far out the two circle the field (1 = right on its edges), s a full turn takes]
+    //   blast = the first star counts down to a superflare (fuse = in this many s; none: the fuse below)   pair = twinFuse s after its front has left the field the second one blows too
+    //   soft = their superflares are shockwaves: they take your shield, or with none up shove you and burn fuel like a flare. Never a ship
+    //   crash = when the sector is won they gather at the top to collide
+    //   giant = it is the red giant (below)   attack = the embers: rows of `lanes` over the whole field, every other row in the gaps. The first after
+    //     first s, then every every[0..1] s, marked warn s ahead, n rows gap s apart. speed px/s, r px, cause: its name in the run stats
     // orbit: from = where on it the first star starts a sector (radians, 0 = out on its own side, negative = higher up).
     //   For the superflares the two rise to the top over rise s, slow over ease s and stand still holdAt s before the first one, on
     //   opposite sides, until both have blown. Up there (and in the collision) the orbit is flat: wide = its width (1 = the field's),
     //   y = px down its middle line is, tilt = px the near side dips under it, depth = how much bigger the near star looks
-    // boss: the stage in the boss fight right after the act (the Spindle's): the one star the two became
-    // merged: that star. size as below, y = px of its middle from the top edge, rise = px it starts lower, where the stars met, riseSecs = s to climb
-    supernova: { stages: [{ grow: 0 }, { grow: 0.2, flares: [12, 16], twin: 0.5, orbit: [1, 64] }, { grow: 0.4, flares: [9, 12], twin: 0.75, orbit: [1, 54] }, { grow: 0.6, flares: [10, 14], blast: true, twin: 1, orbit: [1, 44] }],
+    // boss: the stage in the boss fight right after each act: a star that flares through the Spindle's, then the giant, then the one star the two became, both quiet
+    // giant: size as below, colors = [deep, main, light] of its embers
+    // merged: the one star. size as below, y = px of its middle from the top edge, rise = px it starts lower, where the stars met, riseSecs = s to climb
+    supernova: { stages: [
+      { grow: 0 },
+      { grow: 0.2, flares: [12, 16], twin: 0.5, orbit: [1, 64] },
+      { grow: 0.4, flares: [9, 12], twin: 0.75, orbit: [1, 54] },
+      { grow: 0.6, flares: [10, 14], twin: 1, orbit: [1, 44], blast: true },
+      { grow: 0.2, giant: true, attack: { kind: "fan", first: 5, every: [7, 9], warn: 1.5, n: 2, gap: 0.8, lanes: 6, speed: 125, r: 4, cause: "ember" } },
+      { grow: 0.5, giant: true, attack: { kind: "fan", first: 4.5, every: [6.5, 8], warn: 1.4, n: 3, gap: 0.7, lanes: 7, speed: 135, r: 4, cause: "ember" } },
+      { grow: 0.8, giant: true, attack: { kind: "fan", first: 4, every: [5.5, 7], warn: 1.3, n: 3, gap: 0.6, lanes: 9, speed: 150, r: 4, cause: "ember" } },
+      { grow: 0.3, flares: [14, 18], twin: 1, orbit: [1, 60], blast: true, soft: true, fuse: 30 },
+      { grow: 0.45, flares: [13, 17], twin: 1, orbit: [1, 52], blast: true, soft: true, fuse: 32, pair: true },
+      { grow: 0.6, flares: [12, 16], twin: 1, orbit: [1, 44], blast: true, pair: true, crash: true }],
       orbit: { from: -0.8, rise: 7, wide: 0.64, y: 4, tilt: 24, depth: 0.15, ease: 4, holdAt: 3 },
-      boss: { grow: 0.4, flares: [4, 7], merged: true },
+      boss: [{ grow: 0.4, flares: [4, 7] }, { grow: 0.6, giant: true }, { grow: 0.4, merged: true }],
+      giant: { size: [92, 22], colors: ["#a01818", "#ff5a2a", "#ffd0a0"],
+        lore: "ONE OF THE TWO SUNS HAS BURNED THROUGH ITS CORE AND SWOLLEN INTO A RED GIANT. ITS SURFACE BOILS OFF IN ROWS OF EMBERS, EACH ONE THE SIZE OF A MOUNTAIN. EVERY ROW HAS GAPS, AND THE NEXT ROW FILLS THEM: SLIP THROUGH, THEN SHIFT. BIG ROCKS STOP THEM." },
       merged: { size: [112, 20], y: -48, rise: 82, riseSecs: 1.8 },
       twinFuse: 3.5,
       twinWait: 8,                                 // if you lost a ship in that sector, the second one waits until the new ship has flown this long
@@ -382,7 +406,7 @@ const AREAS = {
       // A big or XL meteor's shadow covers you. It costs you your shield; with none up it shoves you (push px/s) and
       // burns off `fuel` of your tank. It never costs a ship, and it does nothing to a boss.
       flare: { arc: 0.4, warn: 1.7, speed: 230, push: 90, fuel: 0.5,
-        lore: "THE DYING STARS SPIT FIRE. A BURNING WEDGE SHOWS WHERE THE NEXT FLARE WILL GO: GET OUT OF IT, OR BEHIND A BIG ROCK. THE STAR THEY BECOME KEEPS FLARING WHILE THE SPINDLE HUNTS YOU, AND THE FIRE DOESN'T BOTHER THE SPINDLE AT ALL." },
+        lore: "THE DYING STARS SPIT FIRE. A BURNING WEDGE SHOWS WHERE THE NEXT FLARE WILL GO: GET OUT OF IT, OR BEHIND A BIG ROCK. ONE OF THEM KEEPS FLARING WHILE THE SPINDLE HUNTS YOU, AND THE FIRE DOESN'T BOTHER THE SPINDLE AT ALL." },
       fuse: [24, 1.6, 32, 55],          // seconds: base + per raider in the wave, clamped [min, max]
       warn: 6, speed: 260,
       // b64 (Connor): it sits in one of the TOP CORNERS, and it is bigger: radius size[0] + size[1] as it swells
@@ -397,7 +421,7 @@ const AREAS = {
       // b64 the countdown on the hive's heartbeat: in the last warn s the star throbs and ticks on every beat,
       // then for the last quiet s it shrinks, stops flaring and the heartbeat goes silent. Then it blows.
       quiet: 0.9,
-      lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. FIRST ONE THROWS A SUPERFLARE, THEN THE OTHER. ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU." },
+      lore: "TWO STARS AT THE END OF THEIR LIVES, FALLING TOWARD EACH OTHER. WHEN ONE COUNTS DOWN TO A SUPERFLARE, ONLY THE SHADOW OF A BIG ROCK IS SAFE, AND EVERYTHING BEHIND THE FRONT BURNS, SO FLYING OFF THE EDGE WON'T SAVE YOU. NEAR THE END BOTH OF THEM BLOW, ONE AFTER THE OTHER." },
     // THE KILONOVA (the dying stars' act on dives): two neutron stars circle the whole field near its edges, on opposite sides, a little closer in
     // and faster every sector, and send out ripples in space from its middle. In the act's last sector they merge.
     // spot: their middle, as shares of the field   coreR: px, touching one costs a shield or a ship   first: s it is harmless for
