@@ -111,8 +111,8 @@ const SALVAGE = {
       { parts: ["engine", "gun"],  name: "DARK RUN",          desc: "MORE AND FASTER METEORS, 3 TIMES THE ELITES", bonus: 0.5, rockSpeed: 1.35, rocks: 1.2, elites: 3 },
       { parts: ["vanes", "core"],  name: "CUT OUT ITS HEART", desc: "WORMHOLES, FASTER SHOTS, ONE MORE ALIEN", bonus: 0.6, encounter: "wormholes", shotSpeed: 1.2, atOnce: 1 } ] },
     hull_arrow: { list: [
-      { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "MUCH FASTER SHOTS, CONVOYS", bonus: 0.6, bonusWave: "convoy", blocks: ["kilonova", "magnetar", "pulsar"], shotSpeed: 1.35 },
-      { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "MORE COMETS, ALIENS COME FASTER", bonus: 0.55, blocks: ["pulsar", "kilonova", "magnetar"], comets: 2, raiderDelay: 0.7 },
-      { parts: ["bridge", "core"],   name: "THE LAST FLAGSHIP", desc: "LOST ORBITERS STAY LOST, MORE ELITES", bonus: 0.75, blocks: ["magnetar", "pulsar", "kilonova"], noOrbiters: true, elites: 2 } ] },
+      { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "MUCH FASTER SHOTS, CONVOYS", bonus: 0.6, bonusWave: "convoy", blocks: ["drift", "flares", "storm"], shotSpeed: 1.35 },
+      { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "MORE COMETS, ALIENS COME FASTER", bonus: 0.55, blocks: ["drift", "flares", "storm"], comets: 2, raiderDelay: 0.7 },
+      { parts: ["bridge", "core"],   name: "THE LAST FLAGSHIP", desc: "LOST ORBITERS STAY LOST, MORE ELITES", bonus: 0.75, blocks: ["drift", "flares", "storm"], noOrbiters: true, elites: 2 } ] },
   },
 };

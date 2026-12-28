@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 205,
+	balance: 206,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1843,9 +1843,9 @@ const NOVA_CONFIG = {
 		],
 	},
 
-	// THE NEUTRON STAR: on Nova Prime's missions, and on dives without a mission, it sits in a top corner, by the rows in `blocks` (AREAS.star.blocks). On other dives (waves 22 to 24) it is out in the field, with what each stage's `dive` changes. Without that a stage is its
-	// corner version: a neutron star that throws fans of shards, then a pulsar with two beams, then a magnetar with giant flares. No wave uses
-	// those right now.
+	// THE NEUTRON STAR: on Nova Prime's missions, and on dives without a mission, a very small one drifts through the field and bends light and shots
+	// round it, by the rows in `blocks` (AREAS.star.blocks). On other dives (waves 22 to 24) it is what each stage's `dive` makes of it. Without that a
+	// stage is its corner version: fans of shards, then two beams, then giant flares. No wave uses those right now.
 	//   blocks     the same rows for a mission's blocks, easiest first
 	// The beams rest, spin up on the hive's heartbeat (the warning), burn, then rest again.
 	//   spot       where it sits on dives, as a share of the field's width and height
@@ -1878,7 +1878,9 @@ const NOVA_CONFIG = {
 	//     off      [min, max] s of rest between two burns
 	//     pull     GRAVITY: reach = [share of the field's short side, least px, most px], and how hard it pulls at the star in px/s/s on your ship, meteors and iridium.
 	//              swirl: its spin drags them sideways too, at this share of the pull
+	//              turn: shots curve toward it by up to this many radians every 100 px, fast or slow (instead of shots)
 	//              shots: px/s/s sideways on shots, yours and theirs, which bend round it without losing speed
+	//     lens     it bends the stars and meteors behind it: ring = its Einstein ring, reach = where the bending ends, both x the pull's reach
 	//     dust     the swirling dust round a star with no pull, looks only: how far it reaches, like pull.reach
 	//     burst    MAGNETIC BURSTS: every every[0..1] s, on a heartbeat and marked warn s ahead, a ring runs out at speed px/s. It shoves
 	//              meteors and your ship outward (rock, ship: px/s, less with distance: at the far corner the share `far`)
@@ -1888,7 +1890,7 @@ const NOVA_CONFIG = {
 	//     tether   LIGHTNING TETHERS: from first s on, one every every[0..1] s, at most `most` at once, grabs a medium meteor (or a big one)
 	//              within reach px, not within clear px of your ship. It takes grab s, then swings the meteor round for swing s at speed px/s, between
 	//              orbit[0] and orbit[1] px out (spinUp: how fast it gets going). It blazes for the last warn s, then throws it at throw px/s; after fly s
-	//              it slows to after px/s. From a corner the meteor swings to and fro over the field like a pendulum. A meteor on a tether or just thrown kills aliens. Breaking it cuts the tether
+	//              it slows to after px/s. A meteor on a tether or just thrown kills aliens. Breaking it cuts the tether
 	//     colors   [deep, main, light] of its beams and halo
 	pulsar: {
 		spot: [0.5, 0.5],
@@ -1912,19 +1914,35 @@ const NOVA_CONFIG = {
 			},
 		],
 		blocks: {
-			pulsar: [
-				{ spin: 5, body: 22, dust: [0.42, 110, 190], corner: 1, beams: 1, spread: 0.55, beamW: 11, sweep: 0, sway: [0.03, 6], wave: { amp: 0.015, len: 240, rate: 0.25 }, twist: { len: 44, rate: 4 }, on: 4, off: [2.4, 3.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
-				{ spin: 5, body: 22, dust: [0.42, 110, 190], corner: 1, beams: 2, spread: 0.55, beamW: 11, sweep: 0.08, sway: [0.05, 6], wave: { amp: 0.015, len: 240, rate: 0.25 }, twist: { len: 44, rate: 4 }, on: 4, off: [1.6, 2.2], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
-				{ spin: 8, body: 22, dust: [0.42, 110, 190], corner: 1, beams: 2, spread: 0.55, beamW: 11, sweep: 0.1, sway: [0.05, 6], wave: { amp: 0.015, len: 240, rate: 0.25 }, twist: { len: 44, rate: 5 }, on: 2.4, off: [1.2, 1.7], colors: ["#2a9cff", "#7fe8ff", "#dffaff"] },
+			drift: [
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 16, span: [0.2, 0.8], turn: 10, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.24, 80, 115], ship: 45, rock: 0, gem: 20, turn: 0.45 }, lens: { ring: 0.26, reach: 1.1 } },
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 18, span: [0.2, 0.8], turn: 10, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.28, 95, 135], ship: 55, rock: 0, gem: 20, turn: 0.5 }, lens: { ring: 0.27, reach: 1.1 } },
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 20, span: [0.2, 0.8], turn: 10, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.32, 105, 155], ship: 65, rock: 0, gem: 20, turn: 0.55 }, lens: { ring: 0.28, reach: 1.1 } },
 			],
-			magnetar: [
-				{ spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
-					attack: { kind: "flares", first: 3.5, every: [6, 8], warn: 1.3, n: 2, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
-				{ spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
-					tether: { first: 3, most: 2, every: [2.5, 4], reach: 480, clear: 60, grab: 0.9, swing: 5, warn: 0.7, orbit: [140, 340], speed: 170, spinUp: 1.6, throw: 190, fly: 1.6, after: 60 } },
-				{ spin: 6, body: 22, hue: "violet", beams: 0, corner: 1, dust: [0.42, 110, 190], colors: ["#a03aff", "#e09aff", "#f8e8ff"],
-					attack: { kind: "flares", first: 6, every: [6.5, 8.5], warn: 1.2, n: 3, gap: 0.75, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 },
-					tether: { first: 3, most: 2, every: [3, 4.5], reach: 480, clear: 60, grab: 0.9, swing: 5, warn: 0.7, orbit: [140, 340], speed: 170, spinUp: 1.6, throw: 190, fly: 1.6, after: 60 } },
+			flares: [
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 18, span: [0.2, 0.8], turn: 10, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.24, 80, 115], ship: 45, rock: 0, gem: 20, turn: 0.45 }, lens: { ring: 0.26, reach: 1.1 },
+					attack: { kind: "flares", first: 4, every: [6, 8], warn: 1.3, n: 1, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 18, span: [0.2, 0.8], turn: 10, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.24, 80, 115], ship: 45, rock: 0, gem: 20, turn: 0.45 }, lens: { ring: 0.26, reach: 1.1 },
+					attack: { kind: "flares", first: 4, every: [6, 8], warn: 1.3, n: 2, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 18, span: [0.2, 0.8], turn: 10, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.24, 80, 115], ship: 45, rock: 0, gem: 20, turn: 0.45 }, lens: { ring: 0.26, reach: 1.1 },
+					attack: { kind: "flares", first: 4, every: [6, 8], warn: 1.3, n: 3, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
+			],
+			storm: [
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 24, span: [0.2, 0.8], turn: 14, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.28, 95, 135], ship: 55, rock: 0, gem: 20, turn: 0.5 }, lens: { ring: 0.27, reach: 1.1 },
+					attack: { kind: "flares", first: 4, every: [7, 9], warn: 1.3, n: 2, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 30, span: [0.2, 0.8], turn: 18, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.32, 105, 155], ship: 65, rock: 0, gem: 20, turn: 0.55 }, lens: { ring: 0.28, reach: 1.1 },
+					attack: { kind: "flares", first: 4, every: [6.5, 8.5], warn: 1.2, n: 2, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
+				{ spin: 6, body: 4, beams: 0, drift: { speed: 34, span: [0.2, 0.8], turn: 22, bob: [90, 23] }, colors: ["#2a9cff", "#7fe8ff", "#dffaff"],
+					pull: { reach: [0.32, 105, 155], ship: 65, rock: 0, gem: 20, turn: 0.55 }, lens: { ring: 0.28, reach: 1.1 },
+					attack: { kind: "flares", first: 4, every: [6.5, 8.5], warn: 1.2, n: 3, gap: 0.85, arc: 0.4, speed: 260, push: 70, fuel: 0.3, rock: 15 } },
 			],
 		},
 	},

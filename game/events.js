@@ -103,8 +103,8 @@ function drawEventBack() { if (evDrawOk()) for (const v of evRuns()) if (v.T.bac
 // b55: bend what is already drawn (the black hole's lens). stage = "stars" (before the meteors) or "rocks" (after them)
 function drawEventWarp(stage) {
   if (!evt || !evDrawOk() || !evt.T.warp) return;
-  const L = evt.E.lens;
-  if (L && (stage === "rocks") === !!L.rocks) evt.T.warp(evt, evt.E);
+  const L = lensOf(evt);
+  if (L && (stage === "rocks") === L.rocks) evt.T.warp(evt);
 }
 function drawEventFront() {
   if (evDrawOk()) for (const v of evRuns()) { if (v.T.front) v.T.front(v, v.E); if (v.T.hud) v.T.hud(v, v.E); }
@@ -221,10 +221,15 @@ function lensMap(R, E2) {
 // reading its pixels is cheap.
 // A fine field has too many dots for that: there bendDot() and bendRock() draw each thing where it appears.
 const lensBg = { c: null, g: null, on: false };
-const lensR = (v, L) => Math.round(Math.min(v.R * L.reach, L.maxR));      // how far the bend reaches, px
+// the lens of a running event, or null: { R: how far it reaches, Ein: its Einstein ring, rMin: nothing shows inside this (all px), rocks: it bends meteors too }
+function lensOf(v) {
+  const L = v && v.T.warp && (v.id === "pulsar" ? v.stage.lens : v.E.lens);
+  if (!L || !L.on && v.id !== "pulsar") return null;
+  if (v.id === "pulsar") return { R: Math.round(v.reach * L.reach), Ein: v.reach * L.ring, rMin: v.coreR, rocks: true };
+  return { R: Math.round(Math.min(v.R * L.reach, L.maxR)), Ein: v.h * L.ring, rMin: v.h * (v.E.shadow || 1), rocks: !!L.rocks };
+}
 function lensBegin() {
-  const L = evt && evt.T.warp && evt.E.lens;
-  if (!L || !L.on || FINE > 1 || slide || !evDrawOk() || ctx !== fieldCtx) return;
+  if (!lensOf(evt) || FINE > 1 || slide || !evDrawOk() || ctx !== fieldCtx) return;
   if (!lensBg.c) {
     lensBg.c = document.createElement("canvas");
     lensBg.g = lensBg.c.getContext("2d", { willReadFrequently: true });
@@ -247,9 +252,9 @@ function lensEnd() {
 let bend = null;
 const bendQ = (r, R, E2) => { const f = 1 - r / R; return f <= 0 ? 1 : 1 - E2 * f * f * (3 - 2 * f) / (r * r); };      // source radius / r
 function bendSet() {
-  const v = evt, L = v && v.T.warp && v.E.lens;
-  if (FINE === 1 || !L || !L.on || slide || !evDrawOk()) { bend = null; return; }
-  const R = lensR(v, L), Ein = v.h * L.ring, E2 = Math.round(Ein * Ein * v.fade), rMin = v.h * (v.E.shadow || 1);
+  const v = evt, L = lensOf(v);
+  if (FINE === 1 || !L || slide || !evDrawOk()) { bend = null; return; }
+  const { R, rMin } = L, E2 = Math.round(L.Ein * L.Ein * v.fade);
   if (R < 8 || rMin >= R) { bend = null; return; }
   if (!bend || bend.R !== R || bend.E2 !== E2) {
     const out = new Float32Array(R + 2), inn = new Float32Array(R + 2);
@@ -581,12 +586,10 @@ const EV_TYPES = {
     // worked out once (lensMap, centred on a whole pixel) and only looked up per frame. The pixels are read
     // from lensBg, a hidden canvas the sky behind the hole is drawn into this frame (lensBegin in draw()),
     // so nothing is ever read back from the screen (that made the iPad's graphics chip stop and wait).
-    warp(v, E) {
-      const L = E.lens;
-      if (!L || !L.on || FINE > 1) return;                    // a fine field bends things, not pixels (bendSet)
-      const R = lensR(v, L);
-      if (R < 1) return;
-      const Ein = v.h * L.ring, E2 = Math.round(Ein * Ein * v.fade);
+    warp(v) {
+      const L = lensOf(v);
+      if (!L || L.R < 1 || FINE > 1) return;                  // a fine field bends things, not pixels (bendSet)
+      const R = L.R, E2 = Math.round(L.Ein * L.Ein * v.fade);
       const M = lensMap(R, E2), S = M.S;
       const ox = Math.round(v.x) - R, oy = Math.round(v.y + TOP) - R;      // the square's top left on the field
       const bx0 = Math.max(0, -ox), by0 = Math.max(0, TOP - oy), bx1 = Math.min(S, FW - ox), by1 = Math.min(S, FH - oy);
@@ -793,13 +796,14 @@ const EV_TYPES = {
       v.len[k] = L; v.end[k] = hit;
       return { L, hit };
     },
+    warp(v) { EV_TYPES.blackhole.warp(v); },       // stage.lens: it bends the sky round it, like the black hole
     // GRAVITY (stage.pull): your ship, meteors and iridium fall toward it, and its spin drags them round with it (pull.swirl);
-    // shots keep their speed and bend round it
+    // shots keep their speed and bend round it (pull.turn: on the same curve however fast they are)
     gravity(v, E, P, dt) {
       const at = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < v.reach ? 1 - d / v.reach : 0 }; };
       const sw = (P.swirl || 0) * v.dir;             // sideways, the way it turns
       if (shipFree()) { const g = at(ship.x, ship.y); if (g.f) tugShip((g.ux + g.uy * sw) * P.ship * g.f * dt, (g.uy - g.ux * sw) * P.ship * g.f * dt); }
-      for (const [list, k] of [[rocks, P.rock], [gems, P.gem]]) for (const o of list) {
+      for (const [list, k] of [[rocks, P.rock], [gems, P.gem]]) if (k) for (const o of list) {
         const g = at(o.x, o.y);
         if (!g.f || o.crate) continue;
         const out = g.d < v.coreR + 21 ? -2 : 1;               // nothing piles up on the star: it swings on past
@@ -810,7 +814,8 @@ const EV_TYPES = {
         const g = at(q.x, q.y);
         if (!g.f) continue;
         const s0 = Math.hypot(q.vx, q.vy) || 1;
-        q.vx += g.ux * P.shots * g.f * dt; q.vy += g.uy * P.shots * g.f * dt;
+        const k = (P.turn ? P.turn * s0 * s0 / 100 : P.shots) * g.f * dt;
+        q.vx += g.ux * k; q.vy += g.uy * k;
         const s1 = Math.hypot(q.vx, q.vy) || 1; q.vx *= s0 / s1; q.vy *= s0 / s1;
         if (g.d < v.coreR) q.life = 0;
       }
@@ -919,11 +924,40 @@ const EV_TYPES = {
       const k = v.stage.attack ? CORNER.warning(v) : 0;
       if (k) MAGNETAR.drawCrust(v, k, v.stage.body);
     },
+    // stage.lens: fine dust that hangs still in the field shows the bend as the star drifts past it, and the light from straight
+    // behind the star piles up in a shimmering ring. (Classic art bends the dust's pixels with the sky: warp)
+    drawLens(v, a) {
+      const { R } = lensOf(v), [, main, pale] = v.stage.colors, C = 10, H = STARFX.hash;
+      STARFX.add();
+      for (let i = Math.floor((v.x - R) / C); i <= (v.x + R) / C; i++) for (let j = Math.floor((v.y - R) / C); j <= (v.y + R) / C; j++) {
+        const n = (i + 50) * 131 + (j + 50) * 17, x = (i + H(n)) * C, y = (j + H(n + 7)) * C, d = Math.hypot(x - v.x, y - v.y) / R;
+        if (d >= 1) continue;
+        ctx.globalAlpha = a * Math.min(1, (1 - d) * 1.6) * (0.35 + 0.65 * H(n + 3)); ctx.fillStyle = H(n + 5) < 0.25 ? "#ffffff" : d < 0.45 ? pale : main;
+        if (!bend || !bendDot(x, y, 1)) pip(x, y + TOP, 1);
+      }
+      STARFX.done();
+      if (bend) this.drawRing(v, a, bend.out[1]);
+    },
+    drawRing(v, a, r) {
+      const [deep, main, pale] = v.stage.colors, H = STARFX.hash, y0 = v.y + TOP;
+      STARFX.add();
+      const lit = an => 0.5 + 0.5 * Math.cos(2 * an - time * 0.35 * v.face), N = 40;       // two bright crescents that wander round it
+      for (let i = 0; i < N; i++) {
+        const an = i / N * Math.PI * 2, k = lit(an + Math.PI / N);
+        ctx.globalAlpha = a * (0.06 + 0.5 * k * k * k); STARFX.soft(v.x, y0, r - 9, r + 7, [[0, rgba(deep, 0)], [0.4, rgba(deep, 0.22)], [0.6, rgba(main, 0.42)], [0.72, rgba(deep, 0.18)], [1, rgba(deep, 0)]], an, an + Math.PI * 2 / N);
+      }
+      for (let i = 0; i < 170; i++) {
+        const an = H(i + 20) * 6.283 + time * (0.05 + 0.12 * H(i + 220)) * v.face, k = lit(an), o = H(i + 420) - 0.5, q = r + o * (3 + 7 * k);
+        ctx.globalAlpha = a * (0.1 + 0.9 * k * k) * (1 - Math.abs(o)); ctx.fillStyle = Math.abs(o) < 0.12 ? "#ffffff" : i % 3 ? pale : main; pip(v.x + Math.cos(an) * q, y0 + Math.sin(an) * q, k > 0.6 ? 1 : 0.67);
+      }
+      STARFX.done();
+    },
     back(v, E) {
       const a = v.fade, main = v.stage.colors[1];
       if (v.stage.field) MAGNETAR.drawField(v);
       if (v.stage.attack) CORNER.back(v);
-      if (v.reach) STARFX.inflow(v.x, v.y, a, STARFX.HUES[v.stage.hue || "neutron"], v.coreR + 2, v.reach * 0.72, v.roll * 0.3, v.face);
+      if (v.stage.lens) this.drawLens(v, a);
+      else if (v.reach) STARFX.inflow(v.x, v.y, a, STARFX.HUES[v.stage.hue || "neutron"], v.coreR + 2, v.reach * 0.72, v.roll * 0.3, v.face);
       if (v.stage.corner) this.ball(v, a, Math.max(hivePulse * (v.ph === "warn" ? 1 : 0.6), v.flare));   // under the meteors and the HUD, like the dying suns
       if (v.stage.body) return;                      // the round neutron star: front() draws the rest
       ctx.globalAlpha = 1;
@@ -969,6 +1003,7 @@ const EV_TYPES = {
     front(v, E) {
       const [deep, main, pale] = v.stage.colors, B = v.stage.burst;
       if (v.stage.tether) MAGNETAR.drawTethers(v);
+      if (v.stage.lens && !bend) this.drawRing(v, v.fade, lensOf(v).Ein * 0.95);      // classic art: after the warp, or it would bend too
       let crust = 0;                                 // how far its crust has cracked, 0..1
       if (B) {
         if (!v.ring && v.ph === "off" && v.pt < B.warn && !v.won) {     // the warning: rings close in on the star
@@ -1027,7 +1062,7 @@ const EV_TYPES = {
       ctx.fillStyle = "#dffaff"; ctx.fillRect(snap(x) - 2, snap(y), 5, 1); ctx.fillRect(snap(x), snap(y) - 2, 1, 5);
       ctx.globalAlpha = 1;
     },
-    clear(v) { if (!waveLost && v.stage.beams) medal("beamdancer"); },
+    clear() { if (!waveLost) medal("beamdancer"); },
   },
 
   // ------------------------------------------------------------------
