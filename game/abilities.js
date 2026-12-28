@@ -578,6 +578,7 @@ function updateDrive(dt) {
 // w.ph: "in" (flying onto the screen, no wrap), "hunt", "out" (flying off it, no wrap)
 let wingmen = [];
 const wingLive = A => wingmen.some(w => !w.gone && w.ph !== "out" && (!A || w.base === A));
+const wingDrafts = w => !w.gone && w.ph === "hunt";      // flying near it saves you fuel (updateDraft in game/player.js)
 const wingOnScreen = (w, pad = 0) => w.x > -pad && w.x < FW + pad && w.y > -pad && w.y < PH + pad;
 function useWing(A) {
   if (!ship || paths || slide || depot) return false;   // not while the gates are open: nothing is spent
@@ -921,6 +922,10 @@ function drawWingmen(p) {
     if (small < 1) {
       ctx.save(); ctx.translate(w.x, w.y + TOP); ctx.scale(small, small); ctx.translate(-w.x, -w.y - TOP); drawCentered(img, w.x, w.y); ctx.restore();
       ctx.globalAlpha = 1; continue;
+    }
+    if (wingDrafts(w) && !clearing && ship && ship.alive) {   // how close to fly to save fuel: brighter while you are in it
+      const a = ctx.globalAlpha, near = wdist(w.x, w.y, ship.x, ship.y) < DRAFT.radius;
+      ctx.globalAlpha = a * (near ? 0.55 : 0.25); pixRing(w.x, w.y, DRAFT.radius, DRAFT.col, 40, 1, time * 0.3); ctx.globalAlpha = a;
     }
     if (w.ph === "hunt") drawWrapped(img, w.x, w.y);
     else drawCentered(img, w.x, w.y);   // half off the edge: no wrap

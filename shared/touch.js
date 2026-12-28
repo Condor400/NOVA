@@ -34,8 +34,8 @@
      speed()     optional { frac 0-1, marks: [0-1], mul, hot, px }: the speedometer
                  next to the throttle (mul is the bonus, shown as "X1.5";
                  px the speed in px/s, shown under it)
-     fuel()      optional { frac 0-1, low, dry }: a FUEL meter to the left of
-                 the throttle (low: orange, dry: blinks red)
+     fuel()      optional { frac 0-1, low, dry, save }: a FUEL meter to the left of
+                 the throttle (low: orange, dry: blinks red, save: a color while it burns slower)
      size()      optional: how big the controller is drawn (1 = normal, 2/3 = smaller)
    and then reads touchStick() ({ dx, dy } in game units, or null) and
    touchFireHeld() every frame, and calls touchDraw() every frame.
@@ -238,7 +238,7 @@ function touchDraw() {
   try { fuel = touch.cfg.fuel ? touch.cfg.fuel() : null; } catch (e) {}
   const blink = Math.floor(performance.now() / 180) % 2;
   const key = [on, hue, R.home.x, R.home.y, c.width, st ? [Math.round(st.dx), Math.round(st.dy), Math.round(touch.stick.cx), Math.round(touch.stick.cy), Math.round(thr * 20)].join() : "-",
-    touch.fire.size, fuel ? Math.round(fuel.frac * 40) + (fuel.dry ? "d" + blink : fuel.low ? "l" : "") : "-", spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.locked, a.count, a.pips, Math.round((a.charge || 0) * 20)]))].join("|");
+    touch.fire.size, fuel ? Math.round(fuel.frac * 40) + (fuel.dry ? "d" + blink : fuel.low ? "l" : "") + (fuel.save || "") : "-", spd ? Math.round(spd.frac * 40) + "/" + spd.mul + "/" + Math.round(spd.px || 0) : "-", JSON.stringify(slots.map(a => a && [a.label, a.ready, a.locked, a.count, a.pips, Math.round((a.charge || 0) * 20)]))].join("|");
   if (key === touch.key) return;
   touch.key = key;
   const O = c.getContext("2d");
@@ -298,7 +298,7 @@ function touchDraw() {
     const fx = meterX, tx = fuel ? meterX + 18 : meterX, sx = fuel ? meterX + 36 : meterX + 22;
     const drawLbl = (...a) => { g.globalAlpha = 0.6; drawText(g, ...a); g.globalAlpha = 1; };   // labels a little dim
     if (fuel) {
-      const fc = fuel.dry ? (blink ? "#ff4040" : "#802020") : fuel.low ? "#ff8a3a" : hue;
+      const fc = fuel.dry ? (blink ? "#ff4040" : "#802020") : fuel.low ? "#ff8a3a" : fuel.save || hue;
       meter(fx, fuel.frac, fc);
       drawLbl("FUEL", fx + mw / 2, my - 9, fuel.dry ? fc : "#888888", 1, "center");
       drawLbl(fuel.dry ? "DRY" : Math.round(fuel.frac * 100) + "%", fx + mw / 2, my + mh + 4, fuel.dry || fuel.low ? fc : "#888888", 1, "center");
