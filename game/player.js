@@ -58,9 +58,9 @@ function launchSpot(id = evt && evt.id) {
     return c.reduce((p, q) => off(q) > off(p) ? q : p);
   }
   if (id === "blackhole") return { x: FW / 2, y: PH * AREAS.events.blackhole.launch };
-  if (id === "pulsar" && evt && evt.id === id && evt.at != null) {     // beside a drifting pulsar: the spot farthest from its wall
+  if (id === "pulsar" && evt && evt.id === id && evt.at != null) {     // beside a drifting neutron star: the spot farthest from it, or from its wall of beams
     let best = null, bd = -1;
-    for (const [fx, fy] of [[0.25, 0.5], [0.75, 0.5], [0.5, 0.2], [0.5, 0.8]]) { const x = FW * fx, y = PH * fy, d = Math.abs(evt.T.nearest(evt, x, y).d); if (d > bd) { bd = d; best = { x, y }; } }
+    for (const [fx, fy] of [[0.25, 0.5], [0.75, 0.5], [0.5, 0.2], [0.5, 0.8]]) { const x = FW * fx, y = PH * fy, d = evt.stage.beams ? Math.abs(evt.T.nearest(evt, x, y).d) : Math.hypot(x - evt.x, y - evt.y); if (d > bd) { bd = d; best = { x, y }; } }
     return best;
   }
   if (id === "kilonova") {                          // inside the two stars' orbit; out by the edge once they fall together; mid-field under the star they became

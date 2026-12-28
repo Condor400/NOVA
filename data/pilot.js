@@ -95,7 +95,7 @@ const PILOT = {
     { id: "depot", name: "RESUPPLIED", tier: 0, desc: "BUY SOMETHING AT A SUPPLY DEPOT" },
     { id: "hoard", name: `${CURRENCY} HOARD`, tier: 1, desc: `HOLD 12 ${CURRENCY} AT ONCE` },
     // SECTOR EVENTS (b38, game/events.js)
-    { id: "beamdancer", name: "BEAM DANCER", tier: 1, desc: "CLEAR A PULSAR SECTOR WITHOUT LOSING A SHIP" },
+    { id: "beamdancer", name: "BEAM DANCER", tier: 1, desc: "CLEAR A NEUTRON STAR SECTOR WITHOUT LOSING A SHIP" },
     { id: "portal", name: "WORMHOLE SHOT", tier: 1, desc: "DOWN AN ALIEN WITH A SHOT THROUGH A WORMHOLE" },
     { id: "eclipse", name: "ECLIPSE", tier: 1, desc: "RIDE OUT A SUPERFLARE IN A METEOR'S SHADOW" },
     { id: "outrun", name: "OUTRUN THE STAR", tier: 1, desc: "CLEAR A SUPERFLARE OR KILONOVA SECTOR BEFORE IT BLOWS" },
