@@ -279,6 +279,22 @@ const SIG_FX = {
     },
   },
 
+  // COLLAPSE BOLT (Harbinger): two threads of light wind in on themselves behind it. Its hit is a small flash; the hole that
+  // opens there and its pop are sigWell and sigWellPop below
+  collapse: {
+    trail(s, T) {
+      const { dx, dy } = sigDir(s), px = -dy, py = dx;
+      sigPath(s, T.step, (x, y) => {
+        s.fxSpin = (s.fxSpin || 0) + T.step / T.wave * Math.PI * 2;
+        for (const m of [0, Math.PI]) {
+          const c = Math.cos(s.fxSpin + m), near = Math.sin(s.fxSpin + m) > 0;
+          sigPart({ x: x - dx * 4 + px * c * T.amp, y: y - dy * 4 + py * c * T.amp, vx: -px * c * T.amp / T.life, vy: -py * c * T.amp / T.life, life: T.life, ramp: T.ramp, add: 1, alpha: near ? 0.9 : 0.4 });
+        }
+      });
+    },
+    boom(s, x, y, B) { sigShape("flash", x, y, B.flashSecs, { r: 2, ramp: B.ramp }); },
+  },
+
   // SKYLARK (Sparrow): two aurora ribbons weave behind its wingtips; a hit spreads a pair of wings
   // of light, with feathers that drift off them
   skylark: {
@@ -377,6 +393,27 @@ const SIG_FX = {
     },
   },
 };
+
+// ---------- the COLLAPSE BOLT's hole (startWell and popWell in game/combat.js) ----------
+function sigWell(x, y, T) {
+  const F = SFX_CFG[T.fx], B = F && F.on && F.boom, G = T.well;
+  if (!B || !B.on) return;
+  sigShape("well", x, y, G.secs, { r: B.holeR, ramp: B.ramp, spin: rnd(0, Math.PI * 2) });
+  for (let i = 0; i < B.specks * G.secs; i++) {               // matter spiralling in, each speck gone as it gets there
+    const wait = rnd(0, G.secs * 0.75), a = rnd(0, Math.PI * 2), d = rnd(0.35, 0.8) * G.reach, life = Math.min(G.secs - wait, rnd(0.25, 0.45)), v = (d - B.holeR) / life;
+    sigPart({ x: wrapX(x + Math.cos(a) * d), y: wrapY(y + Math.sin(a) * d), vx: -Math.cos(a + 0.25) * v, vy: -Math.sin(a + 0.25) * v, life, ramp: B.ramp.slice().reverse(), streak: 0.03, add: 1, top: 1, alpha: 0.8, wait });
+  }
+}
+function sigWellPop(x, y, R, T) {
+  const F = SFX_CFG[T.fx], B = F && F.on && F.boom;
+  if (!B || !B.on) { explode(x, y, T.burst || "#ffffff", 10, R * 3.5); return; }
+  sigShape("flash", x, y, B.flashSecs, { r: 5, ramp: B.ramp });
+  sigShape("ring", x, y, B.ringSecs, { r0: 2, r1: R, ramp: B.ramp, n: Math.round(R * 2), thick: 1, top: 1 });
+  for (let i = 0; i < B.sparks; i++) {
+    const a = i / B.sparks * Math.PI * 2 + rnd(-0.2, 0.2), v = rnd(B.speed * 0.5, B.speed);
+    sigPart({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.25, 0.45), ramp: B.ramp, drag: 3, streak: 0.03, add: 1, top: 1 });
+  }
+}
 
 // ---------- update ----------
 function updateSigFx(dt) {
@@ -489,6 +526,19 @@ const SIG_SHAPES = {
       }
     }
     sigPx(f.x, f.y, "#ffffff");
+  },
+  well(f, k, t) {                                        // a tiny black hole: it opens fast, holds, then shrinks to a point as it shuts
+    const r = f.r * Math.min(1, k * 7) * (k > 0.85 ? (1 - k) / 0.15 : 1);
+    if (r < 0.7) return;
+    const rot = f.spin + t * 9, dim = k > 0.85 ? 0.7 : 1;
+    for (const [d, i, al] of [[2.1, 4, 0.3], [1.75, 3, 0.55]]) { ctx.globalAlpha = al * dim; pixRing(f.x, f.y, r * d, f.ramp[i], Math.round(r * 7), 1, -rot, 0.8, 0.42); }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    fineDisc(f.x, f.y, r, "#000000");
+    ctx.globalCompositeOperation = "lighter";
+    pixRing(f.x, f.y, r + 0.6, f.ramp[1], Math.round(r * 7), 1, rot);              // the ring of light at its edge
+    ctx.globalAlpha = 0.6 * dim; pixRing(f.x, f.y, r + 1.6, f.ramp[2], Math.round(r * 6), 1, -rot);
+    ctx.globalAlpha = 0.9 * dim;                                                  // the near side of its disc, across the front
+    for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI, q = r * 1.9; sigPx(f.x + Math.cos(a) * q, f.y + Math.sin(a) * q * 0.36, f.ramp[1 + (i + Math.floor(t * 20)) % 3]); }
   },
   collapse(f, k, t) {                                    // a ring of light pulled in to the impact point
     const r = Math.max(1, f.r * (1 - k * k));

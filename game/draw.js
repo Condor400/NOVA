@@ -123,6 +123,15 @@ const SHOT_STYLES = {
     const img = missileSprite(s.look, Math.atan2(dx, -dy), frame);
     ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(cy - img.height / 2));
   },
+  // COLLAPSE BOLT: a small black hole: a dark middle, a bright rim and a tilted disc that turns, brighter on one side
+  hole(s, x, y, L, p) {
+    const cx = s.x, cy = s.y, disc = colorOf(L.disc, p), rot = time * 14;
+    ctx.globalAlpha = 0.25; fineDisc(cx, cy, 5.5, colorOf(L.glow, p));
+    ctx.globalAlpha = 0.9; pixRing(cx, cy, 5, disc, 20, 1, rot, 0, 0.4);
+    ctx.globalAlpha = 1; pixRing(cx, cy, 3, colorOf(L.rim, p), 16, 1, -rot);
+    fineDisc(cx, cy, 2.3, "#000000");
+    for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; ctx.fillStyle = i < 4 ? colorOf(L.hot, p) : disc; pip(cx + Math.cos(a) * 5, cy + Math.sin(a) * 2 + TOP, 1); }
+  },
   // PULSE ORB: a hollow pink ring that throbs, white core
   ring(s, x, y, L, p) {
     const r = 2 + (Math.floor(time * 24) % 2);
@@ -317,7 +326,7 @@ function missileSprite(look, a, frame) {
 }
 function drawShot(s, p) {
   const L = LOOKS[s.look] || LOOKS.bolt, draw = SHOT_STYLES[L.style] || SHOT_STYLES.dot;
-  if (FINE > 1 && L.style !== "missile" && !s.nvFx) { drawFineShot(s.x, s.y, s.vx, s.vy, L.style, L, s.look, p); return; }   // engine/fine.js
+  if (FINE > 1 && L.style !== "missile" && L.style !== "hole" && !s.nvFx) { drawFineShot(s.x, s.y, s.vx, s.vy, L.style, L, s.look, p); return; }   // engine/fine.js
   draw(s, snap(s.x), snap(s.y) + TOP, L, p);
 }
 // the fast meteor: a tapering hot trail; an ore-rich one glows blue and sparks over its surface

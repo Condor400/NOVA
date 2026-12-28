@@ -113,10 +113,14 @@ const shotSplash = (W, T) => { const B = T || W; return B && B.splash ? B : null
 // a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): small meteors
 // within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look; spare: a Set of meteors it leaves alone
 function splashAt(x, y, r, skip, T, spare) {
+  if (T && T.well) { startWell(x, y, r, skip, T); return; }
   if (T && T.ring) { startMagRing(x, y, r, skip, T); return; }
   const fx = T && T.fx || "flakShell";
   if (fx !== "flakShell" && !(["novaPlasma", "novaBolt", "thunderbird"].includes(fx) && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
   else if (!sigOn(fx)) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
+  splashHits(x, y, r, skip, spare);
+}
+function splashHits(x, y, r, skip, spare) {
   for (let i = rocks.length - 1; i >= 0; i--) {
     const k = rocks[i];
     if (k && k.size === SMALL && !k.iron && !(spare && spare.has(k)) && wdist(x, y, k.x, k.y) < r) scoreBreak(i, 0, 0);
@@ -126,6 +130,42 @@ function splashAt(x, y, r, skip, T, spare) {
     if (--e.hp > 0) { e.flash = 0.1; continue; }
     killEnemy(e, true);
   }
+}
+// COLLAPSE WELLS (charged.well, the Harbinger's COLLAPSE BOLT): a tiny black hole that draws in small meteors and aliens, then pops
+let wells = [];
+function startWell(x, y, R, skip, T) {
+  if (wells.length >= T.well.most) popWell(wells.shift());
+  wells.push({ x, y, R, t: T.well.secs, T, skip, use: abCtx });              // use: the ally whose bolt it was, so its kills are the ally's
+  sigWell(x, y, T);
+  playSound(T.well.sound);
+}
+function wellPull(o, w, dt) {
+  const G = w.T.well, dx = wdx(w.x - o.x), dy = wdy(w.y - wrapY(o.y)), d = Math.hypot(dx, dy);
+  if (d > G.reach || d < 1) return;
+  const step = Math.min(d, G.pull * (1 - 0.5 * d / G.reach) * dt), nx = wrapX(o.x + dx / d * step), ny = o.y + dy / d * step;
+  if (ship && ship.alive) {                          // never onto your ship: it stops short of it
+    const was = wdist(o.x, wrapY(o.y), ship.x, ship.y), now = wdist(nx, wrapY(ny), ship.x, ship.y);
+    if (now < was && now < CFG.hits.wellClear) return;
+  }
+  o.x = nx; o.y = ny;
+}
+function popWell(w) {
+  statBy = w.use ? "" : "sig"; abCtx = w.use;
+  sigWellPop(w.x, w.y, w.R, w.T);
+  playSound(w.T.well.pop);
+  splashHits(w.x, w.y, w.R, w.skip);
+  statBy = ""; abCtx = null;
+}
+function updateWells(dt) {
+  const done = [];
+  for (const w of wells) {
+    for (const k of rocks) if (k.size === SMALL && !k.iron && !k.meal) wellPull(k, w, dt);
+    for (const e of raiders) if (raiderSafe(e) && !e.relay && !e.pylon && !e.escort) wellPull(e, w, dt);
+    if ((w.t -= dt) <= 0) done.push(w);
+  }
+  if (!done.length) return;
+  wells = wells.filter(w => w.t > 0);
+  for (const w of done) popWell(w);
 }
 // MAGNETIC RINGS (charged.ring, the Aegis's MAGNETAR BURST): a splash that runs outward and shoves what it doesn't kill.
 // magShoves: what is still sliding from one, { o, vx, vy, t, T }
@@ -322,7 +362,7 @@ function subStepShots(dt) {
     collide(); statBy = "";
     if (state !== st0) break;
   }
-  updateMagRings(dt);
+  updateMagRings(dt); updateWells(dt);
 }
 
 // ---------- effects ----------
@@ -414,7 +454,7 @@ function startGame(order = null) {
   playStart = Date.now(); resetAchievements();
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
-  particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; magShoves = []; clearing = false; paused = false;
+  particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; magShoves = []; wells = []; clearing = false; paused = false;
   fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1; sigStreak = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   lastLightTimer = 0;
