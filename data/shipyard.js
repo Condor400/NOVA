@@ -12,13 +12,13 @@ const SHIPYARD = {
 	// (data/sprites-fine.js), in dots; "out" is dots out from the center line.
 	ships: {
 		hull_sparrow: {
-			edge: [[6, 18], [16, 27]],  // the wing's front edge, as [out, row] points
-			wing: [6, 16],              // the wing starts and ends this far out
-			tip: 12,                    // WINGTIPS trim starts this far out
-			tail: 27,                   // TAIL trim starts at this row
-			wingStripes: [3, 8],        // stripes 1 and 2: rows behind the wing's front edge
-			noseStripe: [5, 3],         // stripe 3: [row, how far out it reaches]
-			tailStripe: [27, 4]         // stripe 4: the same, round the engine
+			edge: [[6, 13], [13, 21]],  // the wing's front edge, as [out, row] points
+			wing: [6, 13],              // the wing starts and ends this far out
+			tip: 10,                    // WINGTIPS trim starts this far out
+			tail: 21,                   // TAIL trim starts at this row
+			wingStripes: [2, 6],        // stripes 1 and 2: rows behind the wing's front edge
+			noseStripe: [4, 3],         // stripe 3: [row, how far out it reaches]
+			tailStripe: [21, 4]         // stripe 4: the same, round the engine
 		},
 		hull_condor: {
 			edge: [[8, 17], [19, 28]], wing: [9, 19], tip: 15, tail: 32,

@@ -62,10 +62,10 @@ const allyMeta = A => A && ALLIES.bolts[A.id] ? [allyRank(A.id), Math.floor(ally
 
 // ---------- shapes ----------
 const allyShapes = sprite => ALLIES.shapes[sprite] || [];
-// the parts a design's shape is put together from (the Sparrow's), as a fit (game/parts.js); null: its own sprite
+// the parts a design's shape is put together from (ALLIES.shapeArt), as a fit (game/parts.js); null: its own sprite
 function shapeFit(sprite, d) {
   const p = (allyShapes(sprite).find(s => s.id === d.shape) || {}).parts;
-  return p ? Object.fromEntries(FIT_SLOTS.map(s => [s, [p[s] || fitStandard(FIT_SHIPS[0], s), 1]])) : null;
+  return p ? Object.fromEntries(FIT_ART.map(s => [s, [p[s] || SHAPE_PARTS.find(q => q.slot === s && q.standard).id, 1]])) : null;
 }
 
 // ---------- the pages in the Shipyard ----------
