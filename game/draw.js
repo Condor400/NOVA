@@ -381,7 +381,7 @@ function drawLayer(starList, rockList, p, ox, oy) {
     if (FINE > 1 && s.b) fineSparkle(x + 0.5, y + 0.5, 1, "#ffffff"); else ctx.fillRect(x, y + TOP, 1, 1);
   }
   if (!moved) drawEventWarp("stars");               // b55: a black hole bends the sky behind it (game/events.js)
-  const bentRocks = bent && evt.E.lens.rocks;
+  const bentRocks = bent && lensOf(evt).rocks;
   for (const r of rockList) {
     const img = rockSprite(ROCK_SIZES[r.size], r.seed, Math.floor(r.spin), r.flash > 0 && !r.iron ? flashPal(p) : r.iron && r.flash <= 0 ? ironPal(p) : p, true);
     if (!bentRocks) drawWrapped(img, r.x, r.y);

@@ -53,7 +53,7 @@ function weightedPick(list, w) {
 }
 // a wave of a mission's block (AREAS.star.blocks): its own name, area and heat. null on its boss's wave, and where there are none
 function blockRow(w) { const b = blockOf(w); return b && STAR.blocks[b.id].rows[b.k] || null; }
-const rowName = w => { const r = routeRow(w), B = blockRow(w); if (B) return !blockOf(w).full && B.early || B.name; return w > EXPED.sectors && r.diveName || r.name; };      // the wave's name on the route
+const rowName = w => { const r = routeRow(w), B = blockRow(w); if (B) return B.name; return w > EXPED.sectors && r.diveName || r.name; };      // the wave's name on the route
 // does this ship have what the heat takes away?
 function heatOk(h) {
   if (!h) return false;

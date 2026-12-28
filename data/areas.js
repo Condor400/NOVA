@@ -230,29 +230,27 @@ const AREAS = {
       { from: 12, to: 14, event: "supernova", stage: 7, scene: "supernova", dive: "blackhole" },
     ],
     roomy: ["supernova", "kilonova"],
-    // BLOCKS: a mission with `blocks` (data/salvage.js) flies three of these in its order instead of the route's dive waves. A block is a
-    // calm wave, three waves that build one idea, then the boss.
-    //   event    what its three waves hold. Their stages are blocks.<id> of that event (CFG.pulsar, events.kilonova), easiest first
+    // BLOCKS: a mission with `blocks` (data/salvage.js) flies these three in its order instead of the route's dive waves. A block is a
+    // calm wave, three waves that build one idea, then the boss. All three hold the same small neutron star.
+    //   event    what its three waves hold. Their stages are blocks.<id> of that event (CFG.pulsar), easiest first
     //   palette  the sky and meteor colors, by name
-    //   rows     its four waves: name, area and heat like the route's. early: the last one's name when it stops short
-    // Only a mission's last block reaches the third stage. The other two repeat the second: short = the stages they use
-    short: [0, 1, 1],
+    //   rows     its four waves: name, area and heat like the route's
     blocks: {
-      pulsar: { event: "pulsar", palette: "act2", rows: [
+      drift: { event: "pulsar", palette: "act2", rows: [
         { name: "FAINT SIGNAL", area: "calm", heat: [] },
-        { name: "LIGHTHOUSE", area: "field", heat: ["swarm"] },
-        { name: "TWIN BEAMS", area: "ore", heat: ["rush"] },
-        { name: "RAPID PULSAR", early: "CROSSED BEAMS", area: "rift", heat: ["hot", "elite"] }] },
-      magnetar: { event: "pulsar", palette: "act3", rows: [
+        { name: "DRIFTING STAR", area: "field", heat: ["swarm"] },
+        { name: "BENT LIGHT", area: "ore", heat: ["rush"] },
+        { name: "DEEP WELL", area: "rift", heat: ["hot", "elite"] }] },
+      flares: { event: "pulsar", palette: "act2", rows: [
         { name: "STATIC", area: "calm", heat: [] },
-        { name: "GIANT FLARES", area: "field", heat: ["rush"] },
-        { name: "LIGHTNING", area: "ore", heat: ["swarm"] },
-        { name: "MAGNETAR", early: "CHAIN LIGHTNING", area: "field", heat: ["dense", "elite"] }] },
-      kilonova: { event: "kilonova", palette: "nova", rows: [
-        { name: "TWO LIGHTS", area: "calm", heat: [] },
-        { name: "RIPPLES", area: "ore", heat: ["swift"] },
-        { name: "CLOSER ORBIT", area: "raid", heat: ["elite"] },
-        { name: "KILONOVA", early: "DEATH SPIRAL", area: "field", heat: ["swarm", "dense"] }] },
+        { name: "FIRST FLARE", area: "field", heat: ["rush"] },
+        { name: "TWIN FLARES", area: "ore", heat: ["swarm"] },
+        { name: "GIANT FLARES", area: "field", heat: ["dense", "elite"] }] },
+      storm: { event: "pulsar", palette: "act2", rows: [
+        { name: "LONG ORBIT", area: "calm", heat: [] },
+        { name: "RESTLESS STAR", area: "ore", heat: ["swift"] },
+        { name: "RUNAWAY STAR", area: "raid", heat: ["elite"] },
+        { name: "STARQUAKE", area: "field", heat: ["swarm", "dense"] }] },
     },
     pay: { points: 2500 },
     arrive: { burst: 2.4, supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4, collapse: 4 }, fade: 1.1, bossSecs: 0.7,
@@ -371,7 +369,7 @@ const AREAS = {
       // GRAZE: fly within w px of a live beam's edge without touching it and your tank refills:
       // `fuel` of a full tank every `every` s of grazing, at most `most` times a burn
       graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
-      lore: "A STAR THAT DIED AND FELL IN ON ITSELF: HEAVIER THAN A SUN, TWELVE MILES WIDE. ITS MAGNETIC FIELD BENDS EVERY SHOT. AS A PULSAR ITS TWISTING BEAMS DIVIDE THE FIELD, AND ONLY ROCK STOPS THEM. AS A MAGNETAR IT THROWS METEORS ROUND ON LIGHTNING." },
+      lore: "A STAR THAT DIED AND FELL IN ON ITSELF: HEAVIER THAN A SUN, TWELVE MILES WIDE. ITS GRAVITY BENDS STARLIGHT ROUND IT, AND EVERY SHOT THAT PASSES CLOSE. WHEN ITS CRUST CRACKS IT THROWS FLARES. SOME ALSO SWEEP THE FIELD WITH BEAMS, OR THROW METEORS ROUND ON LIGHTNING." },
     // two linked portals that drift round the field: your ship, shots, raiders, meteors, comets and
     // loot that fly into one come out of the other. A kill by a shot that went through pays a medal.
     // your shots that go through come out as PORTAL BOLTS (seek the nearest enemy,
@@ -455,7 +453,6 @@ const AREAS = {
     // boss: the boss fight right after: the one star they became, high up, still sending ripples. y = px from the top edge
     kilonova: { spot: [0.5, 0.47], coreR: 5, first: 2.5, fling: 120, launch: [0.7, 0.9],
       stages: [{ orbit: [0.92, 26], ripple: 6 }, { orbit: [0.87, 22], ripple: 5, pull: 45 }, { orbit: [0.82, 19], ripple: 4.2, pull: 65 }, { orbit: [0.77, 17], ripple: 3.8, pull: 80, merge: true }],
-      blocks: { kilonova: [{ orbit: [0.92, 26], ripple: 6 }, { orbit: [0.84, 20], ripple: 4.8 }, { orbit: [0.77, 17], ripple: 3.8, merge: true }] },   // on missions: no pull
       boss: { orbit: [0, 6], ripple: 6.5, remnant: true, y: 24, riseSecs: 2 },
       pull: { reach: [0.6, 150, 280], rock: 0.4 },   // reach: [share of the field's short side, least, most px]; rock: x the ship's pull on meteors
       // RIPPLES: a crest runs out at speed px/s. While it passes, within half px of it, it shoves your ship outward at ship px/s/s:

@@ -26,19 +26,19 @@ function starAct(w) {
   const b = blockOf(w);
   if (b) {
     const k = b.k - 1, B = STAR.blocks[b.id];
-    return k < 0 || isBossWave(w) ? null : { event: B.event, n: b.n, k, at: b.full ? k : STAR.short[k], last: k === STAR.short.length - 1, scene: B.event, block: b.id };
+    return k < 0 || isBossWave(w) ? null : { event: B.event, n: b.n, k, at: k, last: k === B.rows.length - 2, scene: B.event, block: b.id };
   }
   const p = starPos(w), n = isBossWave(w) ? -1 : STAR.acts.findIndex(a => p >= a.from && p <= a.to);
   if (n < 0) return null;
   const a = STAR.acts[n], k = p - a.from, event = actEvent(a, w), own = event === a.event;
   return { event, n, k, at: own ? k + (a.stage | 0) : k, last: p === a.to, scene: own ? a.scene : event };
 }
-// sector w's block on a mission that has them: { id, n: which of the three, k: its place in it from 0, full: it reaches full strength }, or null
+// sector w's block on a mission that has them: { id, n: which of the three, k: its place in it from 0 }, or null
 let blocks = null;                          // the mission's, or a random set without one (freeBlocks), kept to the end of the run (the last boss closes the mission itself)
 function blockOf(w) {
   if (!blocks || w <= EXPED.sectors || w > LAST_SECTOR) return null;
   const len = EXPED.dive / blocks.length, n = Math.floor((w - EXPED.sectors - 1) / len);
-  return { id: blocks[n], n, k: (w - EXPED.sectors - 1) % len, full: n === blocks.length - 1 };
+  return { id: blocks[n], n, k: (w - EXPED.sectors - 1) % len };
 }
 const actEvent = (a, w) => w > EXPED.sectors && a.dive || a.event;
 // a boss's sector right after the suns' acts or the kilonova: what is left of the star is still there. Its event's id, or null
@@ -135,12 +135,11 @@ const nextAct = () => STAR.acts.find(a => a.from > starPos(wave));
 function nextStar() {
   const b = blockOf(wave), nx = nextAct();
   if (!b) return { id: nx && actEvent(nx, wave) };
-  const id = b.k ? blocks[b.n + 1] : b.id;           // after the calm wave comes its own block, after the boss the next one
+  const id = b.k && blocks[b.n + 1] || b.id;           // after the calm wave comes its own block, after the boss the next one, if there is one
   return { id: id && STAR.blocks[id].event, block: id };
 }
 function nextStarSpot() {
-  const { id, block } = nextStar();
-  if (block && id === "pulsar") return cornerSpot(1, 26);
+  const { id } = nextStar();
   return id === "supernova" ? cornerSpot(1, 26) : id === "blackhole" ? { x: FW * AREAS.events.blackhole.spot[0], y: PH - 20 } : blowSpot();
 }
 const blowSpot = () => ({ x: crashSpot().x, y: STAR.collapse.y });
@@ -286,7 +285,7 @@ function drawArrival() {
 function drawStarBackdrop() {
   if (state === "title" || depot || slide || bonus || starAct(wave)) return;
   if (remnant()) return;                            // the star is closer than that here: drawRemnant
-  const nx = nextAct(), { id, block } = nextStar();
+  const nx = nextAct(), { id } = nextStar();
   if (!id) return;
   const a = evt ? 1 - evt.fade : 1;                 // the merged star stays through the fight; its remnant shows as it fades
   if (a <= 0) return;
@@ -304,7 +303,7 @@ function drawStarBackdrop() {
   }
   if (id === "kilonova") for (const s of [-1, 1]) STARFX.neutron(x + s * 11 * Math.cos(time * 0.5), y - TOP + s * 4 * Math.sin(time * 0.5), 0.75 * a, 2.6, { roll: time * 5, heat: 0, hue: STARFX.HUES[s < 0 ? "blue" : "violet"] });
   else if (id === "pulsar") {
-    STARFX.neutron(x, y - TOP, 0.75 * a, 3.2, { roll: time * PULSAR.stages[0].spin, heat: hivePulse * 0.5, hue: STARFX.HUES[block === "magnetar" ? "violet" : "neutron"] });
+    STARFX.neutron(x, y - TOP, 0.75 * a, 3.2, { roll: time * PULSAR.stages[0].spin, heat: hivePulse * 0.5, hue: STARFX.HUES.neutron });
   } else {
     evGlow(x, y, 18, [[0, "rgba(255,190,110,0.5)"], [0.5, "rgba(140,70,220,0.25)"], [1, "rgba(20,0,40,0)"]], 0.8);
     ctx.fillStyle = "#000000"; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();

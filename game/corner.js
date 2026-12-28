@@ -1,10 +1,10 @@
 "use strict";
-/* NOVA: what a star in the corner fires into the field
-   The red giant throws its embers from here (waves 7 to 9, `attack` in AREAS.events.supernova.stages). So does a stage of the neutron star
-   (CFG.pulsar.stages) or the black hole (AREAS.events.blackhole.stages) with `corner`, used on Nova Prime's missions. By kind:
+/* NOVA: what a star fires into the field
+   The red giant throws its embers from its corner (waves 7 to 9, `attack` in AREAS.events.supernova.stages), and the small neutron star of Nova
+   Prime's missions its flares from wherever it drifts (CFG.pulsar.blocks). Stages of the neutron star or the black hole with `corner` can too. By kind:
      fan     rows of glowing shards or embers spread over the whole field, each row in the gaps of the one before
      stream  the hole spits a stream of plasma that sweeps across your ship
-     flares  a magnetar's giant flare: a few narrow wedges, one after the other, each marked where your ship was
+     flares  a neutron star's giant flare: a few narrow wedges, one after the other, each marked where your ship was
      hurl    the hole slings hot meteors at your ship
    The pulsar's beams and the quasar's jets are in game/events.js. */
 
