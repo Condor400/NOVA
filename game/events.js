@@ -40,7 +40,7 @@ function startEvent() {
   let h = areaHeat.find(x => x.event);
   if (!h) {
     h = rollWaveEvent();
-    if (h) { areaHeat = areaHeat.concat([h]); sector = sectorOf(area, areaHeat); if (runSt) runSt.wa = statArea(); }
+    if (h) { areaHeat = areaHeat.concat([h]); sector = sectorOf(area, areaHeat, wave); if (runSt) runSt.wa = statArea(); }
   }
   if (h && h.random) enc = evMake(h.event, h.name);     // the dev EVENT button
   else if (h) evt = evMake(h.event, h.name);

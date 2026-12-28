@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 204,
+	balance: 205,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1823,7 +1823,8 @@ const NOVA_CONFIG = {
 	// haul: iridium picked up on a mission counts this many times when it is banked at the end of it
 	// homeSecs: s the win text stays up after the boss of sector 15 or the last one, before the depot or the victory screen
 	// depths: the extra rules of the first expedition, then of the mission (a row past those is only reached from the developer menu).
-	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows
+	//   atOnce     more aliens on screen at once than LEVELS.raiders.atOnce allows (below 0: fewer)
+	//   raiders, rocks, xl   x aliens in a wave, x big meteors, + XL meteors, like an area's (left out: no change)
 	//   moreHeat   heat modifiers added to every wave but the boss's, from its row's `dive` list (AREAS.route)
 	//   encounter  chance of a random encounter (wormholes) on a wave with a star that leaves room for one (AREAS.star.roomy)
 	//   calmEncounter  the same on a calm wave, one with no star and no boss (0: none, 1: always)
@@ -1837,12 +1838,12 @@ const NOVA_CONFIG = {
 		pairSecs: 4,
 		depths: [
 			{ atOnce: 0, moreHeat: 0, encounter: 0, calmEncounter: 0, escort: 0, pair: false },
-			{ atOnce: 2, moreHeat: 1, encounter: 0.25, calmEncounter: 1, escort: 1, pair: false },
+			{ atOnce: -1, raiders: 0.8, rocks: 0.7, xl: -2, moreHeat: 1, encounter: 0.25, calmEncounter: 1, escort: 1, pair: false },
 			{ atOnce: 2, moreHeat: 2, encounter: 0.3, calmEncounter: 1, escort: 0, pair: true },
 		],
 	},
 
-	// THE NEUTRON STAR: on Nova Prime's missions it sits in a top corner, by the rows in `blocks` (AREAS.star.blocks). On other dives (waves 22 to 24) it is out in the field, with what each stage's `dive` changes. Without that a stage is its
+	// THE NEUTRON STAR: on Nova Prime's missions, and on dives without a mission, it sits in a top corner, by the rows in `blocks` (AREAS.star.blocks). On other dives (waves 22 to 24) it is out in the field, with what each stage's `dive` changes. Without that a stage is its
 	// corner version: a neutron star that throws fans of shards, then a pulsar with two beams, then a magnetar with giant flares. No wave uses
 	// those right now.
 	//   blocks     the same rows for a mission's blocks, easiest first

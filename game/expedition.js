@@ -24,8 +24,9 @@ const isLastDepot = w => isDeep(w) && !Array.from({ length: LAST_SECTOR - w }, (
 // how deep sector w is, for the rules: 0 = the expedition, 1 = as many sectors again, ...
 const depthOf = w => Math.floor((Math.max(1, w) - 1) / EXPED.sectors);
 // the extra rules for sector w (CFG.expedition.depths), with the dive mission's on top
+const depthRow = w => EXPED.depths[Math.min(depthOf(w), EXPED.depths.length - 1)];
 function diveRules(w) {
-  const D = EXPED.depths[Math.min(depthOf(w), EXPED.depths.length - 1)], M = missionAt(w);
+  const D = depthRow(w), M = missionAt(w);
   return M && M.atOnce ? { ...D, atOnce: D.atOnce + M.atOnce } : D;
 }
 // what the second half adds, for the exit page
@@ -41,9 +42,12 @@ const missionFor = (ship, part) => missionsOf(ship).list.find(m => m.parts.inclu
 const missionAt = w => diveMission && w > diveMission.at && w <= diveMission.at + EXPED.dive ? diveMission.M : null;
 // the next mission for a frame: the first one with a part still missing (null: it has them all)
 const missionNext = ship => shipOwned(ship) ? null : missionsOf(ship).list.find(m => m.parts.some(p => !hasPart(ship, p))) || null;
+// sectors 16 to 30 without a mission fly the blocks of one of the missions that have them, picked at random
+const freeBlocks = () => pickN(Object.values(SALVAGE.missions).flatMap(m => m.list).filter(M => M.blocks)).blocks;
 const missionSave = () => diveMission ? [diveMission.ship, diveMission.M.parts[0], diveMission.at] : null;
-function missionLoad(s) {
-  diveMission = null;
+// b: the blocks of a run without a mission
+function missionLoad(s, b) {
+  diveMission = null; blocks = Array.isArray(b) && b.length && b.every(id => STAR.blocks[id]) ? b : freeBlocks();
   if (!Array.isArray(s) || !missionsOf(s[0])) return;
   const M = missionFor(s[0], s[1]), at = s[2] | 0;
   if (M && isExit(at) && wave >= at && wave <= at + EXPED.dive) { diveMission = { ship: s[0], at, M }; blocks = M.blocks || null; }
@@ -52,7 +56,7 @@ const partNames = (ship, M) => M.parts.map(p => salvPart(ship, p).name).join(" +
 // leave the depot for sectors 16 to 30, on a mission or (no ship) without one
 function dive(ship) {
   const M = ship ? missionNext(ship) : null;
-  diveMission = M ? { ship, at: wave, M } : null; blocks = M && M.blocks || null;
+  diveMission = M ? { ship, at: wave, M } : null; blocks = M ? M.blocks || null : freeBlocks();
   if (runSt) runSt.mi.push(M ? [ship, M.parts.join("+"), wave, 0] : ["", "", wave, 0]);      // [""]: on without a mission
   exitOpen = false; depotLeave();
 }
@@ -80,7 +84,7 @@ let homeRun = null;          // the victory screen's numbers, after GO HOME; nul
 let exitOpen = false;        // the depot's GO HOME or MISSION page is up
 let missionWon = "", missionParts = [];   // the mission this run completed, and the parts it paid
 let winText = "", winText2 = "";          // the win a finale boss just gave, shown until the next wave
-function expeditionStart() { winText = winText2 = ""; homeRun = null; exitOpen = false; diveMission = null; blocks = null; missionWon = ""; missionParts = []; legends = {}; legendAt = 0; }
+function expeditionStart() { winText = winText2 = ""; homeRun = null; exitOpen = false; diveMission = null; blocks = freeBlocks(); missionWon = ""; missionParts = []; legends = {}; legendAt = 0; }
 
 // ---------- the pilot's record, by ship: { n: wins, best: fastest first win in s (0 = none), deep: deepest sector } ----------
 const winsOf = id => pilot.wins[id] || { n: 0, best: 0, deep: 0 };

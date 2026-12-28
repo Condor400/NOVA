@@ -18,7 +18,7 @@ const MENU = {
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
       uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, sm: sigMeter, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
-      job: depotJob, intel: depotIntel, mis: missionSave(), leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
+      job: depotJob, intel: depotIntel, mis: missionSave(), blk: diveMission ? null : blocks, leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
     // this same wave (between), not straight into the next one, which skipped a wave number in the run stats
     if (clearing || (raidersLeft <= 0 && !boss && bossT <= 0 && !alphaBusy())) { s.between = 1; s.lost = false; }
@@ -42,7 +42,7 @@ const MENU = {
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     sigMeter = Math.max(0, +s.sm || 0);
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
-    missionLoad(s.mis);
+    missionLoad(s.mis, s.blk);
     setRoute(wave);
     starLoad(s.star);                                // the corner star: its corner, how big the black hole is
     gemPurse = Math.max(0, s.purse | 0); haulGems = Math.max(0, s.hg | 0); depotShop = Array.isArray(s.shop) ? [s.shop[0] | 0, s.shop[1] | 0] : [0, 0];
@@ -132,7 +132,7 @@ const MENU = {
       "SECTORS 7 TO 9: one sun has swollen into a RED GIANT in a top corner. It throws rows of EMBERS across the field, more of them each sector. Dashed lines show where the first row goes, and each row flies through the gaps of the one before: slip through, then shift. An ember takes your shield or your ship. Big meteors stop them, and they kill aliens for you.",
       "SECTORS 12 TO 14: both suns are back. In sector 12 one of them blows a SHOCKWAVE, in sector 13 both do, one after the other. A shockwave works like a superflare, but only takes your shield, or shoves you and burns off fuel: practice hiding behind big meteors. In sector 14 both blow a real SUPERFLARE, first one, then the other from its own side, so get round your meteor. When that sector is won the suns collide, and THE HARROW comes. Beat it and the last star goes SUPERNOVA, too far off to hurt you.",
       "#THE DEAD STARS",
-      "On sectors 16 to 30 other stars take over. NOVA PRIME'S MISSIONS belong to the NEUTRON STARS. Each has three blocks of five sectors: a calm one, three that build, and a boss. The last block is the hardest, and it is a different one on each mission. PULSAR: twisting beams cut the field into lanes, on a new line every time. Duck behind a big meteor, let the beams kill for you (they pay points), and fly close along one to GRAZE it and refuel. MAGNETAR: giant FLARES burn down marked wedges, and lightning swings meteors over the field and throws them. Rock is no cover from a flare. KILONOVA: two neutron stars circle the field and send out ripples that shove you. Ride them for speed. When they merge, be outside the marked ring.",
+      "On sectors 16 to 30 other stars take over. NOVA PRIME'S MISSIONS, and flying on without a mission, belong to the NEUTRON STARS. Each has three blocks of five sectors: a calm one, three that build, and a boss. The last block is the hardest, and it is a different one on each mission. PULSAR: twisting beams cut the field into lanes, on a new line every time. Duck behind a big meteor, let the beams kill for you (they pay points), and fly close along one to GRAZE it and refuel. MAGNETAR: giant FLARES burn down marked wedges, and lightning swings meteors over the field and throws them. Rock is no cover from a flare. KILONOVA: two neutron stars circle the field and send out ripples that shove you. Ride them for speed. When they merge, be outside the marked ring.",
       "On HARBINGER'S missions, or without a mission, SECTORS 16 TO 19 hold the two circling neutron stars, and SECTORS 22 TO 24 a neutron star that bends every shot, then a pulsar, then a magnetar, out in the field. SECTORS 27 TO 29: a BLACK HOLE that pulls harder as it feeds. Stay off its horizon, sling round it for speed and lead aliens into it. A star circles it and trails burning plasma. In sector 29 it is a QUASAR: a JET swings toward you, and a dashed line shows where it will burn. Get off that line.",
       "No wormhole leads to a boss: the star changes, and the boss comes out of it. The last sector before each boss pays bonus points.",
       "#BONUS WAVES",
