@@ -102,7 +102,7 @@ const MENU = {
     { title: "HOW TO PLAY", text: [
       "#GOAL",
       "Each sector sends the Vetch, an alien hive, at you: reduce the ALIENS count at the top left to clear it. Meteors drift across a sky that wraps around at every edge. Shoot down the FAST METEORS that streak across: they carry " + CURRENCY + ", which gives points, goes in your purse (bank it at a depot) and brings back an orbiter you lost. Small pieces fly off the edge for good.",
-      "Big meteors split into two medium ones, medium into two small ones, and small ones crumble away.",
+      "Big meteors split into two medium ones, and medium ones into two small ones that crumble away. On an iPad there are no small ones: a medium one crumbles away.",
       "#CONTROLS",
       "NOVA fills the whole screen. The see-through stick and buttons float over the bottom of it.",
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
@@ -155,9 +155,9 @@ const MENU = {
       { name: "HUGE METEOR", pts: ROCK_POINTS[HUGE] + "   FROM WAVE " + MET.huge.from, fps: 7, scale: 1, art: () => menuSpin(HUGE), lines: ["VAST AND SLOW. TAKES " + MET.hp[HUGE] + " HITS. BREAKS INTO AN XL METEOR, SOMETIMES WITH A BIG ONE BESIDE IT."] },
       { name: "XL METEOR", pts: ROCK_POINTS[XL] + "   FROM WAVE " + MET.xlFromWave, fps: 8, scale: 1, art: () => menuSpin(XL), lines: ["HUGE AND SLOW. SPLITS INTO A BIG METEOR, SOMETIMES TWO."] },
       { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO A MEDIUM METEOR, OFTEN TWO."] },
-      { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. SPLITS INTO A SMALL METEOR, OFTEN TWO."] },
-      { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["QUICK AND HARD TO HIT. CRUMBLES AWAY. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
-      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. SHOOT IT DOWN AND IT ALWAYS LEAVES " + CURRENCY + ". A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO SMALL PIECES, AND ANOTHER FAST METEOR COMES IN ITS PLACE. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE TWICE AS MUCH."] },
+      { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. ON AN IPAD IT CRUMBLES AWAY AND PAYS " + MET.noSmall.points + ". ON A PHONE IT SPLITS INTO A SMALL METEOR, OFTEN TWO."] },
+      { name: "SMALL METEOR", pts: String(ROCK_POINTS[2]), fps: 14, scale: 2, art: () => menuSpin(2), lines: ["ONLY ON A PHONE. QUICK AND HARD TO HIT. CRUMBLES AWAY. IT DOES NOT WRAP: ONCE IT FLIES OFF THE EDGE IT IS GONE."] },
+      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. SHOOT IT DOWN AND IT ALWAYS LEAVES " + CURRENCY + ". A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND SMALLER METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO PIECES, AND ANOTHER FAST METEOR COMES IN ITS PLACE. SOME GLOW BLUE: RICH IN ORE, THEY LEAVE TWICE AS MUCH."] },
       { name: CURRENCY, pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal(), false, true), lines: ["THE RAREST METAL THERE IS, AND THE FLEET'S CURRENCY. CARRIED BY COMETS, MINI BOSSES, BIG ELITES AND BOSSES. EACH PIECE ALSO BRINGS BACK AN ORBITER YOUR SHIP LOST THIS SECTOR. WHEN THE WAVE IS WON, WHAT IS LEFT FLIES TO YOU."] },
     ] },
     { title: "ALIENS", cards: [

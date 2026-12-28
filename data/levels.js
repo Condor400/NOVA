@@ -46,6 +46,12 @@ const LEVELS = {
     aimSpread: 0.9,                                    // rad: a piece heads off within this of the way it was sent
     splitAngle: 0.8, hitPush: 0.08,                    // rad between the two pieces; share of the shot's speed that pushes them
     shatterPieces: [2, 0, 0, 3, 4, 5], shatterSpeed: 1,   // a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many smalls, at x their speed
+    // noSmall: on these screens ("large": an iPad or a computer, "duo", "small": phones) there are no small meteors: a medium one crumbles
+    // to dust, and Fracture Rounds' sparks and a torn star's ribbon break it. Splashes and collapse wells only ever touch small ones.
+    //   twin: chance a big one leaves a second medium (instead of `split`'s)
+    //   points: what a medium one pays there   counts: meteor pieces it counts as (XP, medals, challenges)
+    //   shatterPieces: a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many mediums
+    noSmall: { screens: ["large"], twin: 0.35, points: 150, counts: 2, shatterPieces: [1, 0, 0, 2, 2, 3] },
     // settle: a meteor that gravity, a blast or a flare has pushed past its size's top speed (`speed` above) loses this share of the
     // extra every second, so it slows back to a drift instead of keeping every push. 0: it never slows
     settle: 0.9,
