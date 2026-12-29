@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 217,
+	balance: 218,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -177,6 +177,8 @@ const NOVA_CONFIG = {
 	//             ships that list it, in the SHIPYARD }
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
+	// Optional speedShield brings a broken shield back by flying fast: secs s at or above at x top speed (Comet Drive counts).
+	// Slower than that, it loses drain s of charge a second. A dotted ring round the ship shows it.
 	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
 	// shedding speed above top still use the drag stat, so a low glideDrag glides longer with the same launch.
 	// Optional sail { push, turn, blend } scales the THRUST stat by where the nose points: x push along the drift and
@@ -235,6 +237,7 @@ const NOVA_CONFIG = {
 			starter: "drive",
 			wingman: "wing",
 			boons: { engine: 40, velocity: 48, gyro: 20, glide: 24, brake: 30, rapid: 12, range: 40, barrel: 2, pierce: 1, shield: 1 },
+			speedShield: { at: 0.9, secs: 3, drain: 0.5 }, // no shield drone: flying fast brings its shield back
 			sprite: "ship_kestrel",
 			orbiters: ["attack2", "attack2"]
 		},

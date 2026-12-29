@@ -142,7 +142,7 @@ const MENU = {
       "A pair of linked WORMHOLES turns up in sectors 3, 6, 8 and 11. Past sector 15 one can turn up on the calm waves and round the merging stars, never near a pulsar or a black hole. It opens, closes and opens again somewhere else: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
       "#EARN YOUR POWER",
       "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with " + CURRENCY + ".",
-      "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. Level II ones, with white spikes, are stronger.",
+      "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. COMET has none: it recharges its shield by holding top speed. Level II ones, with white spikes, are stronger.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
       "After you lose a ship, the next one waits for a clear spot in the middle and blinks safe for 2 seconds. Your ally and any ability still running carry on for the time they have left.",

@@ -8,7 +8,7 @@ let score = 0, lives = START_LIVES, wave = 1, nextLife = EXTRA_LIFE_EVERY;
 let scores = loadScores(), hi = scores[0] || 0, isBest = false;
 let ship = null, rocks = [], shots = [], eshots = [], raiders = [], mines = [], comets = [], boss = null, gems = [];
 let particles = [], popups = [];
-let fireTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false, guardSrc = "ship";   // guardSrc: where the shield came from (ship/plate/orbiter), for run stats
+let fireTimer = 0, enemyTimer = 0, bossT = 0, cometTimer = 0, guardUp = false, guardSrc = "ship";   // guardSrc: where the shield came from (ship/plate/orbiter/arc/speed), for run stats
 let raidersLeft = 0, rockTimer = 0;
 let clearing = false, clearTimer = 0, bannerText = "", bannerText2 = "", bannerTimer = 0;
 let dieTimer = 0, goTimer = 0, respawnWait = 0;
@@ -226,6 +226,17 @@ function steer(dt) {
 }
 // KINETIC PLATING at hyper speed: thrown past PLR.hyperRam x top speed by a black hole (ship.slung, game/events.js)
 const hyperRam = () => ship.slung && ship.over > 0 && S().plating > 0 && shipSpeed() > S().topSpeed * PLR.hyperRam;
+// ships[].speedShield (the Comet): holding top speed brings a broken shield back; s.rush = seconds of it so far
+const speedShieldPart = () => { const R = hullNow().speedShield; return R && ship && !guardUp ? clamp((ship.rush || 0) / R.secs, 0, 1) : 0; };
+function updateSpeedShield(s, dt) {
+  const R = hullNow().speedShield;
+  if (!R) return;
+  if (guardUp) { s.rush = 0; return; }
+  s.rush = Math.max(0, (s.rush || 0) + (shipSpeed() >= S().topSpeed * R.at ? dt : -R.drain * dt));
+  if (s.rush < R.secs) return;
+  s.rush = 0; guardUp = true; guardSrc = "speed";
+  popup(s.x, s.y - 12, "SHIELD RECHARGED"); sfx.orbiter();
+}
 function updateShip(dt) {
   const s = ship;
   if (lastLightTimer > 0) lastLightTimer = Math.max(0, lastLightTimer - dt);
@@ -247,6 +258,7 @@ function updateShip(dt) {
   }
   updateDraft(s, dt);
   steer(dt);
+  updateSpeedShield(s, dt);
   if (warpRequest) doWarp(warpRequest);
   warpRequest = false;
   fireTimer -= dt;
