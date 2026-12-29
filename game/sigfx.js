@@ -199,7 +199,7 @@ const SIG_FX = {
   },
 
   // MAGNETAR BURST (Aegis): two strands of field wind round its path; it flashes, forks of static jump out and the
-  // magnetic ring runs out to the splash reach, in step with the ring that does the work (updateMagRings in game/combat.js)
+  // magnetic ring runs out to the splash reach, then fainter as far as it pushes, in step with the ring that does the work (updateMagRings in game/combat.js)
   magnetar: {
     trail(s, T) {
       const { dx, dy } = sigDir(s), px = -dy, py = dx;
@@ -212,9 +212,9 @@ const SIG_FX = {
       });
     },
     boom(s, x, y, B) {
-      const T = s.c || {}, R = T.splash || 24, secs = T.ring ? T.ring.secs : 0.3;
+      const T = s.c || {}, R = T.splash || 24, far = pushReach(T, R), secs = (T.ring ? T.ring.secs : 0.3) * far / R;
       sigShape("flash", x, y, B.flashSecs, { r: 4, ramp: B.ramp });
-      sigShape("magring", x, y, secs, { r1: R, ramp: B.ramp });
+      sigShape("magring", x, y, secs, { r1: far, hurt: R, ramp: B.ramp });
       const a0 = rnd(0, Math.PI * 2);
       for (let i = 0; i < B.arcs; i++) sigShape("bolt", x, y, B.arcSecs, { a: a0 + i / B.arcs * Math.PI * 2, len: B.arcLen, ramp: B.ramp });
       for (let i = 0; i < B.sparks; i++) {
@@ -494,9 +494,9 @@ const SIG_SHAPES = {
     ctx.globalAlpha = 1 - k; pixRing(f.x, f.y, r, sigRamp(f.ramp, k), Math.max(8, Math.round(f.n * r / Math.max(1, f.r1))));
     if (f.thick && k < 0.6) { ctx.globalAlpha = (1 - k) * 0.45; pixRing(f.x, f.y, Math.max(1, r - 1.5), sigRamp(f.ramp, k + 0.3), Math.max(8, Math.round(f.n * r / f.r1))); }
   },
-  magring(f, k) {                                        // a magnetar's ring at a steady speed: a pale front, a deep glow behind it
-    const r = Math.max(1, f.r1 * k), n = Math.max(12, Math.round(r * 4));
-    for (const [back, i, al] of [[3, 4, 0.35], [1.5, 3, 0.65], [0, 1, 1]]) { ctx.globalAlpha = al * (1 - k * k * 0.6); pixRing(f.x, f.y, Math.max(1, r - back), f.ramp[i], n); }
+  magring(f, k) {                                        // a magnetar's ring at a steady speed: a pale front, a deep glow behind it. Fainter past `hurt` px, where it only pushes
+    const r = Math.max(1, f.r1 * k), n = Math.max(12, Math.round(r * 4)), dim = r > f.hurt ? 0.5 : 1;
+    for (const [back, i, al] of [[3, 4, 0.35], [1.5, 3, 0.65], [0, 1, 1]]) { ctx.globalAlpha = al * dim * (1 - k * k * 0.6); pixRing(f.x, f.y, Math.max(1, r - back), f.ramp[i], n); }
   },
   glint(f, k, t) {                                       // a four-point star: long along the shot, short across
     const ca = Math.cos(f.a), sa = Math.sin(f.a), L = f.long * (1 - k * 0.6), S2 = f.short * (1 - k);
@@ -562,6 +562,11 @@ const SIG_SHAPES = {
     ctx.globalAlpha = 0.5 + k * 0.5; pixRing(f.x, f.y, r, sigRamp(f.ramp, 1 - k), f.n || 14, 1, t * (f.n ? 4 : 20));
   },
 };
+// KNOCKBACK: a thin ring out from the blast's edge to as far as the push reaches (pushAround in game/combat.js)
+function pushRing(x, y, R, T) {
+  const far = pushReach(T, R);
+  if (far > (R || 0)) sigShape("ring", x, y, CFG.pushSecs, { r0: R || 3, r1: far, ramp: ["#ffffff", T.burst || "#ffffff", T.burst || "#ffffff"], n: Math.round(far * 1.5), top: 1 });
+}
 function drawSigFx(top) {
   if (!sigParts.length && !sigShapes.length) return;
   ctx.save();

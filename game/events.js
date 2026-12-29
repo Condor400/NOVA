@@ -481,7 +481,7 @@ const EV_TYPES = {
       for (const list of [shots, eshots]) for (const s of list) {
         const dx = v.x - s.x, dy = v.y - s.y, d = Math.hypot(dx, dy) || 0.01;   // no pull across the screen edges
         if (d >= SR) continue;
-        const f = Math.pow(1 - d / SR, E.shotFalloff) * k, sp = Math.hypot(s.vx, s.vy) || 1;
+        const f = Math.pow(1 - d / SR, E.shotFalloff) * k * shotPull(s), sp = Math.hypot(s.vx, s.vy) || 1;
         s.vx += dx / d * SB * f * dt; s.vy += dy / d * SB * f * dt;
         const sp2 = Math.hypot(s.vx, s.vy) || 1; s.vx *= sp / sp2; s.vy *= sp / sp2;
         if (d < v.h) { s.life = 0; particles.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.2, color: "#ffffff" }); }
@@ -819,7 +819,7 @@ const EV_TYPES = {
         const g = at(q.x, q.y);
         if (!g.f) continue;
         const s0 = Math.hypot(q.vx, q.vy) || 1;
-        const k = (P.turn ? P.turn * s0 * s0 / 100 : P.shots) * g.f * dt;
+        const k = (P.turn ? P.turn * s0 * s0 / 100 : P.shots) * g.f * shotPull(q) * dt;
         q.vx += g.ux * k; q.vy += g.uy * k;
         const s1 = Math.hypot(q.vx, q.vy) || 1; q.vx *= s0 / s1; q.vy *= s0 / s1;
         if (g.d < v.coreR) q.life = 0;

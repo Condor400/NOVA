@@ -39,6 +39,8 @@ Object.assign(NOVA_CONFIG, {
 		//   burst + fx  a round's own impact: flash color, and its explosion (a block in sigFx below)
 		//   crumble     chance a big or mid meteor it breaks also crumbles one piece
 		//   gemBonus    chance a fast meteor it shoots down leaves one more iridium
+		//   gravResist  gravity resist, -1 to 1: how a star or black hole bends the shot. 0 (left out) = as usual, 1 (heavy) = it flies
+		//               straight, -1 (light) = it bends twice as much
 		//   room        this many more of its normal rounds can be on screen than the ship's SHOTS stat
 		//   alternate   px: shots leave from left and right of the nose in turn (on a sprite without gun muzzles)
 		//   A ship sprite's N pixels are gun muzzles: with 2+ the gun fires from them in turn.
@@ -55,9 +57,13 @@ Object.assign(NOVA_CONFIG, {
 		//                 burst      impact flash color
 		//                 splash     px: medium meteors in it break, raiders in it take 1 damage; a piercing shot
 		//                            splashes at every hit and flies on
-		//                 ring       its splash is a magnetic ring instead, that runs out to the splash reach in secs. What it reaches and
-		//                            doesn't kill is shoved outward at up to shove px/s, easing off over shoveSecs, but never toward your
-		//                            ship. sound: as it bursts
+		//                 ring       its splash is a magnetic ring instead, that runs out to the splash reach in secs. Its push
+		//                            runs on with it. sound: as it bursts
+		//                 push       knockback: px it throws back the meteors and aliens round its hit that it doesn't kill, over pushSecs (below).
+		//                            They can't shoot while they slide, a Ravager's lunge is broken off, and one that hits a meteor is your
+		//                            kill. Never toward your ship, never a boss or mini boss; big meteors go less far (pushShare in levels.js)
+		//                 pushReach  px from the hit the push reaches. Left out, or less than its splash: as far as the splash
+		//                 gravResist as on the gun (it doesn't take the gun's)
 		//                 well       it pulls before its splash: for secs s it draws in medium meteors and aliens within reach px at up
 		//                            to pull px/s (never onto your ship, and never a boss or its parts), then the splash goes off.
 		//                            most = how many of them at once. sound: as it opens; pop: as it goes off
@@ -78,7 +84,7 @@ Object.assign(NOVA_CONFIG, {
 			gapMul: 1
 		},
 
-		// COMET: a HOT ROUND from the wings, a long white-hot streak
+		// COMET: a HOT ROUND from the wings, a long white-hot streak that turns toward its target
 		rapid: {
 			name: "RAPID BLASTER",
 			look: "needle",
@@ -101,7 +107,9 @@ Object.assign(NOVA_CONFIG, {
 				lifeMul: 1.1,
 				dmg: 1,
 				pad: 1,
-				toEdge: true
+				gravResist: -0.3,
+				toEdge: true,
+				seek: { range: 120, turn: 1.5, after: 0.16, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -130,6 +138,7 @@ Object.assign(NOVA_CONFIG, {
 				dmg: 1,
 				pierceHits: 3,
 				pad: 0.5,
+				gravResist: 0.35,
 				toEdge: true,
 				splash: 10,
 				seek: { range: 120, turn: 2.2, after: 0.12, near: { range: 40, turn: 6 } }
@@ -161,6 +170,7 @@ Object.assign(NOVA_CONFIG, {
 				dmg: 1,
 				pierceHits: 2,
 				pad: 1.5,
+				gravResist: 0.35,
 				toEdge: true,
 				splash: 38,
 				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" }
@@ -191,9 +201,12 @@ Object.assign(NOVA_CONFIG, {
 				speedMul: 0.85,
 				lifeMul: 1.2,
 				pad: 1,
+				gravResist: 0.7,
 				toEdge: true,
 				splash: 24,
-				ring: { secs: 0.3, shove: 130, shoveSecs: 0.35, sound: "magnetarRing" },
+				push: 23,
+				pushReach: 40,
+				ring: { secs: 0.3, sound: "magnetarRing" },
 				seek: { range: 150, turn: 1.9, after: 0.16, near: { range: 40, turn: 6 } }
 			}
 		},
@@ -227,6 +240,7 @@ Object.assign(NOVA_CONFIG, {
 				dmg: 1,
 				pierceHits: 2,
 				pad: 1.5,
+				gravResist: 0.35,
 				toEdge: true,
 				splash: 38,
 				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
@@ -257,6 +271,7 @@ Object.assign(NOVA_CONFIG, {
 				dmg: 1,
 				pierceHits: 2,
 				pad: 1.5,
+				gravResist: 0.35,
 				toEdge: true,
 				splash: 38,
 				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
@@ -289,8 +304,9 @@ Object.assign(NOVA_CONFIG, {
 				lifeMul: 1,
 				dmg: 1,
 				pad: 1,
+				gravResist: -0.3,
 				toEdge: true,
-				seek: { range: 190, turn: 2, after: 0.14, near: { range: 40, turn: 6 } }
+				seek: { range: 220, turn: 2.6, after: 0.14, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -320,8 +336,11 @@ Object.assign(NOVA_CONFIG, {
 				lifeMul: 1.15,
 				dmg: 1,
 				pad: 1,
+				gravResist: 0.7,
 				toEdge: true,
 				splash: 20,
+				push: 26,
+				pushReach: 46,
 				seek: { range: 140, turn: 1.6, after: 0.18, near: { range: 40, turn: 6 } }
 			}
 		},
@@ -350,6 +369,7 @@ Object.assign(NOVA_CONFIG, {
 				lifeMul: 1.6,
 				dmg: 1,
 				pad: 1,
+				gravResist: 0.35,
 				toEdge: true,
 				splash: 40,
 				well: { secs: 0.8, reach: 74, pull: 100, most: 4, sound: "collapseOpen", pop: "collapsePop" },
@@ -382,8 +402,11 @@ Object.assign(NOVA_CONFIG, {
 				lifeMul: 1.2,
 				pierceHits: 2,
 				pad: 1,
+				gravResist: 0.7,
 				toEdge: true,
 				splash: 12,
+				push: 16,
+				pushReach: 28,
 				crumble: 1,
 				gemBonus: 0.7,
 				seek: { range: 120, turn: 1.4, after: 0.35, near: { range: 40, turn: 6 } }
@@ -401,7 +424,8 @@ Object.assign(NOVA_CONFIG, {
 			sound: "flakShell",
 			fx: "flakShell",
 			burst: "#ff7a2a",
-			pad: 1
+			pad: 1,
+			gravResist: 0.35
 		}
 	},
 
@@ -413,6 +437,9 @@ Object.assign(NOVA_CONFIG, {
 	//   gap    least seconds between two launches (ships[].boltGap sets it for one ship)
 	// OVERDRIVE sends bolts by itself while FIRE is held, and leaves the saved ones where they are.
 	sigMeter: { share: 0.5, stack: 2, gap: 0.08 },
+
+	// KNOCKBACK (weapons[].charged.push): seconds a push takes to run out
+	pushSecs: 0.35,
 
 	// SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. They sit under the wings' front
 	// edge, wherever that is, with the missile's nose sticking out. out = how far along the wing, 0 = the middle,

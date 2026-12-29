@@ -23,7 +23,7 @@ const MAGNETAR = {
       if (d >= v.reach) continue;
       const sp = Math.hypot(q.vx, q.vy);
       if (!(sp > 0)) continue;
-      const a = m.way * F.shots * (1 - d / v.reach) / sp * dt, c = Math.cos(a), s = Math.sin(a), vx = q.vx;     // it turns, and keeps its speed
+      const a = m.way * F.shots * shotPull(q) * (1 - d / v.reach) / sp * dt, c = Math.cos(a), s = Math.sin(a), vx = q.vx;     // it turns, and keeps its speed
       q.vx = vx * c - q.vy * s; q.vy = vx * s + q.vy * c;
       if (d < v.coreR) q.life = 0;
     }

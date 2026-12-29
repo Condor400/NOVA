@@ -28,7 +28,7 @@ const ALLIES = {
 	//   rank    free from this ally rank on
 	//   bolt    whose look, sound, trail and impact: an id in "bolts" or, for a ship gun's signature bolt, in "weapons" (data/config/weapons.js)
 	//   sig     every Nth shot is the bolt: +dmg, pierce (kills it flies through), speedMul, lifeMul, splash (px of blast), seek (as on
-	//           a gun), crumble (chance that a broken meteor's piece breaks too), ring (as charged.ring on the REPEATER)
+	//           a gun), crumble (chance that a broken meteor's piece breaks too), ring, push, pushReach (as in charged on the REPEATER)
 	bolts: {
 		wing: [
 			{ id: "skylark", name: "SKYLARK", price: 1, rank: 4, bolt: "autocannon", about: "TURNS TOWARD ITS TARGET",
@@ -42,7 +42,7 @@ const ALLIES = {
 			{ id: "flakShell", name: "FLAK SHELL", price: 0, bolt: "flakShell", about: "THE WIDEST BLAST",
 				sig: { every: 4, dmg: 1, pierce: 0, speedMul: 1, lifeMul: 1.2, splash: 24 } },
 			{ id: "magnetar", name: "MAGNETAR BURST", price: 1, bolt: "repeater", about: "A RING THAT SHOVES METEORS AND ALIENS AWAY",
-				sig: { every: 4, dmg: 0, pierce: 0, speedMul: 0.9, lifeMul: 1.2, splash: 28, ring: { secs: 0.3, shove: 130, shoveSecs: 0.35, sound: "magnetarRing" } } },
+				sig: { every: 4, dmg: 0, pierce: 0, speedMul: 0.9, lifeMul: 1.2, splash: 28, push: 23, ring: { secs: 0.3, sound: "magnetarRing" } } },
 			{ id: "coreDrill", name: "CORE DRILL", price: 1, bolt: "mining", about: "FLIES THROUGH 2 KILLS, CRUMBLES METEORS",
 				sig: { every: 4, dmg: 1, pierce: 2, speedMul: 0.95, lifeMul: 1.3, splash: 12, crumble: 1 } }
 		]

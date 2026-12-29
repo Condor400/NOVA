@@ -45,6 +45,7 @@ const LEVELS = {
     // fly in; sides: refills may still (rarely) drift in at the sides (false: top and bottom only)
     spawn: { field: true, laneClear: 34, sides: false },
     aimSpread: 0.9,                                    // rad: a piece heads off within this of the way it was sent
+    pushShare: [0.7, 1, 1, 0.4, 0.2, 0.1],             // how far a bolt's knockback (charged.push) throws each size, x the push
     splitAngle: 0.8, hitPush: 0.08,                    // rad between the two pieces; share of the shot's speed that pushes them
     shatterPieces: [1, 0, 0, 2, 2, 3], shatterSpeed: 1,   // a comet bursts a big / XL / HUGE / COLOSSAL meteor into this many mediums, at x their speed
     // settle: a meteor that gravity, a blast or a flare has pushed past its size's top speed (`speed` above) loses this share of the
