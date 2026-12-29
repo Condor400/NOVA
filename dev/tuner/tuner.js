@@ -142,7 +142,7 @@ function statsCard(get) {
   return { el, update() {
     const st = get().st, was = dmgShipped(() => get().st);
     el.replaceChildren($new("h3", { textContent: "ALL STATS" }), $new("table", {}, STAT_IDS.map(id => $new("tr", {}, $new("td", { textContent: tuneStatName(id) }),
-      $new("td", { className: st[id] !== was[id] ? "tuned" : "", textContent: devNum(st[id]) + (st[id] !== was[id] ? "  (was " + devNum(was[id]) + ")" : "") })))));
+      $new("td", { className: st[id] !== was[id] ? "tuned" : "", textContent: devNum(st[id]) + (statAtMax(id, st[id]) ? " (limit)" : "") + (st[id] !== was[id] ? "  (was " + devNum(was[id]) + ")" : "") })))));
   } };
 }
 
@@ -191,7 +191,7 @@ const CMP = [
   { id: "room", name: "SHOTS ON\nSCREEN", get: r => r.d.round.room, dir: 1 },
   { id: "launch", name: "LAUNCH\nPX/S/S", ship: true, get: r => r.st.thrust * (r.h.sail ? r.h.sail.push : 1) / tuneShipMass(r.h), dir: 1 },
   { id: "speed", name: "TOP SPEED\nPX/S", ship: true, get: r => r.st.topSpeed, dir: 1 },
-  { id: "turn", name: "TURN\nRAD/S", ship: true, get: r => r.st.turnRate, dir: 1 },
+  { id: "turn", name: "TURN\nRAD/S", ship: true, get: r => r.st.turnRate, dir: 1, stat: "turnRate" },
   { id: "drag", name: "DRAG", ship: true, get: r => r.st.drag, dir: 0 },
   { id: "fuel", name: "FUEL\nSECONDS", ship: true, get: r => r.st.fuel, dir: 1 },
   { id: "size", name: "HITBOX\nPX", ship: true, get: r => r.st.hitRadius, dir: -1 },
@@ -212,7 +212,7 @@ function comparePage() {
     const best = cols.map((c, i) => c.dir ? all.reduce((m, r) => c.dir > 0 ? Math.max(m, r.vals[i]) : Math.min(m, r.vals[i]), c.dir > 0 ? -Infinity : Infinity) : null);
     table.replaceChildren($new("tr", {}, $new("th", {}, $new("button", { type: "button", disabled: true, textContent: guns ? "GUN" : "SHIP" })), cols.map((c, i) => $new("th", { className: i === k ? "on" : "" }, btn(c.name, () => { view.sort = c.id; keepView(); refresh(); })))),
       ...all.map(r => $new("tr", {}, $new("td", {}, btn(r.name, () => guns ? openGun(tuneId(r.it), view.on) : openShip(r.it.id), { className: tuneIsTuned(r.it) ? "tuned" : "" })),
-        r.vals.map((v, i) => { const w = was.get(r.it).vals[i]; return $new("td", { className: n1(v) === n1(best[i]) ? "best" : "" }, n1(v), n1(v) !== n1(w) ? $new("small", { textContent: "was " + n1(w) }) : null); }))));
+        r.vals.map((v, i) => { const w = was.get(r.it).vals[i]; return $new("td", { className: n1(v) === n1(best[i]) ? "best" : "" }, n1(v), cols[i].stat && statAtMax(cols[i].stat, v) ? $new("small", { textContent: "limit" }) : null, n1(v) !== n1(w) ? $new("small", { textContent: "was " + n1(w) }) : null); }))));
   } }];
   return [opts.el, $new("div", { className: "scroll" }, table),
     $new("p", { className: "note", textContent: "Tap a heading to sort, a name to tune it. Green is the best in its column. Damage is to one target that every shot hits, without splash; orbiters are not in the gun's numbers. Overdrive is shown for every ship; " +

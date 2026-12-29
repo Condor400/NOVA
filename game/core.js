@@ -130,6 +130,8 @@ function computeStats(o) {
   }
   return out;
 }
+// is this value of a stat at the most the stat can be (STAT_DEFS max)?
+const statAtMax = (id, v) => v === STAT_DEFS[id].max;
 // FLIGHT+GUN rating for the Hangar: the average of CFG.growth.rating stats against a
 // plain base ship with a Blaster (= 100). "gap" and "range" are the gun's real fire gap and reach.
 function shipRating(st, ship, w = WEAPONS[ship.weapon] || WEAPONS.blaster) {

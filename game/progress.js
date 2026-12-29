@@ -466,7 +466,7 @@ function hangarTap(q) {
 // a ship's key stats (with your mastery and upgrades), for the Hangar
 function hangarStatLine(h) {
   const st = computeStats(shipBuild(h));
-  return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
+  return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + (statAtMax("turnRate", st.turnRate) ? " MAX" : "") + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
     " RNG " + Math.round(st.shotSpeed * st.shotLife) + (st.shield > 0 ? " SHLD" : "") + (orbitersOf(h).length ? " DRN " + orbitersOf(h).length : "");
 }
 function drawHangar(p) {
