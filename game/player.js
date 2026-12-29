@@ -247,6 +247,7 @@ function updateShip(dt) {
   if (s.inv > 0) s.inv -= dt;
   if (wingTimer > 0) wingTimer -= dt * boltRate();     // the wing racks re-arm, firing or not, faster in OVERDRIVE
   if (s.warping > 0) {
+    boltAsk = 0;
     s.warping -= dt;
     const t = s.warpTo;                                // jumping beside an enemy: land where it is now, not where it was
     if (t && (t.o === boss ? boss : t.o.dead !== true && (raiders.includes(t.o) || flitters.includes(t.o)))) { s.x = wrapX(t.o.x + t.dx); s.y = wrapY(t.o.y + t.dy); }
@@ -263,6 +264,7 @@ function updateShip(dt) {
   warpRequest = false;
   fireTimer -= dt;
   if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
+  updateBolts(dt);
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
 // b80: gun muzzles come from the sprite: every "N" pixel (data/sprites.js), left to right, cached per sprite.
@@ -295,34 +297,77 @@ function wingMount() {
   wingMountCache.set(rows, m);
   return m;
 }
-// where the next signature bolt hangs (side -1 left, 1 right), on the field
-function wingAt(s, side) {
-  const m = wingMount(), sin = Math.sin(s.a), cos = Math.cos(s.a);
-  return { x: wrapX(s.x + cos * m.x * side - sin * m.y), y: wrapY(s.y + sin * m.x * side + cos * m.y) };
+// where rack k of a ship with n racks is, on the field: even ones on the left wing, odd ones on the right. With more
+// than two, the first pair sits CFG.wingBolts.gap px farther out and the second as far in
+function rackAt(s, k, n = sigStack()) {
+  const m = wingMount(), sin = Math.sin(s.a), cos = Math.cos(s.a), G = CFG.wingBolts.gap, pair = k >> 1;
+  const x = (m.x + (n > 2 ? G / 2 - pair * G : 0)) * (k % 2 ? 1 : -1), y = m.y + (n > 2 ? pair * -1 : 0);
+  return { x: wrapX(s.x + cos * x - sin * y), y: wrapY(s.y + sin * x + cos * y) };
 }
 let gunVolley = 0;                                                    // numbers each trigger pull; its rounds carry it (s.vol)
-let gunSide = 1, gunMuzzle = 0, wingTimer = 0, wingSide = -1;         // wingTimer: seconds until the next signature bolt is armed; wingSide: the wing it leaves
+let gunSide = 1, gunMuzzle = 0, wingTimer = 0, rackNext = 0;         // wingTimer: seconds until every rack has re-armed; rackNext: the rack the next signature bolt leaves
+let boltAsk = 0, boltWait = 0;                                        // flicks still to launch a bolt for; seconds until the next may leave
 // THE SIGNATURE METER (CFG.sigMeter): each of the gun's own rounds that hits an alien or a boss fills it, and a full one
-// loads a signature bolt. Nothing drains it but the bolt: not misses, not time, not losing a ship.
+// loads a signature bolt, up to sigStack() of them. They hang on the wings until a flick down on FIRE launches one.
+// Nothing else takes them: not misses, not time, not losing a ship.
 let sigMeter = 0;                                                     // hits in it; sigNeed() of them load a bolt
+const sigStack = () => Math.max(1, hullNow().bolts || CFG.sigMeter.stack);
 const sigGun = () => { const C = gunWeapon().charged; return C && !C.only ? C : null; };   // the bolt it loads; none on a gun without one, or one that fires nothing else
 // hits a bolt takes: a share of the rounds the gun fires while it re-arms, so a hit from a slow gun fills more than one from a fast gun
 function sigNeed(w = gunWeapon()) {
   const C = w.charged;
   return Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * S().boltRearm * ((missionAt(wave) || {}).boltLoad || 1);   // boltLoad: a mission's rule (data/salvage.js)
 }
-const sigFull = () => sigMeter >= sigNeed() - 1e-6;
+const sigFull = () => sigMeter >= sigNeed() * sigStack() - 1e-6;       // enough hits for every rack
+const sigPaid = () => Math.floor(sigMeter / sigNeed() + 1e-6);         // bolts the hits so far have paid for
 // shot s hit an alien or a boss (collide() in game/combat.js). Bolts, allies, orbiters and abilities fill nothing
 function sigHit(s) {
   if (!s.g || s.c || !sigGun() || sigFull()) return;
-  sigMeter++; statSig(sigFull());
+  const n = sigPaid();
+  sigMeter = Math.min(sigMeter + 1, sigNeed() * sigStack()); statSig(sigPaid() > n);
 }
-// how full it looks on the HUD, 0 to 1: a full one still waits for the wing racks to re-arm
-const sigLevel = () => Math.min(1, sigMeter / sigNeed(), abOver ? 1 : 1 - wingTimer / (rearmSecs(sigGun()) || 1));
+// how far bolt k (0 = the next to leave) has loaded, 0 to 1: it takes its hits, and its rack has to re-arm. Racks re-arm one
+// after the other, charged.rearm s each, so saved bolts can leave together but never load faster than that
+function sigLevel(k) {
+  const R = rearmSecs(sigGun()) || 1;
+  return clamp(Math.min(sigMeter / sigNeed() - k, abOver ? 1 : sigStack() - k - wingTimer / R), 0, 1);
+}
+// bolts loaded and ready to launch
+function sigLoaded() {
+  if (!sigGun()) return 0;
+  let n = 0;
+  while (n < sigStack() && sigLevel(n) >= 1 - 1e-6) n++;
+  return n;
+}
 // how fast the wing racks re-arm right now, x the gun's own speed
 const boltRate = () => abOver ? abOver.A.boltRate || 1 : 1;
-// true when the next round takes a signature bolt with it: the racks have re-armed, and the meter is full or OVERDRIVE is on
-const boltReady = w => !!(w && w.charged) && wingTimer <= 0 && (!!abOver || sigFull());
+// a flick down on FIRE (engine/input.js): one bolt, if one is loaded that no earlier flick has claimed. OVERDRIVE sends its own
+function sigAsk() {
+  if (state === "play" && ship && ship.alive && !paths && !abOver && boltAsk < sigLoaded()) boltAsk++;
+}
+// launches the bolts asked for, at least the ship's boltGap apart
+function updateBolts(dt) {
+  if (boltWait > 0) boltWait -= dt;
+  if (!boltAsk || boltWait > 0) return;
+  if (paths || abOver || !sigLoaded()) { boltAsk = 0; return; }
+  const C = sigGun();
+  boltAsk--; boltWait = hullNow().boltGap || CFG.sigMeter.gap;
+  gunVolley++;
+  launchBolts(gunWeapon(), [rackNext]);
+  rackNext = (rackNext + 1) % sigStack();
+  wingTimer = Math.max(0, wingTimer) + rearmSecs(C); sigMeter = Math.max(0, sigMeter - sigNeed());   // part of a hit left over counts for the next one
+}
+// gun w's signature bolt from each of these racks at once
+function launchBolts(w, racks) {
+  const s = ship, C = w.charged;
+  for (const k of racks) {
+    const q = rackAt(s, k);
+    gunShot(w, C, q.x, q.y, s.a);
+    statShot(1, true);
+    if (!sigLaunch(shots[shots.length - 1], s)) explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
+  }
+  playSound(C.sound); flySound(C.flySound);
+}
 // charged.rearm is for the base fire gap: whatever makes the ship fire faster re-arms its bolts faster too
 const rearmSecs = C => (C.rearm || 0) * S().boltRearm * S().fireGap / STAT_DEFS.fireGap.base;
 // b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
@@ -344,9 +389,9 @@ function gunShot(w, C, x, y, a) {
     pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: (C || w).burst || null, vol: gunVolley,
     nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: (C || w).fx || null, c: C, w });   // w: the gun, for its traits in collide() (game/combat.js)
 }
-// The gun fires its round, and if a signature bolt is armed it drops off a wing with it, left and right in turn. A bolt
-// takes a full signature meter, and at least charged.rearm seconds since the last one. Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt
-// never holds the gun up; a pair or fan (count 2+) takes the room of one shot until its last round is gone (b96, Connor); a bolt with no room waits on its rack for the next round.
+// The gun fires its round. In OVERDRIVE signature bolts leave with it, every charged.rearm seconds; at other times only a
+// flick launches one (updateBolts()). Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt
+// never holds the gun up, and a bolt you launch with a flick needs no room; a pair or fan (count 2+) takes the room of one shot until its last round is gone (b96, Connor); a bolt with no room waits on its rack for the next round.
 function fire() {
   const s = ship, st = S(), w = gunWeapon(), room = st.shots + (abOver ? abOver.A.extraShots || 0 : 0);   // b83: OVERDRIVE lets a few more fly
   const C = w.charged, only = !!C && !!C.only;   // only: a gun of nothing but signature bolts (NOVA LAUNCHER)
@@ -354,7 +399,7 @@ function fire() {
   if (flying(only) >= room + (only ? 0 : w.room | 0)) return;
   fireTimer = st.fireGap * (w.gapMul || 1) * (abOver ? abOver.A.gapMul || 1 : 1);
   gunVolley++;
-  const bolt = C && (only || boltReady(w)) && (only || flying(true) < room);
+  const bolt = C && (only || abOver && wingTimer <= 0) && (only || flying(true) < room);
   if (!only) {
     // where a round leaves: the sprite's gun muzzles in turn (b80), else the nose (TWIN LASER: left and right of it in turn)
     const mounts = gunMounts(), mz = mounts.length ? mounts[gunMuzzle++ % mounts.length] : null, n = Math.max(1, w.count || 1);
@@ -367,14 +412,10 @@ function fire() {
     shipSfx("fire", w.sound);
   }
   if (bolt) {
-    for (const side of abOver && abOver.A.bothWings ? [wingSide, -wingSide] : [wingSide]) {   // OVERDRIVE: a bolt from each wing at once
-      const q = wingAt(s, side);
-      gunShot(w, C, q.x, q.y, s.a);
-      statShot(1, true);
-      if (!sigLaunch(shots[shots.length - 1], s)) explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
-    }
-    playSound(C.sound); flySound(C.flySound);
-    wingSide = -wingSide; wingTimer = rearmSecs(C); if (!abOver) sigMeter = Math.max(0, sigMeter - sigNeed());   // OVERDRIVE's bolts are free; part of a hit left over counts for the next one
+    const both = abOver && abOver.A.bothWings;         // OVERDRIVE: a bolt from each wing at once
+    launchBolts(w, both ? [rackNext, rackNext ^ 1] : [rackNext]);
+    if (!both) rackNext = (rackNext + 1) % sigStack();
+    wingTimer = rearmSecs(C);                          // these bolts are free: the saved ones stay on the wings
   }
 }
 // Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.

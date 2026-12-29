@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 221,
+	balance: 222,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -180,6 +180,7 @@ const NOVA_CONFIG = {
 	//             price: vault iridium that unlocks it, once for all
 	//             ships that list it, in the SHIPYARD }
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
+	//   bolts     signature bolts it can save up (left out: sigMeter.stack, section 4); boltGap: least seconds between launching two
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional speedShield brings a broken shield back by flying fast: secs s at or above at x top speed (Comet Drive counts).
 	// Slower than that, it loses drain s of charge a second. A dotted ring round the ship shows it.
@@ -220,6 +221,8 @@ const NOVA_CONFIG = {
 		// own shield from the start; its parts add the rest, with one orbiter slot more than the Sparrow's (data/parts.js)
 		{
 			name: "CONDOR",
+			bolts: 4,
+			boltGap: 0.22,
 			unlock: { ship: "hull_bulwark", price: 14 },
 			growth: 1,
 			cls: "CORE",
@@ -272,6 +275,8 @@ const NOVA_CONFIG = {
 
 		{
 			name: "AEGIS",
+			bolts: 4,
+			boltGap: 0.22,
 			growth: 0.9,
 			cls: "FLEET",
 			weapon: "repeater",
@@ -284,6 +289,8 @@ const NOVA_CONFIG = {
 
 		{
 			name: "STARFORGE",
+			bolts: 4,
+			boltGap: 0.22,
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "mining",
@@ -366,9 +373,9 @@ const NOVA_CONFIG = {
 		//   room        this many more of its normal rounds can be on screen than the ship's SHOTS stat
 		//   alternate   px: shots leave from left and right of the nose in turn (on a sprite without gun muzzles)
 		//   A ship sprite's N pixels are gun muzzles: with 2+ the gun fires from them in turn.
-		//   charged     the gun's SIGNATURE BOLT. Hits on aliens and bosses load it (see sigMeter below), and it leaves from
-		//               under a wing (see wingBolts below) together with the next round, left and right in turn.
-		//                 rearm      least seconds between two bolts at the base fire gap (a faster-firing ship re-arms faster)
+		//   charged     the gun's SIGNATURE BOLT. Hits on aliens and bosses load it (see sigMeter below), and a flick down on
+		//               FIRE launches it from under a wing (see wingBolts below), left and right in turn.
+		//                 rearm      least seconds to load one bolt at the base fire gap (a faster-firing ship loads faster)
 		//                 only       true = the gun fires nothing but these bolts (no rearm or hits needed)
 		//                 name       shown in the Hangar
 		//                 look, sound, seek, crumble, gemBonus   used instead of the gun's
@@ -727,15 +734,19 @@ const NOVA_CONFIG = {
 	},
 
 	// SIGNATURE METER: rounds from the ship's own gun that hit an alien or a boss fill it, and a full one loads a signature bolt.
+	// Loaded bolts hang on the wings until you flick your thumb down on FIRE (controls.flick): one flick, one bolt.
 	//   share  the hits it takes, as a share of the rounds the gun fires in its charged.rearm seconds (rounded, at least 1).
-	//          Lower = fewer hits a bolt. Bolts never leave closer together than rearm, whatever this is.
-	// OVERDRIVE brings bolts without it.
-	sigMeter: { share: 0.5 },
+	//          Lower = fewer hits a bolt. Bolts never load faster than one per rearm, whatever this is.
+	//   stack  bolts a ship can save up (ships[].bolts sets it for one ship)
+	//   gap    least seconds between two launches (ships[].boltGap sets it for one ship)
+	// OVERDRIVE sends bolts by itself while FIRE is held, and leaves the saved ones on the wings.
+	sigMeter: { share: 0.5, stack: 2, gap: 0.08 },
 
 	// SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. out = how far along the
 	// wing, 0 = the middle, 1 = the wingtip, on the widest row of the ship's sprite. To place them by hand
 	// on one ship, add wings: { x: 4, y: 1 } to it (sprite pixels from its center: x across, y back).
-	wingBolts: { out: 0.65 },
+	// gap = px between the two on one wing, on a ship that saves up four.
+	wingBolts: { out: 0.65, gap: 2.5 },
 
 	// how many flight sounds (charged.flySound) can play at once; while that many play, a new bolt adds none (they are never cut)
 	flySoundMax: 2,
@@ -1767,6 +1778,7 @@ const NOVA_CONFIG = {
 		stickFull: 34,
 		stickMax: 38,
 		sensitivity: 0.77,
+		flick: { dist: 30, secs: 0.25 }, // a flick down on FIRE launches a signature bolt: the thumb slides down dist px within secs. Fast taps setting it off? Raise dist
 		thrustAngle: 1.2, // rad: the stick only thrusts once the nose is within this of where it points
 		minThrust: 0.35, // the least throttle a stick push past stickThrust gives (0-1)
 	},

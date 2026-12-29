@@ -22,6 +22,7 @@ function novaTouchInit() {
     far: 0,                                        // the ability's few uses are precious: keep it away from FIRE
     ability: i => slotInfo(i),
     use: i => useSlot(i),
+    flick: { get dist() { return CFG.controls.flick.dist; }, get secs() { return CFG.controls.flick.secs; }, use: sigAsk },   // launches a signature bolt
     active: () => (state === "play" || state === "dying") && !paused && !prChoice && !depotOpen && !(testFly && testFly.over),
     colors: () => { const p = pal(); return { a: p.hud, c: p.plHi }; },
     stick: { dead: STICK_DEAD, thrust: STICK_THRUST, full: STICK_FULL, max: STICK_MAX, scale: SENS },

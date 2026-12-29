@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA tuner: damage numbers
-   Flies a gun against one target that every shot hits, by the rules of fire() and sigNeed() (game/player.js) and of a
+   Flies a gun against one target that every shot hits, by the rules of fire(), updateBolts() and sigNeed() (game/player.js) and of a
    hit (gunBonus() in game/combat.js), and counts. When those rules change, change them here too.
    Not counted: splash and what a bolt pulls in, kills a shot flies through, misses, and the ship's own speed. */
 
@@ -27,23 +27,29 @@ function dmgRun(w, st, at, over, bolts) {
   const gap = st.fireGap * (w.gapMul || 1) * (A.gapMul || 1), room = st.shots + (A.extraShots || 0), n = only ? 0 : Math.max(1, w.count || 1);
   const rearm = C ? (C.rearm || 0) * st.boltRearm * st.fireGap / STAT_DEFS.fireGap.base : 0;
   const need = C ? Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * st.boltRearm : 0;
+  const stack = CFG.sigMeter.stack;                                           // bolts are launched as soon as they load
   let fireT = 0, wingT = 0, meter = 0, rounds = 0, sent = 0, held = 0, frames = 0, sum = 0, bSum = 0, air = [], bAir = [];
   for (let f = 0; f < DMG_SECS / DMG_DT; f++) {
     const now = f * DMG_DT, count = now >= DMG_WARM;
     if (count) frames++;
-    air = air.filter(end => { if (end > now) return true; if (hits) { for (let i = 0; i < n && meter < need - 1e-6; i++) meter++; if (count) sum += dmg * n; } return false; });
+    air = air.filter(end => { if (end > now) return true; if (hits) { for (let i = 0; i < n && meter < need * stack - 1e-6; i++) meter++; if (count) sum += dmg * n; } return false; });
     bAir = bAir.filter(b => { if (b.end > now) return true; if (bHits && count) bSum += bDmg * b.n; return false; });
     if (wingT > 0) wingT -= DMG_DT * (A.boltRate || 1);
+    if (bolts && C && !only && !over && meter >= need - 1e-6 && wingT <= (stack - 1) * rearm + 1e-6) {
+      bAir.push({ end: now + (bHits ? bt : bLife), n: 1 });
+      wingT = Math.max(0, wingT) + rearm; meter = Math.max(0, meter - need);
+      if (count) sent++;
+    }
     fireT -= DMG_DT;
     if (fireT > 0) continue;
     if ((only ? bAir : air).length >= room + (only ? 0 : w.room | 0)) { if (count) held++; continue; }
     fireT = gap;
-    const bolt = bolts && C && (only || wingT <= 0 && (over || meter >= need - 1e-6) && bAir.length < room);
+    const bolt = bolts && C && (only || wingT <= 0 && over && bAir.length < room);
     if (!only) { air.push(now + (hits ? t : life)); if (count) rounds += n; }
     if (!bolt) continue;
     const k = A.bothWings ? 2 : 1;
     bAir.push({ end: now + (bHits ? bt : bLife), n: k });
-    wingT = rearm; if (!over) meter = Math.max(0, meter - need);
+    wingT = rearm;
     if (count) sent += k;
   }
   const secs = DMG_SECS - DMG_WARM;
