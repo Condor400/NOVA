@@ -7,7 +7,7 @@
 
 // ----- settings, kept on this device (localStorage "nova.dev") -----
 // game speed always starts at 1X
-const DEV = { god: false, inf: false, oneHit: false, hit: false, info: false, toasts: true, speed: 1, wave: 5 };
+const DEV = { god: false, inf: false, oneHit: false, hit: false, ranges: 0, info: false, toasts: true, speed: 1, wave: 5 };
 try { Object.assign(DEV, JSON.parse(localStorage.getItem("nova.dev") || "{}"), { speed: 1 }); } catch (e) {}
 if (typeof DEV.physics === "boolean") CFG.physics.on = DEV.physics;   // b57: the VIEW tab's SHIP PHYSICS switch
 function devSave() {
@@ -57,6 +57,7 @@ draw = function () {
   devFrames++;
   if (now - devFpsT >= 1000) { devFps = Math.round(devFrames * 1000 / (now - devFpsT)); devFrames = 0; devFpsT = now; }
   if (DEV.hit) devDrawHitboxes();
+  if (DEV.ranges) devDrawRanges();
   devDrawInfo();
 };
 
@@ -65,6 +66,33 @@ function devRing(x, y, r, col, a0 = 0, a1 = Math.PI * 2) {
   const g = fieldCtx;
   g.strokeStyle = col; g.lineWidth = 1;
   g.beginPath(); g.arc(Math.round(x) + 0.5, Math.round(y) + TOP + 0.5, Math.max(1, r), a0, a1); g.stroke();
+}
+// distances in field px, the unit of every range in data/config/. DEV.ranges: 1 = rings around the ship, 2 = bolts too
+const DEV_RANGES = ["OFF", "SHIP", "SHIP + BOLTS"], DEV_RANGE_RINGS = [50, 100, 200];
+// a ring with its size on top; the field wraps, so the part past an edge shows on the other side
+function devRangeRing(x, y, r, col, alpha) {
+  const g = fieldCtx;
+  g.globalAlpha = alpha;
+  for (const ox of [-FW, 0, FW]) for (const oy of [-PH, 0, PH]) {
+    const cx = x + ox, cy = y + oy;
+    if (cx + r < 0 || cx - r > FW || cy + r < 0 || cy - r > PH) continue;
+    devRing(cx, cy, r, col);
+    drawText(g, String(r), Math.round(cx), Math.round(cy - r) + TOP + 3, col, 1, "center");
+  }
+}
+function devDrawRanges() {
+  if (!devInRun()) return;
+  const g = fieldCtx;
+  g.save(); g.beginPath(); g.rect(0, TOP, FW, PH); g.clip();
+  if (ship && ship.alive) for (const r of DEV_RANGE_RINGS) devRangeRing(ship.x, ship.y, r, "#c8f6ff", 0.45);
+  if (DEV.ranges > 1) for (const s of shots) {     // signature bolts that home (seekShot in game/combat.js)
+    const k = s.c && (s.c.seek || s.w && s.w.seek);
+    if (!k || !k.range) continue;
+    const wait = k.after && s.l0 && s.l0 - s.life < k.after;   // still flying straight: dim
+    devRangeRing(s.x, s.y, k.range, "#ffd23a", wait ? 0.2 : 0.6);
+    if (k.near) devRangeRing(s.x, s.y, k.near.range, "#ff8040", wait ? 0.3 : 0.9);
+  }
+  g.restore();
 }
 function devDrawHitboxes() {
   for (const r of rocks) devRing(r.x, r.y, ROCK_SIZES[r.size] / 2 - 1, "#ffaa00");
