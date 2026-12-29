@@ -121,16 +121,20 @@ function gunBonus(W, flew, heavy) {
   return (W.closeDmg && flew < W.closeSecs ? W.closeDmg : 0) + (W.heavyDmg && heavy ? W.heavyDmg : 0);
 }
 // what a shot splashes with: its signature bolt's numbers, or for a normal round its gun's (NOVA CANNON). null: no splash
-const shotSplash = (W, T) => { const B = T || W; return B && B.splash ? B : null; };
+// (a bolt with only a push has one too, that hurts nothing)
+const shotSplash = (W, T) => { const B = T || W; return B && (B.splash || B.push) ? B : null; };
 // a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in data/config/weapons.js): medium meteors
 // within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look; spare: a Set of meteors it leaves alone
 function splashAt(x, y, r, skip, T, spare) {
   if (T && T.well) { startWell(x, y, r, skip, T); return; }
   if (T && T.ring) { startMagRing(x, y, r, skip, T); return; }
+  if (T && T.push) pushRing(x, y, r, T);
+  if (!r) { pushAround(x, y, r, T); return; }
   const fx = T && T.fx || "flakShell";
   if (fx !== "flakShell" && !(["novaPlasma", "novaBolt", "thunderbird"].includes(fx) && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
   else if (!sigOn(fx)) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
   splashHits(x, y, r, skip, spare);
+  pushAround(x, y, r, T);
 }
 function splashHits(x, y, r, skip, spare) {
   for (let i = rocks.length - 1; i >= 0; i--) {
@@ -166,7 +170,8 @@ function popWell(w) {
   statBy = w.use ? "" : "sig"; abCtx = w.use;
   sigWellPop(w.x, w.y, w.R, w.T);
   playSound(w.T.well.pop);
-  splashHits(w.x, w.y, w.R, w.skip);
+  if (w.R) splashHits(w.x, w.y, w.R, w.skip);
+  pushAround(w.x, w.y, w.R, w.T);
   statBy = ""; abCtx = null;
 }
 function updateWells(dt) {
@@ -180,47 +185,67 @@ function updateWells(dt) {
   wells = wells.filter(w => w.t > 0);
   for (const w of done) popWell(w);
 }
-// MAGNETIC RINGS (charged.ring, the Aegis's MAGNETAR BURST): a splash that runs outward and shoves what it doesn't kill.
-// magShoves: what is still sliding from one, { o, vx, vy, t, T }
-let magRings = [], magShoves = [];
+// KNOCKBACK (charged.push): a heavy bolt throws back the meteors and aliens round its hit that it doesn't kill. Never a boss, its
+// parts or a mini boss, and never toward your ship. pushes: what is still sliding, thing -> { vx, vy, t, by }; a new push replaces the old
+let pushes = new Map();
+const pushReach = (T, R) => Math.max(R || 0, T && T.push ? T.pushReach || 0 : 0);
+const pushable = o => o.kind ? !o.relay && !o.pylon && !o.escort && o.hp > 0 : !o.meal && !(o.free > 0 || o.spat > 0 || o.hurl > 0);   // not a meteor something is holding or throwing
+function pushAround(x, y, R, T) {
+  if (!T || !T.push) return;
+  const far = pushReach(T, R);
+  for (const k of rocks) if (wdist(x, y, k.x, k.y) - ROCK_SIZES[k.size] / 2 < far) pushOff(k, x, y, T.push);
+  for (const e of raiders) if (raiderSafe(e) && wdist(x, y, e.x, e.y) < far + enemyRadius(e)) pushOff(e, x, y, T.push);
+}
+// throws o px away from (x, y); a big meteor goes less far (MET.pushShare)
+function pushOff(o, x, y, px) {
+  if (!pushable(o)) return;
+  const dx = wdx(o.x - x), dy = wdy(wrapY(o.y) - y), d = Math.hypot(dx, dy) || 1, v = 2 * px * (o.kind ? 1 : MET.pushShare[o.size]) / CFG.pushSecs;   // it eases off to 0
+  let vx = dx / d * v, vy = dy / d * v;
+  if (ship && ship.alive) {                          // never toward your ship: that part of the push is taken out
+    const sx = wdx(ship.x - o.x), sy = wdy(ship.y - wrapY(o.y)), sd = Math.hypot(sx, sy) || 1, to = Math.max(0, (vx * sx + vy * sy) / sd);
+    vx -= sx / sd * to; vy -= sy / sd * to;
+  }
+  if (o.kind) {                                      // it loses its speed and its attack: no shot while it slides, and a Ravager's lunge is off
+    o.vx *= 0.3; o.vy *= 0.3; o.shoot = Math.max(o.shoot || 0, CFG.pushSecs);
+    const L = (raiderDef(o.kind).move || {}).lunge, mv = o.mv;
+    if (L && mv && (mv.ltell > 0 || mv.lunge > 0)) { mv.ltell = mv.lunge = 0; mv.feint = false; o.tell = false; mv.lcool = rnd(L.cool[0], L.cool[1]); }
+  }
+  pushes.set(o, { vx, vy, t: CFG.pushSecs, by: statBy });
+}
+function updatePushes(dt) {
+  for (const [o, q] of pushes) {
+    const k = q.t / CFG.pushSecs; q.t -= dt;
+    if (q.t <= 0 || !(o.kind ? raiders : rocks).includes(o)) { pushes.delete(o); continue; }
+    o.x = wrapX(o.x + q.vx * k * dt); o.y = o.kind ? o.y + q.vy * k * dt : wrapY(o.y + q.vy * k * dt);
+  }
+}
+// MAGNETIC RINGS (charged.ring, the Aegis's MAGNETAR BURST): a splash that runs outward, and its push with it: it hurts as far
+// as its splash, then only pushes
+let magRings = [];
 function startMagRing(x, y, R, skip, T) {
   magRings.push({ x, y, R, r: 0, T, skip, use: abCtx, hit: new Set() });     // use: the ally whose bolt it was, so its kills are the ally's
   playSound(T.ring.sound);
 }
-function magShove(o, m) {
-  const G = m.T.ring, dx = wdx(o.x - m.x), dy = wdy(wrapY(o.y) - m.y), d = Math.hypot(dx, dy) || 1;
-  let vx = dx / d * G.shove, vy = dy / d * G.shove;
-  if (ship && ship.alive) {                          // never toward your ship: that part of the shove is taken out
-    const sx = wdx(ship.x - o.x), sy = wdy(ship.y - wrapY(o.y)), sd = Math.hypot(sx, sy) || 1, to = Math.max(0, (vx * sx + vy * sy) / sd);
-    vx -= sx / sd * to; vy -= sy / sd * to;
-  }
-  magShoves.push({ o, vx, vy, t: G.shoveSecs, T: G.shoveSecs });
-}
 function updateMagRings(dt) {
   for (const m of magRings) {
-    m.r = Math.min(m.R, m.r + m.R / m.T.ring.secs * dt);
+    const far = pushReach(m.T, m.R), px = m.T.push || 0;
+    m.r = Math.min(far, m.r + m.R / m.T.ring.secs * dt); m.done = m.r >= far;
     statBy = m.use ? "" : "sig"; abCtx = m.use;
     for (const k of rocks.slice()) {
       const i = rocks.indexOf(k);
       if (i < 0 || k.meal || m.hit.has(k) || wdist(m.x, m.y, k.x, k.y) - ROCK_SIZES[k.size] / 2 >= m.r) continue;
       m.hit.add(k);
-      if (k.size === MID && !k.iron) scoreBreak(i, 0, 0); else magShove(k, m);
+      if (k.size === MID && !k.iron && wdist(m.x, m.y, k.x, k.y) - ROCK_SIZES[MID] / 2 < m.R) scoreBreak(i, 0, 0); else if (px) pushOff(k, m.x, m.y, px);
     }
     for (const e of raiders.slice()) {
       if (m.hit.has(e) || !raiderSafe(e) || wdist(m.x, m.y, e.x, e.y) >= m.r + enemyRadius(e)) continue;
       m.hit.add(e);
-      if (e !== m.skip && --e.hp <= 0) { killEnemy(e, true); continue; }
-      if (e !== m.skip) e.flash = 0.1;
-      if (!e.relay && !e.pylon && !e.escort) magShove(e, m);
+      if (e !== m.skip && wdist(m.x, m.y, e.x, e.y) < m.R + enemyRadius(e)) { if (--e.hp <= 0) { killEnemy(e, true); continue; } e.flash = 0.1; }
+      if (px) pushOff(e, m.x, m.y, px);
     }
     statBy = ""; abCtx = null;
   }
-  magRings = magRings.filter(m => m.r < m.R);
-  for (const q of magShoves) {
-    const k = q.t / q.T; q.t -= dt;
-    q.o.x = wrapX(q.o.x + q.vx * k * dt); q.o.y += q.vy * k * dt;
-  }
-  magShoves = magShoves.filter(q => q.t > 0 && (rocks.includes(q.o) || raiders.includes(q.o)));
+  magRings = magRings.filter(m => !m.done);
 }
 // KINETIC PLATING: does meteor i break on the ship and its orbiters without harm? Medium ones do
 const platingBreaks = i => S().plating > 0 && rocks[i].size === MID;
@@ -300,7 +325,7 @@ function collide() {
   for (const e of raiders.slice()) {
     if (!raiderSafe(e) || e.x < 0 || e.x > FW || e.relay || e.pylon) continue;   // relays fly in the Harrow's shield; pylons stay put
     const i = hitRock(e.x, wrapY(e.y), enemyRadius(e) - 2);
-    if (i >= 0) { breakRock(i, e.vx, e.vy); if (e.dash <= 0) killEnemy(e, false); }
+    if (i >= 0) { breakRock(i, e.vx, e.vy); if (e.dash <= 0) { const q = pushes.get(e); statBy = q ? q.by : ""; killEnemy(e, !!q); statBy = ""; } }   // knocked into it by your bolt: your kill
   }
   // a comet smashes through meteors, raiders and Flitters (no points); a big meteor stops it
   for (const c of comets) if (cometOn(c)) cometSmash(c);
@@ -376,7 +401,7 @@ function subStepShots(dt) {
     collide(); statBy = "";
     if (state !== st0) break;
   }
-  updateMagRings(dt); updateWells(dt);
+  updateMagRings(dt); updateWells(dt); updatePushes(dt);
 }
 
 // ---------- effects ----------
@@ -470,7 +495,7 @@ function startGame(order = null) {
   playStart = Date.now(); resetAchievements();
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
-  particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; magShoves = []; wells = []; clearing = false; paused = false;
+  particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; pushes.clear(); wells = []; clearing = false; paused = false;
   fireTimer = 0; warpRequest = false; wingTimer = 0; rackNext = 0; boltAsk = boltWait = 0; sigMeter = 0; boltSeen = -1;
   cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   lastLightTimer = 0;

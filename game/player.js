@@ -386,6 +386,8 @@ function edgeSecs(x, y, vx, vy) {
 function shotLifeFor(C, life, x, y, vx, vy) {
   return C && C.toEdge ? Math.max(life, edgeSecs(x, y, vx, vy)) : life;
 }
+// how much of a star's or black hole's bend a shot takes: 1 = the usual, 0 = it flies straight, 2 = twice as much (gravResist, data/config/weapons.js)
+const shotPull = s => 1 - clamp(s.gravResist || 0, -1, 1);
 // one shot of gun w from (x, y); C: its signature bolt (w.charged), else a normal round
 function gunShot(w, C, x, y, a) {
   const s = ship, st = S(), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1);
@@ -393,7 +395,7 @@ function gunShot(w, C, x, y, a) {
   const life = shotLifeFor(C, st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), x, y, vx, vy);
   shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
     dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), g: 1,
-    pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, burst: (C || w).burst || null, vol: gunVolley,
+    pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, gravResist: (C || w).gravResist || 0, burst: (C || w).burst || null, vol: gunVolley,
     nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: (C || w).fx || null, c: C, w, plain: !!C && hullNow().boltHeavy === false });   // w: the gun, for its traits in collide() (game/combat.js)
 }
 // The gun fires its round. In OVERDRIVE signature bolts leave with it, every charged.rearm seconds; at other times only a

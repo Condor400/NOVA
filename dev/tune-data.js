@@ -56,6 +56,7 @@ const tuneOfSeek = (k, none) => w => tuneOwn(w, "charged.seek") ? none : tuneOf(
 const tuneAfterNote = c => (w, h, st) => { const t = tuneOf((c ? "charged." : "") + "seek.after")(w); return t ? "S STRAIGHT FIRST, " + Math.round(t * st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX" : "0 = STEERS AT ONCE"; };
 const tuneNearNote = at => w => tuneOf(at + ".near.range")(w) ? "PX FROM THE TARGET'S EDGE" : "0 = NO CLOSE TURN";
 const tuneTurnNote = key => w => Math.round(tuneOf(key)(w) * 180 / Math.PI) + " DEGREES A SECOND";
+const tuneGravNote = key => w => { const n = tuneOf(key)(w); return n >= 1 ? "STARS DON'T BEND IT" : n ? "STARS BEND IT " + Math.round(Math.abs(n) * 100) + (n < 0 ? "% MORE" : "% LESS") : "STARS BEND IT AS USUAL"; };
 const tuneMul = (w, c, k) => (w[k] || 1) * (c ? w.charged[k] || 1 : 1);
 const tuneSpeedNote = c => (w, h, st) => Math.round(st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX/S";
 const tuneRangeNote = c => (w, h, st) => "RANGE " + Math.round(st.shotSpeed * tuneMul(w, c, "speedMul") * st.shotLife * tuneMul(w, c, "lifeMul")) + " PX";
@@ -76,6 +77,7 @@ const TUNE_GUN_SETS = [
     tuneGunVal("closeSecs", "close secs", 0.02, 0, 2, 0, "HOW LONG THAT LASTS"),
     tuneGunVal("crumble", "crumble", 0.05, 0, 1, 0, "CHANCE A PIECE BREAKS"),
     tuneGunVal("gemBonus", "iridium +", 0.05, 0, 1, 0, "CHANCE OF 1 MORE A COMET"),
+    tuneGunVal("gravResist", "grav resist", 0.05, -1, 1, 0, tuneGravNote("gravResist")),
   ]],
   ["HOMING", false, [
     tuneGunOn("seek", "homing", 0, "SHOTS TURN TO ENEMIES"),
@@ -101,6 +103,9 @@ const TUNE_GUN_SETS = [
     tuneGunVal("charged.well.secs", "pull secs", 0.02, 0.02, 3, 0.02, "S OF PULL BEFORE THE BLAST", { needs: "charged.well" }),
     tuneGunVal("charged.crumble", "crumble", 0.05, 0, 1, tuneOf("crumble"), "CHANCE A PIECE BREAKS"),
     tuneGunVal("charged.gemBonus", "iridium +", 0.05, 0, 1, tuneOf("gemBonus"), "CHANCE OF 1 MORE A COMET"),
+    tuneGunVal("charged.push", "push", 2, 0, 100, 0, "PX IT KNOCKS THINGS BACK"),
+    tuneGunVal("charged.pushReach", "push reach", 2, 0, 200, 0, w => tuneOf("charged.pushReach")(w) > tuneOf("charged.splash")(w) ? "PX FROM THE HIT" : "AS FAR AS ITS SPLASH", { needs: "charged.push" }),
+    tuneGunVal("charged.gravResist", "grav resist", 0.05, -1, 1, 0, tuneGravNote("charged.gravResist")),
   ]],
   ["BOLT 3", true, [
     tuneGunOn("charged.seek", "homing", tuneOf("seek"), "BOLTS TURN TO ENEMIES"),
