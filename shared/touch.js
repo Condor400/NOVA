@@ -26,6 +26,8 @@
                  pips: [have, need] draws need dots under the button, have of them lit;
                  locked: it can't be used for now, drawn struck through)
      use(i)      a tap on ability button i
+     flick       optional { dist, secs, use() }: use() runs when a thumb on FIRE slides down dist css px
+                 within secs. Holding, tapping, drifting slowly or sliding another way never does it
      active()    true while the controller should show and take touches
      colors()    { a, c }: the trim colors (they may change with the level)
      stick       { dead, thrust, full, max, scale }: stick zones in game units
@@ -70,6 +72,7 @@ const touch = {
   cfg: null,
   stick: null,          // { id, cx, cy (finger, css px), x, y, ax, ay (game units) }
   fire: new Set(),      // pointer ids holding FIRE
+  flicks: new Map(),    // pointer id -> { pts: [[time, x, y]] of the last moments, low (y it flicked at; null = ready) }
   rects: null,          // { stick, fire (touch areas), home (where the stick is drawn), slots: [] (hit boxes),
                         //   fireBtn, slotBtns: [] ({ cx, cy, r } as drawn), flip } in css px
   overlay: null, L: null, u: 2, key: "",
@@ -112,7 +115,7 @@ function touchInit(cfg) {
   document.addEventListener("visibilitychange", touchReset);
 }
 const touchOn = () => !!touch.cfg && !window.arcadeMenuOpen && (!touch.cfg.active || !!touch.cfg.active());
-function touchReset() { touch.stick = null; touch.fire.clear(); touch.key = ""; }
+function touchReset() { touch.stick = null; touch.fire.clear(); touch.flicks.clear(); touch.key = ""; }
 const inRect = (r, x, y) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 // which control a pointer event is on: "slot0".."slot2", "fire", "move" or null
 function touchRole(e) {
@@ -127,7 +130,7 @@ function touchDown(e) {
   const role = touchRole(e);
   if (!role) return;
   e.stopImmediatePropagation(); e.preventDefault();      // controls never reach the game's own tap handling
-  if (role === "fire") touch.fire.add(e.pointerId);
+  if (role === "fire") { touch.fire.add(e.pointerId); touch.flicks.set(e.pointerId, { pts: [[e.timeStamp, e.clientX, e.clientY]], low: null }); }
   else if (role === "move") {
     if (touch.stick) return;                               // one stick finger at a time
     touch.stick = { id: e.pointerId, cx: e.clientX, cy: e.clientY, x: 0, y: 0, ax: 0, ay: 0 };
@@ -137,7 +140,24 @@ function touchDown(e) {
   }
   touchDraw();
 }
+// a thumb on FIRE moved: was that a flick down? One slide is one flick, however long: the next one needs a new touch,
+// or the thumb half the distance back up
+function touchFlick(e) {
+  const f = touch.flicks.get(e.pointerId), F = touch.cfg.flick;
+  if (!f || !F || !touchOn()) return;
+  const x = e.clientX, y = e.clientY, t = e.timeStamp;
+  if (f.low !== null) {
+    f.low = Math.max(f.low, y);
+    if (f.low - y < F.dist / 2) return;
+    f.low = null; f.pts = [];
+  }
+  f.pts = f.pts.filter(p => t - p[0] <= F.secs * 1000);
+  const hit = f.pts.some(p => y - p[2] >= F.dist && y - p[2] > Math.abs(x - p[1]) * 1.5);   // clearly down, not sideways
+  f.pts.push([t, x, y]);
+  if (hit) { f.low = y; try { F.use(); } catch (err) {} }
+}
 function touchMove(e) {
+  touchFlick(e);
   const s = touch.stick;
   if (!s || e.pointerId !== s.id) return;
   const k = touchGain();
@@ -147,8 +167,9 @@ function touchMove(e) {
   if (len > max) { s.ax = s.x - dx / len * max; s.ay = s.y - dy / len * max; }   // the anchor follows behind the thumb
 }
 function touchUp(e) {
+  if (e.type === "pointerup") touchFlick(e);             // a very fast flick can end before its last move arrives
   if (touch.stick && e.pointerId === touch.stick.id) touch.stick = null;
-  touch.fire.delete(e.pointerId);
+  touch.fire.delete(e.pointerId); touch.flicks.delete(e.pointerId);
 }
 // the stick: { dx, dy, len } in game units from the anchor, or null when no thumb is on it
 function touchStick() {

@@ -463,7 +463,7 @@ function startGame(order = null) {
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; magShoves = []; wells = []; clearing = false; paused = false;
-  fireTimer = 0; warpRequest = false; wingTimer = 0; wingSide = -1; sigMeter = 0;
+  fireTimer = 0; warpRequest = false; wingTimer = 0; rackNext = 0; boltAsk = boltWait = 0; sigMeter = 0;
   cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   lastLightTimer = 0;
   abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();

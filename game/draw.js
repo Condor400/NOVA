@@ -420,12 +420,15 @@ function drawHUD(p) {
   // second row, under the HUD: raiders left
   if (inGame) {
     const by = TOP + 3, sig = sigGun();
-    if (sig) {                                       // the signature meter, at the right end: it blinks while a bolt is loaded
-      const w = 19, x0 = FW - (HUD_TAP ? HUD_IN : 0) - 5 - w, on = boltReady(gunWeapon()), hot = on && Math.floor(time * 8) % 2;
+    if (sig) {                                       // the signature meter, at the right end: a part for each bolt the ship can save, bright once it is loaded
+      const w = 19, x0 = FW - (HUD_TAP ? HUD_IN : 0) - 5 - w, n = sigStack(), part = (w + 1) / n - 1;
       ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x0 - 16, by - 3, w + 18, 9);   // readable over a star
-      text("SIG", x0 - 14, by - 1, on ? "#ffffff" : "#888888");
-      ctx.fillStyle = "#3a3a44"; ctx.fillRect(x0, by - 1, w, 5);
-      ctx.fillStyle = hot ? "#ffffff" : sig.burst || "#ffffff"; ctx.fillRect(x0, by - 1, on ? w : Math.floor(sigLevel() * w), 5);
+      text("SIG", x0 - 14, by - 1, sigLoaded() ? "#ffffff" : "#888888");
+      for (let k = 0; k < n; k++) {
+        const x = x0 + Math.round(k * (part + 1)), pw = Math.round((k + 1) * (part + 1)) - 1 - Math.round(k * (part + 1)), L = sigLevel(k), full = L >= 1 - 1e-6;
+        ctx.fillStyle = "#3a3a44"; ctx.fillRect(x, by - 1, pw, 5);
+        ctx.globalAlpha = full ? 1 : 0.5; ctx.fillStyle = sig.burst || "#ffffff"; ctx.fillRect(x, by - 1, full ? pw : Math.floor(L * pw), 5); ctx.globalAlpha = 1;
+      }
     }
     if (testFly) { text("TEST FLIGHT 0:" + String(Math.ceil(Math.max(0, testFly.t))).padStart(2, "0"), FW / 2, by - 1, testFly.t < 10 ? "#ff9a3a" : "#62eaff", 1, "center"); return; }
     if (raidersLeft > 0) text("ALIENS " + raidersLeft, HUD_IN + 3, by - 1, "#888888");
@@ -440,6 +443,12 @@ function drawHUD(p) {
       }
     }
   }
+}
+
+// a loaded signature bolt on its rack at q, nose along heading a: a white tip on a body in the bolt's color
+function drawRackBolt(q, a) {
+  const dx = Math.sin(a), dy = -Math.cos(a), col = sigGun().burst || "#ffffff";
+  for (let d = -2; d <= 2; d += 0.5) { ctx.fillStyle = d > 1 ? "#ffffff" : col; pip(q.x + dx * d, q.y + dy * d + TOP, 1); }
 }
 
 // ---------- the engine exhaust (b77) ----------
@@ -713,11 +722,7 @@ for (const s of seekers) {
     if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p, undefined, ship.draft > 0 ? DRAFT.col : null);
     if (hyperRam()) { glowBall(ship.x, ship.y, shipR() + 9, "#ffb43a", 1.6); pixRing(ship.x, ship.y, shipR() + 3, Math.floor(time * 10) % 2 ? "#ffffff" : "#ffd23a", 20, 1, time * 6); }   // hyper ram: safe to hit aliens
     if (!blink) drawWrapped(shipSprite(p, ship.a, null, null, true), ship.x, ship.y);
-    if (!blink && boltReady(gunWeapon()) && !gunWeapon().charged.only && Math.floor(time * 8) % 2) {   // an armed signature bolt glows on its wing: it goes with the next round
-      const q = wingAt(ship, wingSide);
-      ctx.fillStyle = gunWeapon().charged.burst || "#ffffff";
-      pip(q.x, q.y + TOP, 1);
-    }
+    if (!blink) for (let k = 0, n = sigLoaded(); k < n; k++) drawRackBolt(rackAt(ship, (rackNext + k) % sigStack()), ship.a);   // the bolts it has saved, on its wings
     orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false, true), q.x, q.y); });
     const guardR = orbiters.length ? orbRing() + 3 : 7;      // the shield covers the orbiters too
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, guardR, p.plHi, 20);

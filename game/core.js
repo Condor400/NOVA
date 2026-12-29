@@ -251,7 +251,7 @@ let playStart = Date.now();                 // local run timing only
 //   vi   iridium paid straight into the vault during the run {rank, challenge: n}; vb: the vault when the run ended
 //   au   ability uses by where they came from {free, launch, depot, core, cache: n}; ul: uses left at the end
 //   co   ability cores [picked up, paid by contracts, wasted with no room]
-//   sm   signature meter [hits that filled it, times it filled up, secs of fight with it full]
+//   sm   signature meter [hits that filled it, bolts loaded, secs of fight with every bolt loaded]
 //   al   the ally [waves cleared after calling it in them, secs it was out, times it was shot down]
 //   jb   depot contracts [id, wave taken, done, needed, paid 1/0]
 //   dg   ship parts bought at depots [item, wave bought after, 1 kept / 0 lost]
@@ -454,7 +454,7 @@ function statAbility(i, what, n = 1) {   // what: 0 used, 1 fizzled (no target),
 // v 5 counters (see above)
 const statInto = (field, key, n) => { if (runSt && n > 0) runSt[field][key] = (runSt[field][key] || 0) + n; };
 function statCore(i, n = 1) { if (runSt) runSt.co[i] += n; }           // 0 picked up, 1 from a contract, 2 wasted
-function statSig(full) { if (runSt) { runSt.sm[0]++; if (full) runSt.sm[1]++; } }   // a hit went into the signature meter; full: it was the last one
+function statSig(full) { if (runSt) { runSt.sm[0]++; if (full) runSt.sm[1]++; } }   // a hit went into the signature meter; full: it was the last one a bolt takes
 function statAllyLost() { if (runSt) runSt.al[2]++; }
 // a contract taken (one row a stop, the last one picked counts), then its progress
 function statJob(id, need) {
