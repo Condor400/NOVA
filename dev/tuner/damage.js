@@ -65,7 +65,7 @@ function dmgAll(w, st, at) {
   return { round: dmgRun(w, st, at, false, false), bolt: dmgRun(w, st, at, false, true),
     overRound: dmgRun(w, st, at, true, false), overBolt: dmgRun(w, st, at, true, true) };
 }
-// fn() with every value as data/config.js has it
+// fn() with every value as data/config/ has it
 function dmgShipped(fn) {
   const keep = { ships: tuned.ships, weapons: tuned.weapons }, all = [...SHIPS.filter(h => keep.ships[h.id]), ...TUNE_GUNS.filter(w => keep.weapons[tuneId(w)])];
   if (!all.length) return fn();

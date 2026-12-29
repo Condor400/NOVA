@@ -216,7 +216,7 @@ const SOUNDS = {
 //   fire              the ship's weapon's sound (NOVA_CONFIG.weapons.<id>.sound)
 //   thrust, boost, hit, death   HULL_SOUNDS[ship.hull]
 // boost is the WARP ability; hit is a shield blocking a hit. To give a ship
-// different sounds, give it sounds: { thrust: "engineHiss" } in config.js, or
+// different sounds, give it sounds: { thrust: "engineHiss" } in config/ships.js, or
 // change its hull or weapon, or a hull class's sounds here.
 const HULL_SOUNDS = {
   light:    { thrust: "engineHiss",   boost: "warpBlink", hit: "impactEnergy", death: "shipExplode" },   // fast frames

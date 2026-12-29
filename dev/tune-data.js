@@ -3,16 +3,16 @@
    Every value of a ship and a weapon that can be tuned, and the changes made to them. Two pages show it: the developer
    menu's TUNE tab (dev/tune.js) and the tuner page (tuner.html). The game reads CFG.ships and CFG.weapons as it plays,
    so most changes are felt at once.
-   Only what differs from data/config.js is kept, on this device (localStorage "nova.tune"), and put back at the
+   Only what differs from data/config/ is kept, on this device (localStorage "nova.tune"), and put back at the
    next launch. The game leaves it alone while the developer menu is off.
    Loaded by NOVA-dev.js, NOVA.html (SETTINGS) and tuner.html. */
 
 const devNum = v => typeof v !== "number" ? String(v) : Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 10 ? 2 : 1);
-statVer();                                         // the run stats' version fingerprint is config.js as shipped, not the tuned values
+statVer();                                         // the run stats' version fingerprint is the config as shipped, not the tuned values
 const TUNE_KEY = "nova.tune";
 const TUNE_SHIP_KEYS = ["boons", "mass", "growth", "glideDrag", "sail", "weapon", "sounds"];
 const tuneCopy = o => JSON.parse(JSON.stringify(o));
-// every ship and weapon as config.js has it
+// every ship and weapon as data/config/ has it
 const TUNE_BASE = Object.fromEntries(SHIPS.map(h => [h.id, tuneCopy(Object.fromEntries(TUNE_SHIP_KEYS.filter(k => h[k] != null).map(k => [k, h[k]])))]));
 const TUNE_GUN_BASE = tuneCopy(WEAPONS), TUNE_GUN_ID = new Map(Object.entries(WEAPONS).map(([id, w]) => [w, id]));
 const TUNE_SAIL = { push: 0.5, turn: 1, blend: 30 }, TUNE_GLIDE = 0.1;   // what a ship starts from when its sail or long glide is switched on
@@ -112,7 +112,7 @@ const TUNE_PAGES = [["FLIGHT", ["engine", "velocity", "gyro", "glide", "brake", 
   ["SOUND", null], ["OTHER", ["novac", "surge", "gemluck", "salvage", "bounty"]]]
   .map(([name, ids]) => ({ name, vals: ids ? ids.filter(id => BOON[id]).map(id => tuneBoon(BOON[id])) : name === "BODY" ? TUNE_BODY : TUNE_SHIP_SOUNDS }));
 TUNE_PAGES.find(p => p.name === "GUN").vals.unshift({ key: "weapon", label: "weapon", pick: "weapon", base: h => TUNE_BASE[h.id].weapon });
-// boons added to config.js later show up by themselves: on OTHER, then on pages of their own
+// boons added to data/config/stats.js later show up by themselves: on OTHER, then on pages of their own
 for (const b of BOONS) {
   if (TUNE_PAGES.some(p => p.vals.some(v => v.key === "boons." + b.id))) continue;
   let p = TUNE_PAGES[TUNE_PAGES.length - 1];
@@ -121,7 +121,7 @@ for (const b of BOONS) {
 }
 const TUNE_VALS = TUNE_PAGES.flatMap(p => p.vals), TUNE_VAL = Object.fromEntries(TUNE_VALS.map(v => [v.key, v]));
 
-// ----- the changes: { ships: { shipId: { key: value } }, weapons: { weaponId: { key: value } } }; only values that differ from config.js -----
+// ----- the changes: { ships: { shipId: { key: value } }, weapons: { weaponId: { key: value } } }; only values that differ from data/config/ -----
 const tuned = { ships: {}, weapons: {} };
 const TUNE_GUNS = Object.values(WEAPONS);
 const tuneIsGun = it => TUNE_GUN_ID.has(it);
@@ -134,12 +134,12 @@ const tuneChanged = (it, v) => tuneGet(it, v) !== v.base(it);
 function tuneUsable(it, v) {
   if (!v.needs) return true;
   const not = v.needs[0] === "!", key = not ? v.needs.slice(1) : v.needs, sw = tuneVal(it, key);
-  return !!(sw ? tuneGet(it, sw) : tuneOwn(it, key)) !== not;                      // no such switch: a part the gun has or hasn't in config.js (charged.well)
+  return !!(sw ? tuneGet(it, sw) : tuneOwn(it, key)) !== not;                      // no such switch: a part the gun has or hasn't in data/config/ (charged.well)
 }
 const tuneIsTuned = it => tuneVals(it).some(v => tuneChanged(it, v));
 // what a value may be set to: a number in its range, or a name on its list
 const tuneOk = (v, n) => v.pick === "weapon" ? !!WEAPONS[n] : v.pick ? !!SOUNDS[n] || n === "" && !!v.none : Number.isFinite(n);
-// put a ship's or weapon's values in CFG: config.js, then its changes
+// put a ship's or weapon's values in CFG: the shipped ones, then its changes
 function tuneApply(it) {
   if (tuneIsGun(it)) tuneApplyGun(it); else tuneApplyShip(it);
   statsDirty();
@@ -188,7 +188,7 @@ function tuneReset(its) {
   for (const it of its) { delete tuneSec(it)[tuneId(it)]; tuneApply(it); }
   tuneSave();
 }
-// read the saved changes; anything config.js no longer has, or now has as its own value, is dropped
+// read the saved changes; anything the config no longer has, or now has as its own value, is dropped
 function tuneLoad() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(TUNE_KEY) || "null"); } catch (e) {}
@@ -213,7 +213,7 @@ function tuneReload() {
 window.addEventListener("storage", e => { if (e.key === TUNE_KEY || e.key === null) tuneReload(); });
 window.addEventListener("pageshow", e => { if (e.persisted) tuneReload(); });
 
-// the changes of a ship or weapon as { key: [config.js value, tuned value] }: values behind a switch that is OFF are left
+// the changes of a ship or weapon as { key: [shipped value, tuned value] }: values behind a switch that is OFF are left
 // out, and switching one ON lists all of its values
 function tuneDiff(it) {
   const out = {};

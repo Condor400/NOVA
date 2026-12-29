@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: wormholes
    How a wormhole's mouth looks, and the one that opens between waves to take you to the next sector (AREAS.mouth in
-   data/areas.js; game/paths.js decides where and when). The linked pair inside a wave is EV_TYPES.wormholes in game/events.js.
+   data/config/areas.js; game/paths.js decides where and when). The linked pair inside a wave is EV_TYPES.wormholes in game/events.js.
    The trip is a slide (game/paths.js) with slide.hole set: you spiral in, the far sector opens out of the mouth until it
    fills the field, and you come out of another mouth there. */
 const MOUTH = AREAS.mouth;

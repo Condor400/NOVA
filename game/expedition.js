@@ -5,7 +5,7 @@
    The depot after it banks your crates as you arrive. There you GO HOME (everything you carry is banked and the
    run ends on the victory screen) or take on the second half of the game: a
    MISSION of CFG.expedition.dive sectors, for parts of the prototype or the
-   flagship (SALVAGE.missions in data/salvage.js). Its last boss completes the
+   flagship (SALVAGE.missions in data/config/salvage.js). Its last boss completes the
    game: the run ends there, with everything banked. */
 
 const EXPED = CFG.expedition;

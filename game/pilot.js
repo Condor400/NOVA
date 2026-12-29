@@ -2,7 +2,7 @@
 /* NOVA: pilot
    Medals mid-run, named Pilot Ranks with rewards, standing challenges,
    ship mastery, and the PILOT page on the title screen. Tunables are in
-   data/pilot.js. Saved in arcade.<id>.pilot. */
+   data/config/pilot.js. Saved in arcade.<id>.pilot. */
 
 const MEDAL = Object.fromEntries(PILOT.medals.map(m => [m.id, m]));
 const MEDAL_CHAIN = PILOT.medals.filter(m => m.chain), MEDAL_STREAK = PILOT.medals.filter(m => m.streak).sort((a, b) => a.streak - b.streak);

@@ -6,7 +6,7 @@
    ===================================================================== */
 const SHIPYARD = {
 
-	// Ships you can paint: yours by hull id, the allies (ally: true) by the sprite their entry in "abilities" (data/config.js)
+	// Ships you can paint: yours by hull id, the allies (ally: true) by the sprite their entry in "abilities" (data/config/abilities.js)
 	// is drawn with. An ally keeps one look whichever ship it flies with. stock: its normal colors, when they are not the
 	// first paint job; they stand in for the job named in stockJob. The numbers say where trim and stripes go on the ship's fine art
 	// (data/sprites-fine.js), in dots; "out" is dots out from the center line.
@@ -37,7 +37,7 @@ const SHIPYARD = {
 		}
 	},
 
-	// the mastery levels that each add a stripe (an ally gets one with each of its ranks, data/allies.js)
+	// the mastery levels that each add a stripe (an ally gets one with each of its ranks, data/config/allies.js)
 	stripesAt: [3, 5, 7, 10],
 	stripeColors: [                 // lowest to highest; mastery: the ship mastery level that unlocks it (none: always open); on an ally, the rank with that stripe
 		{ id: "bronze", name: "BRONZE", color: "#d08a4a" },

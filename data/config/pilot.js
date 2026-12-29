@@ -52,7 +52,7 @@ const PILOT = {
     { id: "streak75", name: "FORCE OF NATURE", tier: 3, streak: 150, desc: "150 KILLS WITHOUT LOSING A SHIP" },
     { id: "streak100", name: "IMMORTAL", tier: 4, streak: 200, desc: "200 KILLS WITHOUT LOSING A SHIP" },
     { id: "streak150", name: "LIVING LEGEND", tier: 5, streak: 300, desc: "300 KILLS WITHOUT LOSING A SHIP, AGAIN EVERY 100" },
-    // ABILITIES: counted per use. ab: the ability's id (config.js abilities). Each pays once per use.
+    // ABILITIES: counted per use. ab: the ability's id (abilities.js). Each pays once per use.
     // kills: enemies (raiders, Flitters, comets, bosses) downed by it; rocks: meteor pieces it broke; hits: both added up
     { id: "supernova", name: "SUPERNOVA", tier: 1, ab: "nova", rocks: 20, desc: "BREAK 20 PIECES WITH ONE NOVA PULSE" },
     { id: "hypernova", name: "HYPERNOVA", tier: 2, ab: "nova", rocks: 45, desc: "BREAK 45 PIECES WITH ONE NOVA PULSE" },
@@ -115,7 +115,7 @@ const PILOT = {
 
   // ===================================================================
   // PILOT RANK NAMES: [from rank, name]. Every new rank pays iridium into the vault.
-  // (Rank XP needs are economy.rankBase / rankStep in config.js.)
+  // (Rank XP needs are economy.rankBase / rankStep in game.js.)
   // ===================================================================
   rankNames: [[1, "CADET"], [3, "ENSIGN"], [5, "LIEUTENANT"], [8, "LT COMMANDER"], [11, "COMMANDER"], [14, "CAPTAIN"],
     [18, "COMMODORE"], [22, "REAR ADMIRAL"], [27, "VICE ADMIRAL"], [33, "ADMIRAL"], [40, "FLEET ADMIRAL"]],

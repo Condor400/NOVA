@@ -105,7 +105,7 @@ function devButtons() {
     half(121, 1, "TRACKED +1 PART", devGivePart);     // b41: the tracked (or first unbuilt) blueprint's next missing part
     half(142, 0, "+20 " + CURRENCY + " IN RUN", () => { gemPurse += 20; }, { off: !run });
     half(142, 1, "DROP CRATE", () => { if (ship) dropCrate(ship.x, ship.y - 24, "harrow"); }, { off: !run });
-    // fly with every upgrade the ship can have (config.js shipUpgrades), until the game is reopened; nothing is saved
+    // fly with every upgrade the ship can have (data/config/abilities.js shipUpgrades), until the game is reopened; nothing is saved
     half(163, 0, "SHIP UPGRADES: " + devOnOff(upgradeTry), () => { upgradeTry = !upgradeTry; statFlag("upgrades"); statsDirty(); }, { on: upgradeTry });
     half(163, 1, "+10 SCRAP", () => { prScrap += 10; prSave(); });
     // every ship part at its top level, for this session; a run under way takes the change at once

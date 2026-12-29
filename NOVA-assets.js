@@ -51,7 +51,7 @@ if (!fm.fileExists(src)) {
 }
 // the files the ABILITIES tab shows and edits
 const files = {};
-for (const f of ["data/config.js", "data/sounds.js", "data/sprites.js", "data/sprites-fine.js", "data/palette.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
+for (const f of ["data/config/ships.js", "data/config/abilities.js", "data/sounds.js", "data/sprites.js", "data/sprites-fine.js", "data/palette.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
   const p = fm.joinPath(dir, f);
   if (fm.fileExists(p)) files[f] = fm.readString(p);
 }
@@ -85,7 +85,7 @@ web.present(true).then(() => { open = false; });
 // Saving: a SAVE in the page waits in a queue; this checks it about once a second
 // (novaTakeSave answers at once, so the viewer never waits on this script), writes
 // the file and tells the page (novaSaved).
-const WRITABLE = /^(data|game|engine|custom\/abilities)\/[A-Za-z0-9_.\-]+\.js$/;
+const WRITABLE = /^(data|data\/config|game|engine|custom\/abilities)\/[A-Za-z0-9_.\-]+\.js$/;
 function stamp() { const d = new Date(), z = n => String(n).padStart(2, "0"); return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
 const wait = ms => new Promise(r => Timer.schedule(ms, false, r));
 while (open) {

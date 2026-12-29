@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: bosses
    The Maw and the Spindle, who take turns with the Harrow (game/enemies.js)
-   every 5th wave. Their numbers are in data/enemies.js (maw, spindle). */
+   every 5th wave. Their numbers are in data/config/enemies.js (maw, spindle). */
 
 // ---------- b63 boss movement (Connor's pick from the alien doc) ----------
 // The Maw and the Spindle no longer slide between waypoints or swing on a sine: they steer (capped turn rate and

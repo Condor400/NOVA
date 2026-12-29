@@ -3,7 +3,7 @@
    CURVED SHOTS (stage.field, wave 22): its field bends every shot sideways, and flips every few seconds.
    TETHERS (stage.tether, wave 24): lightning grabs meteors, swings them round the star and throws them.
    THE CRUST (any stage with burst, waves 9 and 24): it cracks open before a magnetic burst.
-   Tuning: `dive` in the stages of CFG.pulsar, data/config.js. */
+   Tuning: `dive` in the stages of CFG.pulsar, data/config/game.js. */
 const MAGNETAR = {
   FIELD_COL: { "1": "#62eaff", "-1": "#ff8adf" },    // which way shots bend: 1 = to their right, -1 = to their left
   update(v, dt, live) {

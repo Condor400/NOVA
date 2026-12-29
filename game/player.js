@@ -321,7 +321,7 @@ const sigGun = () => { const C = gunWeapon().charged; return C && !C.only ? C : 
 // hits a bolt takes: a share of the rounds the gun fires while it re-arms, so a hit from a slow gun fills more than one from a fast gun
 function sigNeed(w = gunWeapon()) {
   const C = w.charged;
-  return Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * S().boltRearm * ((missionAt(wave) || {}).boltLoad || 1);   // boltLoad: a mission's rule (data/salvage.js)
+  return Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * S().boltRearm * ((missionAt(wave) || {}).boltLoad || 1);   // boltLoad: a mission's rule (data/config/salvage.js)
 }
 const sigFull = () => sigMeter >= sigNeed() * sigStack() - 1e-6;       // enough hits for every rack
 const sigPaid = () => Math.floor(sigMeter / sigNeed() + 1e-6);         // bolts the hits so far have paid for

@@ -109,7 +109,7 @@ function prUnlocks() {
 }
 const prNextUnlock = () => prUnlocks().find(u => u.rank > prRank());
 // what the game reads
-// the abilities a ship can swap in (ships[].abilities in data/config.js), and the one it has from the start
+// the abilities a ship can swap in (ships[].abilities in data/config/ships.js), and the one it has from the start
 const shipAbilityIds = h => ((h || {}).abilities || []).filter(id => ABILITIES.some(a => a.id === id));
 const abilityStarter = h => (h || {}).starter || CFG.loadout.starter;
 const abilityById = id => ABILITIES.find(a => a.id === id) || { id, name: String(id).toUpperCase(), label: String(id).toUpperCase() };
@@ -388,7 +388,7 @@ function openHangar() { psSoon(0); hangarOpen = true; yardOpen = false; hangSel 
 // the frame the bottom rows (and the LORE page) are about: the selected one, else the active one
 const hangarShown = () => hangSel >= 0 ? hangSel : Math.max(0, SHIPS.findIndex(h => h.id === prShop.s2));
 function hangarSelect(i) { hangSel = i; hangPart = -1; prMsgT = 0; beep(660); }
-// b41: frames are no longer bought. A frame you don't have opens its BLUEPRINT (salvaged parts, data/salvage.js).
+// b41: frames are no longer bought. A frame you don't have opens its BLUEPRINT (salvaged parts, data/config/salvage.js).
 function hangarActLabel() {
   const h = SHIPS[hangSel];
   if (!h) return "";
@@ -531,7 +531,7 @@ function drawShipPic(p, a, id, x, y) {
 }
 // growth rate color: gold for the fast growers, cyan normal, grey slow
 const hangarGrowCol = h => (h.growth || 1) >= 1.2 ? "#ffd23a" : (h.growth || 1) >= 1 ? "#62eaff" : "#8ea9c4";
-// a frame's LORE page: big turning sprite, name, class and its story (shipLore in data/config.js)
+// a frame's LORE page: big turning sprite, name, class and its story (shipLore in data/config/text.js)
 function drawHangarLore(p, h) {
   if (!h) return;
   const b = HG_PANEL, own = shipOwned(h.id), on = prShop.s2 === h.id;

@@ -40,7 +40,7 @@ const BOONS = CFG.boons, BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
 const WEAPONS = CFG.weapons, LOOKS = CFG.looks;
 const ABILITIES = CFG.abilities;
 const shipLine = h => (CFG.shipLines || {})[h.id] || "";           // a ship's one-line summary
-// an ability's desc and help: config.js abilityText, or its own (custom abilities carry theirs)
+// an ability's desc and help: data/config/text.js abilityText, or its own (custom abilities carry theirs)
 const abilityText = A => Object.assign({ desc: "", help: "" }, (CFG.abilityText || {})[A.id], A.desc && { desc: A.desc }, A.help && { help: A.help });
 // check the config once: unknown ids are reported in the console and ignored
 for (const h of SHIPS) {

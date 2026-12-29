@@ -9,7 +9,7 @@
      data/sprites.js: an existing sprite gets its rows (and colors, if you changed
      them) replaced in place, comments kept; a new one goes in a "my sprites"
      section at the end of SPRITES. The old file is backed up first.
-   - USE ON SHIP (ship_* sprites) sets that ship's sprite in data/config.js.
+   - USE ON SHIP (ship_* sprites) sets that ship's sprite in data/config/ships.js.
    ART: FINE edits the art the game draws (data/sprites-fine.js, 3 x 3 dots for
    every pixel); ART: NORMAL edits data/sprites.js, which still sets the hitbox,
    nozzles, muzzles and wing racks. A sprite with no fine art gets a
@@ -23,7 +23,7 @@
    viewer.js calls novaSpriteEditor.mount() when the tab opens. */
 window.novaSpriteEditor = (function () {
   const DRAFT = "nova.dev.spriteeditor", MINE = "nova.dev.mysprites";
-  const NORMAL_FILE = "data/sprites.js", FINE_FILE = "data/sprites-fine.js", CONFIG = "data/config.js", PAL_FILE = "data/palette.js", FLEET = "nova.dev.fleetcolors";
+  const NORMAL_FILE = "data/sprites.js", FINE_FILE = "data/sprites-fine.js", CONFIG = "data/config/ships.js", PAL_FILE = "data/palette.js", FLEET = "nova.dev.fleetcolors";
   const HEADER = "  // ---------------- my sprites (made in the asset viewer's SPRITE EDITOR) ----------------";
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   const EDIT_KEY = "__spriteEditor";              // the draft's name in SPRITES while it is drawn
@@ -426,26 +426,26 @@ window.novaSpriteEditor = (function () {
       build();
     });
   }
-  // USE ON SHIP: set ships[].sprite in data/config.js
+  // USE ON SHIP: set ships[].sprite in data/config/ships.js
   function useOnShip() {
     const hull = SHIPS.find(h => h.id === shipTarget);
     if (!hull) return say("Pick a ship first.");
-    if (!api.CAN_SAVE) return say("USE ON SHIP works in Scriptable. Here, set sprite: \"" + ed.key + "\" on " + hull.name + " in data/config.js.");
+    if (!api.CAN_SAVE) return say("USE ON SHIP works in Scriptable. Here, set sprite: \"" + ed.key + "\" on " + hull.name + " in data/config/ships.js.");
     if (!SPRITES[ed.key] || (ed.isNew && !ed.fine)) return say("ADD TO GAME first, so data/sprites.js has " + ed.key + ".");
     const t = (api.FILES || {})[CONFIG];
-    if (t == null) return say("data/config.js wasn't passed in. Relaunch NOVA-assets.js.");
+    if (t == null) return say("data/config/ships.js wasn't passed in. Copy NOVA-assets.js from the NOVA folder to the Scriptable folder again, then relaunch it.");
     const sec = /\n\s*ships:\s*\[/.exec(t);                     // the ship's entry: from its name to the next ship's
     const nm = /\bname:\s*["']([^"']*)["']/g;
     nm.lastIndex = sec ? sec.index : t.length;
     let m = nm.exec(t);
     while (m && m[1] !== hull.name) m = nm.exec(t);
-    if (!m) return say("Couldn't find " + hull.name + " in data/config.js.");
+    if (!m) return say("Couldn't find " + hull.name + " in data/config/ships.js.");
     const after = nm.exec(t), sm = /\bsprite:\s*["']([^"']*)["']/g;
     sm.lastIndex = m.index;
     const s = sm.exec(t);
-    if (!s || (after && s.index > after.index)) return say("Couldn't find " + hull.name + "'s sprite in data/config.js.");
+    if (!s || (after && s.index > after.index)) return say("Couldn't find " + hull.name + "'s sprite in data/config/ships.js.");
     if (s[1] === ed.key) return say(hull.name + " already uses " + ed.key + ".");
-    if (armed !== "ship") { armed = "ship"; status = "Tap again to give " + hull.name + " the sprite " + ed.key + " (was " + s[1] + ") in data/config.js."; return refresh(); }
+    if (armed !== "ship") { armed = "ship"; status = "Tap again to give " + hull.name + " the sprite " + ed.key + " (was " + s[1] + ") in data/config/ships.js."; return refresh(); }
     armed = "";
     const next = t.slice(0, s.index) + "sprite: \"" + ed.key + "\"" + t.slice(s.index + s[0].length);
     say("Saving...");
@@ -454,7 +454,7 @@ window.novaSpriteEditor = (function () {
       api.FILES[CONFIG] = next; hull.sprite = ed.key;
       if (typeof spriteCache !== "undefined") spriteCache.clear();
       if (api.changed) api.changed();
-      say(hull.name + " now uses " + ed.key + " (data/config.js). Relaunch NOVA to fly it.");
+      say(hull.name + " now uses " + ed.key + " (data/config/ships.js). Relaunch NOVA to fly it.");
     });
   }
   function saveMine() {

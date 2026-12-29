@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA dev: tuning
    The developer menu's TUNE tab: change any ship's boons, mass, growth, glide, sail, weapon and sounds, and each
-   weapon's own values and sounds, with buttons. COPY CHANGES lists what differs from data/config.js, to be written into
+   weapon's own values and sounds, with buttons. COPY CHANGES lists what differs from data/config/, to be written into
    it. BIG PAGE opens the same values, with damage numbers, on a page of their own (tuner.html).
    A run flown on a tuned ship or gun is marked "tune" in the run stats, with the changes in m.tune.
    The values and the changes are in dev/tune-data.js. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
@@ -65,7 +65,7 @@ function tuneButtons(B) {
   B.push(Object.assign({ x: 14, y: 216, w: 48, h: 16, off: !tuneIsTuned(it) }, sure("one", tuneInGun ? "RESET GUN" : "RESET SHIP", () => tuneReset([it]))));
   B.push(Object.assign({ x: 65, y: 216, w: 46, h: 16, off: !any }, sure("all", "RESET ALL", () => tuneReset(all))));
   B.push({ x: 114, y: 216, w: 64, h: 16, label: "COPY CHANGES", off: !any, act: () => profIO("backup", { title: "TUNING", text: tuneText(),
-    note: "Every value that differs from config.js. Tap COPY and paste it to Claude to make it permanent." }) });
+    note: "Every value that differs from the config files. Tap COPY and paste it to Claude to make it permanent." }) });
   // the tuner page, which comes back to this one. A run in progress is saved as the page closes, for RESUME
   B.push({ x: 181, y: 216, w: 47, h: 16, label: "BIG PAGE", act: () => { location.href = "tuner.html#" + (location.pathname.split("/").pop() || "NOVA.html"); } });
 }

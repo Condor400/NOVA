@@ -3,7 +3,7 @@
    The screen between LAUNCH and the first wave. You pick the one ability you fly with, withdraw iridium from the
    vault and buy your first items. Its INTEL AND JOBS page shows the bosses on the way to the first depot, with a
    counter item for each, and offers contracts (game/depot.js); neither counts toward the item limit. What you withdraw and don't spend rides along in the purse, and is lost with it.
-   Prices and limits: CFG.loadout and abilities[].price in data/config.js. startGame(order) applies the order. */
+   Prices and limits: CFG.loadout and abilities[].price in data/config/abilities.js. startGame(order) applies the order. */
 
 const LOAD = CFG.loadout;
 let prepOpen = false;

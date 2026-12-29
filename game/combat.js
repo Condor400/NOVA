@@ -116,7 +116,7 @@ function gunBonus(W, flew, heavy) {
 }
 // what a shot splashes with: its signature bolt's numbers, or for a normal round its gun's (NOVA CANNON). null: no splash
 const shotSplash = (W, T) => { const B = T || W; return B && B.splash ? B : null; };
-// a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in config.js): medium meteors
+// a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in data/config/weapons.js): medium meteors
 // within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look; spare: a Set of meteors it leaves alone
 function splashAt(x, y, r, skip, T, spare) {
   if (T && T.well) { startWell(x, y, r, skip, T); return; }

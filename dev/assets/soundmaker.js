@@ -394,7 +394,7 @@ window.novaSoundMaker = (function () {
     api.saveFile(FILE, next).then(res => {
       if (!res.ok) return say("Couldn't save: " + res.msg);
       api.FILES[FILE] = next; SOUNDS[cur.name] = clean(cur.notes);
-      say("Saved in data/sounds.js. Relaunch NOVA to hear it in the game. To give it a job (a gun, a hull, a game event), ask Claude, or set its name in data/config.js or data/sounds.js.");
+      say("Saved in data/sounds.js. Relaunch NOVA to hear it in the game. To give it a job (a gun, a hull, a game event), ask Claude, or set its name in data/config/weapons.js or data/sounds.js.");
     });
   }
 

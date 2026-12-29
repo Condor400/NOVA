@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA: the route
-   Every wave has a set place and heat (AREAS.route in data/areas.js), five waves to an act.
+   Every wave has a set place and heat (AREAS.route in data/config/areas.js), five waves to an act.
    After a cleared wave a WORMHOLE opens near the LEFT, RIGHT or TOP edge (the row's `gate`; its look and the trip through
    it are in game/wormhole.js). Fly into it and the next wave starts on the other side. SEC() is what the game reads.
    A wave without one comes on its own: a boss, or an act's opening wave (game/star.js). */
