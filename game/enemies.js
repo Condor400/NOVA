@@ -1201,9 +1201,16 @@ function drawBossStun() {
 // Each wave rolls COMET.chance by the waves since the last one, and each comet may be followed by
 // another (COMET.again). It smashes through medium meteors, raiders,
 // Flitters and your ship without stopping; a big or XL meteor stops it and both burst (the big one
-// straight into mediums). Some are ore-rich (gemChance): a glowing blue trail, sparks, more iridium.
+// straight into mediums). Some are ore-rich (gemChance): a glowing trail and sparks
+// in one of PALETTE.oreMeteors' colors (c.cols), and more iridium.
 let cometDue = false, cometLeft = 0, cometMore = 0, cometBack = [], lastCometWave = 0, blastRings = [];
-const COMET_BLUE = ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"];
+const COMET_BLUE = PALETTE.oreMeteors[0];          // also the sparkles of every plain impact
+let oreLast = -1;                                  // the last ore-rich one's place in PALETTE.oreMeteors
+function oreColors() {                             // the next one's colors: any but the last one's
+  const L = PALETTE.oreMeteors, n = L.length;
+  oreLast = oreLast < 0 || n < 2 ? Math.floor(Math.random() * n) : (oreLast + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  return L[oreLast];
+}
 function planComet() {                             // at each new wave: does one come this wave?
   cometTimer = rnd(COMET.delay[0], COMET.delay[1]); cometLeft = 0; cometMore = COMET.again.max; cometBack = [];   // cometMore: how many can still follow the first
   if (state !== "title" && SEC().comets > 0) {      // a Comet Storm: several, sooner (data/config/areas.js)
@@ -1213,20 +1220,20 @@ function planComet() {                             // at each new wave: does one
   const ch = COMET.chance;
   cometDue = Math.random() < ch[clamp(wave - lastCometWave - 1, 0, ch.length - 1)];
 }
-// cometBack: fast meteors a big meteor stopped, on their way back: { t: seconds left, ore }
-function launchComet(ore = Math.random() < S().gemChance * SEC().gems) {
+// cometBack: fast meteors a big meteor stopped, on their way back: { t: seconds left, ore, cols }
+function launchComet(ore = Math.random() < S().gemChance * SEC().gems, cols = ore ? oreColors() : null) {
   // aim through a point near the middle, from a random edge, with a warning first
   const side = Math.floor(Math.random() * 4), tx = rnd(FW * 0.25, FW * 0.75), ty = rnd(PH * 0.25, PH * 0.75);
   const x = side === 0 ? -8 : side === 1 ? FW + 8 : rnd(0, FW), y = side === 2 ? -8 : side === 3 ? PH + 8 : rnd(0, PH);
   const a = Math.atan2(ty - y, tx - x), spd = Math.min(COMET.speed + wave * COMET.speedPerWave, COMET.speedMax);
   comets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, warn: COMET.warn, seed: Math.floor(rnd(0, 9999)), spin: 0, trail: [],
-    ore, bossHit: false });
+    ore, cols, bossHit: false });
   sfx.comet();
 }
 function updateComets(dt) {
   if (clearing) cometBack = [];
   else if (state === "play" && cometBack.length) {
-    for (const b of cometBack) if ((b.t -= dt) <= 0) launchComet(b.ore);
+    for (const b of cometBack) if ((b.t -= dt) <= 0) launchComet(b.ore, b.cols);
     cometBack = cometBack.filter(b => b.t > 0);
   }
   if (state === "play" && !clearing && cometDue) {
@@ -1241,32 +1248,33 @@ function updateComets(dt) {
     if (c.warn > 0) { c.warn -= dt; continue; }
     c.trail.unshift([c.x, c.y]); if (c.trail.length > (c.ore ? 18 : 12)) c.trail.pop();
     c.x += c.vx * dt; c.y += c.vy * dt; c.spin = (c.spin + dt * 20) % SPIN_FRAMES;
-    if (c.ore && cometOn(c) && Math.random() < dt * 40)  // ore-rich: blue sparks shed from its surface
+    if (c.ore && cometOn(c) && Math.random() < dt * 40)  // ore-rich: sparks shed from its surface
       particles.push({ x: c.x + rnd(-3, 3), y: c.y + rnd(-3, 3), vx: -c.vx * 0.15 + rnd(-25, 25), vy: -c.vy * 0.15 + rnd(-25, 25),
-        life: rnd(0.2, 0.5), color: COMET_BLUE[(Math.random() * 4) | 0], tw: rnd(0, 9) });
+        life: rnd(0.2, 0.5), color: c.cols[(Math.random() * 4) | 0], tw: rnd(0, 9) });
   }
   comets = comets.filter(c => c.warn > 0 || (c.x > -20 && c.x < FW + 20 && c.y > -20 && c.y < PH + 20));
   for (const r of blastRings) r.t += dt;
   blastRings = blastRings.filter(r => r.t < r.life);
 }
 const cometOn = c => c.warn <= 0 && c.x > -4 && c.x < FW + 4 && c.y > -4 && c.y < PH + 4;
-// a comet's impact: a big burst with blue sparkles and a shock ring
-function cometBlast(x, y, big = 1) {
+// a comet's impact: a big burst with sparkles (cols: an ore-rich one's colors, else blue) and a shock ring
+function cometBlast(x, y, big = 1, cols = null) {
+  cols = cols || COMET_BLUE;
   const p = pal();
   explode(x, y, p.rock, Math.round(22 * big), 85); explode(x, y, p.rockHi, Math.round(12 * big), 60); explode(x, y, "#ffffff", Math.round(10 * big), 45);
-  for (let i = 0; i < 26 * big; i++) {               // blue sparkles that twinkle as they fly
+  for (let i = 0; i < 26 * big; i++) {               // sparkles that twinkle as they fly
     const a = Math.random() * Math.PI * 2, v = 95 * (0.2 + Math.random());
-    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.8, color: COMET_BLUE[(Math.random() * COMET_BLUE.length) | 0], tw: rnd(0, 9) });
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.8, color: cols[(Math.random() * cols.length) | 0], tw: rnd(0, 9) });
   }
-  blast(x, y, 12 * big, ["#7fe0ff", p.rockHi, p.rock], 1.2);
-  blastRings.push({ x, y, t: 0, life: 0.35, r: 22 * big });
+  blast(x, y, 12 * big, [cols[2], p.rockHi, p.rock], 1.2);
+  blastRings.push({ x, y, t: 0, life: 0.35, r: 22 * big, col: cols[2] });
   sfx.cometBlast();
 }
 // the comet is gone: byPlayer scores it; drop: it leaves its iridium; bonus: chance of one more
 function killComet(c, byPlayer, drop = byPlayer, bonus = 0) {
   const x = c.x, y = c.y;
   c.x = c.y = -999; c.warn = 0;
-  cometBlast(x, y, c.ore ? 1.4 : 1);
+  cometBlast(x, y, c.ore ? 1.4 : 1, c.cols);
   if (drop) {
     const n = (c.ore ? COMET.oreGems : COMET.gems) + (Math.random() < bonus ? 1 : 0);
     for (let k = 0; k < n; k++) gems.push({ x: wrapX(x + (n > 1 ? rnd(-4, 4) : 0)), y: wrapY(y + (n > 1 ? rnd(-4, 4) : 0)), vx: n > 1 ? rnd(-15, 15) : 0, vy: n > 1 ? rnd(-15, 15) : 0, life: gemLife(), src: c.ore ? "ore comet" : "comet" });
@@ -1285,16 +1293,16 @@ function cometSmash(c) {
       // sent again, still carrying its iridium, so it leaves none here; once the wave is won none come, so it drops it
       const again = !clearing && (state === "play" || state === "dying");
       shatterRock(i); killComet(c, false, !again);
-      if (again) cometBack.push({ t: rnd(COMET.resend[0], COMET.resend[1]), ore: c.ore });
+      if (again) cometBack.push({ t: rnd(COMET.resend[0], COMET.resend[1]), ore: c.ore, cols: c.cols });
       return;
     }
     breakRock(i, c.vx * 0.3, c.vy * 0.3);            // medium: it smashes through
   }
   for (const e of raiders.slice())
-    if (raiderSafe(e) && Math.hypot(wdx(e.x - c.x), wdy(e.y - c.y)) < enemyRadius(e) + SM.raider) { cometBlast(e.x, wrapY(e.y), 0.7); killEnemy(e, false); }
+    if (raiderSafe(e) && Math.hypot(wdx(e.x - c.x), wdy(e.y - c.y)) < enemyRadius(e) + SM.raider) { cometBlast(e.x, wrapY(e.y), 0.7, c.cols); killEnemy(e, false); }
   for (const f of flitters) if (flitHit(f, c.x, c.y, SM.flitter)) killFlitter(f, false);
   if (!c.bossHit && boss && boss.entered && bossRect(c.x, c.y, SM.boss)) {   // it can't finish the Harrow off
-    c.bossHit = true; cometBlast(c.x, c.y, 0.8);
+    c.bossHit = true; cometBlast(c.x, c.y, 0.8, c.cols);
     statBy = "comet"; hitBoss(Math.min(COMET.bossDamage, boss.hp - 1), c.x, c.y); statBy = "";
   }
 }

@@ -56,6 +56,18 @@ const PALETTE = {
   // how rich the nebula is in each wave of an act, the boss's last (1 = the colors above)
   actDepth: [0.7, 0.85, 1, 1.12, 1.25],
 
+  // the ore-rich fast meteor: each one takes one of these at random, never the same twice in a row. Its trail runs
+  // from the first color at the head to the last at the tail; the 3rd and 4th also color its halo, sparks and burst.
+  // Keep clear of alien green, danger red and iridium's magenta.
+  oreMeteors: [
+    ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"],   // blue
+    ["#ffffff", "#e6d8ff", "#bc96ff", "#9360ff", "#6a34f0"],   // violet
+    ["#ffffff", "#c4fff4", "#52f0dc", "#14c4b8", "#0a8c98"],   // teal
+    ["#ffffff", "#fff2b8", "#ffd84a", "#f0ac1c", "#b87a10"],   // gold
+    ["#ffffff", "#c4fff4", "#52f0dc", "#9360ff", "#4a5cff"],   // aurora: teal into violet and blue
+    ["#ffffff", "#fff2b8", "#ffd84a", "#b478ff", "#5a4cff"],   // twilight: gold into violet
+  ],
+
   // the letters in every ship sprite (SPRITES, ship_*), light to dark
   shipColors: {
     W: "#ffffff",        // white: the brightest edge

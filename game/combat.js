@@ -379,7 +379,7 @@ function collide() {
   if (reach && reach(boss, sr)) return hurt(boss.kind);
   if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr + CFG.hits.bossShip)) return hurt(boss.kind);   // no ramming damage on its way in
   const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < CFG.hits.cometShip + sr - 1);
-  if (c) { cometBlast(ship.x, ship.y, 0.8); return hurt("comet"); }   // it keeps going
+  if (c) { cometBlast(ship.x, ship.y, 0.8, c.cols); return hurt("comet"); }   // it keeps going
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
   for (const s of eshots) {
