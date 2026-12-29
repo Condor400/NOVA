@@ -273,7 +273,7 @@ function listOpen(it, v) {
 }
 const devOn = () => { try { return localStorage.getItem("nova.devMode") === "1"; } catch (e) { return false; } };
 function changesOpen() {
-  const n = changeCount(), text = $new("textarea", { readOnly: true, spellcheck: false, value: n ? tuneText() : "Nothing is changed: every value is as data/config.js has it.", ariaLabel: "The changes" });
+  const n = changeCount(), text = $new("textarea", { readOnly: true, spellcheck: false, value: n ? tuneText() : "Nothing is changed: every value is as data/config/ has it.", ariaLabel: "The changes" });
   const says = $new("div", { className: "dim" }), dev = btn("", () => { try { localStorage.setItem("nova.devMode", devOn() ? "0" : "1"); } catch (e) {} mark(); });
   let stored = false;
   try { stored = !n || !!localStorage.getItem(TUNE_KEY); } catch (e) {}

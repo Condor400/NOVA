@@ -2,7 +2,7 @@
 /* NOVA: Supply Depots and the purse
    Iridium you collect in a run is counted on the HUD. After some waves (depotDue in game/paths.js)
    you go down to a SUPPLY DEPOT: a calm stop with a station. Fly into it to spend iridium on extra ships, ability
-   uses and upgrades for the next waves (AREAS.depot in data/areas.js). The one after the expedition's last boss also
+   uses and upgrades for the next waves (AREAS.depot in data/config/areas.js). The one after the expedition's last boss also
    has a BANK, both ways (game/economy.js: what is not banked is lost at game over). LEAVE takes you on to the next wave (game/paths.js). */
 
 const DEPOT = AREAS.depot, DEPOT_ITEM = Object.fromEntries(DEPOT.items.map(d => [d.id, d]));
@@ -33,7 +33,7 @@ function openDepotSector(back) {
   // b33: lower down the field, so you fly down to it, and it docks the moment the slide ends (it used to
   // wait 0.6 s more, and a fast ship could pass through it before it was live)
   const y = Math.round(Math.min(PH - DEPOT.stationR - 12, Math.max(PH * DEPOT.stationY, AREAS.enterPx + DEPOT.stationGap)));
-  const br = !isExit(wave) && Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;     // about one stop in three (data/salvage.js broker)
+  const br = !isExit(wave) && Math.random() < SALVAGE.broker.chance ? brokerRoll() : null;     // about one stop in three (data/config/salvage.js broker)
   depot = { x: FW / 2, y, t: 0, cool: 0, back: !!back, offer: br ? { part: br } : null, px: null, py: null };
   jobSettle(); depot.jobs = isLastDepot(wave) ? [] : jobOffer(); depot.taken = -1; depotTab = 0;
   clearing = true; clearTimer = 0;

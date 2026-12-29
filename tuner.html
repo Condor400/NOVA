@@ -18,6 +18,7 @@
 <body>
 <canvas id="c" hidden></canvas>
 <div id="app"></div>
+<script src="data/check.js"></script>
 <script>
 // The game's files are only read here: while they load, their touch handlers are left out and nothing is saved.
 const TUNER_FROM = (/^#(NOVA(?:-dev|-custom)?\.html)$/.exec(location.hash) || [])[1] || "";      // the game page to go back to
@@ -25,19 +26,27 @@ if (TUNER_FROM === "NOVA-dev.html") window.NOVA_DEV_SAVE = true;                
 const tunerKeep = [[EventTarget.prototype, "addEventListener"], [Storage.prototype, "setItem"], [Storage.prototype, "removeItem"]].map(([o, k]) => [o, k, o[k]]);
 for (const [o, k] of tunerKeep) o[k] = () => {};
 </script>
-<script src="data/config.js"></script>
+<script src="data/config/stats.js"></script>
+<script src="data/config/ships.js"></script>
+<script src="data/config/weapons.js"></script>
+<script src="data/config/weapon-effects.js"></script>
+<script src="data/config/abilities.js"></script>
+<script src="data/config/game.js"></script>
+<script src="data/config/text.js"></script>
 <script src="data/palette.js"></script>
 <script src="data/sprites.js"></script>
 <script src="data/sprites-fine.js"></script>
 <script src="data/sounds.js"></script>
-<script src="data/enemies.js"></script>
-<script src="data/levels.js"></script>
-<script src="data/areas.js"></script>
-<script src="data/pilot.js"></script>
-<script src="data/salvage.js"></script>
+<script src="data/config/enemies.js"></script>
+<script src="data/config/levels.js"></script>
+<script src="data/config/areas.js"></script>
+<script src="data/config/pilot.js"></script>
+<script src="data/config/salvage.js"></script>
 <script src="data/shipyard.js"></script>
-<script src="data/parts.js"></script>
-<script src="data/allies.js"></script>
+<script src="data/config/parts.js"></script>
+<script src="data/parts-art.js"></script>
+<script src="data/config/allies.js"></script>
+<script>novaDataCheck();</script>
 <script src="shared/pixels.js"></script>
 <script src="shared/audio.js"></script>
 <script src="shared/screen.js"></script>

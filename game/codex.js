@@ -1,8 +1,8 @@
 "use strict";
 /* NOVA: the Codex
    A page for every boss, alien, area and event: its story, and for the ones you fight, how to beat them. It opens from
-   the game menu (so in a paused run too) and from the PILOT page. The texts are lore, weak and deep in data/enemies.js,
-   and lore in data/areas.js. Entries open as you meet them; bosses, mini bosses and castes a little sooner (codexWave). */
+   the game menu (so in a paused run too) and from the PILOT page. The texts are lore, weak and deep in data/config/enemies.js,
+   and lore in data/config/areas.js. Entries open as you meet them; bosses, mini bosses and castes a little sooner (codexWave). */
 
 // D: the data entry with its texts. art: its sprite's name (none, or one that only exists in fine art: no picture in classic). tab: 0 ALIENS, 1 SPACE
 const cxEntry = (key, kind, name, col, D, art, tab = 0) => ({ key, kind, name, col, lore: D.lore, weak: D.weak || [], deep: D.deep || [], art, tab });

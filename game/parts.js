@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA: ship parts
-   The Sparrow's and the Condor's parts and main guns (data/parts.js): buying, leveling and fitting them, the
+   The Sparrow's and the Condor's parts and main guns (data/config/parts.js): buying, leveling and fitting them, the
    stats and art of a fitted ship, and the PARTS page of the Shipyard
    (game/shipyard.js, which also saves them with the paint).
    A fit is { slot: [part id, level] }. A run keeps the fit it launched with. */

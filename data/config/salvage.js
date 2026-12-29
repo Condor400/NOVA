@@ -97,7 +97,7 @@ const SALVAGE = {
   // the next mission of each frame above, in this order. Its rules hold for the whole mission (CFG.expedition.dive sectors),
   // on top of the route's heat and the deeper sectors' own rules. Beat the last boss and its parts go straight onto the blueprint.
   //   parts: the parts it pays   name, desc: shown when you pick it (desc: at most 50 letters)
-  //   any heat key of data/areas.js (bonus, raiders, raiderDelay, rocks, rockSpeed, shotSpeed, flitters, elites,
+  //   any heat key of data/config/areas.js (bonus, raiders, raiderDelay, rocks, rockSpeed, shotSpeed, flitters, elites,
   //   ...), plus:
   //   comets, xl   more comets / XL meteors in each sector
   //   atOnce       more aliens on screen at once, on top of CFG.expedition.depths

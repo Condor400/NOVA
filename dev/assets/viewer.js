@@ -295,9 +295,9 @@
   };
   const SHARED_CODE = ["useSlot", "abilityReady", "abHitRaider", "slotInfo"];
   for (const A of CFG.abilities || []) add({
-    id: "abil:" + A.id, cat: "ABILITIES", name: A.name, sub: "type " + A.type + "  ·  data/config.js", ability: A,
+    id: "abil:" + A.id, cat: "ABILITIES", name: A.name, sub: "type " + A.type + "  ·  data/config/abilities.js", ability: A,
     render: () => artCanvas(ABILITY_ART[A.id]),
-    pieces: [{ label: "SETTINGS", file: "data/config.js", find: t => findConfig(t, A.id) }]
+    pieces: [{ label: "SETTINGS", file: "data/config/abilities.js", find: t => findConfig(t, A.id) }]
       .concat((TYPE_CODE[A.type] || []).concat(SHARED_CODE).map(fn => ({ label: fn + "()", fn }))),
   });
   for (const f of Object.keys(FILES).filter(f => f.startsWith("custom/abilities/"))) addCustom(f);

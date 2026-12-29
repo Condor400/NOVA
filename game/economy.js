@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA: the economy (b40, Connor, Dec 17 2026)
-   Iridium is the one currency ("gems" in the code; the name shown is CURRENCY in data/config.js). Nova Shards are gone and score no longer pays.
+   Iridium is the one currency ("gems" in the code; the name shown is CURRENCY in data/config/game.js). Nova Shards are gone and score no longer pays.
    - PURSE (gemPurse, game/depot.js): iridium found in this run. At risk: game over or
      quitting loses the whole purse. Only purse iridium pay for run upgrades at the depot.
    - VAULT (prBankN, saved in arcade.<id>.vault): banked iridium. Safe forever. Pays the
@@ -133,7 +133,7 @@ onEcon((type, d) => {
 });
 onEcon(type => { if (runSt && (type === "bankParts" || type === "crate" || type === "broker")) runSt.cr = crateLog.map(r => r.slice(0, 4)); });
 
-// ---------- salvage (b41): ships rebuilt from named parts (data/salvage.js) ----------
+// ---------- salvage (b41): ships rebuilt from named parts (data/config/salvage.js) ----------
 // Banked parts per ship: salv.parts[shipId] = [partId...]; the tracked blueprint: salv.track.
 // Parts found this run ride in the purse (pursePart) until a BANK, and are lost with it. The depot after sector 15 banks them as you arrive (depotCrates in game/depot.js).
 // A ship is BUILT once it is in prShop.own (assembled, or owned before b41: no refunds or removals).
@@ -185,7 +185,7 @@ function rollCrate(srcId) {
   return { ship, part: pickOne(blueprint(ship).filter(p => p.src === "any")).id, src: srcId };
 }
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
-// a crate pickup on the field (it floats and is collected like iridium; data/salvage.js crateLife)
+// a crate pickup on the field (it floats and is collected like iridium; data/config/salvage.js crateLife)
 function dropCrate(x, y, srcId, preset) {
   if (state !== "play" && state !== "dying") return null;
   const c = preset || rollCrate(srcId);

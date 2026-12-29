@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA: the allies
-   Ranks and signature bolts of the WINGMAN and the GUNSHIP (data/allies.js), and their BOLTS, RANK and SHAPE pages
+   Ranks and signature bolts of the WINGMAN and the GUNSHIP (data/config/allies.js), and their BOLTS, RANK and SHAPE pages
    in the Shipyard (game/shipyard.js). Rank points are saved with the pilot record (pilot.ally), bolts with the ships you
    own (prShop.bolts, prShop.bolt). How an ally flies and shoots is in game/abilities.js. */
 

@@ -12,7 +12,9 @@
 <button id="fs" style="font:20px monospace;padding:10px 16px;margin-bottom:16px">TRY FULLSCREEN</button>
 <div id="o"></div>
 <div id="sa" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
-<script src="data/config.js"></script>
+<script src="data/check.js"></script>
+<script src="data/config/game.js"></script>
+<script>novaDataCheck();</script>
 <script>
 const sa = document.getElementById("sa");
 // What this screen reports, to match a device in NOVA_CONFIG (pixelScaleDuo / duoScreen).

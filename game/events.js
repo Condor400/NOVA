@@ -3,7 +3,7 @@
    Space phenomena and encounters that change a sector's rules instead of adding enemies:
    BLACK HOLE, PULSAR, WORMHOLES, SUPERNOVA, DERELICT FREIGHTER and CONVOY AMBUSH.
    The corner star (game/star.js) brings one to every sector that isn't a boss's, as a heat entry with
-   event: (data/areas.js AREAS.heat, tuning in AREAS.events). spawnWave() starts it; once the wave is won it
+   event: (data/config/areas.js AREAS.heat, tuning in AREAS.events). spawnWave() starts it; once the wave is won it
    winds down and fades.
 
    REGISTRY: EV_TYPES[id] = {
@@ -1662,7 +1662,7 @@ const EV_TYPES = {
       sfx.crate();
       if (c.kind === "cargo") popup(x, y - 6, addScore(E.cargo, "event"));
       else if (c.kind === "legend") grantLegend(x, y);
-      else if (c.kind === "salvage") { dropCrates("derelict", x, y); }   // b41: a ship part (data/salvage.js)
+      else if (c.kind === "salvage") { dropCrates("derelict", x, y); }   // b41: a ship part (data/config/salvage.js)
       else if (c.kind === "drones") {               // the bad crates: hostile drones pour out
         makeSwarm(x, y, E.drones, rnd(-30, 30), rnd(-30, 30));   // b62: a Vetch larva swarm was nesting in it
         spark(x, y, "#ff3a5a", 14, 60); sfx.flock();

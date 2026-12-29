@@ -2,7 +2,7 @@
 /* NOVA: the KILONOVA (EV_TYPES entry, see game/events.js)
    The dying stars' act on dives: two neutron stars circle the whole field near its edges, a little closer in and faster every
    sector, and send out ripples from its middle that shove you outward and can be ridden. In the act's last sector they merge: be outside the marked ring.
-   The one star they become stays, high up, through the boss's fight. Tuning: AREAS.events.kilonova in data/areas.js. */
+   The one star they become stays, high up, through the boss's fight. Tuning: AREAS.events.kilonova in data/config/areas.js. */
 EV_TYPES.kilonova = {
   start(v, E) {
     const st = v.stage = starStage("kilonova", E), F = E.merge.fuse;

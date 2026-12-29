@@ -7,7 +7,7 @@ const ROCK_SEEDS = 6;                          // different shapes for each size
 function makeRock(size, x, y, dirHint, iron) {
   const [lo, hi2] = ROCK_SPEED[size];
   const a = dirHint != null ? dirHint + rnd(-MET.aimSpread, MET.aimSpread) : Math.random() * Math.PI * 2;
-  const v = rnd(lo, hi2) * SEC().rockSpeed;          // a mission with faster meteors (data/salvage.js)
+  const v = rnd(lo, hi2) * SEC().rockSpeed;          // a mission with faster meteors (data/config/salvage.js)
   return { size, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, seed: (Math.random() * ROCK_SEEDS) | 0,
     spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: nova ? nova.id : 0,
     iron: !!iron, hp: iron ? IRON_HP[size] : (MET.hp[size] || 1), flash: 0 };
@@ -1176,7 +1176,7 @@ function killBoss() {
   startBossWreck(b);                               // b76: it shudders and bursts apart for a moment
   for (let k = 0; k < D.gems; k++) gems.push({ x: wrapX(b.x + rnd(-12, 12)), y: wrapY(b.y + rnd(-4, 6)), vx: rnd(-25, 25), vy: rnd(-10, 30), life: gemLife() + ENEMY_DATA.bossGemLife, src: b.kind });
   popup(b.x, b.y - 8, addScore(pts, "boss")); statKill(b.kind); statBossEnd(true);
-  dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length, wave });   // b41: every boss drops salvage (data/salvage.js)
+  dropCrates(D.id, b.x, b.y, { loop: n > ENEMY_DATA.bossOrder.length, wave });   // b41: every boss drops salvage (data/config/salvage.js)
   prXP(D.xp);
   medalKill("boss", b); medal("harrow", b.x, b.y); if (!waveLost) { medal("flawless", b.x, b.y); pilotEvent("bossClean"); } pilotEvent("harrow");
   intelUsed(b.kind);                               // the depot's counter item was for this fight
@@ -1206,7 +1206,7 @@ let cometDue = false, cometLeft = 0, cometMore = 0, cometBack = [], lastCometWav
 const COMET_BLUE = ["#ffffff", "#c8f6ff", "#7fe0ff", "#3fa8ff", "#2a6cff"];
 function planComet() {                             // at each new wave: does one come this wave?
   cometTimer = rnd(COMET.delay[0], COMET.delay[1]); cometLeft = 0; cometMore = COMET.again.max; cometBack = [];   // cometMore: how many can still follow the first
-  if (state !== "title" && SEC().comets > 0) {      // a Comet Storm: several, sooner (data/areas.js)
+  if (state !== "title" && SEC().comets > 0) {      // a Comet Storm: several, sooner (data/config/areas.js)
     cometDue = true; cometMore = 0; cometLeft = SEC().comets - 1; cometTimer = rnd(AREAS.stormGap[0], AREAS.stormGap[1]); return;
   }
   if (cometDue || state === "title" || wave < COMET.fromWave) return;

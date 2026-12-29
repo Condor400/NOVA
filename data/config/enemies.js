@@ -620,7 +620,7 @@ const ENEMY_DATA = {
   // allies: the drones that circle your ship
   // ===================================================================
   // ORBITERS: allied drones circling the ship. Each blocks one hit for you.
-  // Ships carry them (orbiters: [...] on each ship in config.js), up to max,
+  // Ships carry them (orbiters: [...] on each ship in ships.js), up to max,
   // and launch with all of them. Lost ones return at the next sector (or
   // with iridium). Every orbiter shares one ring (ring, spin) and keeps its
   // own spot on it, so they all circle in step.

@@ -2,7 +2,7 @@
 /* NOVA: bonus waves
    After every boss of sectors 16 to 30 but the last comes a BONUS WAVE: a wave without a number, a star or a boss. It
    holds a derelict freighter to break open or a convoy to bring across, in turn, and one LEGENDARY drop (AREAS.bonus and
-   AREAS.legendary in data/areas.js). The derelict and the convoy themselves are in game/events.js. */
+   AREAS.legendary in data/config/areas.js). The derelict and the convoy themselves are in game/events.js. */
 
 let bonus = null;            // the bonus wave being flown: { kind, B: its row in AREAS.bonus.types, save: the run as it was before it }
 let bonusAt = 0;             // the boss wave whose bonus wave is already over

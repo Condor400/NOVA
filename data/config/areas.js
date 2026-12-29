@@ -74,7 +74,7 @@ const AREAS = {
   //   rocks:   x big meteors on the field     xl: + XL meteors
   //   raiders: x raiders to down              raiderDelay: x time between raiders      atOnce: + raiders on screen at once
   //   gems:    x odds a comet is ore-rich     comets: comets this sector (0 = the usual odds)
-  //   elites:  x elite raider odds (data/enemies.js elites)
+  //   elites:  x elite raider odds (data/config/enemies.js elites)
   //   depot:   the Supply Depot, not a wave (see depot below)   lore: its Codex entry
   // ===================================================================
   types: [
@@ -184,7 +184,7 @@ const AREAS = {
     { id: "ev_pulsar", event: "pulsar", name: "PULSAR", bonus: 0 },
     { id: "ev_blackhole", event: "blackhole", name: "BLACK HOLE", bonus: 0 },
     // RANDOM ENCOUNTERS (random: true). On the expedition only the waves with `encounter` in the route have one. On dives they are rolled: on calm waves (21, 26) and under a star with room for them (star.roomy). How often:
-    // encounter and calmEncounter in CFG.expedition.depths (data/config.js); one roll a wave, then one of these rows by weight.
+    // encounter and calmEncounter in CFG.expedition.depths (data/config/game.js); one roll a wave, then one of these rows by weight.
     // bonusWave: true = only in a bonus wave (AREAS.bonus)
     { id: "ev_wormholes", event: "wormholes", name: "WORMHOLES", bonus: 0.2, fromWave: 16, weight: 3, random: true },
     { id: "ev_derelict", event: "derelict", name: "DERELICT FREIGHTER", short: "DERELICT SHIP", bonus: 0, bonusWave: true },
@@ -218,7 +218,7 @@ const AREAS = {
       { from: 12, to: 14, event: "supernova", stage: 7, scene: "supernova", dive: "blackhole" },
     ],
     roomy: ["supernova", "kilonova"],
-    // BLOCKS: a mission with `blocks` (data/salvage.js) flies these three in its order instead of the route's dive waves. A block is a
+    // BLOCKS: a mission with `blocks` (data/config/salvage.js) flies these three in its order instead of the route's dive waves. A block is a
     // calm wave, three waves that build one idea, then the boss. All three hold the same small neutron star.
     //   event    what its three waves hold. Their stages are blocks.<id> of that event (CFG.pulsar), easiest first
     //   palette  the sky and meteor colors, by name
@@ -247,7 +247,7 @@ const AREAS = {
     whirl: [0.15, 1.6],                            // turns a second they circle each other at as they spiral in: [at first, at the end]
   },
   // BONUS WAVES: one after every boss of a mission but the last. No wave number, no star, no boss.
-  //   order: they take turns, boss by boss (a mission can ask for one: `bonusWave` in data/salvage.js)
+  //   order: they take turns, boss by boss (a mission can ask for one: `bonusWave` in data/config/salvage.js)
   //   types: name   area: its sector   rocks: x the meteors of a normal wave   raiders: x its aliens
   // It ends when a derelict's containers are all open (or it has drifted off) or a convoy is across, and the aliens are beaten.
   bonus: {
@@ -348,7 +348,7 @@ const AREAS = {
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
       lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
     // a neutron star, on dives: one that bends shots, then a pulsar, its beams dividing the field, then a magnetar with lightning tethers. Big and larger meteors block
-    // the beams, and burn down one size after crackSecs (a big one is gone). Medium ones burn to dust at once. Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config.js.
+    // the beams, and burn down one size after crackSecs (a big one is gone). Medium ones burn to dust at once. Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config/game.js.
     // coreR: px, touching the star is a hit. beamW: px
     pulsar: {
       coreR: 5, beamW: 3, crackSecs: 0.7,
@@ -461,7 +461,7 @@ const AREAS = {
     //   caches: how many upgrade caches a wreck carries (different ones), picked by weight from CACHES below.
     derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
       arrive: [2, 3], warnSecs: 3,
-      // what its containers hold. cargo: points   salvage: a ship part (data/salvage.js)   drones: a larva swarm
+      // what its containers hold. cargo: points   salvage: a ship part (data/config/salvage.js)   drones: a larva swarm
       // cache: an upgrade cache (below); the first one is the bonus wave's LEGENDARY
       crates: ["cargo", "cargo", "cargo", "drones", "drones", "drones", "salvage", "cache", "cache"],
       crateCols: ["#d0802c", "#2c9fd0", "#c84040", "#b8c0cc", "#4caf5c"], droneCol: "#9a4ae8",

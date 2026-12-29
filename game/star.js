@@ -1,7 +1,7 @@
 "use strict";
 /* NOVA: the suns, and the stars of the dives
    A dying star follows the expedition (its event id is supernova): it is joined by a second, swells into a red giant, and at the end the two
-   collide. On dives a KILONOVA, a PULSAR and a BLACK HOLE take its place (AREAS.star.acts in data/areas.js). Each act runs up to a boss. When its
+   collide. On dives a KILONOVA, a PULSAR and a BLACK HOLE take its place (AREAS.star.acts in data/config/areas.js). Each act runs up to a boss. When its
    last sector is cleared no gate opens: the star brings the boss in. What is left of it stays for the boss's fight (starInFight). Once the
    expedition's last boss is down the merged star goes SUPERNOVA (the scene "collapse", harmless), and its remnant hangs in the sky until you leave.
    The events themselves are in game/events.js; this file decides which one a sector gets and plays the arrival scenes. */

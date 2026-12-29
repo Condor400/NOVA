@@ -31,7 +31,7 @@ const VETCH_KEYS = id => ({ H: "#d6c8ff", A: "#8c6cdc", B: "#58429e", D: "#2f226
 
 const SPRITES = {
 
-	// ---- Fleet and alternate ship frames (nose up; active assignments in config.js) ----
+	// ---- Fleet and alternate ship frames (nose up; active assignments in config/ships.js) ----
 
 	ship_sparrow: {
 		rows: [ // Alternate Sparrow delta
@@ -276,7 +276,7 @@ const SPRITES = {
 	},
 
 	ship_condor: {
-		rows: [ // CONDOR: the Aegis's plates on a frame that takes parts (data/parts.js)
+		rows: [ // CONDOR: the Aegis's plates on a frame that takes parts (data/config/parts.js)
 			"......M......",
 			"......M......",
 			".....AMM.....",
@@ -440,7 +440,7 @@ const SPRITES = {
 	},
 
 	// ---- 13x13 twin-gun frames ----
-	// To assign a frame, set ships[].sprite in config.js.
+	// To assign a frame, set ships[].sprite in config/ships.js.
 	ship_talon: {
 		rows: [ // TALON: twin gun booms, twin engines
 			"..N.......N..",
@@ -877,7 +877,7 @@ const SPRITES = {
 		],
 		colors: { M: "#c8ccd6", m: "#8a909e", n: "#4a4f5c", W: "#ffffff" }
 	},
-	// the other bosses (data/enemies.js maw, spindle)
+	// the other bosses (data/config/enemies.js maw, spindle)
 	// THE MAW, the Vetch elder: a violet hide dome with a fanged mouth and an orange core deep in its throat. Three
 	// mouth states (maw closed, maw_open firing or choking, maw_gape inhaling), 2 frames each (feelers twitch); its
 	// chitin scales (maw_plate) tear off at each choke (ENEMY_DATA.maw.plates)
@@ -1188,7 +1188,7 @@ const WING_MISSILES = {
 	}
 };
 
-// MISSILE_ART: the signature bolts drawn as missiles, by look name (the "missile" looks in config.js).
+// MISSILE_ART: the signature bolts drawn as missiles, by look name (the "missile" looks in config/weapon-effects.js).
 // art = the missile drawn nose up, one letter a pixel, colored by cols ("." = empty); a list of drawings
 // is played at the look's fps.
 const MISSILE_ART = {

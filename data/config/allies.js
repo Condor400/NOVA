@@ -2,7 +2,7 @@
 /* =====================================================================
    NOVA DATA: THE ALLIES (Hangar, SHIPYARD tab, tap the ally's pad)
    Ranks, signature bolts and looks of the WINGMAN and the GUNSHIP, by the id of
-   their entry in "abilities" (data/config.js), which has how they fly and shoot.
+   their entry in "abilities" (data/config/abilities.js), which has how they fly and shoot.
    An ally keeps its rank and bolts whichever ship it flies with. The code is in
    game/allies.js.
    ===================================================================== */
@@ -26,7 +26,7 @@ const ALLIES = {
 	// SIGNATURE BOLTS, bought once from the vault and picked between games. An ally flies with one.
 	//   price   iridium (0: it comes with the ally)
 	//   rank    free from this ally rank on
-	//   bolt    whose look, sound, trail and impact: an id in "bolts" or, for a ship gun's signature bolt, in "weapons" (data/config.js)
+	//   bolt    whose look, sound, trail and impact: an id in "bolts" or, for a ship gun's signature bolt, in "weapons" (data/config/weapons.js)
 	//   sig     every Nth shot is the bolt: +dmg, pierce (kills it flies through), speedMul, lifeMul, splash (px of blast), seek (as on
 	//           a gun), crumble (chance that a broken meteor's piece breaks too), ring (as charged.ring on the REPEATER)
 	bolts: {
@@ -49,7 +49,7 @@ const ALLIES = {
 	},
 
 	// SHAPES, by the ally's sprite: looks only, its hitbox stays the same. The first is its own sprite, the others are put together from
-	// the Sparrow's parts (data/parts.js; a slot left out has the standard one).
+	// the Sparrow's parts (data/config/parts.js; a slot left out has the standard one).
 	shapes: {
 		ship_wingman: [
 			{ id: "own", name: "STANDARD" },

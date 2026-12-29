@@ -24,20 +24,29 @@ novaDevLoad(["log"]);
 <body>
 <canvas id="c"></canvas>
 <!-- a file added here goes in tuner.html too -->
-<!-- data first: config, colors, sprites, sounds, enemies, levels -->
-<script src="data/config.js"></script>
+<!-- data first: check.js, then the files it checks (a new one needs a line in it), then the check itself -->
+<script src="data/check.js"></script>
+<script src="data/config/stats.js"></script>
+<script src="data/config/ships.js"></script>
+<script src="data/config/weapons.js"></script>
+<script src="data/config/weapon-effects.js"></script>
+<script src="data/config/abilities.js"></script>
+<script src="data/config/game.js"></script>
+<script src="data/config/text.js"></script>
 <script src="data/palette.js"></script>
 <script src="data/sprites.js"></script>
 <script src="data/sprites-fine.js"></script>
 <script src="data/sounds.js"></script>
-<script src="data/enemies.js"></script>
-<script src="data/levels.js"></script>
-<script src="data/areas.js"></script>
-<script src="data/pilot.js"></script>
-<script src="data/salvage.js"></script>
+<script src="data/config/enemies.js"></script>
+<script src="data/config/levels.js"></script>
+<script src="data/config/areas.js"></script>
+<script src="data/config/pilot.js"></script>
+<script src="data/config/salvage.js"></script>
 <script src="data/shipyard.js"></script>
-<script src="data/parts.js"></script>
-<script src="data/allies.js"></script>
+<script src="data/config/parts.js"></script>
+<script src="data/parts-art.js"></script>
+<script src="data/config/allies.js"></script>
+<script>novaDataCheck();</script>
 <!-- shared by every Retro Arcade game -->
 <script src="shared/pixels.js"></script>
 <script src="shared/audio.js"></script>
