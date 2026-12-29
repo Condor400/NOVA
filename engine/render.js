@@ -346,11 +346,11 @@ function drawWrapped(img, x, y) {
 // a ring of pixels in play space (wraps)
 // size = dot size in px (centered), rot = angle offset in radians (pass time to spin),
 // jitter = max random radial offset in px for a ragged, sparky ring
-function pixRing(cx, cy, r, color, n, size = 1, rot = 0, jitter = 0, sq = 1) {   // sq: squash it up and down (an ellipse)
+function pixRing(cx, cy, r, color, n, size = 1, rot = 0, jitter = 0, sq = 1, part = 1) {   // sq: squash it up and down (an ellipse); part: how much of the ring to draw, from rot on
   ctx.fillStyle = color;
   if (FINE > 1 && size === 1) { n *= 2; size = 2 / FINE; }      // a fine field: twice the dots, each smaller
   const half = (size - 1) / 2;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n * part; i++) {
     const a = rot + i / n * Math.PI * 2;
     const rr = jitter ? r + (Math.random() * 2 - 1) * jitter : r;
     pip(wrapX(cx + Math.cos(a) * rr) - half, wrapY(cy + Math.sin(a) * rr * sq) - half + TOP, size);
