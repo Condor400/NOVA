@@ -2,8 +2,8 @@
 /* =====================================================================
    NOVA CONFIG: WEAPON EFFECTS
    Only looks: the Nova Bolt (novaFx), signature bolt trails and impacts
-   (sigFx), how shots are drawn (looks), and the small shots of orbiters
-   and boons (orbiterShot, shatterShot). Guns and bolts: weapons.js.
+   (sigFx), how shots are drawn (looks), and the small shots of boons
+   and orbiters (shatterShot). Guns and bolts: weapons.js.
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// NOVA BOLT neutron-star look (game/draw.js, the "nova" shot style). Each effect has its own on
@@ -351,7 +351,6 @@ Object.assign(NOVA_CONFIG, {
 	// colors: "#rrggbb", "player" (NOVA cyan), "pal.<key>" (the wave's palette), "violet"
 	looks: {
 		bolt: { style: "bolt", head: "#ffffff", trail: "pal.plHi" },
-		drone: { style: "dot", head: "player" },
 		spark: { style: "dot", head: "player" },
 		plasma: { style: "plasma", head: "#ffffff", mid: "violet", tail: "player" },
 
@@ -414,7 +413,6 @@ Object.assign(NOVA_CONFIG, {
 		ore: { style: "ore", head: "#fff2b0", mid: "#ffcf5a", trail: "#c87a10" },
 	},
 
-	// fixed projectiles used by boons and abilities
-	orbiterShot: { look: "drone", lifePad: 0.1 }, // life = range / speed + lifePad
-	shatterShot: { speed: 160, life: 0.3, look: "spark", midOnly: true },
+	// fixed projectiles used by boons and orbiters
+	shatterShot: { speed: 160, life: 0.55, look: "spark", midOnly: true }, // sparks from a medium meteor (BREAKER orbiters): each flies at another one it can reach
 });

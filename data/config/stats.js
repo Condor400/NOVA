@@ -13,14 +13,14 @@
    A modifier is { stat: { add, pct, mul } }, given PER LEVEL:
        add  adds a flat amount       (shots: { add: 1 } = +1 shot per level)
        pct  adds a percent of base   (fireGap: { pct: -0.01 } = 1% faster per level)
-       mul  multiplies               (orbiterGap: { mul: 0.7 })
+       mul  multiplies               (boltRearm: { mul: 0.8 })
    final = (base + all add) x (1 + all pct) x all mul, then clamped to
    the stat's min/max and rounded if the stat says so.
    pct stacks additively (3 x +10% = +30%), so stacking stays predictable.
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 231,
+	balance: 232,
 
 	// ===================================================================
 	// STATS: what every ship starts from
@@ -57,9 +57,6 @@ Object.assign(NOVA_CONFIG, {
 		plating: { base: 0, min: 0 }, // > 0: KINETIC PLATING, medium meteors break on the hull and on orbiters
 		lastLight: { base: 0, min: 0 }, // > 0: negate one hit every N seconds
 		// drones
-		orbiterGap: { base: 0.85, min: 0.2 }, // seconds between orbiter shots
-		orbiterRange: { base: 115, min: 20 }, // px
-		orbiterShotSpeed: { base: 230, min: 60 }, // px/s
 		orbiterCooldown: { base: 1, min: 0.2 }, // x a power orbiter's cooldown (shield recharge)
 		orbiterSlots: { base: 0, min: 0, round: "round" }, // orbiters a ship with parts can carry (data/config/parts.js); other ships have their own list
 		// salvage
@@ -74,7 +71,8 @@ Object.assign(NOVA_CONFIG, {
 		chainChance: { base: 0, min: 0, max: 1 }, // chance a broken big meteor's piece also crumbles
 		raiderPoints: { base: 1, min: 0 }, // raider points multiplier
 		needleBonus: { base: 0, min: 0 }, // extra points for a Needle
-		shatterShards: { base: 0, min: 0, round: "round" }, // seeking sparks from each medium meteor you break
+		shatterShards: { base: 0, min: 0, round: "round" }, // sparks from each medium meteor you break, that break other medium ones (shatterShot)
+		rockDamage: { base: 1, min: 1, round: "floor" }, // hits each hit of yours counts as on a meteor that takes more than one (LEVELS.meteors.hp)
 		raiderDelay: { base: 1, min: 0.2 }, // multiplier on the time between raider arrivals
 		bankBonus: { base: 0, min: 0 }, // extra iridium when you bank at a depot (0.1 = +10%)
 	},
@@ -127,8 +125,6 @@ Object.assign(NOVA_CONFIG, {
 		{ id: "surge", mods: { surge: { pct: 0.01 } }, max: 50, name: "SURGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITY 3% BIGGER", "AND LONGER"] },
 
 		// orbiters
-		{ id: "orbrate", mods: { orbiterGap: { pct: -0.01 } }, max: 50, name: "ORBITER COIL", icon: "orbit", rar: 0, card: 4, lines: ["ORBITERS FIRE", "4% FASTER"] },
-		{ id: "orbrange", mods: { orbiterRange: { pct: 0.01 } }, max: 100, name: "ORBITER OPTICS", icon: "orbit", rar: 0, card: 5, lines: ["+5% ORBITER", "RANGE"] },
 		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.01 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
 
 		{ id: "orbslot", mods: { orbiterSlots: { add: 1 } }, max: 4, name: "ORBITER BAY", icon: "orbit", rar: 1, lines: ["+1 ORBITER", "SLOT"] }, // only for parts: other ships have no slots

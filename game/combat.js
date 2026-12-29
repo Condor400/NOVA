@@ -251,7 +251,7 @@ function updateMagRings(dt) {
 const platingBreaks = i => S().plating > 0 && rocks[i].size === MID;
 function platingHit(x, y) { explode(x, y, "#ffd23a", 5, 45); explode(x, y, "#ffffff", 3, 30); }
 function collide() {
-  // player shots (yours, the orbiters' and Shatter sparks) vs meteors, raiders and Flitters
+  // player shots (yours and a Breaker's sparks) vs meteors, raiders and Flitters
   // (checked in small steps so fast shots never skip)
   const st = S(), pierce = st.pierce > 0, shot0 = shots;
   for (const s of shots) {
@@ -317,7 +317,7 @@ function collide() {
     if (evEshot(s)) { s.life = 0; continue; }          // b38: a derelict's hull is cover
     const i = hitRock(s.x, s.y, 0);
     if (i >= 0 && rocks[i].meal) continue;            // the Maw's own shots pass through its meal
-    if (i >= 0) { if (!chipRock(i)) breakRock(i, s.vx, s.vy); s.life = 0; }
+    if (i >= 0) { if (!chipRock(i, 1)) breakRock(i, s.vx, s.vy); s.life = 0; }
   }
   eshots = eshots.filter(s => s.life > 0);
 
@@ -391,7 +391,7 @@ function collide() {
   }
 }
 const maxShotSpeed = () => { const st = S(), w = gunWeapon();
-  return Math.max(st.shotSpeed * (w.speedMul || 1) * (w.charged ? Math.max(1, w.charged.speedMul || 1) : 1), st.orbiterShotSpeed, CFG.shatterShot.speed, ...ABILITIES.map(a => a.speed || 0)) + st.topSpeed; };
+  return Math.max(st.shotSpeed * (w.speedMul || 1) * (w.charged ? Math.max(1, w.charged.speedMul || 1) : 1), CFG.shatterShot.speed, ...ABILITIES.map(a => a.speed || 0)) + st.topSpeed; };
 function subStepShots(dt) {
   // split movement so the fastest shots move at most 3 px between checks
   const steps = Math.max(1, Math.ceil(maxShotSpeed() * dt / 3)), st0 = state;
