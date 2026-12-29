@@ -7,7 +7,7 @@
 
 // ----- settings, kept on this device (localStorage "nova.dev") -----
 // game speed always starts at 1X
-const DEV = { god: false, inf: false, oneHit: false, hit: false, ranges: 0, info: false, toasts: true, speed: 1, wave: 5 };
+const DEV = { god: false, inf: false, oneHit: false, hit: false, ranges: 0, aim: 0, info: false, toasts: true, speed: 1, wave: 5 };
 try { Object.assign(DEV, JSON.parse(localStorage.getItem("nova.dev") || "{}"), { speed: 1 }); } catch (e) {}
 if (typeof DEV.physics === "boolean") CFG.physics.on = DEV.physics;   // b57: the VIEW tab's SHIP PHYSICS switch
 function devSave() {
@@ -58,6 +58,7 @@ draw = function () {
   if (now - devFpsT >= 1000) { devFps = Math.round(devFrames * 1000 / (now - devFpsT)); devFrames = 0; devFpsT = now; }
   if (DEV.hit) devDrawHitboxes();
   if (DEV.ranges) devDrawRanges();
+  if (DEV.aim) devDrawAim();
   devDrawInfo();
 };
 
@@ -91,6 +92,52 @@ function devDrawRanges() {
     const wait = k.after && s.l0 && s.l0 - s.life < k.after;   // still flying straight: dim
     devRangeRing(s.x, s.y, k.range, "#ffd23a", wait ? 0.2 : 0.6);
     if (k.near) devRangeRing(s.x, s.y, k.near.range, "#ff8040", wait ? 0.3 : 0.9);
+  }
+  g.restore();
+}
+// AIM LINE: where a shot fired right now would fly, homing and pulls left out. DEV.aim: 1 = the gun, 2 = its signature bolt too
+const DEV_AIMS = ["OFF", "GUN", "GUN + BOLT"];
+// the game's own gunShot() makes the shot, so ship speed, stats, parts and tuning all count; it is then flown to its end
+// off the list. { x, y: its start, dx, dy: the way it covers (past an edge it just goes on), d: px }
+function devShotPath(w, C, x, y, a) {
+  const live = shots;
+  let s;
+  try { shots = []; gunShot(w, C, x, y, a); s = shots[0]; } finally { shots = live; }
+  const dt = 1 / 60, { vx, vy } = s;
+  let t = 0;
+  while (s.life > 0 && t < 20) {
+    const go = Math.min(dt, s.life), nx = s.x + vx * dt, ny = s.y + vy * dt;
+    t += go; s.x = wrapX(nx); s.y = wrapY(ny); s.life -= dt;
+    if (C && C.toEdge && !s.edged) toEdgeShot(s, dt, nx < 0 || nx >= FW || ny < 0 || ny >= PH);
+  }
+  return { x, y, dx: vx * t, dy: vy * t, d: Math.hypot(vx, vy) * t };
+}
+// label: px its length stands to the right of its end (negative: left; 0: none), clear of the other line
+function devAimLine(P, col, alpha, dash, label) {
+  const g = fieldCtx, ux = P.dx / (P.d || 1), uy = P.dy / (P.d || 1), ex = P.x + P.dx, ey = P.y + P.dy;
+  const cells = (a, b, size) => { const o = []; for (let i = Math.floor(Math.min(a, b) / size); i <= Math.floor(Math.max(a, b) / size); i++) o.push(-i * size); return o; };
+  g.globalAlpha = alpha; g.strokeStyle = col; g.lineWidth = 1;
+  for (const ox of cells(P.x, ex, FW)) for (const oy of cells(P.y, ey, PH)) {   // each field it crosses, laid over this one
+    const x = ex + ox, y = ey + oy + TOP;
+    g.setLineDash(dash); g.beginPath(); g.moveTo(P.x + ox, P.y + oy + TOP); g.lineTo(x, y); g.stroke();
+    g.setLineDash([]); g.beginPath(); g.moveTo(x - uy * 4, y + ux * 4); g.lineTo(x + uy * 4, y - ux * 4); g.stroke();
+  }
+  if (label) drawText(g, String(Math.round(P.d)), Math.round(clamp(wrapX(ex) - uy * label, 8, FW - 8)), Math.round(clamp(wrapY(ey) + ux * label, 16, PH - 5)) + TOP - 2, col, 1, "center");
+}
+function devDrawAim() {
+  if (!devAlive() || ship.warping > 0) return;
+  const g = fieldCtx, s = ship, w = gunWeapon(), C = w.charged, only = !!C && !!C.only;
+  g.save(); g.beginPath(); g.rect(0, TOP, FW, PH); g.clip();
+  if (C && (only || DEV.aim > 1)) {                // the bolt: bright once one is loaded
+    const q = rackAt(s, sigStack() > 1 ? rackNext : -1);
+    devAimLine(devShotPath(w, C, q.x, q.y, s.a), "#ffd23a", only || sigLoaded() ? 0.8 : 0.35, [4, 4], 14);
+  }
+  if (!only) {                                     // the rounds, from the middle of the guns; a fan shows each of its rounds
+    const m = gunMounts(), ahead = m.length ? 1 - m.reduce((a, q) => a + q.y, 0) / m.length : 6, n = Math.max(1, w.count || 1);
+    for (let i = 0; i < n; i++) {
+      const a = s.a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread || 0) : 0);
+      devAimLine(devShotPath(w, null, wrapX(s.x + Math.sin(a) * ahead), wrapY(s.y - Math.cos(a) * ahead), a), "#80ff80", 0.7, [], i === n >> 1 ? -14 : 0);
+    }
   }
   g.restore();
 }
