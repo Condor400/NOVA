@@ -224,10 +224,10 @@ function partsButtons(L, add) {
   const rich = n => prBankN >= n, mine = shipOwned(yardShip);         // parts wait until the ship is yours
   if (orbs) { orbButtons(L, add, cards, acts, rich, mine); return; }
   const id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id;
-  const all = fitChoices(yardShip, partSlot), n = all.length > 4 ? 3 : L.wide ? 2 : 4, paged = !L.wide && all.length > 4, cols = paged ? 4 : n;       // more than four on a small panel: three at a time, and MORE
+  const all = fitChoices(yardShip, partSlot), n = all.length > 4 ? 3 : L.wide ? 2 : 4, paged = !L.wide && all.length > 4, cols = paged ? 4 : n, rows = L.wide ? Math.max(n, Math.ceil(all.length / cols)) : 1;       // more than four on a small panel: three at a time, and MORE
   const list = paged ? all.slice(partPage * n, partPage * n + n) : all;
   if (paged) add(yardCell(cards, cols, 1, 3, L.g), () => { partPage = (partPage + 1) % Math.ceil(all.length / n); beep(660); }, { label: "MORE" });
-  list.forEach((p, i) => add(yardCell(cards, cols, L.wide ? n : 1, i, L.g), () => { partPick = p.id; beep(740); },
+  list.forEach((p, i) => add(yardCell(cards, cols, rows, i, L.g), () => { partPick = p.id; beep(740); },
     { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partLevel(p.id) ? "OWNED" : legendOpen(p.id) ? partPrice(p.id) + " " + CURRENCY : "LOCKED", legend: !!p.legend, locked: !partLevel(p.id) && !legendOpen(p.id), pips: p.grow && partLevel(p.id), owned: partLevel(p.id) > 0, gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === yardShip), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
   const open = legendOpen(id), full = lv && !on && legendFull(fit, id);
   add(yardCell(acts, 2, 1, 0, L.g), () => { if (!lv) partBuy(id); else if (full) beep(160, 0.1); else if (!on) { partFit(id); beep(1180); } },
