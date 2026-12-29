@@ -68,11 +68,17 @@ function hitRock(x, y, pad, skip) {
   return -1;
 }
 // A hit on the ship: Last Light periodically cancels one hit.
+// the shield takes a hit, on the ship or on one of its orbiters: ship and orbiters are then safe for a moment
+function breakShield(cause) {
+  guardUp = false; ship.inv = Math.max(ship.inv, PLR.shieldInvulnSecs); ship.orbSafe = time + PLR.shieldInvulnSecs; statPower("bulwark shield"); statShieldBroken(guardSrc); statSaved("shield", cause);
+  explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
+}
+// can nothing touch the orbiters now? While the shield is up they are as safe as the ship is
+const orbitersSafe = () => time < (ship.orbSafe || 0) || guardUp && ship.inv > 0;
 function hurt(cause) {
   alphaHurt();                                       // b65: a hit while an alpha flies spoils its no-hit medal
   if (guardUp) {                                     // Bulwark: its shield takes the first hit each wave
-    guardUp = false; ship.inv = PLR.shieldInvulnSecs; statPower("bulwark shield"); statShieldBroken(guardSrc); statSaved("shield", cause);
-    explode(ship.x, ship.y, pal().plHi, 16, 45); shipSfx("hit"); popup(ship.x, ship.y - 10, "SHIELD");
+    breakShield(cause);
     return;
   }
   const ll = S().lastLight;
@@ -304,14 +310,15 @@ function collide() {
   }
   gems = gems.filter(g => g.life > 0);
 
-  // orbiters take a hit for you: a meteor or an alien shot that touches one destroys it (larvae just pop)
+  // orbiters take a hit for you: a meteor or an alien shot that touches one breaks the ship's shield, or destroys
+  // the orbiter when the shield is down (larvae just pop)
   // (not during a Nova Pulse: the ship and its drones are covered until the blast is over)
   if (!novaShield()) for (let k = orbiters.length - 1; k >= 0; k--) {
     const p = orbPos(k);
-    const i = hitRock(p.x, p.y, ORB.hit.rock);
-    if (i >= 0) { const hold = platingBreaks(i); statBy = "orb"; scoreBreak(i, 0, 0); statBy = ""; if (hold) platingHit(p.x, p.y); else loseOrbiter(k, p, "meteor"); continue; }
-    const s = eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < ORB.hit.shot);
-    if (s) { s.life = 0; loseOrbiter(k, p, "shot"); continue; }
+    const safe = orbitersSafe(), i = safe ? -1 : hitRock(p.x, p.y, ORB.hit.rock);
+    if (i >= 0) { const hold = platingBreaks(i); statBy = "orb"; scoreBreak(i, 0, 0); statBy = ""; if (hold) platingHit(p.x, p.y); else if (guardUp) breakShield("meteor on orbiter"); else loseOrbiter(k, p, "meteor"); continue; }
+    const s = !safe && eshots.find(s => s.life > 0 && wdist(p.x, p.y, s.x, s.y) < ORB.hit.shot);
+    if (s) { s.life = 0; if (guardUp) breakShield("shot on orbiter"); else loseOrbiter(k, p, "shot"); continue; }
     const f = flitters.find(f => flitHit(f, p.x, p.y, ORB.hit.flitter));
     if (f) { statBy = "orb"; killFlitter(f, true); statBy = ""; }   // b62 (Connor): larvae are harmless, a drone just pops them
   }

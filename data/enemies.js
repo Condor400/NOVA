@@ -622,8 +622,10 @@ const ENEMY_DATA = {
   // ORBITERS: allied drones circling the ship. Each blocks one hit for you.
   // Ships carry them (orbiters: [...] on each ship in config.js), up to max,
   // and launch with all of them. Lost ones return at the next sector (or
-  // with iridium). Every orbiter shares one ring (radius, spin) and keeps its
+  // with iridium). Every orbiter shares one ring (ring, spin) and keeps its
   // own spot on it, so they all circle in step.
+  // ring: the ring's radius, x the ship's width in pixels, so orbiters fly closer to a small ship (9 px on a 9 x 9 one, 13 on a 13 x 13)
+  // radius: px every ship's abilities keep clear for its orbiters (Nova Pulse, the escort's guard)
   // Each entry is one orbiter type at one level; there are no pair bonuses.
   //   fireRate  seconds between shots (0 = never fires). Ship stats scale
   //             it (orbiterGap), and range / shotSpeed too.
@@ -635,7 +637,7 @@ const ENEMY_DATA = {
   // To add one: add an entry (e.g. attack3); for a new kind of power, add an
   // entry to ORBITER_POWERS (game/abilities.js).
   // ===================================================================
-  orbiters: { max: 4, radius: 13, spin: 1.1,
+  orbiters: { max: 4, radius: 13, ring: 1, spin: 1.1,
     jitter: 0.15, idleGap: 0.2, powerRetry: 0.5,                       // fire gap varies +/-15%; s to look again with no target / when a power had nothing to do
     hit: { rock: 0, shot: 2, flitter: 2 },
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
