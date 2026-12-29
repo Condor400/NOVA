@@ -807,7 +807,7 @@ function wingTouch(w, A) {
   }
   if (!w.gone) for (const f of flitters) if (flitHit(f, w.x, w.y, A.r + 1)) killFlitter(f, true);   // larvae just pop
   if (!w.gone && boss && boss.entered && !boss.ghost && bossRect(w.x, w.y, A.r)) wingHit(w);
-  if (!w.gone) for (const c of comets) if (cometOn(c) && wdist(w.x, w.y, c.x, c.y) < A.r + 4) { wingHit(w); break; }
+  if (!w.gone) for (const c of comets) if (cometOn(c) && !c.courier && wdist(w.x, w.y, c.x, c.y) < A.r + 4) { wingHit(w); break; }
   abCtx = null;
   for (const v of evRuns()) {                      // the hulls are solid (they bump off, no harm)
     if (v.won) continue;

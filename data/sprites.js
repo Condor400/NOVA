@@ -686,6 +686,39 @@ const SPRITES = {
 		],
 		colors: VETCH_KEYS("manta")
 	},
+	// COURIER, drawn pointing up: the game turns it. The sacs of iridium under its wings; one is empty once it has been hit (torn)
+	courier: {
+		rows: [
+			".....H.....",
+			"....HAB....",
+			"....ACB....",
+			".H..AWB..D.",
+			".AA.ACB.BD.",
+			"..AAABBBB..",
+			"...GABDG...",
+			"..GgGBGgG..",
+			"..GgGBGgG..",
+			"...G.D.G...",
+			".....D....."
+		],
+		colors: Object.assign(VETCH_KEYS("courier"), { G: "pal.gem", g: "#ffd4f5" })
+	},
+	courier_torn: {
+		rows: [
+			".....H.....",
+			"....HAB....",
+			"....ACB....",
+			".H..AWB..D.",
+			".AA.ACB.BD.",
+			"..AAABBBB..",
+			"...GABDD...",
+			"..GgGBDKD..",
+			"..GgGBDKD..",
+			"...G.D.D...",
+			".....D....."
+		],
+		colors: Object.assign(VETCH_KEYS("courier"), { G: "pal.gem", g: "#ffd4f5" })
+	},
 	needle0: {
 		rows: [ // STINGER
 			"...HA...",

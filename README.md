@@ -55,6 +55,7 @@ A pixel-art drifting-rock space shooter for iPad.
 | `game/economy.js` | Salvage (crates, parts in the purse, banking parts, fabricate, assemble, track) and iridium, the one currency (called gems in the code; its shown name is `CURRENCY` at the top of `data/config/game.js`): purse (at risk) and vault (banked), BANK and the haul (iridium that counts double when the game is won), run iridium flow, and the VENDORS registry (Hangar, depot) for the later hub. |
 | `game/player.js` | Game state and the player's ship. |
 | `game/enemies.js` | Meteors, the Vetch aliens and their hive steering (`RAIDER_AI.hive`, `ravager`), elites, the boss framework, the shared boss kit (core glow, plates that tear off, barbs, tendrils, the break-up) and the Harrow (nerve nodes, deck launch, Command Volley), comets, larva swarms. |
+| `game/fast.js` | What a fast meteor looks like under each star (the suns' comet, the neutron star's shard and its curve), and the alien courier. Tuned in `ENEMY_DATA.comets`. |
 | `game/abilities.js` | The ability button, the wingman button, and orbiters (classes, stats, powers). |
 | `game/combat.js` | Shots, iridium, collisions, scoring, effects, life and death. |
 | `game/fx.js` | Explosions, screen shake, glow and the sky (star layers, nebulas), tuned in `CFG.graphics`. |

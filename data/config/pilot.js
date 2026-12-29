@@ -80,6 +80,7 @@ const PILOT = {
     { id: "flock", name: "MOTH LIGHT", tier: 1, desc: "DOWN 4 LARVAE IN 2 SECONDS" },
     { id: "comet", name: "COMET BREAKER", tier: 0, desc: "SHOOT DOWN A COMET" },
     { id: "ore", name: "ORE STRIKE", tier: 1, desc: "SHOOT DOWN AN ORE-RICH COMET" },
+    { id: "courier", name: "INTERCEPTED", tier: 1, desc: "CATCH AN ALIEN COURIER" },
     { id: "prospector", name: "PROSPECTOR", tier: 0, desc: `COLLECT 3 ${CURRENCY} IN ONE SECTOR` },
     { id: "secondwind", name: "SAVED", tier: 0, desc: "LAST LIGHT SAVES YOUR SHIP" },
     { id: "clean", name: "CLEAN SECTOR", tier: 0, desc: "CLEAR A SECTOR WITHOUT LOSING A SHIP" },

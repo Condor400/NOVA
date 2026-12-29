@@ -34,6 +34,7 @@ const PALETTE = {
       beetle:  ["#ffb03a", "#a8601a", "#ffe8c0", "#4a2808"],   // b70: the Siege Beetle alpha (its vent and heavy rounds)
       stalker: ["#ff6a2a", "#a83a12", "#ffc8a0", "#4a1808"],   // b82: the Stalker alpha (amber-red hunter core, its lunge trail)
       mender:  ["#5ff0e0", "#228a84", "#d8fffa", "#0c3a38"],   // b71: the Mender caste (cyan core, its tendrils)
+      courier: ["#ff8ae6", "#a83a90", "#ffd4f5", "#4a0e44"],   // the courier: lit by the iridium in its sacs
       relay:   ["#62eaff", "#2a8aa8", "#d8faff", "#0e3c4c"],
       pylon:   ["#ffe066", "#a8902a", "#fff4c0", "#4a3a08"],   // b23: the Spindle's dash pylons (its colors)
     },

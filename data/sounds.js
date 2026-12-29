@@ -179,6 +179,8 @@ const SOUNDS = {
   flitterFlock:        [{ arp: [2093, 2637], dur: 0.05, wave: "sine", vol: 0.02, step: 0.08, slide: 1.3 }],
   flitterPop:          [{ tone: 1800, dur: 0.06, wave: "square", vol: 0.025, slide: 2600 }],
   cometPass:           [{ tone: 2400, dur: 0.5, wave: "sine", vol: 0.025, slide: 600 }, { noise: 0.5, vol: 0.05, filter: 5000 }],
+  courierPass:         [{ arp: [1175, 1568, 1319, 1760], dur: 0.09, wave: "sine", vol: 0.035, step: 0.07, slide: 0.9 }, { tone: 330, dur: 0.5, wave: "triangle", vol: 0.03, slide: 420, vib: 40, vibRate: 11 }],
+  courierBolt:         [{ tone: 700, dur: 0.28, wave: "sawtooth", vol: 0.03, slide: 2100 }, { noise: 0.25, vol: 0.06, filter: 4200 }],
   cometBlast:          [{ noise: 0.7, vol: 0.2, filter: 900 }, { arp: [1568, 2093, 2637, 3136], dur: 0.09, wave: "sine", vol: 0.03, step: 0.05, at: 0.06 }],
   mineBeep:            [{ tone: 200, dur: 0.06, wave: "square", vol: 0.02, slide: 260 }],
 
@@ -237,7 +239,7 @@ const SHIP_SOUND_DEFAULTS = {
 const SOUND_EVENTS = {
   big: "rockBreakBig", mid: "rockBreakMid", small: "rockBreakSmall", chip: "rockChip",
   enemy: "raiderArrive", eshot: "enemyShot", dash: "raiderDash", raiderHit: "raiderHit", beamHit: "beamHit",
-  flock: "flitterFlock", flit: "flitterPop", comet: "cometPass", cometBlast: "cometBlast", mine: "mineBeep",
+  flock: "flitterFlock", flit: "flitterPop", comet: "cometPass", courier: "courierPass", courierRun: "courierBolt", cometBlast: "cometBlast", mine: "mineBeep",
   boss: "bossOminous", bossHit: "bossHit", bossDown: "bossDefeat",
   gem: "gemPickup", orbiter: "orbiterJoin", orbLost: "orbiterLost", orbShot: "droneShot",
   charged: "abilityCharged", life: "extraLife", lucky: "lastLight",

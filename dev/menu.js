@@ -44,7 +44,7 @@ function devButtons() {
     // fill the rest of the row (ELITE moved down beside it so the page still fits)
     const AK = ENEMY_DATA.alphas ? ENEMY_DATA.alphas.order.concat(ENEMY_DATA.alphas.bigElites ? ENEMY_DATA.alphas.bigElites.kinds : []) : [];
     const SP = AK.map(k => [ENEMY_DATA.alphas[k].name.replace(/^THE /, "").replace("BROOD ", "").replace("SIEGE ", ""), () => devSpawnAlpha(k), { off: !play || !!alpha || !!boss }])
-      .concat([["COMET", devSpawnComet, { off: !play }], ["FLITTERS", devSpawnFlock, { off: !play }]]);
+      .concat([["COMET", devSpawnComet, { off: !play }], ["COURIER", devSpawnCourier, { off: !play }], ["FLITTERS", devSpawnFlock, { off: !play }]]);
     SP.forEach((b, i) => third(y + Math.floor(i / 3) * 19, i % 3, b[0], b[1], b[2]));
     y += Math.ceil(SP.length / 3) * 19 + 3;
     third(y, 0, "COLOSSAL", () => devSpawnRock(COLOSSAL), { off: !run });
