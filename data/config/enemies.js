@@ -627,10 +627,6 @@ const ENEMY_DATA = {
   // ring: the ring's radius, x the ship's width in pixels, so orbiters fly closer to a small ship (9 px on a 9 x 9 one, 13 on a 13 x 13)
   // radius: px every ship's abilities keep clear for its orbiters (Nova Pulse, the escort's guard)
   // Each entry is one orbiter type at one level; there are no pair bonuses.
-  //   fireRate  seconds between shots (0 = never fires). Ship stats scale
-  //             it (orbiterGap), and range / shotSpeed too.
-  //   range     px it looks for a target    shotSpeed  px/s
-  //   targets   "rocks" (meteors) or "enemies" (raiders, the Harrow, Flitters)
   //   cooldown  seconds between uses of its power (0 = none)
   //   power     "shield": adds charge (1 = a full shield) to your shield
   //   mods      what it adds to the ship's stats (data/config/stats.js) for as long as it flies
@@ -639,15 +635,15 @@ const ENEMY_DATA = {
   // entry to ORBITER_POWERS (game/abilities.js).
   // ===================================================================
   orbiters: { max: 4, radius: 13, ring: 1, spin: 1.1,
-    jitter: 0.15, idleGap: 0.2, powerRetry: 0.5,                       // fire gap varies +/-15%; s to look again with no target / when a power had nothing to do
+    powerRetry: 0.5,                                                   // s to try again when a power had nothing to do
     hit: { rock: 0, shot: 2, flitter: 2 },
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
     classes: {
-    attack1:  { name: "BOLT I",    short: "BLT1", sprite: "orbiter_attack1",  fireRate: 0, mods: { boltRearm: { mul: 0.8 } } },   // signature bolts take 20% fewer hits and re-arm 20% sooner
-    attack2:  { name: "BOLT II",   short: "BLT2", sprite: "orbiter_attack2",  fireRate: 0, mods: { boltRearm: { mul: 0.8 } } },
-    breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", targets: "rocks",   fireRate: 0.2, range: 130, shotSpeed: 200 },
-    breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", targets: "rocks",   fireRate: 0.2, range: 130, shotSpeed: 200 },
-    shield1:  { name: "SHIELD I",  short: "SHD1", sprite: "orbiter_shield1",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },
-    shield2:  { name: "SHIELD II", short: "SHD2", sprite: "orbiter_shield2",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },   // b83 (Connor): every shield orbiter adds 50%; II is just the faster timer
+    attack1:  { name: "BOLT I",    short: "BLT1", sprite: "orbiter_attack1",  mods: { boltRearm: { mul: 0.8 } } },   // signature bolts take 20% fewer hits and re-arm 20% sooner
+    attack2:  { name: "BOLT II",   short: "BLT2", sprite: "orbiter_attack2",  mods: { boltRearm: { mul: 0.8 } } },
+    breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", mods: { rockDamage: { add: 1 }, chainChance: { add: 0.3 }, shatterShards: { add: 2 } } },   // big meteors break further, medium ones throw sparks, giants take fewer hits
+    breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", mods: { rockDamage: { add: 1 }, chainChance: { add: 0.3 }, shatterShards: { add: 2 } } },
+    shield1:  { name: "SHIELD I",  short: "SHD1", sprite: "orbiter_shield1",  cooldown: 10, power: "shield", charge: 0.5 },
+    shield2:  { name: "SHIELD II", short: "SHD2", sprite: "orbiter_shield2",  cooldown: 10, power: "shield", charge: 0.5 },   // b83 (Connor): every shield orbiter adds 50%; II is just the faster timer
   } },
 };

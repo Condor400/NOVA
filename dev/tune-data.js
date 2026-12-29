@@ -127,7 +127,7 @@ const tuneGunRows = (w, p) => w.charged ? p.vals : p.bolt ? [] : p.vals.filter(v
 const TUNE_GUN_VALS = TUNE_GUN_PAGES.flatMap(p => p.vals), TUNE_GUN_VAL = Object.fromEntries(TUNE_GUN_VALS.map(v => [v.key, v]));
 const TUNE_ROWS = 8;                               // rows that fit on a page
 const TUNE_PAGES = [["FLIGHT", ["engine", "velocity", "gyro", "glide", "brake", "fuel", "refill"]], ["BODY", null],
-  ["GUN", ["rapid", "range", "barrel", "pierce", "chain"]], ["DEFENSE", ["shield", "compact", "reserve", "orbrate", "orbrange", "recharge"]],
+  ["GUN", ["rapid", "range", "barrel", "pierce", "chain"]], ["DEFENSE", ["shield", "compact", "reserve", "recharge"]],
   ["SOUND", null], ["OTHER", ["novac", "surge", "gemluck", "salvage", "bounty"]]]
   .map(([name, ids]) => ({ name, vals: ids ? ids.filter(id => BOON[id]).map(id => tuneBoon(BOON[id])) : name === "BODY" ? TUNE_BODY : TUNE_SHIP_SOUNDS }));
 TUNE_PAGES.find(p => p.name === "GUN").vals.unshift({ key: "weapon", label: "weapon", pick: "weapon", base: h => TUNE_BASE[h.id].weapon });

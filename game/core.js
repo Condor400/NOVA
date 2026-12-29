@@ -235,7 +235,7 @@ let playStart = Date.now();                 // local run timing only
 // mi = missions taken [shipId, partIds joined by +, the sector it was taken after, 1 won / 0 not].
 // v 4: who does the work and how you fly.
 //   by   {source: [aliens, larvae, meteors, boss damage, mini boss damage]}. Sources: "gun" (main gun
-//        rounds), "sig" (signature bolts), "ab <ability id>", "orb", "spark" (Fracture Rounds), "ram",
+//        rounds), "sig" (signature bolts), "ab <ability id>", "orb" (a meteor or larva an orbiter touched), "spark" (Breaker orbiters), "ram",
 //        "event" (sector events), "comet", "lure" (a mini boss led into a meteor), "other"
 //   du   {ability id: main gun and signature kills while it was active}, for abilities that help the gun
 //   gs   main gun [rounds fired, rounds that hit, signature bolts fired, bolts that hit]. A piercing shot

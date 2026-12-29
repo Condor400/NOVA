@@ -141,17 +141,15 @@ Classes are in `ENEMY_DATA.orbiters.classes` (`data/config/enemies.js`):
 
 | Stat | Meaning |
 | --- | --- |
-| `fireRate` | Seconds between shots. 0 means it never fires. |
-| `range`, `shotSpeed` | How far it looks for a target, and how fast its shots fly. |
-| `targets` | `all`, `rocks` (meteors only) or `enemies` (raiders, the Harrow, Flitters). |
 | `radius`, `spin` | Orbit size in px, and orbit speed in radians per second (negative turns the other way). |
 | `cooldown`, `power`, `charge` | Its power and how often it runs. `shield` adds `charge` to your shield (1 = a full shield). |
 | `mods` | What it adds to the ship's stats for as long as it flies. |
 
 - **A bolt orbiter** (ids `attack1`, `attack2`) doesn't shoot. While it flies, signature bolts take 20% fewer hits and re-arm 20% sooner (two of them: 36%).
+- **A breaker orbiter** (`breaker1`, `breaker2`) doesn't shoot either. While it flies, each medium meteor you break throws 2 sparks that break other medium ones (`shatterShards`), a big meteor's piece has 30% more chance to crumble too (`chainChance`), and your hits count for one more on giants (`rockDamage`).
 - **A shield orbiter** adds half a shield every 10 s.
 
-Ship stats that change `orbiterGap`, `orbiterRange` and `orbiterShotSpeed` scale every firing class; `orbiterCooldown` scales power cooldowns (the shield recharge). To add a class, add an entry to `classes`. For a new kind of power, add a function to `ORBITER_POWERS` in `game/abilities.js`.
+`orbiterCooldown` scales power cooldowns (the shield recharge). To add a class, add an entry to `classes`. For a new kind of power, add a function to `ORBITER_POWERS` in `game/abilities.js`.
 
 ## Sounds
 
@@ -181,7 +179,7 @@ Every modifier has the same shape, `{ statName: { add, pct, mul } }`, and the va
 
 - `add` adds a flat amount. For example, `shots: { add: 1 }` gives +1 shot on screen per level.
 - `pct` adds a percent of the stat. For example, `fireGap: { pct: -0.01 }` makes you fire 1% faster per level. Percents add together (+10% and +20% = +30%), so stacking stays predictable.
-- `mul` multiplies the stat. For example, `orbiterGap: { mul: 0.7 }`.
+- `mul` multiplies the stat. For example, `boltRearm: { mul: 0.8 }`.
 
 The formula is `final = (base + Σadd) × (1 + Σpct) × Πmul`. The result is then clamped to the stat's `min`/`max` and rounded if the stat sets `round`.
 
@@ -242,7 +240,7 @@ A run record holds:
 | `dc`, `hits` | Lives lost by cause, and each one as [cause, wave, second], from v 4 followed by the scene: [shooter, speed, % of top speed, fuel %, ability ready, ally ready, aliens, meteors, enemy shots on screen, boss or mini boss there, seconds since the ship launched]. |
 | `waves` | One row per wave: [wave, seconds, kills, lives lost, cleared 1/0, score at the end, lives left, area, heat, orbiter kills, orbiters lost, shields broken, Last Lights], from v 4 followed by a flight list: [seconds flown, average speed, average % of top speed, fastest, % of time thrusting, % coasting, % nearly still, % holding FIRE, gun rounds fired, rounds that hit, signature bolts fired, bolts that hit, ability uses, ally calls, seconds with a dry tank]. |
 | `bs`, `as` | Boss fights: [boss, wave, seconds, lives lost, killed 1/0, hp, orbiter kills, orbiters lost, shields broken, Last Lights, {source: damage}]. `as` (v 4) is the same for mini bosses and big elites: [kind, wave, seconds, lives lost, killed 1/0 (2: a mini boss driven off at half its hull), hp it came with, {source: damage}, fight list]. The fight list, for that fight only: [average speed, average % of top speed, % of time thrusting, % holding FIRE, rounds and bolts fired, ones that passed within 4 px of its hit circle (hits included), ones that hit, seconds until your first hit (-1: none), attack runs it made, ability uses, ally calls, shields broken, Last Lights]. The Brood Matron's sacs are not in her damage. |
-| `by` | v 4: what did the work, as {source: [aliens, larvae, meteors, boss damage, mini boss damage]}. Sources: `gun`, `sig` (signature bolts), `ab <ability id>`, `orb` (orbiters), `spark` (Fracture Rounds), `ram`, `event`, `comet`, `lure`, `other`. |
+| `by` | v 4: what did the work, as {source: [aliens, larvae, meteors, boss damage, mini boss damage]}. Sources: `gun`, `sig` (signature bolts), `ab <ability id>`, `orb` (what orbiters touch), `spark` (Breaker orbiters), `ram`, `event`, `comet`, `lure`, `other`. |
 | `du` | v 4: gun and signature kills made while Overdrive, Stasis Field or a Holo Decoy was active. |
 | `gs` | v 4: [gun rounds fired, rounds that hit, signature bolts fired, bolts that hit]. A piercing shot counts at its first hit. |
 | `sv` | v 4: what each save (shield, last light, plating) kept you from, by cause. |

@@ -39,11 +39,11 @@ function flashPal(p) {
   if (!q) { q = { id: p.id + "f", rock: p.rockHi, rockHi: "#ffffff", rockLo: p.rock, crater: p.rockLo }; flashPals.set(p.id, q); }
   return q;
 }
-// a hit that only dents an iron meteor: returns true if it is still in one piece
-function chipRock(i) {
+// a hit that only dents an iron meteor or a giant: returns true if it is still in one piece. n: how many hits it counts as (yours: the stat rockDamage)
+function chipRock(i, n = S().rockDamage) {
   const r = rocks[i];
-  if (r.hp <= 1) return false;
-  r.hp--; r.flash = 0.12;
+  if (r.hp <= n) return false;
+  r.hp -= n; r.flash = 0.12;
   explode(r.x, r.y, "#ffffff", 4, 30);
   sfx.chip();
   return true;
@@ -150,10 +150,13 @@ function scoreBreak(i, vx, vy, into) {
     if (k >= 0) scoreBreak(k, 0, 0);
   }
   const nShard = st.shatterShards, sh = CFG.shatterShot;
-  if (sz === MID && nShard > 0 && how !== "spark") {             // Fracture Rounds: sparks that break medium ones
-    const a0 = rnd(0, Math.PI * 2);
-    for (let k = 0; k < nShard; k++) { const a = a0 + k * Math.PI * 2 / nShard + rnd(-0.3, 0.3);
-      shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, life: sh.life, o: 1, sp: 1, so: sh.midOnly ? 1 : 0, look: sh.look }); }
+  if (sz === MID && nShard > 0 && statBy !== "spark") {          // a Breaker orbiter: sparks that break medium ones
+    const reach = sh.speed * sh.life, a0 = rnd(0, Math.PI * 2);   // each flies at another medium meteor in reach, the rest anywhere
+    const near = rocks.filter(q => q.size === MID && !q.meal && wdist(r.x, r.y, q.x, q.y) < reach).sort((p, q) => wdist(r.x, r.y, p.x, p.y) - wdist(r.x, r.y, q.x, q.y));
+    for (let k = 0; k < nShard; k++) {
+      const q = near[k], a = q ? Math.atan2(wdy(q.y + q.vy * wdist(r.x, r.y, q.x, q.y) / sh.speed - r.y), wdx(q.x + q.vx * wdist(r.x, r.y, q.x, q.y) / sh.speed - r.x)) : a0 + k * Math.PI * 2 / nShard + rnd(-0.3, 0.3);
+      shots.push({ x: r.x, y: r.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, life: sh.life, o: 1, sp: 1, so: sh.midOnly ? 1 : 0, look: sh.look });
+    }
   }
   return sz;
 }

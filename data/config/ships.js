@@ -47,7 +47,7 @@ Object.assign(NOVA_CONFIG, {
 	// BOONS set every ship stat. A positive level is always better, a negative one is a penalty (engine: -5 = 5% less thrust).
 	//   1% a level:   engine (thrust), velocity (top speed), gyro (turning), glide (less drag), brake (stops sooner when
 	//                 coasting), fuel (tank), refill (fuel refill), rapid (fire rate), range (shot range), chain (big meteor
-	//                 pieces crumble), surge (ability size and time), orbrate (orbiter fire rate), orbrange (orbiter range),
+	//                 pieces crumble), surge (ability size and time),
 	//                 recharge (orbiter shields come back)
 	//   whole steps:  barrel (+1 shot on screen), novac (+1 ability use held), compact (hitbox 0.1 px smaller),
 	//                 gemluck, salvage, bounty, reserve (+1 spare ship), orbslot (+1 orbiter slot, for parts)

@@ -19,7 +19,7 @@ const SHIP_PARTS = {
 	orbiters: [
 		{ id: "shield1", name: "SHIELD", max: 1, about: "RECHARGES YOUR SHIELD AND BLOCKS ONE HIT" },      // max: this many on a ship at once
 		{ id: "attack1", name: "BOLT", ship: "hull_dart", max: 2, about: "LOADS SIGNATURE BOLTS FASTER AND BLOCKS ONE HIT" },
-		{ id: "breaker1", name: "BREAKER", ship: "hull_hauler", about: "SHOOTS METEORS AND BLOCKS ONE HIT" }
+		{ id: "breaker1", name: "BREAKER", ship: "hull_hauler", max: 2, about: "BREAK METEORS FURTHER, BLOCKS ONE HIT" }
 	],
 
 	slots: [

@@ -188,8 +188,8 @@
     add({
       id: "spr:" + k, cat: k.startsWith("orbiter_") ? "ORBITERS" : "PICKUPS", name: orb ? orb.name : k.toUpperCase(), sub: k + "  ·  " + sizeOf(def), def, art: k, edit: { key: k },
       render: (p, st) => sprite(k, p, !!st.flip, true),
-      info: orb ? ["targets " + (orb.targets || "-") + (orb.power ? "  ·  power " + orb.power : "") + (orb.range ? "  ·  range " + orb.range : "")] : [],
-      sounds: k === "gem" ? [["PICK UP", "gem"]] : orb ? [["JOIN", "orbiter"], ["SHOT", "orbShot"], ["LOST", "orbLost"]] : [],
+      info: orb ? [orb.power ? "power " + orb.power : "adds " + Object.keys(orb.mods || {}).join(", ")] : [],
+      sounds: k === "gem" ? [["PICK UP", "gem"]] : orb ? [["JOIN", "orbiter"], ["LOST", "orbLost"]] : [],
     });
   }
   if (typeof drawCrate === "function") add({
@@ -220,8 +220,6 @@
     }
   }
   if (CFG.shatterShot && CFG.shatterShot.look && !lookSpeed[CFG.shatterShot.look]) lookSpeed[CFG.shatterShot.look] = CFG.shatterShot.speed;
-  const orbSpeed = Object.values((ENEMY_DATA.orbiters || {}).classes || {}).map(o => o.shotSpeed).find(Boolean);
-  if (CFG.orbiterShot && CFG.orbiterShot.look && orbSpeed && !lookSpeed[CFG.orbiterShot.look]) lookSpeed[CFG.orbiterShot.look] = orbSpeed;
   // which signature trail (CFG.sigFx, game/sigfx.js) each look gets in the game
   const lookFx = {};
   for (const w of Object.values(WEAPONS)) if (w.charged && w.charged.look && w.charged.fx && !lookFx[w.charged.look]) lookFx[w.charged.look] = w.charged.fx;

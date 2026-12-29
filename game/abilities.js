@@ -1145,7 +1145,6 @@ const ORB_CLASSES = ORB.classes;
 const orbClass = c => ORB_CLASSES[c] ? c : ORB.legacy && ORB_CLASSES[ORB.legacy[c]] ? ORB.legacy[c] : null;
 const shipOrbiters = () => orbitersOf(hullNow()).map(orbClass).filter(Boolean).slice(0, MAX_ORBITERS);
 const orbStats = o => ORB_CLASSES[o.cls];
-const orbFires = c => c.fireRate > 0 && c.range > 0;
 // REGISTRY: orbiter powers, by class "power". Each runs every cooldown seconds;
 // returning false tries again half a second later.
 let shieldCharge = 0;                                              // 0-1: a full shield at 1
@@ -1163,8 +1162,8 @@ const ORBITER_POWERS = {
 function addOrbiter(cls, slot) {
   cls = orbClass(cls);
   if (orbiters.length >= MAX_ORBITERS || !cls || orbiters.some(o => o.slot === (slot | 0))) return false;
-  const o = { cls, slot: slot | 0, t: 0, cd: 0 }, c = orbStats(o);
-  o.t = orbFires(c) ? rnd(0.3, orbGap(c)) : 0; o.cd = c.cooldown ? orbCooldown(c) : 0;
+  const o = { cls, slot: slot | 0, cd: 0 }, c = orbStats(o);
+  o.cd = c.cooldown ? orbCooldown(c) : 0;
   orbiters.push(o); statsDirty(); sigSync(); sfx.orbiter();
   return true;
 }
@@ -1186,12 +1185,7 @@ function restoreOrbiter() {
   explode(p.x, p.y, pal().gem, 10, 35); explode(p.x, p.y, "#ffffff", 4, 20);
   return true;
 }
-// a class's numbers with the ship's stats on top (orbiterGap, orbiterRange, orbiterShotSpeed and orbiterCooldown scale them)
-const statBase = k => CFG.stats[k].base;
-const orbGap = c => c.fireRate * S().orbiterGap / statBase("orbiterGap");
-const orbRange = c => c.range * S().orbiterRange / statBase("orbiterRange");
 const orbCooldown = c => c.cooldown * S().orbiterCooldown;   // a power orbiter's cooldown (Sentinel Link shortens it)
-const orbShotSpeed = c => c.shotSpeed * S().orbiterShotSpeed / statBase("orbiterShotSpeed");
 const orbRing = () => ORB.ring * SPR[hullNow().sprite].rows.length;      // the radius of the ring round the ship you fly
 // where orbiter i is: all share one ring and spin together, each at its own fixed spot
 // (spread evenly over the ship's orbiter count; a lost one leaves its spot empty)
@@ -1203,30 +1197,12 @@ function orbPos(i) {
 const orbitersOut = () => ship && ship.alive && ship.warping <= 0 && (state === "play");
 function updateOrbiters(dt) {
   if (!orbitersOut()) return;
-  orbiters.forEach((o, i) => {
+  orbiters.forEach(o => {
     const c = orbStats(o);
     if (c.power && c.cooldown > 0 && ORBITER_POWERS[c.power]) {      // a class power, every cooldown seconds
       o.cd -= dt;
       if (o.cd <= 0) o.cd = ORBITER_POWERS[c.power](o, c) ? orbCooldown(c) : ORB.powerRetry;
     }
-    if (!orbFires(c)) return;
-    o.t -= dt;
-    if (o.t > 0) return;
-    const p = orbPos(i);
-    const reach = orbRange(c);
-    let best = null, bd = reach;
-    const rocksOk = c.targets !== "enemies", enemiesOk = c.targets !== "rocks";
-    if (rocksOk) for (const r of rocks) { const d = wdist(p.x, p.y, r.x, r.y); if (d < bd) { bd = d; best = r; } }
-    if (enemiesOk) {
-      for (const f of flitters) { const d = wdist(p.x, p.y, f.x, f.y); if (!f.dead && f.age > FLIT_SAFE && d < bd) { bd = d; best = f; } }
-      for (const e of raiders) { const d = wdist(p.x, p.y, e.x, e.y); if (raiderSafe(e) && d < bd) { bd = d; best = e; } }
-      if (boss) { const d = wdist(p.x, p.y, boss.x, boss.y); if (d < bd) { bd = d; best = boss; } }
-    }
-    if (!best) { o.t = ORB.idleGap; return; }
-    o.t = orbGap(c) * rnd(1 - ORB.jitter, 1 + ORB.jitter);
-    const a = Math.atan2(wdy(best.y - p.y), wdx(best.x - p.x)), spd = orbShotSpeed(c);
-    shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: reach / spd + CFG.orbiterShot.lifePad, o: 1, look: CFG.orbiterShot.look });
-    sfx.orbShot();
   });
 }
 function loseOrbiter(i, p, cause) {
