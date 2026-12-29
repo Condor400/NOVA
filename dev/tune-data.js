@@ -53,6 +53,9 @@ const tuneGunOn = (key, label, d, note) => tuneGunVal(key, label, 1, 0, 1, d, no
 const tuneOf = key => w => tuneGet(w, TUNE_GUN_VAL[key]);          // a signature bolt takes its gun's value when it has none of its own
 // a bolt with homing of its own doesn't take the gun's
 const tuneOfSeek = (k, none) => w => tuneOwn(w, "charged.seek") ? none : tuneOf("seek." + k)(w);
+// a bolt that doesn't home though its gun's rounds do has seek { range: 0, turn: 0 }: shown as OFF, and switched on it starts from the gun's numbers
+const tuneSeekOff = w => (tuneOwn(w, "charged.seek") || {}).range === 0;
+const tuneBoltSeek = k => ({ needs: "charged.seek", base: w => tuneOwn(w, "charged.seek." + k) || tuneOf("seek." + k)(w) });
 const tuneAfterNote = c => (w, h, st) => { const t = tuneOf((c ? "charged." : "") + "seek.after")(w); return t ? "S STRAIGHT FIRST, " + Math.round(t * st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX" : "0 = STEERS AT ONCE"; };
 const tuneNearNote = at => w => tuneOf(at + ".near.range")(w) ? "PX FROM THE TARGET'S EDGE" : "0 = NO CLOSE TURN";
 const tuneTurnNote = key => w => Math.round(tuneOf(key)(w) * 180 / Math.PI) + " DEGREES A SECOND";
@@ -108,9 +111,9 @@ const TUNE_GUN_SETS = [
     tuneGunVal("charged.gravResist", "grav resist", 0.05, -1, 1, 0, tuneGravNote("charged.gravResist")),
   ]],
   ["BOLT 3", true, [
-    tuneGunOn("charged.seek", "homing", tuneOf("seek"), "BOLTS TURN TO ENEMIES"),
-    tuneGunVal("charged.seek.range", "homing range", 10, 10, 600, tuneOf("seek.range"), "PX FROM THE BOLT", { needs: "charged.seek" }),
-    tuneGunVal("charged.seek.turn", "homing turn", 0.1, 0.1, 10, tuneOf("seek.turn"), tuneTurnNote("charged.seek.turn"), { needs: "charged.seek" }),
+    Object.assign(tuneGunOn("charged.seek", "homing", 0, "BOLTS TURN TO ENEMIES"), { base: w => tuneSeekOff(w) ? 0 : tuneOwn(w, "charged.seek") ? 1 : tuneOf("seek")(w) }),
+    tuneGunVal("charged.seek.range", "homing range", 10, 10, 600, 0, "PX FROM THE BOLT", tuneBoltSeek("range")),
+    tuneGunVal("charged.seek.turn", "homing turn", 0.1, 0.1, 10, 0, tuneTurnNote("charged.seek.turn"), tuneBoltSeek("turn")),
     tuneGunVal("charged.seek.after", "homing after", 0.02, 0, 3, tuneOfSeek("after", 0), tuneAfterNote(true), { needs: "charged.seek" }),
     tuneGunVal("charged.seek.near.range", "close range", 5, 0, 200, tuneOfSeek("near.range", 0), tuneNearNote("charged.seek"), { needs: "charged.seek" }),
     tuneGunVal("charged.seek.near.turn", "close turn", 0.5, 0.5, 30, tuneOfSeek("near.turn", TUNE_SEEK.near), tuneTurnNote("charged.seek.near.turn"), { needs: "charged.seek.near.range" }),
