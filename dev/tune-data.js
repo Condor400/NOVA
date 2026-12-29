@@ -52,8 +52,9 @@ const tuneGunVal = (key, label, step, min, max, d, note, o) => Object.assign({ k
   base: w => { const v = tuneOwn(w, key); return v != null ? v : typeof d === "function" ? d(w) : d; } }, o);
 const tuneGunOn = (key, label, d, note) => tuneGunVal(key, label, 1, 0, 1, d, note, { on: true, base: w => { const v = tuneOwn(w, key); return v != null ? +!!v : typeof d === "function" ? d(w) : d; } });
 const tuneOf = key => w => tuneGet(w, TUNE_GUN_VAL[key]);          // a signature bolt takes its gun's value when it has none of its own
-// close homing (seek.near): a bolt with homing of its own doesn't take the gun's
-const tuneOfNear = (k, none) => w => tuneOwn(w, "charged.seek") ? none : tuneOf("seek.near." + k)(w);
+// a bolt with homing of its own doesn't take the gun's
+const tuneOfSeek = (k, none) => w => tuneOwn(w, "charged.seek") ? none : tuneOf("seek." + k)(w);
+const tuneAfterNote = c => (w, h, st) => { const t = tuneOf((c ? "charged." : "") + "seek.after")(w); return t ? "S STRAIGHT FIRST, " + Math.round(t * st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX" : "0 = STEERS AT ONCE"; };
 const tuneNearNote = at => w => tuneOf(at + ".near.range")(w) ? "PX FROM THE TARGET'S EDGE" : "0 = NO CLOSE TURN";
 const tuneTurnNote = key => w => Math.round(tuneOf(key)(w) * 180 / Math.PI) + " DEGREES A SECOND";
 const tuneMul = (w, c, k) => (w[k] || 1) * (c ? w.charged[k] || 1 : 1);
@@ -81,6 +82,7 @@ const TUNE_GUN_SETS = [
     tuneGunOn("seek", "homing", 0, "SHOTS TURN TO ENEMIES"),
     tuneGunVal("seek.range", "homing range", 10, 10, 600, TUNE_SEEK.range, "PX FROM THE SHOT", { needs: "seek" }),
     tuneGunVal("seek.turn", "homing turn", 0.1, 0.1, 10, TUNE_SEEK.turn, tuneTurnNote("seek.turn"), { needs: "seek" }),
+    tuneGunVal("seek.after", "homing after", 0.02, 0, 3, 0, tuneAfterNote(false), { needs: "seek" }),
     tuneGunVal("seek.near.range", "close range", 5, 0, 200, 0, tuneNearNote("seek"), { needs: "seek" }),
     tuneGunVal("seek.near.turn", "close turn", 0.5, 0.5, 30, TUNE_SEEK.near, tuneTurnNote("seek.near.turn"), { needs: "seek.near.range" }),
   ]],
@@ -105,8 +107,9 @@ const TUNE_GUN_SETS = [
     tuneGunOn("charged.seek", "homing", tuneOf("seek"), "BOLTS TURN TO ENEMIES"),
     tuneGunVal("charged.seek.range", "homing range", 10, 10, 600, tuneOf("seek.range"), "PX FROM THE BOLT", { needs: "charged.seek" }),
     tuneGunVal("charged.seek.turn", "homing turn", 0.1, 0.1, 10, tuneOf("seek.turn"), tuneTurnNote("charged.seek.turn"), { needs: "charged.seek" }),
-    tuneGunVal("charged.seek.near.range", "close range", 5, 0, 200, tuneOfNear("range", 0), tuneNearNote("charged.seek"), { needs: "charged.seek" }),
-    tuneGunVal("charged.seek.near.turn", "close turn", 0.5, 0.5, 30, tuneOfNear("turn", TUNE_SEEK.near), tuneTurnNote("charged.seek.near.turn"), { needs: "charged.seek.near.range" }),
+    tuneGunVal("charged.seek.after", "homing after", 0.02, 0, 3, tuneOfSeek("after", 0), tuneAfterNote(true), { needs: "charged.seek" }),
+    tuneGunVal("charged.seek.near.range", "close range", 5, 0, 200, tuneOfSeek("near.range", 0), tuneNearNote("charged.seek"), { needs: "charged.seek" }),
+    tuneGunVal("charged.seek.near.turn", "close turn", 0.5, 0.5, 30, tuneOfSeek("near.turn", TUNE_SEEK.near), tuneTurnNote("charged.seek.near.turn"), { needs: "charged.seek.near.range" }),
   ]],
   ["SOUND", false, [
     { key: "sound", label: "shot", pick: "sound", base: w => tuneOwn(w, "sound") || SHIP_SOUND_DEFAULTS.fire },
@@ -183,10 +186,11 @@ function tuneApplyGun(w) {
   }
   for (const at of seeks) {
     const o = at ? w.charged : w;
-    if (!["seek", "seek.range", "seek.turn", "seek.near.range", "seek.near.turn"].some(k => tuneChanged(w, TUNE_GUN_VAL[at + k]))) continue;
+    if (!["seek", "seek.range", "seek.turn", "seek.after", "seek.near.range", "seek.near.turn"].some(k => tuneChanged(w, TUNE_GUN_VAL[at + k]))) continue;
     if (get(at + "seek")) {
       o.seek = { range: get(at + "seek.range"), turn: get(at + "seek.turn") };
       if (get(at + "seek.near.range")) o.seek.near = { range: get(at + "seek.near.range"), turn: get(at + "seek.near.turn") };
+      if (get(at + "seek.after")) o.seek.after = get(at + "seek.after");
     }
     else if (at) o.seek = { range: 0, turn: 0 };   // OFF on the bolt alone: without this it would take the gun's
     else delete o.seek;
