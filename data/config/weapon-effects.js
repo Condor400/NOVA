@@ -75,6 +75,41 @@ Object.assign(NOVA_CONFIG, {
 				ringRamp: ["#ffffff", "#ffb43a", "#ff6a10"]
 			}
 		},
+		// HOT ROUND launched at top speed (weapons[].charged.kinetic): the same plume, wider and blue-white at its core. It goes off in
+		// a ball of fire (fireR x the splash reach), two shock rings out to the reach, and debris thrown forward in a cone
+		kineticRound: {
+			on: true,
+			launch: { on: true, drop: 0.06, puffs: 14, speed: 60, life: 0.45, ramp: ["#ffffff", "#c8f0ff", "#ffe27a", "#ff8a20", "#b02c08"], smoke: ["#6a4a40", "#4a3430", "#2c2022"] },
+			trail: {
+				on: true,
+				gap: 0.016,
+				step: 0.8,
+				embers: 2,
+				spread: 2.4,
+				plume: 20,
+				life: 0.36,
+				drag: 3,
+				smoke: 0.2,
+				smokeLife: 0.5,
+				ramp: ["#ffffff", "#c8f0ff", "#ffe27a", "#ff8a20", "#b02c08"],
+				smokeRamp: ["#5a3a30", "#3c2826", "#241a1c"]
+			},
+			boom: {
+				on: true,
+				flashSecs: 0.18,
+				fireSecs: 0.42,
+				fireR: 0.6,
+				ringSecs: 0.4,
+				drops: 46,
+				forward: 0.6,
+				cone: 0.7,
+				speed: 260,
+				drag: 3.2,
+				life: 0.7,
+				ramp: ["#ffffff", "#fff6a0", "#ffb43a", "#ff6a10", "#c03010", "#601808"],
+				ringRamp: ["#ffffff", "#c8f0ff", "#ffb43a", "#ff6a10"]
+			}
+		},
 		// WRAITH OVERCHARGED RAIL: an ionised line left on its path that crackles as it fades, with shock hoops
 		// round it (one every hoop px, hoopR px wide) and forks of static; each hit throws a four-point glint and lightning forks
 		overRail: {

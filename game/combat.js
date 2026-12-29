@@ -126,15 +126,21 @@ const shotSplash = (W, T) => { const B = T || W; return B && (B.splash || B.push
 // a splash (FLAK SHELL; b54 also OVERCHARGED RAIL and CORE DRILL, charged.splash px in data/config/weapons.js): medium meteors
 // within r break, raiders within r (except the one it hit) take 1 damage. T: the signature shot, for its look; spare: a Set of meteors it leaves alone
 function splashAt(x, y, r, skip, T, spare) {
+  if (T && T.kin) { playSound(T.kinetic.sound); addShake(T.kinetic.shake || 0); }
   if (T && T.well) { startWell(x, y, r, skip, T); return; }
   if (T && T.ring) { startMagRing(x, y, r, skip, T); return; }
   if (T && T.push) pushRing(x, y, r, T);
   if (!r) { pushAround(x, y, r, T); return; }
   const fx = T && T.fx || "flakShell";
-  if (fx !== "flakShell" && !(["novaPlasma", "novaBolt", "thunderbird"].includes(fx) && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
+  if (fx !== "flakShell" && !(["novaPlasma", "novaBolt", "thunderbird", "kineticRound"].includes(fx) && sigOn(fx))) { explode(x, y, T.burst || "#ffffff", 8, r * 3.5); explode(x, y, "#ffffff", 4, r * 2); }   // b54: a quick burst out to its reach
   else if (!sigOn(fx)) { explode(x, y, "#ff7a2a", 14, 70); explode(x, y, "#ffffff", 6, 40); }   // else its own explosion (game/sigfx.js)
   splashHits(x, y, r, skip, spare);
   pushAround(x, y, r, T);
+}
+// a kinetic bolt (charged.kinetic) also goes off on what other bolts just shoot down: larvae and fast meteors
+function kineticHit(s) {
+  if (!s.c || !s.c.kin) return;
+  sigBoom(s); splashAt(s.x, s.y, s.c.splash, null, s.c);
 }
 function splashHits(x, y, r, skip, spare) {
   for (let i = rocks.length - 1; i >= 0; i--) {
@@ -299,13 +305,14 @@ function collide() {
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
     const more = (T && T.gemBonus) || (W && W.gemBonus) || 0;   // MINING LASER and its CORE DRILL: more iridium
-    if (c && c.courier) { sigHit(s); hitCourier(c, s.dmg || 1, more); s.life = 0; continue; }
+    if (c && c.courier) { sigHit(s); hitCourier(c, s.dmg || 1, more); kineticHit(s); s.life = 0; continue; }
     if (c) { killComet(c, true, true, more);
+      kineticHit(s);
       s.life = 0; continue; }
     if (evShot(s)) { s.life = 0; continue; }           // b38: a derelict's containers and hull (game/events.js)
     const m = mines.find(m => m.t < MINE_LIFE && wdist(s.x, s.y, m.x, m.y) < 3);
     if (m) { killMine(m, true); s.life = 0; continue; }
-    for (const f of flitters) if (flitHit(f, s.x, s.y, CFG.hits.flitterShot)) { sigHit(s); killFlitter(f, true); s.life = 0; break; }
+    for (const f of flitters) if (flitHit(f, s.x, s.y, CFG.hits.flitterShot)) { sigHit(s); killFlitter(f, true); kineticHit(s); s.life = 0; break; }
   }
   statBy = ""; abCtx = null;
   let landed = 0;                                    // run stats: main-gun shots that hit something

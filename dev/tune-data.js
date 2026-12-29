@@ -117,6 +117,8 @@ const TUNE_GUN_SETS = [
     tuneGunVal("charged.seek.after", "homing after", 0.02, 0, 3, tuneOfSeek("after", 0), tuneAfterNote(true), { needs: "charged.seek" }),
     tuneGunVal("charged.seek.near.range", "close range", 5, 0, 200, tuneOfSeek("near.range", 0), tuneNearNote("charged.seek"), { needs: "charged.seek" }),
     tuneGunVal("charged.seek.near.turn", "close turn", 0.5, 0.5, 30, tuneOfSeek("near.turn", TUNE_SEEK.near), tuneTurnNote("charged.seek.near.turn"), { needs: "charged.seek.near.range" }),
+    tuneGunVal("charged.kinetic.speed", "kinetic from", 5, 0, 400, 0, "PX/S YOU FLY FOR THE BIG BLAST", { needs: "charged.kinetic" }),
+    tuneGunVal("charged.kinetic.splash", "kinetic blast", 2, 0, 150, 0, "PX BLAST RADIUS", { needs: "charged.kinetic" }),
   ]],
   ["SOUND", false, [
     { key: "sound", label: "shot", pick: "sound", base: w => tuneOwn(w, "sound") || SHIP_SOUND_DEFAULTS.fire },

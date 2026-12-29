@@ -67,6 +67,9 @@ Object.assign(NOVA_CONFIG, {
 		//                 well       it pulls before its splash: for secs s it draws in medium meteors and aliens within reach px at up
 		//                            to pull px/s (never onto your ship, and never a boss or its parts), then the splash goes off.
 		//                            most = how many of them at once. sound: as it opens; pop: as it goes off
+		//                 kinetic    launched while the ship flies at `speed` px/s or more (90% of the Comet's top speed), the bolt goes
+		//                            off in a large explosion on anything it hits, larvae and fast meteors too: splash, push, pushReach
+		//                            and fx are used instead of the bolt's own. sound: as it goes off; shake: px the screen shakes
 		//                 toEdge     true = it always reaches the screen edge (see edgeWrapKeep below)
 		//                 flySound   a longer sound started with the bolt; it always plays to its own end, so give
 		//                            it a fade-out and about the flight's length; leave it out for none
@@ -84,7 +87,8 @@ Object.assign(NOVA_CONFIG, {
 			gapMul: 1
 		},
 
-		// COMET: a lighter Autocannon: it fires faster and its rounds don't reach as far. A HOT ROUND from the wings, a long white-hot streak that turns toward its target
+		// COMET: a lighter Autocannon: it fires faster and its rounds don't reach as far. A HOT ROUND from the wings, a long white-hot streak that turns toward its target,
+		// the fastest bolt there is. Launched at the Comet's top speed it goes off in a large kinetic explosion (charged.kinetic)
 		rapid: {
 			name: "RAPID BLASTER",
 			look: "needle",
@@ -105,13 +109,14 @@ Object.assign(NOVA_CONFIG, {
 				fx: "hotRound",
 				burst: "#ffb43a",
 				rearm: 1.45,
-				speedMul: 1.06,
-				lifeMul: 0.97,
+				speedMul: 1.7,
+				lifeMul: 0.6,
 				dmg: 1,
 				pad: 1,
 				gravResist: -0.3,
 				toEdge: true,
-				seek: { range: 120, turn: 1.5, after: 0.16, near: { range: 40, turn: 6 } }
+				seek: { range: 120, turn: 2.4, after: 0.1, near: { range: 40, turn: 10 } },
+				kinetic: { speed: 165, splash: 54, push: 34, pushReach: 82, fx: "kineticRound", sound: "kineticBlast", shake: 2.5 }
 			}
 		},
 
