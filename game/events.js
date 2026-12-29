@@ -1830,7 +1830,7 @@ const EV_TYPES = {
       }
       for (const e of raiders.slice()) if (v.st === "run" && raiderSafe(e) && !e.boss && this.inRect(v, e.x, wrapY(e.y), enemyRadius(e))) { killEnemy(e, false); this.damage(v, E, E.ramDmg, e.x, wrapY(e.y)); }
       for (const f of flitters) if (v.st === "run" && !f.dead && f.age > FLIT_SAFE && this.inRect(v, f.x, f.y, 1)) { killFlitter(f, false); this.damage(v, E, 1, f.x, f.y); }
-      for (const c of comets) if (v.st === "run" && cometOn(c) && this.inRect(v, c.x, c.y, 2)) { killComet(c, false, false); this.damage(v, E, E.cometDmg, c.x, c.y); }
+      for (const c of comets) if (v.st === "run" && cometOn(c) && !c.courier && this.inRect(v, c.x, c.y, 2)) { killComet(c, false, false); this.damage(v, E, E.cometDmg, c.x, c.y); }
     },
     clear(v, E) {                                    // the wave is won: the hauler is through, under escort
       if (v.st !== "run") return;                    // b75: one that never turned up pays nothing

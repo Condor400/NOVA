@@ -245,6 +245,7 @@ function devDepot() {
   openDepotSector(); depot.cool = 0.6;
 }
 function devSpawnComet() { if (state === "play") launchComet(); }
+function devSpawnCourier() { if (state === "play") launchCourier(); }
 function devSpawnFlock() { if (state === "play") spawnFlock(); }
 function devSpawnRock(size, iron) { if (devInRun()) edgeRock(size, !!iron); }
 function devSpawnGem() {

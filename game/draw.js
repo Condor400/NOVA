@@ -331,6 +331,9 @@ function drawShot(s, p) {
 }
 // the fast meteor: a tapering hot trail; an ore-rich one glows in its own colors (c.cols) and sparks over its surface
 function drawComet(c, p) {
+  if (c.courier) return drawCourier(c, p);         // the three below are in game/fast.js
+  if (c.look === "sun") return drawSunComet(c);
+  if (c.look === "shard") return drawShard(c);
   const n = c.trail.length, sp = Math.hypot(c.vx, c.vy) || 1, nx = -c.vy / sp, ny = c.vx / sp;
   const hot = c.ore ? c.cols : ["#ffffff", "#ffffff", p.rockHi, p.rockHi, p.rock];
   for (let i = n - 1; i >= 0; i--) {
@@ -355,7 +358,10 @@ function drawComet(c, p) {
   ctx.globalAlpha = 1;
   const img = rockSprite(8, c.seed, Math.floor(c.spin), p, true);
   drawCentered(img, c.x, c.y);
-  if (c.ore) for (let k = 0; k < 3; k++) {                       // sparks crawling over its surface
+  if (c.ore) oreSparks(c);
+}
+function oreSparks(c) {                                          // sparks crawling over an ore-rich one
+  for (let k = 0; k < 3; k++) {
     if (Math.random() < 0.35) continue;
     const a = rnd(0, Math.PI * 2), r = rnd(0, 3.5);
     ctx.fillStyle = c.cols[(Math.random() * 3) | 0]; pip(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r + TOP, 1);

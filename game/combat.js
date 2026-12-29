@@ -304,7 +304,9 @@ function collide() {
       if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, !s.plain), s.x, s.y)) { sigHit(s); if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (B) splashAt(s.x, s.y, B.splash, null, B); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
-    if (c) { killComet(c, true, true, (T && T.gemBonus) || (W && W.gemBonus) || 0);   // MINING LASER and its CORE DRILL: more iridium
+    const more = (T && T.gemBonus) || (W && W.gemBonus) || 0;   // MINING LASER and its CORE DRILL: more iridium
+    if (c && c.courier) { sigHit(s); hitCourier(c, s.dmg || 1, more); kineticHit(s); s.life = 0; continue; }
+    if (c) { killComet(c, true, true, more);
       kineticHit(s);
       s.life = 0; continue; }
     if (evShot(s)) { s.life = 0; continue; }           // b38: a derelict's containers and hull (game/events.js)
@@ -335,7 +337,7 @@ function collide() {
     if (i >= 0) { breakRock(i, e.vx, e.vy); if (e.dash <= 0) { const q = pushes.get(e); statBy = q ? q.by : ""; killEnemy(e, !!q); statBy = ""; } }   // knocked into it by your bolt: your kill
   }
   // a comet smashes through meteors, raiders and Flitters (no points); a big meteor stops it
-  for (const c of comets) if (cometOn(c)) cometSmash(c);
+  for (const c of comets) if (cometOn(c) && !c.courier) cometSmash(c);
   comets = comets.filter(c => c.x > -100);
   mines = mines.filter(m => m.t < MINE_LIFE);
   // Flitters that fly into a meteor are gone (no points)
@@ -386,7 +388,8 @@ function collide() {
   if (reach && reach(boss, sr)) return hurt(boss.kind);
   if (boss && boss.entered && !(boss.grace > 0) && bossRect(ship.x, ship.y, sr + CFG.hits.bossShip)) return hurt(boss.kind);   // no ramming damage on its way in
   const c = comets.find(c => cometOn(c) && Math.hypot(wdx(ship.x - c.x), wdy(ship.y - c.y)) < CFG.hits.cometShip + sr - 1);
-  if (c) { cometBlast(ship.x, ship.y, 0.8, c.cols); return hurt("comet"); }   // it keeps going
+  if (c && c.courier) killComet(c, true);          // unarmed: fly into it and you have caught it
+  else if (c) { cometBlast(ship.x, ship.y, 0.8, c.cols); return hurt("comet"); }   // it keeps going
   const m = mines.find(m => m.t > MINE_ARM && m.t < MINE_LIFE && wdist(ship.x, ship.y, m.x, m.y) < 2 + sr);
   if (m) { killMine(m, false); return hurt("mine"); }
   for (const s of eshots) {
@@ -519,6 +522,7 @@ function startGame(order = null) {
   if (warp) {                                        // warp start: later wave, bonus points
     wave = warp.wave; score = warp.bonus; hi = Math.max(hi, score); statsDirty();
   }
+  lastCourierWave = wave - 1; fastDebt = 0;
   lastCometWave = wave - 1;                          // the first comet can come from the next wave on
   Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // a warp start can begin beside a pulsar or a black hole
   setRoute(wave); makeStars(); spawnWave(); routeBanner(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));

@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, sm: sigMeter };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, sm: sigMeter, pr: prSaveRun(),
+      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, cr: [lastCourierWave, fastDebt], sm: sigMeter, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), blk: diveMission ? null : blocks, leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -42,6 +42,7 @@ const MENU = {
     if (Array.isArray(s.orb) && s.orb.every(Array.isArray) && s.orb.every(([c, k]) => list[k | 0] === orbClass(c))) s.orb.forEach(([c, k]) => addOrbiter(c, k)); else fillOrbiters();
     sigMeter = Math.max(0, +s.sm || 0); sigPace = 0; boltSeen = -1;
     lastCometWave = s.cw != null ? s.cw | 0 : wave - 1;
+    [lastCourierWave, fastDebt] = Array.isArray(s.cr) ? s.cr.map(n => Math.max(0, n | 0)) : [wave - 1, 0];
     missionLoad(s.mis, s.blk);
     setRoute(wave);
     starLoad(s.star);                                // the corner star: its corner, how big the black hole is
@@ -74,7 +75,7 @@ const MENU = {
   howTo: [
     { title: CURRENCY + " AND RANK", text: [
       "#" + CURRENCY,
-      CURRENCY + " is NOVA's only currency, and it is rare. Only FAST METEORS, mini bosses, big elites and bosses carry it. What you pick up goes into your PURSE, counted at the top left. It floats for " + CFG.stats.gemLife.base + " seconds, and once a wave is won all the loot left on the field flies to your ship.",
+      CURRENCY + " is NOVA's only currency, and it is rare. Only FAST METEORS, alien couriers, mini bosses, big elites and bosses carry it. What you pick up goes into your PURSE, counted at the top left. It floats for " + CFG.stats.gemLife.base + " seconds, and once a wave is won all the loot left on the field flies to your ship.",
       "The purse is at risk: GAME OVER or quitting loses all of it. BANK it at the depot after sector 15, or win the game, to move it into your VAULT, where it is safe for good.",
       "The only bank before the end is the depot after SECTOR " + EXPED.sectors + ". From there on, what you pick up counts X" + EXPED.haul + " if you beat SECTOR " + LAST_SECTOR + ", and beating it banks everything you carry.",
       "The purse pays for extra ships, ability uses and repairs at the depots. The vault pays for new frames in the HANGAR. Pilot Ranks and challenges pay straight into the vault.",
@@ -156,8 +157,8 @@ const MENU = {
       { name: "XL METEOR", pts: ROCK_POINTS[XL] + "   FROM WAVE " + MET.xlFromWave, fps: 8, scale: 1, art: () => menuSpin(XL), lines: ["HUGE AND SLOW. SPLITS INTO A BIG METEOR, SOMETIMES TWO."] },
       { name: "BIG METEOR", pts: String(ROCK_POINTS[0]), fps: 10, scale: 2, art: () => menuSpin(0), lines: ["SLOW. SPLITS INTO A MEDIUM METEOR, OFTEN TWO."] },
       { name: "MEDIUM METEOR", pts: String(ROCK_POINTS[1]), fps: 12, scale: 2, art: () => menuSpin(1), lines: ["FASTER. ONE HIT AND IT CRUMBLES AWAY."] },
-      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A FAST METEOR THAT STREAKS STRAIGHT ACROSS ONCE. SHOOT IT DOWN AND IT ALWAYS LEAVES " + CURRENCY + ". A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND MEDIUM METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO PIECES, AND ANOTHER FAST METEOR COMES IN ITS PLACE. SOME GLOW IN BRIGHT COLORS: RICH IN ORE, THEY LEAVE TWICE AS MUCH."] },
-      { name: CURRENCY, pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal(), false, true), lines: ["THE RAREST METAL THERE IS, AND THE FLEET'S CURRENCY. CARRIED BY COMETS, MINI BOSSES, BIG ELITES AND BOSSES. EACH PIECE ALSO BRINGS BACK AN ORBITER YOUR SHIP LOST THIS SECTOR. WHEN THE WAVE IS WON, WHAT IS LEFT FLIES TO YOU."] },
+      { name: "COMET", pts: COMET.points + "   FROM WAVE " + COMET.fromWave, scale: 3, art: () => rockSprite(8, 77, 0, pal(), true), lines: ["A FAST METEOR THAT STREAKS ACROSS ONCE. NEAR A NEUTRON STAR IT IS A SPLINTER OF THE STAR, AND ITS PATH CURVES. SHOOT IT DOWN AND IT ALWAYS LEAVES " + CURRENCY + ". A BLINKING DOT AT THE EDGE WARNS YOU FIRST. IT SMASHES THROUGH SHIPS, ALIENS AND MEDIUM METEORS WITHOUT STOPPING; A BIG METEOR STOPS IT AND BURSTS INTO PIECES, AND ANOTHER FAST METEOR COMES IN ITS PLACE. SOME GLOW IN BRIGHT COLORS: RICH IN ORE, THEY LEAVE TWICE AS MUCH."] },
+      { name: CURRENCY, pts: String(CFG.stats.gemPoints.base) + "+", scale: 2, art: () => sprite("gem", pal(), false, true), lines: ["THE RAREST METAL THERE IS, AND THE FLEET'S CURRENCY. CARRIED BY COMETS, COURIERS, MINI BOSSES, BIG ELITES AND BOSSES. EACH PIECE ALSO BRINGS BACK AN ORBITER YOUR SHIP LOST THIS SECTOR. WHEN THE WAVE IS WON, WHAT IS LEFT FLIES TO YOU."] },
     ] },
     { title: "ALIENS", cards: [
       { name: "DRONE", boss: true, pts: String(ENEMIES.manta.points), art: () => [sprite("manta0", pal(), false, true), sprite("manta1", pal(), false, true)], lines: ["THE HIVE'S WORKERS. THEY FLOCK, DART AND GLIDE AROUND YOU, SPITTING SINGLE SHOTS IN RANDOM DIRECTIONS. EVERY ALIEN CORE GLOWS ON THE HIVE'S HEARTBEAT."] },

@@ -584,7 +584,8 @@ const ENEMY_DATA = {
       "PAST SECTOR 15 IT MARKS TWO LINES THAT CROSS WHERE YOU ARE, AND A DEADLY ECHO FLIES THE SECOND ONE.",
     ],
   },
-  // the fast meteor: one to three streak across every wave, about 2 on average. The only meteor that carries iridium
+  // the fast meteor: one to three streak across every wave, about 2 on average. The only meteor that carries iridium.
+  // It fits the star it passes (game/fast.js): a comet near the suns, a splinter of the star near a neutron star, else a plain rock
   comets: {
     fromWave: 2, speed: 155, speedPerWave: 3, speedMax: 200, warn: 1, points: 1000,
     chance: [1],                                       // odds one comes this wave, by waves since the last one (1, 2, 3...; the last entry holds from there on)
@@ -595,6 +596,30 @@ const ENEMY_DATA = {
                                                        // one, with a glowing colored trail and sparks (odds: the gemChance stat x the area's gems)
     bossDamage: 4,                                     // hits it does to the Harrow on the way through
     smash: { rock: 3, raider: 3, flitter: 5, boss: 3 }, // px of reach it smashes through (added to each one's size)
+    // THE COMET (sun waves), looks only: its tail points away from the suns, tail[0] px long, up to tail[1] as it flares. It flares
+    // within near px of a sun's edge. cols: its tail from head to end (an ore-rich one has its own, PALETTE.oreMeteors)
+    sun: { near: 230, tail: [28, 72], cols: ["#ffffff", "#fff6e2", "#eadcc0", "#b9aa8e", "#6e6556"] },
+    // THE STAR SHARD (neutron star waves): it passes the star pass[0..1] px off and curves round it. bend: how hard (px; keep it under
+    // a third of pass[0], or the star would catch it). It never turns more than turnMax radians in all. cols: as above
+    shard: { pass: [85, 125], bend: 28, turnMax: 2.4, cols: ["#ffffff", "#ffffff", "#d8e6f6", "#93a8c4", "#4a5a74"] },
+    // THE COURIER: an unarmed Vetch ship that comes in the place of a wave's first fast meteor. It carries more iridium than
+    // one, and later fast meteors stay away until that is made up, so a run holds the same iridium in all.
+    //   chance    odds one comes this wave, by waves since the last one (as above); never on a boss's wave
+    //   gems, hp  the iridium it carries, and the hits it takes: each hit knocks one piece loose, the last one drops the rest
+    //   speed, stay     px/s while it cruises, and s before it leaves by itself
+    //   top, run        px/s once it runs, and s it keeps running round the field before it leaves for good
+    //   hear, see, shy  px: it runs from a shot of yours this near, one coming straight at it, or your ship
+    //   turn, accel, weave, margin   rad/s, px/s/s, radians it swings to each side as it runs, px it keeps from the edges
+    courier: {
+      fromWave: 3, chance: [0, 0.3, 0.5, 1], gems: 3, hp: 3, points: 1500, xp: 6,
+      speed: 58, stay: 12, top: 138, run: 7, hear: 44, see: 130, shy: 46, turn: 3.2, accel: 260, weave: 0.35, margin: 34,
+      lore: "THE HIVE TRADES IN IRIDIUM TOO. COURIERS CARRY IT BETWEEN NESTS IN SOFT SACS UNDER THE SHELL, TOO HEAVY TO LEAVE ROOM FOR A STING. THEY WERE BRED TO DO ONE THING ELSE, AND THAT IS RUN.",
+      weak: [
+        "UNARMED AND HARMLESS. FLY INTO IT AND ITS CARGO IS YOURS.",
+        "IT CRUISES UNTIL A SHOT OR A SHIP COMES CLOSE. MAKE THE FIRST SHOT COUNT.",
+        "EVERY HIT KNOCKS IRIDIUM LOOSE, AND IT RUNS. CHASE IT INTO A CORNER BEFORE IT LEAVES.",
+      ],
+    },
   },
   // b62 LARVAE (were Flitters; ids stay "flitter"): Vetch swarmlings in a tight clump (pack px between
   // neighbours) that drifts on smooth noise. One hit pops a larva and it bursts every larva within popR px,

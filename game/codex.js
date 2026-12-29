@@ -19,6 +19,7 @@ const CODEX = [
   cxEntry("vetch", "ALIEN SPECIES", ENEMY_DATA.vetch.name, ENEMY_DATA.vetch.col, ENEMY_DATA.vetch),
   ...CODEX_CASTES.map(k => cxEntry("caste." + k, "ALIEN CASTE", ENEMIES[k].name, cxCol(k), ENEMIES[k], ENEMIES[k].sprite + "0")),
   cxEntry("larva", "ALIEN YOUNG", "LARVA", cxCol("flitter"), FLIT, "flit0"),
+  cxEntry("courier", "ALIEN RUNNER", "COURIER", cxCol("courier"), COMET.courier, "courier"),
   cxEntry("formation", "ALIEN FORMATION", "COMMANDER", "#ffd23a", ENEMY_DATA.formation),
   ...ELITE.affixes.map(a => cxEntry("elite." + a.id, "ELITE ALIEN", a.name + " ELITE", a.col, a)),
   ...AREAS.types.map(a => cxEntry("area." + a.id, "AREA", a.name, a.col, a, "", 1)),
