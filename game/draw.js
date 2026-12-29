@@ -329,10 +329,10 @@ function drawShot(s, p) {
   if (FINE > 1 && L.style !== "missile" && L.style !== "hole" && !s.nvFx) { drawFineShot(s.x, s.y, s.vx, s.vy, L.style, L, s.look, p); return; }   // engine/fine.js
   draw(s, snap(s.x), snap(s.y) + TOP, L, p);
 }
-// the fast meteor: a tapering hot trail; an ore-rich one glows blue and sparks over its surface
+// the fast meteor: a tapering hot trail; an ore-rich one glows in its own colors (c.cols) and sparks over its surface
 function drawComet(c, p) {
   const n = c.trail.length, sp = Math.hypot(c.vx, c.vy) || 1, nx = -c.vy / sp, ny = c.vx / sp;
-  const hot = c.ore ? COMET_BLUE : ["#ffffff", "#ffffff", p.rockHi, p.rockHi, p.rock];
+  const hot = c.ore ? c.cols : ["#ffffff", "#ffffff", p.rockHi, p.rockHi, p.rock];
   for (let i = n - 1; i >= 0; i--) {
     const [tx, ty] = c.trail[i], f = i / n;                   // 0 at the head, 1 at the tail
     const w = c.ore ? (f < 0.3 ? 2 : f < 0.65 ? 1 : 0) : (f < 0.35 ? 1 : 0);
@@ -344,21 +344,21 @@ function drawComet(c, p) {
     }
   }
   const x = Math.round(c.x), y = Math.round(c.y) + TOP;
-  if (c.ore) {                                                   // a soft blue halo
-    ctx.globalAlpha = 0.18 + 0.08 * Math.sin(time * 18); ctx.fillStyle = "#3fa8ff";
-    if (FINE > 1) { fineDisc(c.x, c.y, 7, "#3fa8ff"); ctx.globalAlpha = 0.3; fineDisc(c.x, c.y, 5, "#7fe0ff"); }
+  if (c.ore) {                                                   // a soft halo
+    ctx.globalAlpha = 0.18 + 0.08 * Math.sin(time * 18); ctx.fillStyle = c.cols[3];
+    if (FINE > 1) { fineDisc(c.x, c.y, 7, c.cols[3]); ctx.globalAlpha = 0.3; fineDisc(c.x, c.y, 5, c.cols[2]); }
     else {
       ctx.fillRect(x - 6, y - 4, 13, 9); ctx.fillRect(x - 4, y - 6, 9, 13);
-      ctx.globalAlpha = 0.3; ctx.fillStyle = "#7fe0ff"; ctx.fillRect(x - 4, y - 3, 9, 7); ctx.fillRect(x - 3, y - 4, 7, 9);
+      ctx.globalAlpha = 0.3; ctx.fillStyle = c.cols[2]; ctx.fillRect(x - 4, y - 3, 9, 7); ctx.fillRect(x - 3, y - 4, 7, 9);
     }
   }
   ctx.globalAlpha = 1;
   const img = rockSprite(8, c.seed, Math.floor(c.spin), p, true);
   drawCentered(img, c.x, c.y);
-  if (c.ore) for (let k = 0; k < 3; k++) {                       // blue sparks crawling over its surface
+  if (c.ore) for (let k = 0; k < 3; k++) {                       // sparks crawling over its surface
     if (Math.random() < 0.35) continue;
     const a = rnd(0, Math.PI * 2), r = rnd(0, 3.5);
-    ctx.fillStyle = COMET_BLUE[(Math.random() * 3) | 0]; pip(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r + TOP, 1);
+    ctx.fillStyle = c.cols[(Math.random() * 3) | 0]; pip(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r + TOP, 1);
   }
 }
 // the background stars and the meteors of one sector, shifted by (ox, oy) and clipped to the field

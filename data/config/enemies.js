@@ -592,7 +592,7 @@ const ENEMY_DATA = {
     resend: [3, 5],                                    // one that smashes into a big meteor is sent again after this many seconds (not once the wave is won)
     delay: [4, 13],                                    // seconds into the wave it comes
     gems: 1, oreGems: 2,                               // iridium it leaves when it is shot down; oreGems: an ore-rich
-                                                       // one, with a glowing trail and blue sparks (odds: the gemChance stat x the area's gems)
+                                                       // one, with a glowing colored trail and sparks (odds: the gemChance stat x the area's gems)
     bossDamage: 4,                                     // hits it does to the Harrow on the way through
     smash: { rock: 3, raider: 3, flitter: 5, boss: 3 }, // px of reach it smashes through (added to each one's size)
   },
