@@ -30,6 +30,7 @@ function buildClean(v, ship) {
   const b = buildNew(ship);
   let n = 0;
   for (const s of FIT_SLOTS) if (v && partFits(v[s], ship, s) && (!FIT_PART[v[s]].legend || ++n <= SHIP_PARTS.legendMax)) b[s] = v[s];
+  if (v && Array.isArray(v.orbs)) b.orbs = orbClean(v.orbs);
   return b;
 }
 function partLevelsClean(v) {
@@ -51,6 +52,22 @@ function fitClean(v, ship) {                         // a run's saved fit for th
 // what a ship is fitted with: the Shipyard's parts, or this run's on the ship you fly; null on ships without parts
 const yardFit = id => FIT_SHIPS.includes(id) ? fitOf(yard[id]) : null;
 const shipFit = h => !h ? null : state !== "title" && prRun.fit && fitShip(prRun.fit) === h.id ? prRun.fit : yardFit(h.id);
+// ---------- orbiters on a ship with parts ----------
+// A build keeps its orbiters in `orbs`, a list of classes; a run keeps the ones it launched with (prRun.orb).
+const ORB_SHOP = SHIP_PARTS.orbiters, ORB_ITEM = Object.fromEntries(ORB_SHOP.map(o => [o.id, o]));
+let orbOwned = {};                 // { class: 1 } of the orbiters you bought, for every ship with parts
+const orbOwns = id => fitTry || !!orbOwned[id];
+const orbOpen = id => fitTry || !ORB_ITEM[id].ship || shipOwned(ORB_ITEM[id].ship);
+const orbCount = (list, id) => list.filter(c => c === id).length;
+// a saved list with anything unknown, or more than allowed of one kind, left out
+const orbClean = v => (Array.isArray(v) ? v : []).reduce((out, id) => { if (ORB_ITEM[id] && orbCount(out, id) < (ORB_ITEM[id].max || MAX_ORBITERS) && out.length < MAX_ORBITERS) out.push(id); return out; }, []);
+const orbSlots = fit => { const h = SHIPS.find(h => h.id === fitShip(fit)); return Math.min(MAX_ORBITERS, computeStats({ ship: h, fit }).orbiterSlots); };
+// the orbiters of a design's picked build that fit in its slots; fit: with these parts instead
+const orbsOf = (d, fit = fitOf(d)) => orbClean(d.builds[d.build].orbs).filter(orbOwns).slice(0, orbSlots(fit));
+const yardOrbs = id => orbsOf(yard[id]);
+// the orbiters ship h flies with: its own list, or the ones fitted in the Shipyard
+const orbitersOf = h => !h ? [] : !FIT_SHIPS.includes(h.id) ? h.orbiters || [] : state !== "title" && prRun.fit && fitShip(prRun.fit) === h.id ? prRun.orb || [] : yardOrbs(h.id);
+
 // the boon levels a fit adds to the ship's own
 function fitBoons(fit) {
   const out = {};
@@ -143,12 +160,43 @@ function fitRack(a, side, at) {
 const fitGuides = fit => Object.assign({}, SHIPYARD.ships[fitShip(fit)], ...FIT_ART.map(s => FIT_PART[fit[s][0]].guides));
 
 // ---------- the PARTS page ----------
-const LEGEND_COL = "#ffd23a";
+const LEGEND_COL = "#ffd23a", ORB_TAB = "orbiters";
 let partSlot = FIT_SLOTS[0], partPick = "", partPage = 0;          // the slot shown, the part tapped in it ("" = the fitted one), and the page when they don't all fit
 const partsData = () => yard[yardShip];
 const partShown = () => partPick && partFits(partPick, yardShip, partSlot) ? partPick : fitOf(partsData())[partSlot][0];
+const orbShown = () => ORB_ITEM[partPick] ? partPick : ORB_SHOP[0].id;      // the orbiter tapped on the ORBS tab
+const partTryFit = () => partSlot === ORB_TAB ? fitOf(partsData()) : fitWith(fitOf(partsData()), partShown());      // the parts fitted, with the one tapped
+// the orbiters to try with it: on the ORBS tab the one tapped joins them, or takes the last one's place
+function partTryOrbs() {
+  const fit = partTryFit(), list = orbsOf(partsData(), fit), id = orbShown(), n = orbSlots(fit);
+  if (partSlot !== ORB_TAB || !n || orbCount(list, id)) return list;
+  return [...list.slice(0, n - 1), id];
+}
+// why this orbiter can't be added to the ship now ("" = it can)
+function orbBlock(id) {
+  const n = orbSlots(fitOf(partsData())), list = orbsOf(partsData()), max = ORB_ITEM[id].max;
+  return !n ? "NO SLOTS" : max && orbCount(list, id) >= max ? max + " AT MOST" : list.length >= n ? "SLOTS FULL" : "";
+}
+function orbSet(list) {
+  yardChange(d => { d.builds[d.build] = { ...d.builds[d.build], orbs: list }; });
+  statsDirty();
+}
+const orbAdd = id => orbSet([...orbsOf(partsData()), id]);
+function orbRemove(id) {
+  const list = orbsOf(partsData());
+  list.splice(list.lastIndexOf(id), 1);
+  orbSet(list);
+}
+// buys an orbiter, and fits it if there is room
+function orbBuy(id) {
+  if (!shipOwned(yardShip) || orbOwns(id) || !orbOpen(id) || !pay({ gems: SHIP_PARTS.orbiterPrice, from: "vault" }, "orbiter." + id)) { beep(160, 0.1); return; }
+  orbOwned[id] = 1; yardSave(); statMile("orbiter", id, 1);
+  if (!orbBlock(id)) orbAdd(id);
+  beep(880, 0.08); beep(1318, 0.12);
+}
 function partFit(id) {
-  yardChange(d => { d.builds[d.build] = Object.fromEntries(Object.entries(fitWith(fitOf(d), id)).map(([s, q]) => [s, q[0]])); });
+  const was = partsData().builds[partsData().build].orbs;
+  yardChange(d => { d.builds[d.build] = Object.fromEntries(Object.entries(fitWith(fitOf(d), id)).map(([s, q]) => [s, q[0]])); if (was) d.builds[d.build].orbs = was; });
   mileParts();
   statsDirty();
 }
@@ -161,26 +209,60 @@ function partBuy(id) {
   statsDirty(); beep(lv ? 988 : 880, 0.08); beep(1318, 0.12);
 }
 function partsButtons(L, add) {
-  const B = L.body, d = partsData(), fit = fitOf(d), id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id;
+  const B = L.body, d = partsData(), fit = fitOf(d), orbs = partSlot === ORB_TAB;
   const h = L.wide ? Math.max(L.btn, Math.round(B.h * 0.1)) : Math.round((B.h - 2 * L.g) / 3), rowAt = y => ({ x: B.x, y, w: B.w, h });
   const foot = L.wide ? 2 : 1, cards = { x: B.x, y: B.y + h + L.g, w: B.w, h: B.h - (h + L.g) * (1 + foot) }, end = B.y + B.h - h;
-  SHIP_PARTS.slots.forEach((s, i) => add(yardCell(rowAt(B.y), FIT_SLOTS.length, 1, i, L.g), () => { partSlot = s.id; partPick = ""; partPage = 0; beep(660); }, { label: s.name, on: partSlot === s.id }));
+  const tabs = [...SHIP_PARTS.slots, { id: ORB_TAB, name: "ORBS" }];
+  // as wide as their names need, so all of them stay readable; the same width where the short ones would get too small to tap
+  const row = rowAt(B.y), tw = tabs.map(s => textWidth(s.name, US)), pad = (row.w - L.g * (tabs.length - 1) - tw.reduce((a, b) => a + b)) / tabs.length, own = pad >= 6 && pad + Math.min(...tw) >= L.btn;
+  const tabAt = i => { if (!own) return yardCell(row, tabs.length, 1, i, L.g); const x = Math.round(row.x + tw.slice(0, i).reduce((a, b) => a + b + pad + L.g, 0)); return { ...row, x, w: Math.round(row.x + tw.slice(0, i + 1).reduce((a, b) => a + b + pad + L.g, 0)) - L.g - x }; };
+  tabs.forEach((s, i) => add(tabAt(i), () => { partSlot = s.id; partPick = ""; partPage = 0; beep(660); }, { label: s.name, on: partSlot === s.id }));
+  // the builds, then what to do with the part shown: FIT or BUY, and LEVEL UP
+  const builds = L.wide ? rowAt(end - h - L.g) : { ...rowAt(end), w: Math.round((B.w - 2 * L.g) * 0.43) };
+  const acts = L.wide ? rowAt(end) : { ...rowAt(end), x: builds.x + builds.w + L.g, w: B.w - builds.w - L.g };
+  d.builds.forEach((b, i) => add(yardCell(builds, d.builds.length, 1, i, L.g), () => { yardChange(q => { q.build = i; }); if (!orbs) partPick = ""; statsDirty(); beep(880); }, { label: "BUILD " + (i + 1), on: d.build === i }));
+  const rich = n => prBankN >= n, mine = shipOwned(yardShip);         // parts wait until the ship is yours
+  if (orbs) { orbButtons(L, add, cards, acts, rich, mine); return; }
+  const id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id;
   const all = fitChoices(yardShip, partSlot), n = all.length > 4 ? 3 : L.wide ? 2 : 4, paged = !L.wide && all.length > 4, cols = paged ? 4 : n;       // more than four on a small panel: three at a time, and MORE
   const list = paged ? all.slice(partPage * n, partPage * n + n) : all;
   if (paged) add(yardCell(cards, cols, 1, 3, L.g), () => { partPage = (partPage + 1) % Math.ceil(all.length / n); beep(660); }, { label: "MORE" });
   list.forEach((p, i) => add(yardCell(cards, cols, L.wide ? n : 1, i, L.g), () => { partPick = p.id; beep(740); },
     { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partLevel(p.id) ? "OWNED" : legendOpen(p.id) ? partPrice(p.id) + " " + CURRENCY : "LOCKED", legend: !!p.legend, locked: !partLevel(p.id) && !legendOpen(p.id), pips: p.grow && partLevel(p.id), owned: partLevel(p.id) > 0, gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === yardShip), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
-  // the builds, then what to do with the part shown: FIT or BUY, and LEVEL UP
-  const builds = L.wide ? rowAt(end - h - L.g) : { ...rowAt(end), w: Math.round((B.w - 2 * L.g) * 0.43) };
-  const acts = L.wide ? rowAt(end) : { ...rowAt(end), x: builds.x + builds.w + L.g, w: B.w - builds.w - L.g };
-  d.builds.forEach((b, i) => add(yardCell(builds, d.builds.length, 1, i, L.g), () => { yardChange(q => { q.build = i; }); partPick = ""; statsDirty(); beep(880); }, { label: "BUILD " + (i + 1), on: d.build === i }));
-  const rich = n => prBankN >= n, mine = shipOwned(yardShip);         // parts wait until the ship is yours
   const open = legendOpen(id), full = lv && !on && legendFull(fit, id);
   add(yardCell(acts, 2, 1, 0, L.g), () => { if (!lv) partBuy(id); else if (full) beep(160, 0.1); else if (!on) { partFit(id); beep(1180); } },
     full ? { label: SHIP_PARTS.legendMax + " LEGENDARY AT MOST", off: true } : lv ? { label: on ? "FITTED" : "FIT", off: on, go: !on }
       : { label: open ? "BUY: " + partPrice(id) : "LOCKED", off: !open || !mine || !rich(partPrice(id)), go: open });
   add(yardCell(acts, 2, 1, 1, L.g), () => partBuy(id),
     !FIT_PART[id].grow ? { label: "NO LEVELS", off: true } : lv >= FIT_MAX ? { label: "MAX LEVEL", off: true } : { label: lv ? "LEVEL UP: " + SHIP_PARTS.levelPrice : "LEVEL UP", off: !mine || !lv || !rich(SHIP_PARTS.levelPrice), go: true });
+}
+// the ORBS tab: a card for each kind, then BUY or ADD, and REMOVE
+function orbButtons(L, add, cards, acts, rich, mine) {
+  const list = orbsOf(partsData()), id = orbShown(), have = orbOwns(id), open = orbOpen(id), no = orbBlock(id), n = orbCount(list, id);
+  ORB_SHOP.forEach((o, i) => { const k = orbCount(list, o.id), own = orbOwns(o.id);
+    add(yardCell(cards, ORB_SHOP.length, 1, i, L.g), () => { partPick = o.id; beep(740); },
+      { label: o.name, orb: o.id, sub: k > 1 ? k + " FITTED" : k ? "FITTED" : own ? "OWNED" : orbOpen(o.id) ? SHIP_PARTS.orbiterPrice + " " + CURRENCY : "LOCKED", owned: own, locked: !own && !orbOpen(o.id), on: id === o.id }); });
+  add(yardCell(acts, 2, 1, 0, L.g), () => { if (!have) orbBuy(id); else if (no || !mine) beep(160, 0.1); else { orbAdd(id); beep(1180); } },
+    have ? { label: no || "ADD", off: !!no || !mine, go: !no } : { label: open ? "BUY: " + SHIP_PARTS.orbiterPrice : "LOCKED", off: !open || !mine || !rich(SHIP_PARTS.orbiterPrice), go: open });
+  add(yardCell(acts, 2, 1, 1, L.g), () => { if (!n) beep(160, 0.1); else { orbRemove(id); beep(440); } }, { label: "REMOVE", off: !n });
+}
+// what drawPartInfo writes about the orbiter tapped, in the same form as partCompare
+function orbInfo() {
+  const id = orbShown(), o = ORB_ITEM[id], c = ORB_CLASSES[id], h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), st = computeStats({ ...shipBuild(h), fit }), n = orbSlots(fit), used = orbsOf(partsData(), fit).length;
+  const more = !n && orbSlots(fitWith(fit, fit.core[0], Math.max(2, fit.core[1]))), rows = [["SLOTS IN USE", null, used + "/" + n, n ? null : false]];
+  if (c.power) rows.push(["SHIELD BACK IN", null, Math.round(c.cooldown * st.orbiterCooldown / c.charge) + " S", null]);
+  if (orbFires(c)) rows.push(["SHOTS A SECOND", null, (statBase("orbiterGap") / (c.fireRate * st.orbiterGap)).toFixed(1), null], ["RANGE", null, String(Math.round(c.range * st.orbiterRange / statBase("orbiterRange"))), null]);
+  return { title: o.name + " ORBITER", note: orbOwns(id) ? "OWNED, FOR BOTH SHIPS" : orbOpen(id) ? "COSTS " + SHIP_PARTS.orbiterPrice + " " + CURRENCY : "LOCKED", rows,
+    about: !orbOpen(id) ? "BUILD THE " + SHIPS.find(h => h.id === o.ship).name + " TO UNLOCK IT" : !n ? (more ? "LEVEL UP YOUR CORE TO 2 FOR " + more + " SLOT" + (more > 1 ? "S" : "") : "THIS CORE HAS NO ORBITER SLOTS") : o.about };
+}
+// the deck's ship with these orbiters round it, on the rim of its pad; on the ORBS tab a free slot is an empty ring
+function drawPadOrbs(P, p) {
+  const list = partTryOrbs(), n = partSlot === ORB_TAB ? orbSlots(partTryFit()) : list.length, k = Math.max(1, Math.round(P.k * 0.7)), R = Math.min(P.r - 3, P.ship.x - 2 * k);
+  for (let i = 0; i < n; i++) {
+    const a = time * ORB.spin * 0.35 + i * Math.PI * 2 / n, x = P.ship.x + Math.cos(a) * R, y = P.ship.y + Math.sin(a) * R;
+    if (list[i]) { const img = sprite(ORB_CLASSES[list[i]].sprite, p, false, true), w = img.width / img.fine * k, h = img.height / img.fine * k; ctx.drawImage(img, snap(x - w / 2), snap(y - h / 2), w, h); }
+    else { ctx.strokeStyle = "#62eaff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 1.6 * k, 0, Math.PI * 2); ctx.stroke(); }
+  }
 }
 // the deck on this page: the ship's pad, and a box for the part's stats beside or under it.
 // On a deck too low for the button that shows the other ship (yardSwap), that button goes under a smaller pad: swap is its place then.
@@ -215,9 +297,9 @@ function partCompare() {
     rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [held ? null : shipRating(was, h, w0), shipRating(now, h, w1)] };
 }
 function drawPartInfo(R) {
-  const C = partCompare();
+  const C = partSlot === ORB_TAB ? orbInfo() : partCompare();
   let ts = US, about, lines;
-  const fit = () => { about = C.about ? wrapText([C.about], Math.floor((R.w - 12) / (4 * ts))) : []; lines = 5 + Math.max(C.rows.length, 1 - about.length) + about.length; };
+  const fit = () => { about = C.about ? wrapText([C.about], Math.floor((R.w - 12) / (4 * ts))) : []; lines = (C.rating ? 5 : 4) + Math.max(C.rows.length, 1 - about.length) + about.length; };
   fit();
   while (ts > 1 && (lines * 8 * ts > R.h - 8 || Math.max(textWidth(C.title, ts) + textWidth("0000", ts) + 12, 40 * 4 * ts) > R.w - 12)) { ts--; fit(); }
   const step = Math.min(11 * ts, Math.floor((R.h - 4) / lines)), x = R.x + 6, x1 = R.x + R.w - 6;
@@ -237,6 +319,7 @@ function drawPartInfo(R) {
   };
   C.rows.forEach(r => row(...r));
   if (!C.rows.length && !about.length) text("SAME STATS", x, y += step, "#aab8ca", ts);
+  if (!C.rating) return;
   y += Math.round(step * 0.4);
   row("RATING", C.rating[0] === null ? null : String(C.rating[0]), String(C.rating[1]), C.rating[0] === null || C.rating[0] === C.rating[1] ? null : C.rating[1] > C.rating[0]);
 }

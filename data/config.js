@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 218,
+	balance: 219,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -81,6 +81,7 @@ const NOVA_CONFIG = {
 		orbiterRange: { base: 115, min: 20 }, // px
 		orbiterShotSpeed: { base: 230, min: 60 }, // px/s
 		orbiterCooldown: { base: 1, min: 0.2 }, // x a power orbiter's cooldown (shield recharge)
+		orbiterSlots: { base: 0, min: 0, round: "round" }, // orbiters a ship with parts can carry (data/parts.js); other ships have their own list
 		// salvage
 		gemChance: { base: 0.3, min: 0, max: 1 }, // chance a fast meteor is ore-rich, so it leaves more iridium (ENEMY_DATA.comets oreGems)
 		gemPoints: { base: 500, min: 0, round: "round" },
@@ -150,6 +151,8 @@ const NOVA_CONFIG = {
 		{ id: "orbrange", mods: { orbiterRange: { pct: 0.01 } }, max: 100, name: "ORBITER OPTICS", icon: "orbit", rar: 0, card: 5, lines: ["+5% ORBITER", "RANGE"] },
 		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.01 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
 
+		{ id: "orbslot", mods: { orbiterSlots: { add: 1 } }, max: 4, name: "ORBITER BAY", icon: "orbit", rar: 1, lines: ["+1 ORBITER", "SLOT"] }, // only for parts: other ships have no slots
+
 		// salvage
 		{ id: "gemluck", mods: { gemChance: { pct: 0.20 }, gemPoints: { add: 80 } }, max: 10, name: "SALVAGE LUCK", icon: "gem", rar: 0, lines: ["+20% ORE-RICH", "COMETS"] },
 		{ id: "salvage", mods: { gemLife: { add: 5 }, gemPickup: { add: 0.5 } }, max: 6, name: "SALVAGE BAY", icon: "gem", rar: 0, lines: ["LOOT LASTS LONGER", "WIDER PICKUP"] },
@@ -164,7 +167,8 @@ const NOVA_CONFIG = {
 	// { boonId: level } and its orbiters. Its id and hull class are in shipIds (section 12), by name.
 	//   orbiters  up to 4 orbiters (types and levels in data/enemies.js), all
 	//             launched with the ship: ["attack1", "breaker1"], ["shield2", "shield2"]...
-	//             Each does its own job; there are no pair bonuses.
+	//             Each does its own job; there are no pair bonuses. The SPARROW and the CONDOR have none here:
+	//             theirs are bought and fitted in the SHIPYARD, in slots their core gives (data/parts.js)
 	//   growth    x how much this ship gains from mastery perks,
 	//             on the growth stats only (see growth in section 6). 1 = normal.
 	//   unlock    how you get a ship without a blueprint: { ship: the one you must have built, price: vault iridium }
@@ -192,7 +196,7 @@ const NOVA_CONFIG = {
 	//                 pieces crumble), surge (ability size and time), orbrate (orbiter fire rate), orbrange (orbiter range),
 	//                 recharge (orbiter shields come back)
 	//   whole steps:  barrel (+1 shot on screen), novac (+1 ability use held), compact (hitbox 0.1 px smaller),
-	//                 gemluck, salvage, bounty, reserve (+1 spare ship)
+	//                 gemluck, salvage, bounty, reserve (+1 spare ship), orbslot (+1 orbiter slot, for parts)
 	//   on or off:    pierce, shield (1 = has it)
 	// Exact numbers for each are in section 2.
 	// ===================================================================
@@ -208,13 +212,12 @@ const NOVA_CONFIG = {
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
 			boons: { barrel: 1, shield: 1, fuel: 30, refill: 30 },
-			sprite: "ship_sparrow9",
-			orbiters: ["shield1"]
+			sprite: "ship_sparrow9"
 		},
 
 		// CONDOR: the Sparrow's heavy counterpart, on the Aegis's design. Its mass (heavy, see physics) makes it slower to
 		// pick up speed and to stop or change direction; top speed and turning are the Sparrow's. It has its
-		// own shield and a level II shield drone from the start; its parts add the rest (data/parts.js)
+		// own shield from the start; its parts add the rest, with one orbiter slot more than the Sparrow's (data/parts.js)
 		{
 			name: "CONDOR",
 			unlock: { ship: "hull_bulwark", price: 14 },
@@ -225,8 +228,7 @@ const NOVA_CONFIG = {
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
 			boons: { barrel: 2, shield: 1, fuel: 40, refill: 20 },
-			sprite: "ship_condor",
-			orbiters: ["shield2"]
+			sprite: "ship_condor"
 		},
 
 		{
@@ -277,7 +279,7 @@ const NOVA_CONFIG = {
 			wingman: "wing",
 			boons: { engine: 3, velocity: 4, barrel: 3, pierce: 1, shield: 1, recharge: -50, novac: 1, chain: 15 },
 			sprite: "ship_arrowLarge2",
-			orbiters: ["shield2", "shield2"]
+			orbiters: ["shield2", "attack2"]
 		},
 
 		{
@@ -315,7 +317,7 @@ const NOVA_CONFIG = {
 			wingman: "wingPulse",
 			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
 			sprite: "ship_arrow",
-			orbiters: ["shield2", "shield2"]
+			orbiters: ["shield2", "attack2"]
 		},
 	],
 
@@ -2094,7 +2096,7 @@ const NOVA_CONFIG = {
 	// shipLore: each ship's story, shown on its LORE page in the Hangar
 	shipLore: {
 		// SPARROW
-		hull_sparrow: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, ONE SHIELD DRONE, AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY, AND A SKYLARK BOLT UNDER EACH WING. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT.",
+		hull_sparrow: "THE SPARROW IS THE FIGHTER EVERY NOVA PILOT LEARNS ON, AND THE MOST COMMON FRAME IN THE FLEET. IT HAS NO SPECIAL GIFT: A SOUND HULL, HONEST ENGINES, A SHIELD THAT TAKES THE FIRST HIT, AN AUTOCANNON THAT FIRES STRAIGHT, FAR AND RELIABLY, AND A SKYLARK BOLT UNDER EACH WING. VETERANS STILL KEEP ONE IN THE HANGAR. A SPARROW NEVER SURPRISES ITS PILOT, AND IN THE BELT THAT IS WORTH A LOT.",
 
 		// CONDOR
 		hull_condor: "WHEN THE LAST AEGIS LEFT THE YARD, ITS BUILDERS ASKED WHAT A SPARROW WOULD BE IF IT NEVER HAD TO DODGE. THE CONDOR IS THE ANSWER: AEGIS PLATE ON A FRAME WITH OPEN MOUNTS, SO A PILOT CAN SWAP ITS NOSE, CORE, WINGS AND ENGINES AS FREELY AS A SPARROW'S. IT IS SLOW TO START AND SLOW TO TURN. ITS SIEGE CANNON CRACKS ROCK, ITS THUNDERBIRDS CLEAR WHAT IS LEFT, AND NO TWO IN THE FLEET LOOK ALIKE.",
@@ -2109,7 +2111,7 @@ const NOVA_CONFIG = {
 		hull_wisp: "THE SMALLEST FRAME IN THE FLEET, AND THE MOST DANGEROUS UP CLOSE. PULSE STRIPS OUT EVERYTHING ELSE: NO DRONES, A SHORT-RANGE TWIN LASER AND A HULL SO COMPACT THAT SHOTS SLIP RIGHT PAST IT. WHAT IS LEFT IS A REACTOR THAT HOLDS EXTRA NOVA CHARGE AND A GUN THAT CYCLES FASTER THAN ANY OTHER. ITS PILOTS DIVE INTO THE THICK OF A FIELD, CRACK THE BIGGEST ROCKS APART AND ARE GONE BEFORE THE PIECES SETTLE. IT REWARDS NERVE AND PUNISHES HESITATION.",
 
 		// AEGIS
-		hull_bulwark: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND TWO LEVEL II SHIELD DRONES KEEP THAT SHIELD CHARGED. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE LOOSE ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT.",
+		hull_bulwark: "WHEN A CONVOY HAS TO GET THROUGH, THE FLEET SENDS AN AEGIS AHEAD OF IT. ITS ARMOR IS LAYERED THREE PLATES DEEP, ITS SHIELD SHRUGS OFF THE FIRST BLOW OF EVERY WAVE, AND A LEVEL II SHIELD DRONE CHARGES THAT SHIELD AGAIN WHILE AN ATTACK DRONE COVERS IT. THE REPEATER UNDER ITS NOSE NEVER GOES QUIET, AND ITS ROUNDS PIERCE LOOSE ROCK. ALL THAT ARMOR MAKES IT HEAVY, BUT AN AEGIS DOES NOT NEED TO DODGE WHAT IT CAN SIMPLY OUTLAST. ITS PILOTS ARE ALWAYS THE LAST TO LEAVE A FIGHT.",
 
 		// STARFORGE
 		hull_hauler: "A MINING HAULER THAT NEVER MEANT TO BE A WARSHIP. STARFORGE CREWS CUT ORE FROM THE BELT AND PRY THE IRIDIUM OUT OF IT ON BOARD, AND THE WHOLE FLEET RUNS ON WHAT THEY BRING HOME. ITS MINING LASER SPLITS ROCK, TWO LEVEL II BREAKERS CLEAR A PATH AHEAD, AND A WIDE SALVAGE BAY PULLS IN IRIDIUM OTHER SHIPS WOULD MISS. IT IS THE SLOWEST FRAME IN THE FLEET. ALIENS LEARN, USUALLY TOO LATE, THAT SLOW DOES NOT MEAN DEFENSELESS.",

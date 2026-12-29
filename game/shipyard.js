@@ -22,6 +22,7 @@ function yardLoad() {
   try { s = JSON.parse(localStorage.getItem(YARD_KEY) || "null"); } catch (e) {}
   yard = {}; yardUndo.length = 0; yardArts.clear();
   partLevels = partLevelsClean(s && s.parts);
+  orbOwned = {}; for (const o of ORB_SHOP) if (s && s.orbs && s.orbs[o.id]) orbOwned[o.id] = 1;
   for (const id in SHIPYARD.ships) {
     const d = yard[id] = yardNew(id), v = s && s.ships && s.ships[id];
     if (!v || typeof v !== "object") continue;
@@ -32,7 +33,7 @@ function yardLoad() {
     if (d.builds) { d.builds = d.builds.map((b, i) => buildClean(Array.isArray(v.builds) && v.builds[i], id)); d.build = clamp(v.build | 0, 0, d.builds.length - 1); }
   }
 }
-function yardSave() { try { saveItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels })); } catch (e) {} }
+function yardSave() { try { saveItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels, orbs: orbOwned })); } catch (e) {} }
 
 // ---------- a design's art ----------
 const yardStripes = id => { if (SHIPYARD.ships[id].ally) return allyRank(allyOfSprite(id).id); const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
@@ -206,7 +207,7 @@ function yardButtons(L) {
   const flying = prShop.s2 === yardShip, F = i => yardCell(L.foot, 4, 1, i, L.g);
   add(F(0), () => { yardOpen = false; beep(660); }, { label: "BACK" });
   add(F(1), () => { if (!yardUndo.length) return; const u = yardUndo.pop(); yard[u.id] = u.d; yardSave(); yardSelect(u.id); partPick = ""; statsDirty(); beep(440); }, { label: "UNDO", off: !yardUndo.length });
-  add(F(2), () => { beep(1180); startTestFlight(SHIPS.find(h => h.id === yardShip), yardTab === "PARTS" ? fitWith(fitOf(yard[yardShip]), partShown()) : null, yardSel === yardShip ? null : yardTestAlly()); }, { label: "TEST" });   // with the part or the bolt tapped, bought or not
+  add(F(2), () => { beep(1180); startTestFlight(SHIPS.find(h => h.id === yardShip), yardTab === "PARTS" ? partTryFit() : null, yardSel === yardShip ? null : yardTestAlly(), yardTab === "PARTS" ? partTryOrbs() : null); }, { label: "TEST" });   // with the part or the bolt tapped, bought or not
   const mine = SHIPS.find(h => h.id === yardShip), locked = !shipOwned(yardShip), no = frameBlock(mine);
   add(F(3), () => {
     if (flying) { openPrep(); return; }
@@ -304,9 +305,9 @@ function drawYard(p) {
     ctx.globalAlpha = 0.45; ctx.drawImage(shade, x + o, y + o, s, s); ctx.globalAlpha = 1;
     ctx.drawImage(img, x, y, s, s);
   };
-  const fit = parts ? fitWith(fitOf(yard[yardShip]), partShown()) : undefined;        // the part tapped shows on the ship before it is bought or fitted
+  const fit = parts ? partTryFit() : undefined;        // the part tapped shows on the ship before it is bought or fitted
   for (const [q, id] of [[P.ship, yardShip], [P.ally, yardAlly]]) if (q) place(yardPic(id, yard[id], "", fit), yardPic(id, yard[id], "#060916", fit), q);
-  if (parts) drawPartInfo(P.info);
+  if (parts) { drawPadOrbs(P, p); drawPartInfo(P.info); }
   const ty = yardNameY(L);
   if (!parts || P.ship.y - P.r > ty + 7 * ts + 5) {     // not when a small deck's pad needs the room
     text(yardName(yardSel), D.x + 6, ty, "#ffffff", ts);
@@ -330,13 +331,16 @@ function drawYard(p) {
     } else if (b.pic) {
       const img = yardPic(yardSel, b.pic, "", b.fit), px = img.width / (FINE > 1 ? 3 : 1), s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / px * 3) / 3) * px;
       ctx.drawImage(img, snap(cx - s / 2), snap(r.y + 3 + (room - s) / 2), s, s);
+    } else if (b.orb) {
+      const img = sprite(ORB_CLASSES[b.orb].sprite, p, false, true), k = Math.max(1, Math.floor(Math.min(room, r.w - 8) / 7)), w = img.width / img.fine * k, h = img.height / img.fine * k;
+      ctx.drawImage(img, snap(cx - w / 2), snap(r.y + 3 + (room - h) / 2), w, h);
     } else if (b.chip) { ctx.fillStyle = b.chip; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, Math.max(4, room - 2)); }
     ctx.globalAlpha = 1;
     if (b.sub) {
-      text(b.sub, cx, r.y + r.h - 5 * fs - 3, b.sub === "FITTED" ? "#5dff8a" : b.owned || b.locked ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
+      text(b.sub, cx, r.y + r.h - 5 * fs - 3, /FITTED$/.test(b.sub) ? "#5dff8a" : b.owned || b.locked ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
       if (b.pips !== undefined) for (let i = 0; i < FIT_MAX; i++) { ctx.fillStyle = i < b.pips ? "#ffd23a" : "#29445a"; ctx.fillRect(r.x + 3, r.y + 3 + (FIT_MAX - 1 - i) * 3 * fs, 2 * fs, 2 * fs); }   // its level
     }
-    text(b.label, cx, b.pic || b.gun || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
+    text(b.label, cx, b.pic || b.gun || b.orb || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
   }
   if (yardTab === "BOLTS") drawBoltInfo(L, yardSel);
   if (yardTab === "RANK") drawAllyRank(yardSel, { ...L.body, h: Math.round(L.body.h / 3) - 2 });

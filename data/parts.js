@@ -13,6 +13,15 @@ const SHIP_PARTS = {
 	legendMax: 2,                   // legendary parts fitted at once
 	builds: 3,                      // saved builds
 
+	// ORBITERS (the ORBS tab): bought once for every ship with parts, then fitted in the slots a level 2 core gives (boon orbslot).
+	// id: a class in ENEMY_DATA.orbiters (data/enemies.js); ship: the ship you must have built first
+	orbiterPrice: 1,
+	orbiters: [
+		{ id: "shield1", name: "SHIELD", max: 1, about: "RECHARGES YOUR SHIELD AND BLOCKS ONE HIT" },      // max: this many on a ship at once
+		{ id: "attack1", name: "ATTACK", ship: "hull_dart", about: "SHOOTS ALIENS AND BLOCKS ONE HIT" },
+		{ id: "breaker1", name: "BREAKER", ship: "hull_hauler", about: "SHOOTS METEORS AND BLOCKS ONE HIT" }
+	],
+
 	slots: [
 		{ id: "nose", name: "NOSE" },
 		{ id: "core", name: "CORE" },
@@ -42,14 +51,17 @@ const SHIP_PARTS = {
 		surge: { name: "ABILITY SIZE", show: "percent" },
 		pierce: { name: "PIERCING", show: "yesno" },
 		gemChance: { name: "ORE-RICH", show: "percent" },
+		orbiterSlots: { name: "ORBITER SLOTS", show: "whole" },
 		orbiterCooldown: { name: "ORBITER WAIT", low: true, show: "percent" }
 	},
 
 	// THE PARTS, by ship and slot, the standard one first. Ids are unique across ships. Every pilot owns the standard parts.
-	// Every part of a slot is worth the same, so any fit of the same levels adds up to the same total: 80 points at level 5.
+	// Every part of a slot is worth the same, so any fit of the same levels adds up to the same total: 100 points at level 5.
 	//   a point   1% thrust, top speed or turning; 2% range, less drag, fuel, chain or recharge; half a compact step. novac or pierce: 10, gemluck: 2.5
 	//   level 1   0 points: a standard part adds nothing, the others take away as much as they add
 	//   a level   nose 3, core 3, wings 6, engine 6, guns 2. The mounts' extra shots (at) are the same on every mount, and not counted
+	//   level 2   a core adds 20 once (at): an orbiter slot is 10, and what is left goes into thrust and top speed. The Condor's cores
+	//             all have one slot more, which its heavy frame gets for free
 	//   legend    25 points more, with no weakness. The Nova Bolt (bolt) counts as those 25
 	//   shape     a part's pixels change the hitbox too: 0.1 px bigger = -2 points, which compact evens out
 	//   boons   what it adds at level 1, in boon levels (data/config.js, section 2); a standard part adds nothing yet
@@ -138,11 +150,11 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "core_standard", slot: "core", name: "STANDARD", standard: true,
-				grow: { engine: 1, velocity: 2 }
+				grow: { engine: 1, velocity: 2 }, at: { 2: { orbslot: 1, engine: 5, velocity: 5 } }
 			},
 			{
 				id: "core_reactor", slot: "core", name: "REACTOR",
-				boons: { engine: 10, range: -20 }, grow: { engine: 2, velocity: 1 },
+				boons: { engine: 10, range: -20 }, grow: { engine: 2, velocity: 1 }, at: { 2: { engine: 10, velocity: 10 } },
 				plain: { at: 3, rows: [
 					"...ACM...",
 					"...CWc...",
@@ -162,7 +174,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "core_charged", slot: "core", name: "CHARGED",
-				boons: { novac: 1, velocity: -10 }, grow: { engine: 2, velocity: 1 },
+				boons: { novac: 1, velocity: -10 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 2 } },
 				plain: { at: 3, rows: [
 					"...ABD...",
 					"...WBb...",
@@ -182,7 +194,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "core_plated", slot: "core", name: "PLATED",
-				boons: { compact: 5, velocity: -10 }, grow: { engine: 2, gyro: 1 },
+				boons: { compact: 5, velocity: -10 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 2 } },
 				plain: { at: 3, rows: [
 					"...WAD...",
 					"...ACD...",
@@ -203,7 +215,7 @@ const SHIP_PARTS = {
 			{
 				id: "core_pulse", slot: "core", name: "PULSE", legend: "hull_wisp",
 				about: "CHARGE REACTOR",
-				boons: { novac: 1, engine: 15 }, grow: { engine: 2, velocity: 1 },
+				boons: { novac: 1, engine: 15 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 1, engine: 5, velocity: 5 } },
 				plain: { at: 3, rows: [
 					"...MBD...",
 					"...BWb...",
@@ -226,7 +238,7 @@ const SHIP_PARTS = {
 			{
 				id: "core_aegis", slot: "core", name: "AEGIS", legend: "hull_bulwark",
 				about: "SHIELD GENERATOR",
-				boons: { recharge: 30, compact: 5 }, grow: { engine: 2, gyro: 1 },
+				boons: { recharge: 30, compact: 5 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 2 } },
 				plain: { at: 3, rows: [
 					"...AAM...",
 					"..AMMDD..",
@@ -560,7 +572,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_standard", slot: "core", name: "STANDARD", standard: true,
-				grow: { engine: 2, velocity: 1 },
+				grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 2, engine: 5, velocity: 5 } },
 				plain: { at: 3, rows: [
 					".....MDD.....",
 					".....McD.....",
@@ -595,7 +607,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_reactor", slot: "core", name: "REACTOR",
-				boons: { engine: 10, range: -20 }, grow: { engine: 2, velocity: 1 },
+				boons: { engine: 10, range: -20 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 1, engine: 10, velocity: 10 } },
 				plain: { at: 3, rows: [
 					".....MDD.....",
 					".....MDM.....",
@@ -630,7 +642,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_magazine", slot: "core", name: "MAGAZINE",
-				boons: { novac: 1, velocity: -10 }, grow: { engine: 2, velocity: 1 },
+				boons: { novac: 1, velocity: -10 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 3 } },
 				plain: { at: 3, rows: [
 					".....MDD.....",
 					".....MDD.....",
@@ -665,7 +677,7 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_citadel", slot: "core", name: "CITADEL",
-				boons: { compact: 5, velocity: -10 }, grow: { engine: 2, gyro: 1 },
+				boons: { compact: 5, velocity: -10 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 3 } },
 				plain: { at: 3, rows: [
 					".....WDM.....",
 					"....AADMM....",
@@ -701,7 +713,7 @@ const SHIP_PARTS = {
 			{
 				id: "condor_core_pulse", slot: "core", name: "PULSE", legend: "hull_wisp",
 				about: "CHARGE REACTOR",
-				boons: { novac: 1, engine: 15 }, grow: { engine: 2, velocity: 1 },
+				boons: { novac: 1, engine: 15 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 2, engine: 5, velocity: 5 } },
 				plain: { at: 3, rows: [
 					".....MCD.....",
 					".....MDM.....",
@@ -737,7 +749,7 @@ const SHIP_PARTS = {
 			{
 				id: "condor_core_aegis", slot: "core", name: "AEGIS", legend: "hull_bulwark",
 				about: "SHIELD GENERATOR",
-				boons: { recharge: 30, compact: 5 }, grow: { engine: 2, gyro: 1 },
+				boons: { recharge: 30, compact: 5 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 3 } },
 				plain: { at: 3, rows: [
 					".....MCD.....",
 					"....WAMMM....",

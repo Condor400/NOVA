@@ -14,6 +14,7 @@
      mastery   ship id, level          rank   "pilot", rank
      shippart  ship id, part id        ship   ship id, how it came ("built", or "unlocked" with iridium)
      allyrank  ally id, rank          bolt   ally id, bolt id
+     orbiter   class, 1 (bought in the Shipyard)
      upgrade   ship id, upgrade id     win    ship id, the finale's wave
      dev       a developer menu cheat, by its button's name */
 
@@ -34,7 +35,7 @@ function mileNow() {
   return { t: Math.round(Date.now() / 1000), ...mileTotals(), vault: prBankN, scrap: prScrap, rank: prRank(), xp: Math.floor(prRankXP), best: prBest,
     mastery: Object.fromEntries(SHIPS.filter(h => masteryXP(h.id) > 0).map(h => [h.id, [masteryLv(h.id), Math.round(masteryXP(h.id))]])),
     parts: { ...partLevels }, fitted: Object.values(yardFit(FIT_SHIPS[0])), levels: mileLevels(FIT_SHIPS[0]),
-    fits: Object.fromEntries(FIT_SHIPS.slice(1).map(id => [id, Object.values(yardFit(id))])),
+    orbs: Object.keys(orbOwned), fits: Object.fromEntries(FIT_SHIPS.slice(1).map(id => [id, Object.values(yardFit(id))])),
     ships: SHIPS.filter(h => shipOwned(h.id)).map(h => h.id), salvage: salv.parts, upgrades: prShop.up, allies: { ...pilot.ally }, bolts: prShop.bolts };
 }
 // begins the log if this profile has none (a new profile, or the first launch with one)
@@ -72,7 +73,7 @@ function mileParts() {
 // ---------- the vault: in by source, out by what it bought ----------
 function mileSpentOn(what) {
   const [kind, id] = String(what || "other").split("."), P = kind === "part" && FIT_PART[id];
-  return P ? (P.slot === "weapon" ? "gun" : P.standard || partLevels[id] ? "level" : "part") : kind === "fab" ? "fabricate" : kind === "assemble" || kind === "frame" || kind === "bolt" ? kind : "upgrade";
+  return P ? (P.slot === "weapon" ? "gun" : P.standard || partLevels[id] ? "level" : "part") : kind === "fab" ? "fabricate" : kind === "assemble" || kind === "frame" || kind === "bolt" || kind === "orbiter" ? kind : "upgrade";
 }
 onEcon((type, d) => {
   const add = (side, key, n) => {

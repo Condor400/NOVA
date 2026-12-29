@@ -1139,11 +1139,11 @@ function useSlot(i) {
 
 // ---------- orbiters (allies) ----------
 // Every ship carries its own orbiters (orbiters: [...] in NOVA_CONFIG.ships, at
-// most ORB.max), launched with it. Types and levels: ENEMY_DATA.orbiters.
+// most ORB.max), or the ones fitted in the Shipyard, launched with it. Types and levels: ENEMY_DATA.orbiters.
 // o.slot is its place in the ship's list, which is also its spot on the shared ring.
 const ORB_CLASSES = ORB.classes;
 const orbClass = c => ORB_CLASSES[c] ? c : ORB.legacy && ORB_CLASSES[ORB.legacy[c]] ? ORB.legacy[c] : null;
-const shipOrbiters = () => ((hullNow() || {}).orbiters || []).map(orbClass).filter(Boolean).slice(0, MAX_ORBITERS);
+const shipOrbiters = () => orbitersOf(hullNow()).map(orbClass).filter(Boolean).slice(0, MAX_ORBITERS);
 const orbStats = o => ORB_CLASSES[o.cls];
 const orbFires = c => c.fireRate > 0 && c.range > 0;
 // REGISTRY: orbiter powers, by class "power". Each runs every cooldown seconds;
