@@ -20,7 +20,7 @@
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 226,
+	balance: 227,
 
 	// ===================================================================
 	// STATS: what every ship starts from
