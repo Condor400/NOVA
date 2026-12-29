@@ -719,9 +719,10 @@ for (const s of seekers) {
       pip(q.x, q.y + TOP, 1);
     }
     orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false, true), q.x, q.y); });
-    if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, 7, p.plHi, 20);
+    const guardR = orbiters.length ? orbRing() + 3 : 7;      // the shield covers the orbiters too
+    if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, guardR, p.plHi, 20);
     const rush = speedShieldPart();                // the Comet's shield on its way back: the ring closes dot by dot
-    if (rush > 0) pixRing(ship.x, ship.y, 7, p.plHi, 20, 1, -Math.PI / 2, 0, 1, rush);
+    if (rush > 0) pixRing(ship.x, ship.y, guardR, p.plHi, 20, 1, -Math.PI / 2, 0, 1, rush);
     if (small < 1) ctx.restore();
   }
   if (nova && nova.phase === "pull") {              // the pull: rings closing in on the ship

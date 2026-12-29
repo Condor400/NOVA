@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 219,
+	balance: 220,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -1801,7 +1801,7 @@ const NOVA_CONFIG = {
 		warpSecs: 0.45, // warpSecs: how long a WARP jump takes
 		warpInvulnSecs: 1, // can't be hit for this long after a WARP jump lands
 		// seconds you can't be hit after something saves you from a hit
-		shieldInvulnSecs: 1, // a shield took it (ship shield, shield orbiter)
+		shieldInvulnSecs: 1, // a shield took it, for the ship or one of its orbiters
 		lastLightInvulnSecs: 1.5, // LAST LIGHT cancelled it
 		hyperRam: 1.15, // KINETIC PLATING breaks aliens above this x top speed, reached off a black hole's slingshot
 		deathSecs: 1.6, // after your ship blows up, before the next one (or game over)

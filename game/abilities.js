@@ -1192,12 +1192,13 @@ const orbGap = c => c.fireRate * S().orbiterGap / statBase("orbiterGap");
 const orbRange = c => c.range * S().orbiterRange / statBase("orbiterRange");
 const orbCooldown = c => c.cooldown * S().orbiterCooldown;   // a power orbiter's cooldown (Sentinel Link shortens it)
 const orbShotSpeed = c => c.shotSpeed * S().orbiterShotSpeed / statBase("orbiterShotSpeed");
+const orbRing = () => ORB.ring * SPR[hullNow().sprite].rows.length;      // the radius of the ring round the ship you fly
 // where orbiter i is: all share one ring and spin together, each at its own fixed spot
 // (spread evenly over the ship's orbiter count; a lost one leaves its spot empty)
 function orbPos(i) {
-  const o = orbiters[i], n = Math.max(1, shipOrbiters().length);
+  const o = orbiters[i], n = Math.max(1, shipOrbiters().length), R = orbRing();
   const a = time * ORB.spin + o.slot * Math.PI * 2 / n;
-  return { x: wrapX(ship.x + Math.cos(a) * ORB.radius), y: wrapY(ship.y + Math.sin(a) * ORB.radius) };
+  return { x: wrapX(ship.x + Math.cos(a) * R), y: wrapY(ship.y + Math.sin(a) * R) };
 }
 const orbitersOut = () => ship && ship.alive && ship.warping <= 0 && (state === "play");
 function updateOrbiters(dt) {
