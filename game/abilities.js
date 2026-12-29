@@ -1165,7 +1165,7 @@ function addOrbiter(cls, slot) {
   if (orbiters.length >= MAX_ORBITERS || !cls || orbiters.some(o => o.slot === (slot | 0))) return false;
   const o = { cls, slot: slot | 0, t: 0, cd: 0 }, c = orbStats(o);
   o.t = orbFires(c) ? rnd(0.3, orbGap(c)) : 0; o.cd = c.cooldown ? orbCooldown(c) : 0;
-  orbiters.push(o); sfx.orbiter();
+  orbiters.push(o); statsDirty(); sigSync(); sfx.orbiter();
   return true;
 }
 // the ship's orbiters that are not flying now, as [class, slot]
@@ -1230,7 +1230,7 @@ function updateOrbiters(dt) {
   });
 }
 function loseOrbiter(i, p, cause) {
-  orbiters.splice(i, 1);
+  orbiters.splice(i, 1); statsDirty(); sigSync();
   explode(p.x, p.y, pal().plHi, 10, 40); explode(p.x, p.y, "#ffffff", 4, 20);
   sfx.orbLost(); statPower("orbiter block"); statOrbLost(cause);
 }

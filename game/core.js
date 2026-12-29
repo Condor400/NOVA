@@ -93,7 +93,7 @@ const upgradesFor = h => SHIP_UPGRADES.filter(u => (u.ships || []).includes(h.id
 let upgradeTry = false;            // developer menu: fly with every upgrade the ship can have (never saved)
 const ownedUpgrades = h => upgradesFor(h).filter(u => upgradeTry || (prShop.up[h.id] || []).includes(u.id)).map(u => u.id);
 const shipBuild = h => ({ ship: h, fit: shipFit(h), owned: ownedUpgrades(h), mastery: masteryLv(h.id) });
-// o: { ship, fit: its parts (game/parts.js), runBoons: {id: lv}, owned: [ship upgrade ids], mastery: lv, boosts, legends: {id: n} }
+// o: { ship, fit: its parts (game/parts.js), runBoons: {id: lv}, owned: [ship upgrade ids], mastery: lv, boosts, legends: {id: n}, orbs: [classes of the orbiters flying] }
 // Mastery perks go into their own pile first: the ship's growth (ships[].growth)
 // scales the growth stats in it, capped by CFG.growth.cap.
 const GROWTH = CFG.growth || { stats: [], cap: {} }, GROW_STAT = new Set(GROWTH.stats);
@@ -119,6 +119,7 @@ function computeStats(o) {
   const CT = AREAS.events.derelict.cacheTypes || {};
   for (const id in o.boosts || {}) if (CT[id] && CT[id].mods) addMods(acc, CT[id].mods, 1, "cache " + id);   // b56: derelict upgrade caches
   for (const id in o.legends || {}) if (LEGEND[id]) addMods(acc, LEGEND[id].mods, o.legends[id], "legendary " + id);
+  for (const id of o.orbs || []) if (ORB.classes[id]) addMods(acc, ORB.classes[id].mods, 1, "orbiter " + id);
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
@@ -167,7 +168,7 @@ function S() {
 }
 // what S() works the stats out from
 const statOpts = () => Object.assign(shipBuild(hullNow()), { runBoons: ECO.levelUpBoonCards ? prRun.boons : null,
-  boosts: state === "title" ? null : evBoosts, legends: state === "title" ? null : legends });
+  boosts: state === "title" ? null : evBoosts, legends: state === "title" ? null : legends, orbs: state === "title" ? null : orbiters.map(o => o.cls) });
 const statsDirty = () => { statFrame = -1; };
 // boon level: the ship's own and its parts', plus this run's cards
 const bl = id => ((hullNow().boons || {})[id] | 0) + (fitBoons(shipFit(hullNow()))[id] | 0) + (ECO.levelUpBoonCards ? (prRun.boons[id] | 0) : 0);

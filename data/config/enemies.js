@@ -633,6 +633,7 @@ const ENEMY_DATA = {
   //   targets   "rocks" (meteors) or "enemies" (raiders, the Harrow, Flitters)
   //   cooldown  seconds between uses of its power (0 = none)
   //   power     "shield": adds charge (1 = a full shield) to your shield
+  //   mods      what it adds to the ship's stats (data/config/stats.js) for as long as it flies
   //   sprite    picture in sprites.js       short  Hangar label
   // To add one: add an entry (e.g. attack3); for a new kind of power, add an
   // entry to ORBITER_POWERS (game/abilities.js).
@@ -642,8 +643,8 @@ const ENEMY_DATA = {
     hit: { rock: 0, shot: 2, flitter: 2 },
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
     classes: {
-    attack1:  { name: "ATTACK I",  short: "ATK1", sprite: "orbiter_attack1",  targets: "enemies", fireRate: 0.25, range: 150, shotSpeed: 210 },
-    attack2:  { name: "ATTACK II", short: "ATK2", sprite: "orbiter_attack2",  targets: "enemies", fireRate: 0.25, range: 150, shotSpeed: 210 },
+    attack1:  { name: "BOLT I",    short: "BLT1", sprite: "orbiter_attack1",  fireRate: 0, mods: { boltRearm: { mul: 0.8 } } },   // signature bolts take 20% fewer hits and re-arm 20% sooner
+    attack2:  { name: "BOLT II",   short: "BLT2", sprite: "orbiter_attack2",  fireRate: 0, mods: { boltRearm: { mul: 0.8 } } },
     breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", targets: "rocks",   fireRate: 0.2, range: 130, shotSpeed: 200 },
     breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", targets: "rocks",   fireRate: 0.2, range: 130, shotSpeed: 200 },
     shield1:  { name: "SHIELD I",  short: "SHD1", sprite: "orbiter_shield1",  fireRate: 0, cooldown: 10, power: "shield", charge: 0.5 },

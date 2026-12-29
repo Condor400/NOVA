@@ -315,6 +315,14 @@ let boltAsk = 0, boltWait = 0;                                        // flicks 
 // loads a signature bolt, up to sigStack() of them. They wait under the wings, or the frame, until a flick down on FIRE launches one.
 // Nothing else takes them: not misses, not time, not losing a ship.
 let sigMeter = 0;                                                     // hits in it; sigNeed() of them load a bolt
+let sigPace = 0;                                                      // the stat boltRearm the meter and the racks were filled at; 0: a run just began or was resumed, take it as it is
+// boltRearm changed (an orbiter lost or back, a legendary): what has loaded stays as full as it was
+function sigSync() {
+  const k = sigPace ? S().boltRearm / sigPace : 1;
+  sigPace = S().boltRearm;
+  if (k === 1) return;
+  sigMeter *= k; wingTimer *= k;
+}
 const sigStack = () => boltStack(hullNow());                           // game/parts.js
 const sigGun = () => { const C = gunWeapon().charged; return C && !C.only ? C : null; };   // the bolt it loads; none on a gun without one, or one that fires nothing else
 // hits a bolt takes: a share of the rounds the gun fires while it re-arms, so a hit from a slow gun fills more than one from a fast gun
