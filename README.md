@@ -5,6 +5,7 @@ A pixel-art drifting-rock space shooter for iPad.
 - `NOVA.html` is the page. It loads the files below with plain `<script src>` tags (no modules), data first and the game last. Open it in Safari, or edit everything in Textastic.
 - `NOVA.js` is the Scriptable launcher. It opens `NOVA/NOVA.html` from iCloud Drive with `WebView.loadFile`, so the relative paths to the other files work. Keep the whole folder together, with lowercase `data`, `engine` and `shared` folders.
 - `NOVA-assets.js` is the asset viewer launcher: every sprite, ship, enemy, boss, orbiter, meteor, shot, icon, palette and sound, drawn by the game's own code (see Asset viewer below).
+- `NOVA-tuner.js` opens the tuner (`tuner.html`): every value of the ships and weapons with damage numbers, on a page of its own (see Tuner below).
 - `NOVA-dev.js` is the developer launcher: the same game plus the developer menu from `dev/` (see Developer build below).
 
 ## Files
@@ -84,7 +85,9 @@ Script order in `NOVA.html`: `data/` first, then `shared/`, then `engine/`, then
 | `dev/tools.js` | Cheats, spawning, wave jumps and the on-screen overlays. Wraps `update`, `draw`, `hurt` and `hitBoss`; settings are kept in `localStorage` under `nova.dev`. |
 | `dev/menu.js` | DEVELOPER in the title menu and the pause menu, with its tabs. |
 | `dev/runs.js` | The RUNS tab: run history, lifetime totals and the stats export (COPY ALL: the progress log, totals and the newest runs, 250 KB at most). |
-| `dev/tune.js` | The TUNE tab: every ship's boons, mass, growth, glide, sail, weapon and sounds, and every weapon's values and sounds. Changes are kept in `localStorage` under `nova.tune`. |
+| `dev/tune-data.js` | Every value of a ship and a weapon that can be tuned, and the changes made to them, kept in `localStorage` under `nova.tune`. Used by the TUNE tab and the tuner. |
+| `dev/tune.js` | The TUNE tab. |
+| `dev/tuner/` | The tuner page: `tuner.js` (the page), `damage.js` (its damage numbers), `tuner.css`. |
 
 DEVELOPER menu tabs:
 
@@ -96,7 +99,17 @@ DEVELOPER menu tabs:
 - **RUNS:** lifetime totals and every recorded run (orange = cheats or a tuned ship were used). COPY ALL (JSON) gives every run in full plus the lifetime totals; COPY RUNS (CSV) gives one row per run for a spreadsheet.
 - **LOG:** every error and warning, newest first.
 - **UNLOCK:** add vault iridium, XP, best wave or high score; unlock every ship and achievement; +20 iridium in the current run; SHIP UPGRADES: ON flies with every upgrade the ship can have until the game is reopened (nothing is saved); clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
-- **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current upgrades and mastery. On the GUN page, CHOOSE picks any weapon for the ship and TUNE opens that weapon: its rounds, traits, signature bolt and sounds (a weapon's changes count for every ship that carries it, and a wingman's signature bolt). SOUND picks the ship's engine, warp, shield and death sounds; PLAY hears one. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship, one gun or everything back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked.
+- **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current upgrades and mastery. On the GUN page, CHOOSE picks any weapon for the ship and TUNE opens that weapon: its rounds, traits, signature bolt and sounds (a weapon's changes count for every ship that carries it, and a wingman's signature bolt). SOUND picks the ship's engine, warp, shield and death sounds; PLAY hears one. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config.js`; RESET puts one value, one ship, one gun or everything back. COPY CHANGES lists every difference, to be written into `data/config.js`. Runs flown on a tuned ship are marked. BIG PAGE opens the tuner.
+
+## Tuner
+
+`tuner.html` shows every value of the TUNE tab on one page: open it with `NOVA-tuner.js` in Scriptable, at `tuner.html` on the web, or with BIG PAGE in the TUNE tab (the Home Screen app and Safari don't share changes, so in the app use BIG PAGE). It loads the game's own files except `main.js`; a file added to `NOVA.html` goes in `tuner.html` too. It never writes the save or `data/config.js`.
+
+- **SHIPS** and **GUNS:** each value with - and + (hold to keep going) or typed in, and the damage a second with rounds only and with signature bolts, normally and in Overdrive. STOCK is the ship with nothing earned, YOUR SAVE has your parts and mastery, MAXED all it can earn.
+- **COMPARE:** every ship, or every gun on one ship, side by side. Tap a heading to sort.
+- **CHANGES:** the list to copy, RESET ALL and the developer menu switch. The changes are the same ones as the TUNE tab's, so the game uses them while the developer menu is on, at once if it is open beside the tuner.
+
+The damage numbers (`dev/tuner/damage.js`) are for one target that every shot hits, without splash, kills it flies through or misses. They follow `fire()`, `sigNeed()` and `gunBonus()`: change them together.
 
 ## Menus
 
