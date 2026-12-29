@@ -114,7 +114,6 @@ function fuelThrottle(s, want, dt, st) {
 const fuelFrac = () => ship && ship.alive ? clamp(ship.fuel / S().fuel, 0, 1) : 1;
 // ---------- ship physics (b57, CFG.physics; see the notes there) ----------
 const PHYS = CFG.physics;
-const shipMass = () => { const h = hullNow(); return h.mass || PHYS.mass[h.hull] || 1; };
 // the engine power that just holds topSpeed against (thrusting) drag: P = D(top) x top. It always comes from the drag
 // stat, never from a ship's glideDrag, so a long glide doesn't cost it any engine.
 const shipPower = st => { const k = st.drag / CFG.stats.drag.base, v = st.topSpeed; return (PHYS.dragLin + PHYS.dragQuad * v) * k * v * v; };
@@ -136,7 +135,7 @@ function tugShip(dvx, dvy) {
 // (at most power / speed while it pushes along the drift), then back to velocity v = p / sqrt(m² + p²/c²),
 // which can never reach c. Other code (black hole, wormholes, knockback) still just sets vx/vy.
 function physicsMove(s, st, thrust, dt) {
-  const c = PHYS.c, m = shipMass(), vmax = c * 0.995;
+  const c = PHYS.c, m = massOf(hullNow()), vmax = c * 0.995;
   let sp = Math.hypot(s.vx, s.vy);
   if (sp > vmax) { s.vx *= vmax / sp; s.vy *= vmax / sp; sp = vmax; }
   const g = 1 / Math.sqrt(1 - sp * sp / (c * c));

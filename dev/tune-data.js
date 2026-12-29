@@ -19,7 +19,7 @@ const TUNE_SAIL = { push: 0.5, turn: 1, blend: 30 }, TUNE_GLIDE = 0.1;   // what
 const TUNE_SEEK = { range: 120, turn: 1.5, near: 6 };                    // the same for a gun's homing (near: its close turn)
 
 // ----- the values: { key, label, step, min, max, on (an ON/OFF switch), pick ("weapon" or "sound": chosen from a list),
-// none (a sound that can be left out), base(it), needs (the switch that must be ON; "!key": OFF), note(it, ship, its stats) }
+// none (a sound that can be left out), base(it), needs (the switch that must be ON; "!key": OFF), note(it, ship, its stats, its build) }
 // "it" is the ship or the weapon the value belongs to -----
 const tuneStatName = id => (STAT_DEFS[id].label || id.replace(/([A-Z])/g, " $1")).toUpperCase();
 function tuneBoon(b) {
@@ -31,10 +31,9 @@ function tuneBoon(b) {
     base: h => (TUNE_BASE[h.id].boons || {})[b.id] || 0,
     note: (h, _, st) => tuneStatName(id) + " " + devNum(st[id]) + (when || (st[id] === d.min && !floor || st[id] === d.max ? " (LIMIT)" : "")) };
 }
-const tuneShipMass = h => h.mass || CFG.physics.mass[h.hull] || 1;
 const TUNE_BODY = [
   { key: "mass", label: "mass", step: 0.05, min: 0.3, max: 3, base: h => TUNE_BASE[h.id].mass || CFG.physics.mass[h.hull] || 1,
-    note: (h, _, st) => "LAUNCH " + Math.round(st.thrust * (h.sail ? h.sail.push : 1) / tuneShipMass(h)) + " PX/S/S" },
+    note: (h, _, st, o) => "LAUNCH " + Math.round(st.thrust * (h.sail ? h.sail.push : 1) / massOf(h, o && o.fit)) + " PX/S/S" },
   { key: "growth", label: "growth", step: 0.05, min: 0.05, max: 3, base: h => TUNE_BASE[h.id].growth || 1, note: () => "X MASTERY GAINS" },
   { key: "glide", label: "long glide", on: true, min: 0, max: 1, base: h => +(TUNE_BASE[h.id].glideDrag != null), note: () => "OWN DRAG TO TOP SPEED" },
   { key: "glideDrag", label: "glide drag", step: 0.01, min: 0, max: 1, needs: "glide",
