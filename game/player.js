@@ -372,9 +372,13 @@ function updateBolts(dt) {
   rackNext = (rackNext + 1) % sigStack(); boltSeen--;
   wingTimer = Math.max(0, wingTimer) + rearmSecs(C); sigMeter = Math.max(0, Math.min(sigMeter, sigNeed() * sigStack()) - sigNeed());   // part of a hit left over counts for the next one
 }
+// charged.kinetic (the HOT ROUND): is the ship fast enough now for its bolts to go off in the large explosion?
+const kineticReady = C => !!C && !!C.kinetic && shipSpeed() >= C.kinetic.speed;
+// bolt C with its kinetic numbers in place of its own
+const kineticBolt = C => { const { splash, push, pushReach, fx } = C.kinetic; return { ...C, splash, push, pushReach, fx, kin: 1 }; };
 // gun w's signature bolt from each of these racks at once
 function launchBolts(w, racks) {
-  const s = ship, C = w.charged;
+  const s = ship, C = kineticReady(w.charged) ? kineticBolt(w.charged) : w.charged;
   for (const k of racks) {
     const q = rackAt(s, k);
     gunShot(w, C, q.x, q.y, s.a);

@@ -136,6 +136,23 @@ const SIG_FX = {
     },
   },
 
+  // HOT ROUND launched at top speed: the same plume, set wider in its block; it goes off in a ball of fire and two shock rings, with
+  // most of the debris carried on forward
+  kineticRound: {
+    trail(s, T) { SIG_FX.hotRound.trail(s, T); },
+    boom(s, x, y, B) {
+      const { a } = sigDir(s), R = (s.c || {}).splash || 40;
+      sigShape("fireball", x, y, B.fireSecs, { r: R * B.fireR, ramp: B.ramp });
+      sigShape("ring", x, y, B.ringSecs, { r0: 4, r1: R, ramp: B.ringRamp, n: Math.round(R * 2), thick: 1, top: 1 });
+      sigShape("ring", x, y, B.ringSecs * 1.3, { r0: 2, r1: R * 0.7, ramp: B.ramp, n: Math.round(R * 1.4), delay: 0.06, top: 1 });
+      sigShape("flash", x, y, B.flashSecs, { r: R * 0.3, ramp: B.ramp });
+      for (let i = 0; i < B.drops; i++) {
+        const ang = i < B.drops * B.forward ? a + rnd(-B.cone, B.cone) : rnd(0, Math.PI * 2), v = rnd(B.speed * 0.3, B.speed);
+        sigPart({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: rnd(B.life * 0.5, B.life), ramp: B.ramp, drag: B.drag, size: i % 6 ? 1 : 2, streak: 0.03, add: 1, top: 1 });
+      }
+    },
+  },
+
   // OVERCHARGED RAIL (Wraith): leaves an ionised line along its path that crackles as it fades, ringed by shock hoops;
   // every hit throws a four-point glint and forks of lightning
   overRail: {
