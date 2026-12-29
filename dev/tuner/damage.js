@@ -10,7 +10,7 @@ const DMG_OVER = ABILITIES.find(A => A.type === "overdrive");
 // a ship's stats and gun. build: "stock" (nothing earned, standard parts), "yours" (this device's save), "max" (all it can earn)
 function dmgBuild(h, build) {
   const o = build === "yours" ? shipBuild(h) : build === "max" ? fullBuild(h) : { ship: h, fit: fitClean({}, h.id) };
-  return { h, o, st: computeStats(o), gun: shipGun(h, o.fit), orbs: build === "stock" ? h.orbiters || [] : orbitersOf(h) };
+  return { h, o, st: computeStats({ ...o, orbs: build === "stock" ? h.orbiters : orbitersOf(h) }), gun: shipGun(h, o.fit) };
 }
 // can ship h fly with OVERDRIVE?
 const dmgHasOver = h => (h.starter || CFG.loadout.starter) === DMG_OVER.id || (h.abilities || []).includes(DMG_OVER.id);
@@ -57,9 +57,6 @@ function dmgRun(w, st, at, over, bolts) {
     held: held / frames > 0.05,                                                // the limit of shots on screen slows it down
     range: n ? speed * life : 0, bRange: bSpeed * bLife, hits: n ? hits : bHits };
 }
-// damage a second from the ship's orbiters that shoot aliens (updateOrbiters() in game/abilities.js), on average half a frame late
-const dmgOrbs = (g, at) => g.orbs.map(id => ORB_CLASSES[id]).filter(c => orbFires(c) && c.targets !== "rocks" && at.px <= c.range * g.st.orbiterRange / statBase("orbiterRange"))
-  .reduce((sum, c) => sum + 1 / (c.fireRate * g.st.orbiterGap / statBase("orbiterGap") + DMG_DT / 2), 0);
 // the four ways to fly it
 function dmgAll(w, st, at) {
   return { round: dmgRun(w, st, at, false, false), bolt: dmgRun(w, st, at, false, true),

@@ -18,7 +18,7 @@ const SHIP_PARTS = {
 	orbiterPrice: 1,
 	orbiters: [
 		{ id: "shield1", name: "SHIELD", max: 1, about: "RECHARGES YOUR SHIELD AND BLOCKS ONE HIT" },      // max: this many on a ship at once
-		{ id: "attack1", name: "ATTACK", ship: "hull_dart", about: "SHOOTS ALIENS AND BLOCKS ONE HIT" },
+		{ id: "attack1", name: "BOLT", ship: "hull_dart", max: 2, about: "LOADS SIGNATURE BOLTS FASTER AND BLOCKS ONE HIT" },
 		{ id: "breaker1", name: "BREAKER", ship: "hull_hauler", about: "SHOOTS METEORS AND BLOCKS ONE HIT" }
 	],
 

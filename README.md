@@ -135,7 +135,7 @@ Seven **legendary parts** (`legend` in `data/config/parts.js`) come from the oth
 
 The Sparrow and the Condor have no list of their own: their orbiters are bought in the SHIPYARD (PARTS page, ORBS tab; `SHIP_PARTS.orbiters` in `data/config/parts.js`) and fitted in the slots a level 2 core gives (boon `orbslot`), saved with each build.
 
-Orbiters are drones that circle your ship and block one hit each. Each ship carries its own, like its boons: `orbiters: ["attack", "shield"]` on the ship in `data/config/ships.js`, at most 2. A ship launches with all of them, and lost ones come back when you respawn and at the start of the next sector. A respawn also puts the shield back up on ships that have one.
+Orbiters are drones that circle your ship and block one hit each. Each ship carries its own, like its boons: `orbiters: ["attack2", "shield2"]` on the ship in `data/config/ships.js`, at most 4. A ship launches with all of them, and lost ones come back when you respawn and at the start of the next sector. A respawn also puts the shield back up on ships that have one.
 
 Classes are in `ENEMY_DATA.orbiters.classes` (`data/config/enemies.js`):
 
@@ -146,10 +146,10 @@ Classes are in `ENEMY_DATA.orbiters.classes` (`data/config/enemies.js`):
 | `targets` | `all`, `rocks` (meteors only) or `enemies` (raiders, the Harrow, Flitters). |
 | `radius`, `spin` | Orbit size in px, and orbit speed in radians per second (negative turns the other way). |
 | `cooldown`, `power`, `charge` | Its power and how often it runs. `shield` adds `charge` to your shield (1 = a full shield). |
-| `pair` | What changes for the first and second orbiter when a ship carries two of the class. |
+| `mods` | What it adds to the ship's stats for as long as it flies. |
 
-- **One attack orbiter** (alone or with a shield one) fires at everything. **Two attack orbiters:** the first fires only at meteors, the second only at enemies.
-- **One shield orbiter** recharges your whole shield every 12 s. **Two shield orbiters:** each recharges half a shield every 8 s.
+- **A bolt orbiter** (ids `attack1`, `attack2`) doesn't shoot. While it flies, signature bolts take 20% fewer hits and re-arm 20% sooner (two of them: 36%).
+- **A shield orbiter** adds half a shield every 10 s.
 
 Ship stats that change `orbiterGap`, `orbiterRange` and `orbiterShotSpeed` scale every firing class; `orbiterCooldown` scales power cooldowns (the shield recharge). To add a class, add an entry to `classes`. For a new kind of power, add a function to `ORBITER_POWERS` in `game/abilities.js`.
 

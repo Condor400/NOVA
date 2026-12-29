@@ -118,14 +118,13 @@ const DMG_HITS = [
 function damageCard(get) {                         // get(): { h, st, gun }, worked out with the values as they are when it is called
   const el = $new("section", { className: "card" });
   return { el, update() {
-    const work = () => { const g = get(); return { ...dmgAll(g.gun, g.st, { ...target(), ship: g.h }), C: g.gun.charged, orbs: dmgOrbs(g, target()) }; };
+    const work = () => { const g = get(); return { ...dmgAll(g.gun, g.st, { ...target(), ship: g.h }), C: g.gun.charged }; };
     const a = work(), was = dmgShipped(work), h = get().h;
     const cell = f => { const x = f(a), y = f(was); return $new("td", {}, x, x !== y ? $new("small", { textContent: "was " + y }) : null); };
     const head = (...t) => $new("tr", {}, t.map(x => $new("th", { textContent: x })));
     el.replaceChildren($new("h3", { textContent: "DAMAGE" }),
       $new("table", {}, head("", "NORMAL", "OVERDRIVE"), DMG_ROWS.map(([name, f, cls]) => $new("tr", { className: cls || "" }, $new("td", { textContent: name }),
-        cell(q => f(q.round, q.bolt)), cell(q => f(q.overRound, q.overBolt)))),
-        a.orbs || was.orbs ? $new("tr", {}, $new("td", { textContent: "Attack orbiters add" }), cell(q => "+" + q.orbs.toFixed(1)), cell(q => "+" + q.orbs.toFixed(1))) : null),
+        cell(q => f(q.round, q.bolt)), cell(q => f(q.overRound, q.overBolt))))),
       $new("table", {}, head("", "ROUND", "BOLT"), DMG_HITS.map(([name, r, b]) => $new("tr", {}, $new("td", { textContent: name }), cell(q => r(q.round)), cell(q => b(q.round, q.C))))));
     const notes = ["One target, every shot hits, ship standing still. Splash is not counted."];
     if (!a.round.hits) notes.unshift("Out of range: the rounds stop short of " + view.px + " px.");
@@ -184,7 +183,6 @@ const CMP = [
   { id: "bolt", name: "+ BOLTS\nDMG/S", get: r => Math.round(r.d.bolt.dps * 10) / 10, dir: 1 },
   { id: "overRound", name: "OVERDRIVE\nROUNDS", get: r => Math.round(r.d.overRound.dps * 10) / 10, dir: 1 },
   { id: "overBolt", name: "OVERDRIVE\n+ BOLTS", get: r => Math.round(r.d.overBolt.dps * 10) / 10, dir: 1 },
-  { id: "orbs", name: "ORBITERS\nDMG/S", ship: true, get: r => Math.round(dmgOrbs(r, target()) * 10) / 10, dir: 1 },
   { id: "perMin", name: "BOLTS\nA MINUTE", get: r => r.d.bolt.bolts, dir: 1 },
   { id: "gap", name: "FIRE GAP\nSECONDS", get: r => r.d.round.gap, dir: -1 },
   { id: "range", name: "RANGE\nPX", get: r => r.d.round.range || r.d.round.bRange, dir: 1 },

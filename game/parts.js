@@ -256,6 +256,7 @@ function orbInfo() {
   const id = orbShown(), o = ORB_ITEM[id], c = ORB_CLASSES[id], h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), st = computeStats({ ...shipBuild(h), fit }), n = orbSlots(fit), used = orbsOf(partsData(), fit).length;
   const more = !n && orbSlots(fitWith(fit, fit.core[0], Math.max(2, fit.core[1]))), rows = [["SLOTS IN USE", null, used + "/" + n, n ? null : false]];
   if (c.power) rows.push(["SHIELD BACK IN", null, Math.round(c.cooldown * st.orbiterCooldown / c.charge) + " S", null]);
+  if (c.mods && c.mods.boltRearm) rows.push(["BOLT LOAD TIME", null, "-" + Math.round((1 - c.mods.boltRearm.mul) * 100) + "%", true]);
   if (orbFires(c)) rows.push(["SHOTS A SECOND", null, (statBase("orbiterGap") / (c.fireRate * st.orbiterGap)).toFixed(1), null], ["RANGE", null, String(Math.round(c.range * st.orbiterRange / statBase("orbiterRange"))), null]);
   return { title: o.name + " ORBITER", note: orbOwns(id) ? "OWNED, FOR BOTH SHIPS" : orbOpen(id) ? "COSTS " + SHIP_PARTS.orbiterPrice + " " + CURRENCY : "LOCKED", rows,
     about: !orbOpen(id) ? "BUILD THE " + SHIPS.find(h => h.id === o.ship).name + " TO UNLOCK IT" : !n ? (more ? "LEVEL UP YOUR CORE TO 2 FOR " + more + " SLOT" + (more > 1 ? "S" : "") : "THIS CORE HAS NO ORBITER SLOTS") : o.about };

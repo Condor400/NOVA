@@ -16,6 +16,7 @@
 // ---------- main update ----------
 function update(dt) {
   time += dt;
+  sigSync();
   prUpdate(dt);
   if (prChoice) return;                              // boon cards are open: the game waits
   if (slide) { updateSlide(dt); return; }
