@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 220,
+	balance: 221,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -532,6 +532,7 @@ const NOVA_CONFIG = {
 			lifeMul: 0.7,
 			gapMul: 1.2,
 			seek: { range: 180, turn: 1.6 },
+			heavyDmg: 1,
 			splash: 12,
 			burst: "#b060ff",
 			fx: "novaPlasma",
