@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- NOVA TUNER: every value of the ships and weapons, with damage numbers, on a page of its own. Opened by
+     NOVA-tuner.js in Scriptable, at tuner.html on the web, or with BIG PAGE in the developer menu's TUNE tab.
+     It loads the game's own files (all but main.js, which starts the game), so its numbers are the game's.
+     The values are in dev/tune-data.js, the damage numbers in dev/tuner/damage.js, the page in dev/tuner/tuner.js. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="NOVA TUNER">
+<meta name="theme-color" content="#05070d">
+<title>NOVA TUNER</title>
+<link rel="stylesheet" href="dev/tuner/tuner.css">
+</head>
+<body>
+<canvas id="c" hidden></canvas>
+<div id="app"></div>
+<script>
+// The game's files are only read here: while they load, their touch handlers are left out and nothing is saved.
+const TUNER_FROM = (/^#(NOVA(?:-dev|-custom)?\.html)$/.exec(location.hash) || [])[1] || "";      // the game page to go back to
+if (TUNER_FROM === "NOVA-dev.html") window.NOVA_DEV_SAVE = true;                                 // that page has a save of its own
+const tunerKeep = [[EventTarget.prototype, "addEventListener"], [Storage.prototype, "setItem"], [Storage.prototype, "removeItem"]].map(([o, k]) => [o, k, o[k]]);
+for (const [o, k] of tunerKeep) o[k] = () => {};
+</script>
+<script src="data/config.js"></script>
+<script src="data/palette.js"></script>
+<script src="data/sprites.js"></script>
+<script src="data/sprites-fine.js"></script>
+<script src="data/sounds.js"></script>
+<script src="data/enemies.js"></script>
+<script src="data/levels.js"></script>
+<script src="data/areas.js"></script>
+<script src="data/pilot.js"></script>
+<script src="data/salvage.js"></script>
+<script src="data/shipyard.js"></script>
+<script src="data/parts.js"></script>
+<script src="data/allies.js"></script>
+<script src="shared/pixels.js"></script>
+<script src="shared/audio.js"></script>
+<script src="shared/screen.js"></script>
+<script src="shared/touch.js"></script>
+<script src="engine/screen.js"></script>
+<script src="engine/collide.js"></script>
+<script src="engine/render.js"></script>
+<script src="engine/fine.js"></script>
+<script src="engine/sound.js"></script>
+<script src="engine/input.js"></script>
+<script src="game/core.js"></script>
+<script src="game/progress.js"></script>
+<script src="game/player.js"></script>
+<script src="game/enemies.js"></script>
+<script src="game/bosses.js"></script>
+<script src="game/alphas.js"></script>
+<script src="game/abilities.js"></script>
+<script src="game/combat.js"></script>
+<script src="game/sigfx.js"></script>
+<script src="game/fx.js"></script>
+<script src="game/paths.js"></script>
+<script src="game/events.js"></script>
+<script src="game/starfx.js"></script>
+<script src="game/magnetar.js"></script>
+<script src="game/corner.js"></script>
+<script src="game/kilonova.js"></script>
+<script src="game/tidal.js"></script>
+<script src="game/star.js"></script>
+<script src="game/wormhole.js"></script>
+<script src="game/depot.js"></script>
+<script src="game/expedition.js"></script>
+<script src="game/bonus.js"></script>
+<script src="game/economy.js"></script>
+<script src="game/pilot.js"></script>
+<script src="game/parts.js"></script>
+<script src="game/allies.js"></script>
+<script src="game/shipyard.js"></script>
+<script src="game/prep.js"></script>
+<script src="game/testflight.js"></script>
+<script src="game/milestones.js"></script>
+<script src="game/draw.js"></script>
+<script src="game/menu.js"></script>
+<script src="game/codex.js"></script>
+<script src="game/profile.js"></script>
+<script>for (const [o, k, f] of tunerKeep) o[k] = f;</script>
+<script src="dev/tune-data.js"></script>
+<script src="dev/tuner/damage.js"></script>
+<script src="dev/tuner/tuner.js"></script>
+</body>
+</html>

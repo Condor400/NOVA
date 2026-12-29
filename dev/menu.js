@@ -143,7 +143,6 @@ function devButtons() {
 
 // ----- the STATS and LOG tabs' text -----
 const DEV_STATS_PER = 34, DEV_LOG_PER = 18, DEV_LOG_CHARS = 51;
-const devNum = v => typeof v !== "number" ? String(v) : Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 10 ? 2 : 1);
 function devLogLines() {                          // newest first, wrapped to the page
   const out = [];
   for (const l of DEV_LOG.slice().reverse()) {
