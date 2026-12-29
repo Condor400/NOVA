@@ -29,15 +29,19 @@ function toEdgeShot(s, dt, wrapped) {
   s.life += d; if (s.l0) s.l0 += d;
 }
 // what a seeking shot turns toward: the nearest raider, Flitter, comet, mini boss or big elite (and the boss, if
-// asked) within range px. null: nothing, it flies straight. turn: x the shot's own turn rate.
+// asked) within range px of the shot, center to center. null: nothing, it flies straight. turn: x the shot's own turn
+// rate. edge: px from the shot to where the target can be hit, not to its center, so a boss is "close" at its hull.
 // A shot already flying at a mini boss isn't pulled off it by something farther off its line (CFG.alphaSeek).
 function seekTarget(s, range, bossToo) {
   let best = null, bd = range;
-  const look = (x, y, turn = 1) => { const d = wdist(s.x, s.y, x, y); if (d < bd) { bd = d; best = { x, y, turn }; } };
-  for (const e of raiders) if (raiderSafe(e)) look(e.x, wrapY(e.y));
-  for (const f of flitters) if (!f.dead) look(f.x, f.y);
-  for (const c of comets) if (cometOn(c)) look(c.x, c.y);
-  if (bossToo && boss && boss.entered && !boss.ghost) look(boss.x, boss.y);
+  const look = (x, y, r) => { const d = wdist(s.x, s.y, x, y); if (d < bd) { bd = d; best = { x, y, turn: 1, edge: d - r }; } };
+  for (const e of raiders) if (raiderSafe(e)) look(e.x, wrapY(e.y), enemyRadius(e));
+  for (const f of flitters) if (!f.dead) look(f.x, f.y, CFG.hits.flitterShot);
+  for (const c of comets) if (cometOn(c)) look(c.x, c.y, CFG.hits.cometShot);
+  if (bossToo && boss && boss.entered && !boss.ghost) {
+    const D = bossDef(), d = wdist(s.x, s.y, boss.x, boss.y);
+    look(boss.x, boss.y, d - Math.hypot(Math.max(0, Math.abs(wdx(s.x - boss.x)) - D.w / 2), Math.max(0, Math.abs(wdy(s.y - boss.y)) - D.h / 2)));   // a boss is hit as a box (bossRect)
+  }
   const K = CFG.alphaSeek, sp = Math.hypot(s.vx, s.vy) || 1, cur = Math.atan2(s.vy, s.vx);
   const off = (x, y) => Math.abs(angTo(cur, Math.atan2(wdy(y - s.y), wdx(x - s.x))));
   for (const g of alphaList()) {
@@ -46,16 +50,17 @@ function seekTarget(s, range, bossToo) {
     let x = g.x, y = g.y;                            // where it will be when the shot gets there: a shot fired ahead of it counts as aimed at it
     for (let i = 0; i < 4; i++) { const t = Math.min(wdist(s.x, s.y, x, y) / sp, s.life); x = g.x + g.vx * t; y = g.y + g.vy * t; }
     const o = off(x, y), aimed = o < K.hold && d < sp * s.life;
-    if (d < range && (d < bd || aimed && o < off(best.x, best.y))) { bd = d; best = { x: g.x, y: g.y, turn: K.turn }; }
+    if (d < range && (d < bd || aimed && o < off(best.x, best.y))) { bd = d; best = { x: g.x, y: g.y, turn: K.turn, edge: d - alphaShotR(g.D) }; }
     else if (aimed && best && o < off(best.x, best.y)) { best = null; break; }   // still out of range: it just isn't pulled away
   }
   return best;
 }
-// turns a shot toward its target at up to k.turn rad/s (weapons[].seek and charged.seek, portal bolts)
+// turns a shot toward its target at up to k.turn rad/s, or k.near.turn once it is within k.near.range px of the
+// target's edge (weapons[].seek and charged.seek, portal bolts)
 function seekShot(s, k, dt, bossToo = true) {
   const T = seekTarget(s, k.range, bossToo);
   if (!T) return;
-  const cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy), most = k.turn * T.turn * dt;
+  const cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy), rate = k.near && T.edge < k.near.range ? k.near.turn : k.turn, most = rate * T.turn * dt;
   const a = cur + clamp(angTo(cur, Math.atan2(wdy(T.y - s.y), wdx(T.x - s.x))), -most, most);
   s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
 }
