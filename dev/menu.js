@@ -116,7 +116,8 @@ function devButtons() {
     half(205, 1, "CLEAR ALL RUN STATS", devRunsClear);
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");
-    row(71, "RANGES: " + DEV_RANGES[DEV.ranges], () => { DEV.ranges = (DEV.ranges + 1) % DEV_RANGES.length; devSave(); }, { on: DEV.ranges > 0 });
+    half(71, 0, "RANGES: " + DEV_RANGES[DEV.ranges], () => { DEV.ranges = (DEV.ranges + 1) % DEV_RANGES.length; devSave(); }, { on: DEV.ranges > 0 });
+    half(71, 1, "AIM LINE: " + DEV_AIMS[DEV.aim], () => { DEV.aim = (DEV.aim + 1) % DEV_AIMS.length; devSave(); }, { on: DEV.aim > 0 });
     ["info", "toasts"].forEach((key, i) => half(92, i, ["INFO OVERLAY", "ERROR POPUPS"][i] + ": " + devOnOff(DEV[key]), () => { DEV[key] = !DEV[key]; devSave(); }, { on: DEV[key] }));
     // b57: compare the new ship physics (CFG.physics) with the old flight model; kept on this device
     row(113, "SHIP PHYSICS: " + (CFG.physics.on ? "NEW" : "OLD"), () => { CFG.physics.on = DEV.physics = !CFG.physics.on; devSave(); }, { on: CFG.physics.on });
@@ -173,8 +174,9 @@ function devDrawTab(col) {
     mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 176, "#888888", 1);
     mText("RANGES: 50, 100 AND 200 PX FROM THE SHIP.", 18, 187, "#888888", 1);
     mText("BOLTS: YELLOW SEEK, ORANGE CLOSE RANGE.", 18, 195, "#888888", 1);
-    mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 206, "#888888", 1);
-    mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 214, "#888888", 1);
+    mText("AIM LINE: A SHOT'S PATH AND PX AT THIS SPEED.", 18, 203, "#888888", 1);
+    mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 214, "#888888", 1);
+    mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 222, "#888888", 1);
   } else if (tab === "STATS") {
     const st = S(), ids = STAT_IDS.slice(devPage * DEV_STATS_PER, (devPage + 1) * DEV_STATS_PER);
     mText(hullNow().name + (devInRun() ? " (THIS RUN)" : " (HANGAR PICK)"), W / 2, 47, col, 1, "center");
