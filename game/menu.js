@@ -141,7 +141,7 @@ const MENU = {
       "#WORMHOLES",
       "A pair of linked WORMHOLES turns up in sectors 3, 6, 8 and 11. Past sector 15 one can turn up on the calm waves and round the merging stars, never near a pulsar or a black hole. It opens, closes and opens again somewhere else: your shots come out as seeking PORTAL BOLTS, and your ship comes out with a speed kick and a burst that blasts what's near.",
       "#EARN YOUR POWER",
-      "Each frame carries its own boons and up to 4 orbiters, all launched with it. Lost orbiters come back at the start of the next sector, or with " + CURRENCY + ".",
+      "Each frame carries its own boons and orbiters, all launched with it. The SPARROW and the CONDOR start with none: level up their CORE to 2 for ORBITER SLOTS, then buy and add orbiters under ORBS on the PARTS page of the SHIPYARD. Lost orbiters come back at the start of the next sector, or with " + CURRENCY + ".",
       "ATTACK orbiters (blue) shoot enemies, BREAKER orbiters (orange) shoot meteors and SHIELD orbiters (gold) recharge your shield. COMET has none: it recharges its shield by holding top speed. Level II ones, with white spikes, are stronger.",
       "#TIPS",
       "Your ship drifts after you let go. Short bursts of thrust are easier to control.",
@@ -188,7 +188,7 @@ const MENU = {
     { title: "YOUR SHIP", cards: [
       { name: "YOUR SHIP", fps: 8, art: () => Array.from({ length: 16 }, (_, i) => shipSprite(pal(), i / 16 * Math.PI * 2, SHIPS[0].id, null, true)), lines: ["TURNS, THRUSTS AND FIRES. EACH FRAME'S BOONS SET ITS STATS. NOVA FLEET FRAMES: " + SHIPS.slice(1).map(h => h.name).join(", ") + "."] },
       { name: "WARP", art: () => menuWarpArt(), lines: ["THE WARP ABILITY PHASE-SKIPS YOU RIGHT BESIDE AN ENEMY AND LANDS WITH A MINI NOVA."] },
-      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. EACH FRAME CARRIES UP TO " + ORB.max + ". ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
+      { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. MOST FRAMES CARRY THEIR OWN. THE SPARROW AND THE CONDOR GET THEIRS IN THE SHIPYARD. ATTACK DRONES SHOOT ENEMIES, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD. LEVEL II DRONES ARE STRONGER."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
       pts: (a.rank ? "RANK " + a.rank + " ON SPARROW AND CONDOR   " : "") + "ON: " + (SHIPS.filter(h => abilityChoices(h).includes(a.id) || allyChoices(h).includes(a.id)).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },

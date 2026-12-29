@@ -173,6 +173,7 @@ function prStart() {
   prRun = { boons: {}, s2: prShop.s2, feat: 0, banked: 0, bonus: 0, xp: 0, level: 1, lvXP: 0, pending: 0, rerolls: ECO.rerolls, lvFlash: 0 };
   if (!shipOwned(prRun.s2)) prRun.s2 = SHIPS[0].id;
   prRun.fit = testFly && testFly.fit || yardFit(prRun.s2);
+  prRun.orb = !prRun.fit ? null : testFly && testFly.orbs || yardOrbs(prRun.s2);
   prRun.ab = abilityPick(SHIPS.find(h => h.id === prRun.s2)); prRun.al = testFly && testFly.ally ? testFly.ally.id : allyPick(SHIPS.find(h => h.id === prRun.s2));
   prChoice = null; prLastGain = 0;
   if (prResuming) { prResuming = false; return null; }
@@ -259,7 +260,7 @@ function prUpdate(dt) {
   if (prRun.lvFlash > 0) prRun.lvFlash -= dt;
 }
 // mid-run save and resume
-const prSaveRun = () => ({ b: prRun.boons, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls, pt: prRun.fit, ab: prRun.ab, al: prRun.al });
+const prSaveRun = () => ({ b: prRun.boons, s2: prRun.s2, f: prRun.feat, k: prRun.banked, o: prRun.bonus, x: prRun.xp, l: prRun.level, v: prRun.lvXP, p: prRun.pending, r: prRun.rerolls, pt: prRun.fit, ob: prRun.orb, ab: prRun.ab, al: prRun.al });
 function prLoadRun(d) {
   if (!d || typeof d !== "object") return;
   if (d.b && typeof d.b === "object") for (const b of PROG.boons) if (d.b[b.id]) prRun.boons[b.id] = Math.max(0, d.b[b.id] | 0);
@@ -267,6 +268,7 @@ function prLoadRun(d) {
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
   prRun.fit = fitClean(d.pt, prRun.s2) || yardFit(prRun.s2);
+  prRun.orb = !prRun.fit ? null : Array.isArray(d.ob) ? orbClean(d.ob) : yardOrbs(prRun.s2);
   prRun.ab = abilityChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.ab) ? d.ab : abilityPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.al = allyChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.al) ? d.al : allyPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.pending = clamp(d.p | 0, 0, 9); prRun.rerolls = clamp(d.r | 0, 0, 9);
@@ -465,7 +467,7 @@ function hangarTap(q) {
 function hangarStatLine(h) {
   const st = computeStats(shipBuild(h));
   return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
-    " RNG " + Math.round(st.shotSpeed * st.shotLife) + (st.shield > 0 ? " SHLD" : "") + ((h.orbiters || []).length ? " DRN " + h.orbiters.length : "");
+    " RNG " + Math.round(st.shotSpeed * st.shotLife) + (st.shield > 0 ? " SHLD" : "") + (orbitersOf(h).length ? " DRN " + orbitersOf(h).length : "");
 }
 function drawHangar(p) {
   ctx.fillStyle = "rgba(3,7,18,0.97)"; ctx.fillRect(2, 8, W - 4, 246);
@@ -495,7 +497,7 @@ function drawHangar(p) {
   // the selected (or active) frame's gun and orbiters: they come with the frame
   const hi = SHIPS[hangarShown()];
   if (hi) {
-    const w = shipGun(hi), orbs = (hi.orbiters || []).map(orbClass).filter(Boolean).slice(0, ORB.max);
+    const w = shipGun(hi), orbs = orbitersOf(hi).map(orbClass).filter(Boolean).slice(0, ORB.max);
     text("GUN " + w.name, 8, 207, "#aab8ca");
     if (shipWingman(hi)) text(shipWingman(hi).name, HG_LORE.x - 6, 207, "#aab8ca", 1, "right");   // the ally that flies with it
     text("DRONES", 8, 217, "#aab8ca");

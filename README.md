@@ -112,6 +112,8 @@ Seven **legendary parts** (`legend` in `data/parts.js`) come from the other ship
 
 ## Orbiters
 
+The Sparrow and the Condor have no list of their own: their orbiters are bought in the SHIPYARD (PARTS page, ORBS tab; `SHIP_PARTS.orbiters` in `data/parts.js`) and fitted in the slots a level 2 core gives (boon `orbslot`), saved with each build.
+
 Orbiters are drones that circle your ship and block one hit each. Each ship carries its own, like its boons: `orbiters: ["attack", "shield"]` on the ship in `data/config.js`, at most 2. A ship launches with all of them, and lost ones come back when you respawn and at the start of the next sector. A respawn also puts the shield back up on ships that have one.
 
 Classes are in `ENEMY_DATA.orbiters.classes` (`data/enemies.js`):
