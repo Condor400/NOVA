@@ -25,7 +25,7 @@ const CURRENCY = "IRIDIUM";
 
 const NOVA_CONFIG = {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 222,
+	balance: 223,
 
 	/* QUICK MAP
 	     1. Stats            stats, fuel
@@ -180,7 +180,8 @@ const NOVA_CONFIG = {
 	//             price: vault iridium that unlocks it, once for all
 	//             ships that list it, in the SHIPYARD }
 	// Its one-line summary is in shipLines and its story in shipLore (section 12), by ship id.
-	//   bolts     signature bolts it can save up (left out: sigMeter.stack, section 4); boltGap: least seconds between launching two
+	//   bolts     signature bolts it can save up (left out: sigMeter.stack, section 4). With 1 it hangs under the frame and no
+	//             missiles show. The SPARROW and CONDOR have what their wings hold (data/parts.js); boltGap: least seconds between launching two
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional speedShield brings a broken shield back by flying fast: secs s at or above at x top speed (Comet Drive counts).
 	// Slower than that, it loses drain s of charge a second. A dotted ring round the ship shows it.
@@ -221,7 +222,6 @@ const NOVA_CONFIG = {
 		// own shield from the start; its parts add the rest, with one orbiter slot more than the Sparrow's (data/parts.js)
 		{
 			name: "CONDOR",
-			bolts: 4,
 			boltGap: 0.22,
 			unlock: { ship: "hull_bulwark", price: 14 },
 			growth: 1,
@@ -249,6 +249,7 @@ const NOVA_CONFIG = {
 
 		{
 			name: "WRAITH",
+			bolts: 1,
 			growth: 0.85,
 			cls: "FLEET",
 			weapon: "accelerator",
@@ -263,6 +264,7 @@ const NOVA_CONFIG = {
 
 		{
 			name: "PULSE",
+			bolts: 1,
 			growth: 1.05,
 			cls: "FLEET",
 			weapon: "twin",
@@ -289,6 +291,7 @@ const NOVA_CONFIG = {
 
 		{
 			name: "STARFORGE",
+			wings: [6, 2], // where its signature bolts hang (wingBolts below)
 			bolts: 4,
 			boltGap: 0.22,
 			growth: 0.85,
@@ -304,6 +307,7 @@ const NOVA_CONFIG = {
 		// HARBINGER: a prototype. Its parts are won on missions (data/salvage.js).
 		{
 			name: "HARBINGER",
+			wings: [5], // where its signature bolts hang (wingBolts below)
 			growth: 1.1,
 			cls: "PROTOTYPE",
 			weapon: "hunter",
@@ -734,19 +738,20 @@ const NOVA_CONFIG = {
 	},
 
 	// SIGNATURE METER: rounds from the ship's own gun that hit an alien or a boss fill it, and a full one loads a signature bolt.
-	// Loaded bolts hang on the wings until you flick your thumb down on FIRE (controls.flick): one flick, one bolt.
+	// Loaded bolts hang under the wings until you flick your thumb down on FIRE (controls.flick): one flick, one bolt.
 	//   share  the hits it takes, as a share of the rounds the gun fires in its charged.rearm seconds (rounded, at least 1).
 	//          Lower = fewer hits a bolt. Bolts never load faster than one per rearm, whatever this is.
 	//   stack  bolts a ship can save up (ships[].bolts sets it for one ship)
 	//   gap    least seconds between two launches (ships[].boltGap sets it for one ship)
-	// OVERDRIVE sends bolts by itself while FIRE is held, and leaves the saved ones on the wings.
+	// OVERDRIVE sends bolts by itself while FIRE is held, and leaves the saved ones where they are.
 	sigMeter: { share: 0.5, stack: 2, gap: 0.08 },
 
-	// SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. out = how far along the
-	// wing, 0 = the middle, 1 = the wingtip, on the widest row of the ship's sprite. To place them by hand
-	// on one ship, add wings: { x: 4, y: 1 } to it (sprite pixels from its center: x across, y back).
-	// gap = px between the two on one wing, on a ship that saves up four.
-	wingBolts: { out: 0.65, gap: 2.5 },
+	// SIGNATURE BOLT RACKS (weapons[].charged): where on the ship they hang. They sit under the wings' front
+	// edge, wherever that is, with the missile's nose sticking out. out = how far along the wing, 0 = the middle,
+	// 1 = the wingtip. gap = px between the two on one wing, on a ship that saves up four.
+	// To place them by hand on one ship, add wings: [4] to it (sprite pixels from its center; [6, 4] = the
+	// outer and the inner pair). The missiles' art is WING_MISSILES in data/sprites.js.
+	wingBolts: { out: 0.65, gap: 2 },
 
 	// how many flight sounds (charged.flySound) can play at once; while that many play, a new bolt adds none (they are never cut)
 	flySoundMax: 2,

@@ -1130,6 +1130,64 @@ const ABILITY_ART = {
 	overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."], // a hail of shots
 };
 
+// WING_MISSILES: the loaded signature bolts under the wings, by look name, nose up. Only the front shows, the rest is
+// hidden by the wing. head = the bolt's own missile head, 7 dots wide, with 3 x 3 dots for every game pixel; it sits on
+// body, the same for every bolt. plain = the whole missile in game pixels, for the CLASSIC art style.
+// cols: c = the bolt's color, l = lighter, e = darker, x = darkest; w, m, d, k are the steel of every missile and clip.
+// clip = what holds a missile, all that is left on the wing once it's launched. other = a bolt without a head of its own.
+const WING_MISSILES = {
+	steel: { w: "#ffffff", a: "#e8faff", m: "#a9c0d6", d: "#62798f", k: "#2c3a52" },
+	body: ["..wam..", "..cce..", "..wam..", "..wam..", "..wam..", "..wam..", "..wam.."],
+	clip: { fine: ["..m.d..", "..mdk..", "..mdk..", "..mdk..", "..mdk..", "..mdk..", "..mdk.."], plain: [".d."] },
+	heads: {
+		skylark: { // SPARROW: a bird with its wings swept back
+			head: ["...w...", "...l...", "..lwc..", ".lcwce.", "lc.w.ce"],
+			plain: [".w.", "cwc", ".c.", ".w."],
+			cols: { c: "#5dffb8", l: "#b8ffe0", e: "#22a878" }
+		},
+		thunderbird: { // CONDOR: a raptor with its wings raised
+			head: ["l.....c", "lc.w.ce", "lcclcce", ".ccwce.", "..cwe.."],
+			plain: ["c.c", "cwc", ".c.", ".w."],
+			cols: { c: "#ffc24a", l: "#fff0b0", e: "#d07818" }
+		},
+		hotRound: { // COMET: a long glowing needle
+			head: ["...w...", "...w...", "...l...", "..lce..", "..cce.."],
+			plain: [".w.", ".c.", ".c.", ".w."],
+			cols: { c: "#ff8a2a", l: "#ffe08a", e: "#e04410" }
+		},
+		overRail: { // WRAITH: two rails with the charge between them
+			head: ["..c.e..", "..c.e..", "..cwe..", "..c.e..", "..cwe.."],
+			plain: ["c.c", "c.c", "cwc", ".w."],
+			cols: { c: "#62eaff", l: "#d8faff", e: "#2a7cff" }
+		},
+		novaBolt: { // PULSE and NOVA PRIME: a four-pointed star
+			head: ["...c...", "..clc..", "clwwwlc", "..cle..", "...e..."],
+			plain: [".c.", "cwc", ".c.", ".w."],
+			cols: { c: "#a070ff", l: "#d8c0ff", e: "#6a4cff" }
+		},
+		magnetar: { // AEGIS: a horseshoe magnet around a spark
+			head: ["ww...ww", "cc.w.ee", "cc...ee", "ccc.eee", ".cccee."],
+			plain: ["w.w", "c.c", "ccc", ".w."],
+			cols: { c: "#f07aff", l: "#ffd8ff", e: "#a838d8" }
+		},
+		collapse: { // HARBINGER: a black hole in its glowing ring
+			head: ["..ccc..", ".cxxxe.", "llxxxll", ".cxxxe.", "..eee.."],
+			plain: [".c.", "lxl", ".c.", ".w."],
+			cols: { c: "#b070ff", l: "#ffd9a0", e: "#7a34e0", x: "#0a0414" }
+		},
+		drill: { // STARFORGE: a drill bit, wide at the base
+			head: ["...w...", "..lxc..", "..xcx..", ".lcxce.", ".xcxcx."],
+			plain: [".w.", ".c.", "cxc", ".w."],
+			cols: { c: "#ffcf5a", l: "#fff2b0", e: "#c87a10", x: "#7a4408" }
+		},
+		other: {
+			head: ["...c...", "...l...", "..lce..", "..lce..", "..cce.."],
+			plain: [".c.", ".c.", ".w.", ".w."],
+			cols: { c: "#ff5a3a", l: "#ffc8a0", e: "#a82818" }
+		}
+	}
+};
+
 // MISSILE_ART: the signature bolts drawn as missiles, by look name (the "missile" looks in config.js).
 // art = the missile drawn nose up, one letter a pixel, colored by cols ("." = empty); a list of drawings
 // is played at the look's fps.

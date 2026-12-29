@@ -280,38 +280,43 @@ function gunMounts() {
   gunMountCache.set(rows, m);
   return m;
 }
-// b89 (Connor: signature bolts like the missiles under a jet's wings): the two wing racks, {x: across, y: back} from
-// the sprite's center: CFG.wingBolts.out of the way to the wingtip, on the sprite's widest row. ships[].wings overrides it.
+// The racks under the wings, [{x: across, y: back}] from the sprite's center, one for each signature bolt the ship saves
+// up: left and right in turn, the outer pair first. A rack sits where the wing's front edge is, so a missile's nose sticks out.
+// ships[].wings sets how far out they are; without it that is CFG.wingBolts.out of the way to the wingtip. They move over
+// a pixel where a fitted gun stands in front of one. A ship that saves only one bolt carries it under the frame, out of sight:
+// its two racks are where OVERDRIVE's pair leaves from.
 const wingMountCache = new WeakMap();
-function wingMount() {
-  const hull = hullNow(), rows = shipRows(hull);
-  let m = hull.wings || wingMountCache.get(rows);
-  if (m) return m;
-  const half = (rows.length - 1) / 2;
-  m = { x: 0, y: 0 };
-  rows.forEach((r, y) => {
-    const w = half - Math.min(r.search(/[^. ]/) < 0 ? half : r.search(/[^. ]/), half);
-    if (w > m.x) m = { x: w, y: y - half };
-  });
-  m.x = Math.max(1, Math.round(m.x * CFG.wingBolts.out));
-  wingMountCache.set(rows, m);
+function wingRacks() {
+  const hull = hullNow(), full = shipRows(hull), n = Math.max(2, sigStack());
+  let m = wingMountCache.get(full);
+  if (m && m.length === n) return m;
+  const fit = shipFit(hull), rows = fit ? fitArt(fitWith(fit, fitStandard(hull.id, "guns"))).plain : full;   // the ship without its fitted guns
+  const half = (rows.length - 1) / 2, tip = Math.max(...rows.map(r => { const x = r.search(/[^. ]/); return x < 0 ? 0 : half - x; }));
+  const mid = Math.max(1, Math.round(tip * CFG.wingBolts.out)), G = n > 2 ? CFG.wingBolts.gap / 2 : 0, out = (hull.wings || [mid + G, mid - G]).slice(0, Math.ceil(n / 2));
+  const edge = (R, x) => { const c = half + Math.round(x), y = R.findIndex(r => (r[c] || ".") !== "."); return y < 0 ? half : y; };
+  const move = [0, 1, -1].find(d => out.every(x => x + d <= tip && edge(full, x + d) === edge(rows, x + d))) || 0;
+  m = [];
+  for (let k = 0; k < n; k++) {
+    const x = out[Math.min(k >> 1, out.length - 1)] + move;
+    m.push({ x: x * (k % 2 ? 1 : -1), y: edge(rows, x) - half - 1 });
+  }
+  wingMountCache.set(full, m);
   return m;
 }
-// where rack k of a ship with n racks is, on the field: even ones on the left wing, odd ones on the right. With more
-// than two, the first pair sits CFG.wingBolts.gap px farther out and the second as far in
-function rackAt(s, k, n = sigStack()) {
-  const m = wingMount(), sin = Math.sin(s.a), cos = Math.cos(s.a), G = CFG.wingBolts.gap, pair = k >> 1;
-  const x = (m.x + (n > 2 ? G / 2 - pair * G : 0)) * (k % 2 ? 1 : -1), y = m.y + (n > 2 ? pair * -1 : 0);
-  return { x: wrapX(s.x + cos * x - sin * y), y: wrapY(s.y + sin * x + cos * y) };
+// where rack k of ship s is on the field; -1: under the frame
+function rackAt(s, k) {
+  const m = wingRacks()[k] || { x: 0, y: 0 }, sin = Math.sin(s.a), cos = Math.cos(s.a);
+  return { x: wrapX(s.x + cos * m.x - sin * m.y), y: wrapY(s.y + sin * m.x + cos * m.y) };
 }
 let gunVolley = 0;                                                    // numbers each trigger pull; its rounds carry it (s.vol)
 let gunSide = 1, gunMuzzle = 0, wingTimer = 0, rackNext = 0;         // wingTimer: seconds until every rack has re-armed; rackNext: the rack the next signature bolt leaves
+let boltSeen = -1;                                                    // loaded bolts the player has been told about; -1: a run just began, take them as known
 let boltAsk = 0, boltWait = 0;                                        // flicks still to launch a bolt for; seconds until the next may leave
 // THE SIGNATURE METER (CFG.sigMeter): each of the gun's own rounds that hits an alien or a boss fills it, and a full one
-// loads a signature bolt, up to sigStack() of them. They hang on the wings until a flick down on FIRE launches one.
+// loads a signature bolt, up to sigStack() of them. They wait under the wings, or the frame, until a flick down on FIRE launches one.
 // Nothing else takes them: not misses, not time, not losing a ship.
 let sigMeter = 0;                                                     // hits in it; sigNeed() of them load a bolt
-const sigStack = () => Math.max(1, hullNow().bolts || CFG.sigMeter.stack);
+const sigStack = () => boltStack(hullNow());                           // game/parts.js
 const sigGun = () => { const C = gunWeapon().charged; return C && !C.only ? C : null; };   // the bolt it loads; none on a gun without one, or one that fires nothing else
 // hits a bolt takes: a share of the rounds the gun fires while it re-arms, so a hit from a slow gun fills more than one from a fast gun
 function sigNeed(w = gunWeapon()) {
@@ -345,17 +350,20 @@ const boltRate = () => abOver ? abOver.A.boltRate || 1 : 1;
 function sigAsk() {
   if (state === "play" && ship && ship.alive && !paths && !abOver && boltAsk < sigLoaded()) boltAsk++;
 }
-// launches the bolts asked for, at least the ship's boltGap apart
+// says when a bolt has loaded, and launches the bolts asked for, at least the ship's boltGap apart
 function updateBolts(dt) {
+  const n = sigLoaded();
+  if (boltSeen >= 0 && n > boltSeen) shipNote("+" + (n - boltSeen) + " BOLT" + (n - boltSeen > 1 ? "S" : ""), sigGun().burst || "#ffffff");
+  boltSeen = Math.max(boltSeen, n);
   if (boltWait > 0) boltWait -= dt;
   if (!boltAsk || boltWait > 0) return;
   if (paths || abOver || !sigLoaded()) { boltAsk = 0; return; }
   const C = sigGun();
   boltAsk--; boltWait = hullNow().boltGap || CFG.sigMeter.gap;
   gunVolley++;
-  launchBolts(gunWeapon(), [rackNext]);
-  rackNext = (rackNext + 1) % sigStack();
-  wingTimer = Math.max(0, wingTimer) + rearmSecs(C); sigMeter = Math.max(0, sigMeter - sigNeed());   // part of a hit left over counts for the next one
+  launchBolts(gunWeapon(), [sigStack() > 1 ? rackNext : -1]);
+  rackNext = (rackNext + 1) % sigStack(); boltSeen--;
+  wingTimer = Math.max(0, wingTimer) + rearmSecs(C); sigMeter = Math.max(0, Math.min(sigMeter, sigNeed() * sigStack()) - sigNeed());   // part of a hit left over counts for the next one
 }
 // gun w's signature bolt from each of these racks at once
 function launchBolts(w, racks) {
@@ -414,7 +422,7 @@ function fire() {
   if (bolt) {
     const both = abOver && abOver.A.bothWings;         // OVERDRIVE: a bolt from each wing at once
     launchBolts(w, both ? [rackNext, rackNext ^ 1] : [rackNext]);
-    if (!both) rackNext = (rackNext + 1) % sigStack();
+    if (!both) rackNext = (rackNext + 1) % wingRacks().length;
     wingTimer = rearmSecs(C);                          // these bolts are free: the saved ones stay on the wings
   }
 }

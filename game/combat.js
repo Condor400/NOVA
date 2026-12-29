@@ -381,6 +381,8 @@ function explode(x, y, color, n = 12, spd = 50) {
   }
 }
 function popup(x, y, txt) { popups.push({ x, y, text: String(txt), life: 1 }); }
+// a popup over the ship that flies along with it; a new one takes the last one's place
+function shipNote(txt, col) { popups = popups.filter(q => !q.ship); popups.push({ ship: 1, x: 0, y: 0, text: txt, col, life: 1.1 }); }
 function updateParticles(dt) {
   updateSigFx(dt);                                   // signature shot trails and explosions (game/sigfx.js)
   updateShake(dt);
@@ -463,7 +465,7 @@ function startGame(order = null) {
   score = 0; lives = START_LIVES; wave = 1; nextLife = EXTRA_LIFE_EVERY; isBest = false;
   ship = newShip(); shots = []; eshots = []; gems = []; raiders = []; mines = []; comets = []; boss = null; bossT = 0;
   particles = []; popups = []; novaAfterimages = []; sigClear(); magRings = []; magShoves = []; wells = []; clearing = false; paused = false;
-  fireTimer = 0; warpRequest = false; wingTimer = 0; rackNext = 0; boltAsk = boltWait = 0; sigMeter = 0;
+  fireTimer = 0; warpRequest = false; wingTimer = 0; rackNext = 0; boltAsk = boltWait = 0; sigMeter = 0; boltSeen = -1;
   cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   lastLightTimer = 0;
   abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
