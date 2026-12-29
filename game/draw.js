@@ -452,25 +452,24 @@ function drawShipNote(q) {
   text(q.text, Math.round(clamp(ship.x, half, FW - half)), Math.round(y) + TOP, q.life > 0.85 ? "#ffffff" : q.col, 1, "center");
 }
 
-// the racks under the ship's wings, drawn before the ship: a clip on each, and a missile with its bolt's own head
-// (WING_MISSILES in data/sprites.js) on those that are loaded
+// the racks under the ship's wings, drawn before the ship: a missile with its bolt's own head (WING_MISSILES in
+// data/sprites.js) on each that is loaded, nothing on the others
 const rackCache = new Map();
 function drawRacks(s) {
   const C = sigGun();
   if (!C || sigStack() < 2) return;                 // a single bolt is under the frame, out of sight
   const n = sigStack(), loaded = sigLoaded(), f = ((Math.round(s.a / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  wingRacks().forEach((m, k) => drawWrapped(rackSprite(m, (k - rackNext + n) % n < loaded ? C.look : "", f), s.x, s.y));
+  wingRacks().forEach((m, k) => { if ((k - rackNext + n) % n < loaded) drawWrapped(rackSprite(m, C.look, f), s.x, s.y); });
 }
-// one rack at m, turned to heading f around the ship's center like the ship's sprite; look: the loaded bolt's, "" = empty
+// the missile on the rack at m, turned to heading f around the ship's center like the ship's sprite; look: its bolt's
 function rackSprite(m, look, f) {
   const key = m.x + "|" + m.y + "|" + look + "|" + f;
   let c = rackCache.get(key);
   if (c) return c;
-  const W = WING_MISSILES, K = FINE > 1 ? 3 : 1, fine = K > 1, H = look && (W.heads[look] || W.heads.other), cols = H ? { ...W.steel, ...H.cols } : W.steel;
+  const W = WING_MISSILES, K = FINE > 1 ? 3 : 1, fine = K > 1, H = W.heads[look] || W.heads.other, cols = { ...W.steel, ...H.cols };
   const cx = Math.round(m.x * K), cy = Math.round(m.y * K), half = Math.max(Math.abs(cx), Math.abs(cy)) + 4 * K, N = half * 2 + 1, G = Array.from({ length: N }, () => Array(N).fill("."));
   const put = (rows, end) => rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== ".") G[half + end - rows.length + 1 + y][half + cx - (r.length - 1) / 2 + x] = r[x]; });   // end: the row its last one lands on
-  put(fine ? W.clip.fine : W.clip.plain, cy + (fine ? 6 : 0));
-  if (H) put(fine ? [...H.head, ...W.body] : H.plain, cy + (fine ? 6 : 1));
+  put(fine ? [...H.head, ...W.body] : H.plain, cy + (fine ? 6 : 1));
   c = turnRows(G, cols, f, 0); c.fine = K;
   if (rackCache.size > 1500) rackCache.clear();
   rackCache.set(key, c);

@@ -1133,12 +1133,11 @@ const ABILITY_ART = {
 // WING_MISSILES: the loaded signature bolts under the wings, by look name, nose up. Only the front shows, the rest is
 // hidden by the wing. head = the bolt's own missile head, 7 dots wide, with 3 x 3 dots for every game pixel; it sits on
 // body, the same for every bolt. plain = the whole missile in game pixels, for the CLASSIC art style.
-// cols: c = the bolt's color, l = lighter, e = darker, x = darkest; w, m, d, k are the steel of every missile and clip.
-// clip = what holds a missile, all that is left on the wing once it's launched. other = a bolt without a head of its own.
+// cols: c = the bolt's color, l = lighter, e = darker, x = darkest; w, a, m are the steel of every missile.
+// other = a bolt without a head of its own.
 const WING_MISSILES = {
-	steel: { w: "#ffffff", a: "#e8faff", m: "#a9c0d6", d: "#62798f", k: "#2c3a52" },
+	steel: { w: "#ffffff", a: "#e8faff", m: "#a9c0d6" },
 	body: ["..wam..", "..cce..", "..wam..", "..wam..", "..wam..", "..wam..", "..wam.."],
-	clip: { fine: ["..m.d..", "..mdk..", "..mdk..", "..mdk..", "..mdk..", "..mdk..", "..mdk.."], plain: [".d."] },
 	heads: {
 		skylark: { // SPARROW: a bird with its wings swept back
 			head: ["...w...", "...l...", "..lwc..", ".lcwce.", "lc.w.ce"],
