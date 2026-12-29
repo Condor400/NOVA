@@ -32,6 +32,8 @@ Object.assign(NOVA_CONFIG, {
 	// Its one-line summary is in shipLines and its story in shipLore (text.js), by ship id.
 	//   bolts     signature bolts it can save up (left out: sigMeter.stack, weapons.js). With 1 it hangs under the frame and no
 	//             missiles show. The SPARROW and CONDOR have what their wings hold (data/config/parts.js); boltGap: least seconds between launching two
+	//   boltHeavy false = its signature bolts leave out the gun's extra damage to bosses and elites (heavyDmg), whatever
+	//             gun it has; its rounds keep it
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional speedShield brings a broken shield back by flying fast: secs s at or above at x top speed (Comet Drive counts).
 	// Slower than that, it loses drain s of charge a second. A dotted ring round the ship shows it.
@@ -73,6 +75,7 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "CONDOR",
 			boltGap: 0.22,
+			boltHeavy: false,
 			unlock: { ship: "hull_bulwark", price: 14 },
 			growth: 1,
 			cls: "CORE",

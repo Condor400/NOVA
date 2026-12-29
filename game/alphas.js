@@ -191,7 +191,7 @@ function alphaShotAt(g, s, W, T) {
   if (res === "glance") { spark(s.x, s.y, "#ffffff", 4, 40, 0.25); sfx.bump(); return true; }
   if (s.burst) sigBoom(s);
   const B = shotSplash(W, T); if (B) splashAt(s.x, s.y, B.splash, null, B);
-  const dmg = (s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true);
+  const dmg = (s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, !s.plain);
   alphaDamage(g, res.sac ? dmg + matronSacHit(g, g.D, res.sac, dmg) : dmg * res);
   return true;
 }
