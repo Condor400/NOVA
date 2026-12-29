@@ -116,8 +116,8 @@ function devButtons() {
     half(205, 1, "CLEAR ALL RUN STATS", devRunsClear);
   } else if (tab === "VIEW") {
     toggle(50, "HITBOXES", "hit");
-    toggle(71, "INFO OVERLAY", "info");
-    toggle(92, "ERROR POPUPS", "toasts");
+    row(71, "RANGES: " + DEV_RANGES[DEV.ranges], () => { DEV.ranges = (DEV.ranges + 1) % DEV_RANGES.length; devSave(); }, { on: DEV.ranges > 0 });
+    ["info", "toasts"].forEach((key, i) => half(92, i, ["INFO OVERLAY", "ERROR POPUPS"][i] + ": " + devOnOff(DEV[key]), () => { DEV[key] = !DEV[key]; devSave(); }, { on: DEV[key] }));
     // b57: compare the new ship physics (CFG.physics) with the old flight model; kept on this device
     row(113, "SHIP PHYSICS: " + (CFG.physics.on ? "NEW" : "OLD"), () => { CFG.physics.on = DEV.physics = !CFG.physics.on; devSave(); }, { on: CFG.physics.on });
   } else if (tab === "STATS") {
@@ -165,14 +165,16 @@ function devDrawTab(col) {
     if (devInRun()) mText("A JUMP KEEPS YOUR SCORE AND SHIPS.", W / 2, 192, "#888888", 1, "center");
     mText("DEV RUNS STILL SAVE " + CURRENCY + ", XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
   } else if (tab === "VIEW") {
-    mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 138, "#888888", 1);
-    mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 147, "#888888", 1);
-    mText("BLUE COMETS AND ORBITERS, GREEN LOOT.", 18, 156, "#888888", 1);
-    mText("MINI BOSSES: RED YOUR SHOTS HIT, YELLOW", 18, 168, "#888888", 1);
-    mText("DOUBLE DAMAGE, PURPLE RAMS YOU.", 18, 177, "#888888", 1);
-    mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 186, "#888888", 1);
-    mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 198, "#888888", 1);
-    mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 210, "#888888", 1);
+    mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 136, "#888888", 1);
+    mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 144, "#888888", 1);
+    mText("BLUE COMETS AND ORBITERS, GREEN LOOT.", 18, 152, "#888888", 1);
+    mText("MINI BOSSES: RED YOUR SHOTS HIT, YELLOW", 18, 160, "#888888", 1);
+    mText("DOUBLE DAMAGE, PURPLE RAMS YOU.", 18, 168, "#888888", 1);
+    mText("DIM: CAN'T HIT OR BE HIT YET.", 18, 176, "#888888", 1);
+    mText("RANGES: 50, 100 AND 200 PX FROM THE SHIP.", 18, 187, "#888888", 1);
+    mText("BOLTS: YELLOW SEEK, ORANGE CLOSE RANGE.", 18, 195, "#888888", 1);
+    mText("INFO: FPS, COUNTS, TIMERS, CHARGES.", 18, 206, "#888888", 1);
+    mText("ERROR POPUPS: A RED BOX ON EVERY ERROR.", 18, 214, "#888888", 1);
   } else if (tab === "STATS") {
     const st = S(), ids = STAT_IDS.slice(devPage * DEV_STATS_PER, (devPage + 1) * DEV_STATS_PER);
     mText(hullNow().name + (devInRun() ? " (THIS RUN)" : " (HANGAR PICK)"), W / 2, 47, col, 1, "center");
