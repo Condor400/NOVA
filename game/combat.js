@@ -115,7 +115,7 @@ function collectGem(g, swept) {
   for (let k = 0; k < st.gemOrbiter && restoreOrbiter(); k++);
   explode(g.x, g.y, pal().gem, 8, 30);
 }
-// extra damage from the main gun's traits: TWIN LASER point blank, REPEATER vs bosses and elites
+// extra damage from the main gun's traits: TWIN LASER point blank, REPEATER vs bosses and elites (a shot marked plain, never)
 function gunBonus(W, flew, heavy) {
   if (!W) return 0;
   return (W.closeDmg && flew < W.closeSecs ? W.closeDmg : 0) + (W.heavyDmg && heavy ? W.heavyDmg : 0);
@@ -253,7 +253,7 @@ function collide() {
     if (e) {
       s.hit = 1; sigHit(s);
       const flew = s.l0 ? s.l0 - s.life : 0;
-      e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite);
+      e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite && !s.plain);
       if (s.burst) sigBoom(s);  // signature shot impact
       if (B) {                             // splash; b54: a piercing shot that kills flies on
         splashAt(s.x, s.y, B.splash, e, B);
@@ -270,7 +270,7 @@ function collide() {
     if (alphaShot(s, W, T)) { sigHit(s); continue; }            // b65/b70: the alpha (game/alphas.js); b87: ability bolts hit the Gyre
     if (bossRect(s.x, s.y, 1 + (s.pad || 0))) {
       if (s.cap && s.cap.n >= s.cap.max && boss.entered) { s.life = 0; explode(s.x, s.y, "#8a8aa0", 2, 20); continue; }   // an ability's spent bolts (s.cap) fizzle on the hull
-      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, true), s.x, s.y)) { sigHit(s); if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (B) splashAt(s.x, s.y, B.splash, null, B); s.life = 0; continue; }
+      if (hitBoss((s.dmg || 1) + gunBonus(W, s.l0 ? s.l0 - s.life : 0, !s.plain), s.x, s.y)) { sigHit(s); if (s.cap) s.cap.n++; if (s.burst) sigBoom(s); if (B) splashAt(s.x, s.y, B.splash, null, B); s.life = 0; continue; }
     }
     const c = comets.find(c => cometOn(c) && Math.hypot(s.x - c.x, s.y - c.y) < CFG.hits.cometShot);
     if (c) { killComet(c, true, true, (T && T.gemBonus) || (W && W.gemBonus) || 0);   // MINING LASER and its CORE DRILL: more iridium

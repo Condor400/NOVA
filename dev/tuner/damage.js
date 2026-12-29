@@ -15,15 +15,15 @@ function dmgBuild(h, build) {
 // can ship h fly with OVERDRIVE?
 const dmgHasOver = h => (h.starter || CFG.loadout.starter) === DMG_OVER.id || (h.abilities || []).includes(DMG_OVER.id);
 
-// how gun w flies with stats st. at: { px to the target, heavy: a boss or elite }, over: in OVERDRIVE, bolts: with its signature bolts
+// how gun w flies with stats st. at: { px to the target, heavy: a boss or elite, ship: the ship that flies it, if any }, over: in OVERDRIVE, bolts: with its signature bolts
 function dmgRun(w, st, at, over, bolts) {
   const A = over ? DMG_OVER : {}, C = w.charged, only = !!C && !!C.only;
   const speed = st.shotSpeed * (w.speedMul || 1), life = st.shotLife * (w.lifeMul || 1);
   const bSpeed = C ? speed * (C.speedMul || 1) : 0, bLife = C ? life * (C.lifeMul || 1) : 0;
-  const bonus = flew => (w.closeDmg && flew < w.closeSecs ? w.closeDmg : 0) + (w.heavyDmg && at.heavy ? w.heavyDmg : 0);
+  const bonus = (flew, heavy = at.heavy) => (w.closeDmg && flew < w.closeSecs ? w.closeDmg : 0) + (w.heavyDmg && heavy ? w.heavyDmg : 0);
   const t = at.px / speed, bt = C ? at.px / bSpeed : 0;
   const hits = t <= life, bHits = !!C && (!!C.toEdge || bt <= bLife);          // a toEdge bolt flies on to the edge of the field
-  const dmg = st.damage + bonus(t), bDmg = C ? st.damage + (C.dmg | 0) + st.boltDamage + bonus(bt) : 0;
+  const dmg = st.damage + bonus(t), bDmg = C ? st.damage + (C.dmg | 0) + st.boltDamage + bonus(bt, at.heavy && !(at.ship && at.ship.boltHeavy === false)) : 0;
   const gap = st.fireGap * (w.gapMul || 1) * (A.gapMul || 1), room = st.shots + (A.extraShots || 0), n = only ? 0 : Math.max(1, w.count || 1);
   const rearm = C ? (C.rearm || 0) * st.boltRearm * st.fireGap / STAT_DEFS.fireGap.base : 0;
   const need = C ? Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * st.boltRearm : 0;

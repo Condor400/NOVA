@@ -118,7 +118,7 @@ const DMG_HITS = [
 function damageCard(get) {                         // get(): { h, st, gun }, worked out with the values as they are when it is called
   const el = $new("section", { className: "card" });
   return { el, update() {
-    const work = () => { const g = get(); return { ...dmgAll(g.gun, g.st, target()), C: g.gun.charged, orbs: dmgOrbs(g, target()) }; };
+    const work = () => { const g = get(); return { ...dmgAll(g.gun, g.st, { ...target(), ship: g.h }), C: g.gun.charged, orbs: dmgOrbs(g, target()) }; };
     const a = work(), was = dmgShipped(work), h = get().h;
     const cell = f => { const x = f(a), y = f(was); return $new("td", {}, x, x !== y ? $new("small", { textContent: "was " + y }) : null); };
     const head = (...t) => $new("tr", {}, t.map(x => $new("th", { textContent: x })));
@@ -204,7 +204,7 @@ function comparePage() {
   opts.el.prepend(which.el, ...(guns ? [on] : []));
   const cols = CMP.filter(c => !guns || !c.ship), table = $new("table", { className: "cmp" });
   const rows = () => (guns ? TUNE_GUNS.map(w => ({ ...dmgBuild(shipBy(view.on), view.build), gun: w, it: w, name: w.name })) : SHIPS.map(h => ({ ...dmgBuild(h, view.build), it: h, name: h.name })))
-    .map(r => { const q = { ...r, d: dmgAll(r.gun, r.st, target()) }; return { it: r.it, name: r.name, vals: cols.map(c => c.get(q)) }; });
+    .map(r => { const q = { ...r, d: dmgAll(r.gun, r.st, { ...target(), ship: r.h }) }; return { it: r.it, name: r.name, vals: cols.map(c => c.get(q)) }; });
   parts = [which, opts, { update() {
     on.value = view.on;
     const all = rows(), was = new Map(dmgShipped(rows).map(r => [r.it, r])), k = Math.max(0, cols.findIndex(c => c.id === view.sort)), dir = cols[k].dir || 1;
