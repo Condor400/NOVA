@@ -445,10 +445,36 @@ function drawHUD(p) {
   }
 }
 
-// a loaded signature bolt on its rack at q, nose along heading a: a white tip on a body in the bolt's color
-function drawRackBolt(q, a) {
-  const dx = Math.sin(a), dy = -Math.cos(a), col = sigGun().burst || "#ffffff";
-  for (let d = -2; d <= 2; d += 0.5) { ctx.fillStyle = d > 1 ? "#ffffff" : col; pip(q.x + dx * d, q.y + dy * d + TOP, 1); }
+// a popup over the ship (shipNote() in game/combat.js), under it near the top edge: white at first, then in its color
+function drawShipNote(q) {
+  if (!ship || !ship.alive || state !== "play" || ship.warping > 0) return;
+  const half = textWidth(q.text, 1) / 2 + 1, up = ship.y - shipR() - 13 + q.y, y = up > 10 ? up : ship.y + shipR() + 8 - q.y;
+  text(q.text, Math.round(clamp(ship.x, half, FW - half)), Math.round(y) + TOP, q.life > 0.85 ? "#ffffff" : q.col, 1, "center");
+}
+
+// the racks under the ship's wings, drawn before the ship: a clip on each, and a missile with its bolt's own head
+// (WING_MISSILES in data/sprites.js) on those that are loaded
+const rackCache = new Map();
+function drawRacks(s) {
+  const C = sigGun();
+  if (!C || sigStack() < 2) return;                 // a single bolt is under the frame, out of sight
+  const n = sigStack(), loaded = sigLoaded(), f = ((Math.round(s.a / (Math.PI * 2) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
+  wingRacks().forEach((m, k) => drawWrapped(rackSprite(m, (k - rackNext + n) % n < loaded ? C.look : "", f), s.x, s.y));
+}
+// one rack at m, turned to heading f around the ship's center like the ship's sprite; look: the loaded bolt's, "" = empty
+function rackSprite(m, look, f) {
+  const key = m.x + "|" + m.y + "|" + look + "|" + f;
+  let c = rackCache.get(key);
+  if (c) return c;
+  const W = WING_MISSILES, K = FINE > 1 ? 3 : 1, fine = K > 1, H = look && (W.heads[look] || W.heads.other), cols = H ? { ...W.steel, ...H.cols } : W.steel;
+  const cx = Math.round(m.x * K), cy = Math.round(m.y * K), half = Math.max(Math.abs(cx), Math.abs(cy)) + 4 * K, N = half * 2 + 1, G = Array.from({ length: N }, () => Array(N).fill("."));
+  const put = (rows, end) => rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== ".") G[half + end - rows.length + 1 + y][half + cx - (r.length - 1) / 2 + x] = r[x]; });   // end: the row its last one lands on
+  put(fine ? W.clip.fine : W.clip.plain, cy + (fine ? 6 : 0));
+  if (H) put(fine ? [...H.head, ...W.body] : H.plain, cy + (fine ? 6 : 1));
+  c = turnRows(G, cols, f, 0); c.fine = K;
+  if (rackCache.size > 1500) rackCache.clear();
+  rackCache.set(key, c);
+  return c;
 }
 
 // ---------- the engine exhaust (b77) ----------
@@ -721,8 +747,8 @@ for (const s of seekers) {
     const blink = ship.inv > 0 && Math.floor(time * 12) % 2;
     if (ship.thrust > 0 && !blink) drawExhaust(ship.x, ship.y, ship.a, ship.thrust, p, undefined, ship.draft > 0 ? DRAFT.col : null);
     if (hyperRam()) { glowBall(ship.x, ship.y, shipR() + 9, "#ffb43a", 1.6); pixRing(ship.x, ship.y, shipR() + 3, Math.floor(time * 10) % 2 ? "#ffffff" : "#ffd23a", 20, 1, time * 6); }   // hyper ram: safe to hit aliens
+    if (!blink) drawRacks(ship);                    // the bolts it has saved, under its wings
     if (!blink) drawWrapped(shipSprite(p, ship.a, null, null, true), ship.x, ship.y);
-    if (!blink) for (let k = 0, n = sigLoaded(); k < n; k++) drawRackBolt(rackAt(ship, (rackNext + k) % sigStack()), ship.a);   // the bolts it has saved, on its wings
     orbiters.forEach((o, i) => { const q = orbPos(i); drawWrapped(sprite(ORB_CLASSES[o.cls].sprite || "orbiter_attack1", p, false, true), q.x, q.y); });
     const guardR = orbiters.length ? orbRing() + 3 : 7;      // the shield covers the orbiters too
     if (guardUp && Math.floor(time * 3) % 3) pixRing(ship.x, ship.y, guardR, p.plHi, 20);
@@ -819,7 +845,7 @@ for (const s of seekers) {
     ctx.fillStyle = q.color; pip(q.x, q.y + TOP, FINE > 1 && q.life < 0.2 ? 0.67 : 1);
   }
   drawSigFx(1);                                    // signature shot explosions
-  for (const q of popups) if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
+  for (const q of popups) if (q.ship) drawShipNote(q); else if (!q.m) text(q.text, q.x, Math.round(q.y) + TOP, "#ffffff", 1, "center");
   for (const q of popups) if (q.m) drawMedalPopup(q);    // medals over the kills, on top of the plain "+score" popups
 
   ctx.setTransform(FINE, 0, 0, FINE, 0, 0);

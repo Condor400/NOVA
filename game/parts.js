@@ -80,6 +80,8 @@ function fitBoons(fit) {
   return out;
 }
 
+// how many signature bolts ship h saves up: what its wings hold, else its own number. 1: carried under the frame, not drawn
+const boltStack = (h, fit = shipFit(h)) => Math.max(1, fit && FIT_PART[fit.wings[0]].bolts || h.bolts || CFG.sigMeter.stack);
 // The main gun a ship flies with. A fitted gun reads everything from its entry in WEAPONS, but its signature bolt is the ship's own, or that of a part with `bolt`.
 const fitGuns = new Map();
 function shipGun(h, fit = shipFit(h)) {
@@ -292,6 +294,7 @@ function partCompare() {
     const gun = held && partSlot === "weapon" && ["gap", "speed", "range"].includes(SHIP_PARTS.stats[s].show);      // a fitted gun always lists these
     if (a !== b || gun) rows.push([SHIP_PARTS.stats[s].name, held ? null : a, b, a === b ? null : a === "YES" ? false : b === "YES" || parseFloat(b) > parseFloat(a) !== !!SHIP_PARTS.stats[s].low]);
   }
+  if (partSlot === "wings") { const a = boltStack(h, from0), b = boltStack(h, next); rows.push(["BOLTS HELD", held ? null : String(a), String(b), a === b ? null : b > a]); }
   const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);
   return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !lv ? "COSTS " + partPrice(id) + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
     rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [held ? null : shipRating(was, h, w0), shipRating(now, h, w1)] };

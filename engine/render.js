@@ -70,6 +70,28 @@ function shipRows(hull) {
 
 // The ship sprite turned to one of CFG.shipHeadings headings (nearest-pixel, so it stays crisp).
 const HEADINGS = Math.max(8, Math.round(CFG.shipHeadings) || 32);
+// rows of letters (a square), colored by colors, turned to heading f of HEADINGS; pad: empty dots added around it, room to turn without clipping
+function turnRows(rows, colors, f, pad) {
+  const n = rows.length, half = (n - 1) / 2, out = n + 2 * pad, oh = (out - 1) / 2;
+  const a = f / HEADINGS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+  const c = document.createElement("canvas");
+  c.width = c.height = out;
+  const g = c.getContext("2d");
+  for (let y = 0; y < out; y++) for (let x = 0; x < out; x++) {
+    // look at 4 points inside each pixel so thin parts survive the turn
+    let col = null;
+    for (const [ox, oy] of [[0, 0], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
+      const dx = x + ox - oh, dy = y + oy - oh;
+      const sx = Math.round(ca * dx + sa * dy + half), sy = Math.round(-sa * dx + ca * dy + half);
+      if (sx < 0 || sy < 0 || sx >= n || sy >= n) continue;
+      col = colors[rows[sy][sx]];
+      if (col) break;
+    }
+    if (!col) continue;
+    g.fillStyle = col; g.fillRect(x, y, 1, 1);
+  }
+  return c;
+}
 // spr (b83): turn this sprite instead of the hull's (the Wingmen's escort Sparrow)
 // fine: the sprite's fine art (FINE_SPRITES) when it has any and the field is fine; its canvas then has .fine dots per game pixel
 function shipSprite(p, angle, hid, spr, fine) {
@@ -84,24 +106,7 @@ function shipSprite(p, angle, hid, spr, fine) {
   const pal16 = def.colors || PALETTE.shipColors;
   for (const key in pal16) colors[key] = colorOf(pal16[key], p);
   if (!colors.N && PALETTE.shipColors.N) colors.N = colorOf(PALETTE.shipColors.N, p);   // gun muzzles (b80) on ships with their own colors
-  const n = def.rows.length, half = (n - 1) / 2, out = n + 4 * K, oh = (out - 1) / 2;   // room to turn without clipping
-  const a = f / HEADINGS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-  c = document.createElement("canvas");
-  c.width = c.height = out; c.fine = K;
-  const g = c.getContext("2d");
-  for (let y = 0; y < out; y++) for (let x = 0; x < out; x++) {
-    // look at 4 points inside each pixel so thin parts survive the turn
-    let col = null;
-    for (const [ox, oy] of [[0, 0], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
-      const dx = x + ox - oh, dy = y + oy - oh;
-      const sx = Math.round(ca * dx + sa * dy + half), sy = Math.round(-sa * dx + ca * dy + half);
-      if (sx < 0 || sy < 0 || sx >= n || sy >= n) continue;
-      col = colors[def.rows[sy][sx]];
-      if (col) break;
-    }
-    if (!col) continue;
-    g.fillStyle = col; g.fillRect(x, y, 1, 1);
-  }
+  c = turnRows(def.rows, colors, f, 2 * K); c.fine = K;
   spriteCache.set(k, c);
   return c;
 }
