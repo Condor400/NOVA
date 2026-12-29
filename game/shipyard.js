@@ -306,6 +306,8 @@ function drawYard(p) {
     ctx.drawImage(img, x, y, s, s);
   };
   const fit = parts ? partTryFit() : undefined;        // the part tapped shows on the ship before it is bought or fitted
+  const guns = parts && partSlot === "guns" && SHIPS.find(h => h.id === yardShip);      // the MOUNTS tab: the missiles too, and on the cards the shots
+  if (guns && boltStack(guns, fit) > 1) drawMounts(guns, fit, P.ship.x, P.ship.y, P.k, true);
   for (const [q, id] of [[P.ship, yardShip], [P.ally, yardAlly]]) if (q) place(yardPic(id, yard[id], "", fit), yardPic(id, yard[id], "#060916", fit), q);
   if (parts) { drawPadOrbs(P, p); drawPartInfo(P.info); }
   const ty = yardNameY(L);
@@ -329,8 +331,10 @@ function drawYard(p) {
       drawShot({ x: 0, y: -TOP, vx: 0, vy: -100, look: b.gun.look, life: 1, l0: 1 }, p);
       ctx.restore();
     } else if (b.pic) {
-      const img = yardPic(yardSel, b.pic, "", b.fit), px = img.width / (FINE > 1 ? 3 : 1), s = Math.max(1, Math.floor(Math.min(room, r.w - 8) / px * 3) / 3) * px;
-      ctx.drawImage(img, snap(cx - s / 2), snap(r.y + 3 + (room - s) / 2), s, s);
+      const img = yardPic(yardSel, b.pic, "", b.fit), px = img.width / (FINE > 1 ? 3 : 1), up = guns ? 4 : 0, k = Math.max(1, Math.floor(Math.min(room / (px + up), (r.w - 8) / px) * 3) / 3), s = k * px, y = r.y + 3 + (room - s + up * k) / 2;     // up: room for the rounds ahead of it
+      if (guns) drawMounts(guns, b.fit, cx, y + s / 2, k, true);
+      ctx.drawImage(img, snap(cx - s / 2), snap(y), s, s);
+      if (guns) drawMounts(guns, b.fit, cx, y + s / 2, k);
     } else if (b.orb) {
       const img = sprite(ORB_CLASSES[b.orb].sprite, p, false, true), k = Math.max(1, Math.floor(Math.min(room, r.w - 8) / 7)), w = img.width / img.fine * k, h = img.height / img.fine * k;
       ctx.drawImage(img, snap(cx - w / 2), snap(r.y + 3 + (room - h) / 2), w, h);

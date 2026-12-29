@@ -77,7 +77,7 @@ const SHIP_PARTS = {
 	//   about   what the numbers don't show, for the page
 	//   bolts   on wings: the signature bolts the ship can save up, not counted in the points: they load at the same rate, more only
 	//           lets you launch more at once. With 1 it hangs under the frame, and no missiles show
-	//   gunAt   two guns on the wings' front edge, this many pixels out from the center line; [a, b]: four
+	//   gunAt   rounds leave from two guns on the wings' front edge, this many pixels out from the center line; [a, b]: four. No guns show
 	//   bolt    the ship fires this gun's signature bolt (an id in weapons, data/config/weapons.js) instead of its own, with any main gun
 	//   legend  a LEGENDARY part, made from this ship (its id): it can be bought once you have flown that ship from wave 1
 	//           through wave 15. No weakness (compact makes up for the pixels its shape adds to the hitbox), and only legendMax of them fit at once
@@ -186,18 +186,18 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "guns_close", slot: "guns", name: "CLOSE TWIN",
-				mass: 1, boons: { gyro: 8, range: -14, compact: 2 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 1, boons: { gyro: 8, range: -14 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 2
 			},
 			{
 				id: "guns_wing", slot: "guns", name: "WING TWIN",
-				mass: 1, boons: { range: 16, gyro: -7, compact: 2 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 1, boons: { range: 16, gyro: -7 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 3
 			},
 			{
 				id: "guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
-				about: "FOUR BARRELS IN TURN, SHOTS PASS MEDIUM METEORS",
-				boons: { pierce: 1, chain: 30, compact: 4 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				about: "FOUR GUNS IN TURN, SHOTS PASS MEDIUM METEORS",
+				boons: { pierce: 1, chain: 30 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: [2, 4]
 			},
 			{
@@ -321,18 +321,18 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_guns_close", slot: "guns", name: "CLOSE TWIN",
-				mass: 1, boons: { gyro: 8, range: -14, compact: 1 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 1, boons: { gyro: 8, range: -14 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 3
 			},
 			{
 				id: "condor_guns_wing", slot: "guns", name: "WING TWIN",
-				mass: 1, boons: { range: 16, gyro: -7, compact: 1 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 1, boons: { range: 16, gyro: -7 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 5
 			},
 			{
 				id: "condor_guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
-				about: "FOUR BARRELS IN TURN, SHOTS PASS MEDIUM METEORS",
-				boons: { pierce: 1, chain: 30, compact: 3 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				about: "FOUR GUNS IN TURN, SHOTS PASS MEDIUM METEORS",
+				boons: { pierce: 1, chain: 30 }, grow: { range: 4 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: [3, 5]
 			},
 			{

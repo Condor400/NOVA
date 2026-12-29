@@ -266,40 +266,44 @@ function updateShip(dt) {
   updateBolts(dt);
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
-// b80: gun muzzles come from the sprite: every "N" pixel (data/sprites.js), left to right, cached per sprite.
+// Where its rounds leave: every "N" pixel of the sprite (data/sprites.js), and the guns of the mounts fitted (gunAt in
+// data/config/parts.js), which don't show: two pixels ahead of the wing's front edge. Left to right, cached per sprite.
 // Each is {x: across, y: back} from the sprite's center, in sprite pixels. Two or more: the gun fires from them in turn.
 const gunMountCache = new WeakMap();
-function gunMounts() {
-  const rows = shipRows(hullNow());
+function gunMounts(hull = hullNow(), fit = shipFit(hull)) {
+  const rows = fit ? fitArt(fit).plain : shipRows(hull);
   let m = gunMountCache.get(rows);
   if (m) return m;
-  const n = rows.length, half = (n - 1) / 2;
+  const n = rows.length, half = (n - 1) / 2, at = fit && FIT_PART[fit.guns[0]].gunAt;
   m = [];
   for (let c = 0; c < n; c++) for (let y = 0; y < n; y++) if (rows[y][c] === "N") m.push({ x: c - half, y: y - half });
+  if (at) for (const q of [].concat(at)) for (const x of [-q, q]) m.push({ x, y: Math.max(0, wingEdge(rows, x) - 2) - half });
+  m.sort((a, b) => a.x - b.x);
   gunMountCache.set(rows, m);
   return m;
 }
+// the first row of a sprite with something in it, x pixels from its middle column
+function wingEdge(rows, x) {
+  const c = (rows.length - 1) / 2 + Math.round(x), y = rows.findIndex(r => (r[c] || ".") !== ".");
+  return y < 0 ? (rows.length - 1) / 2 : y;
+}
 // The racks under the wings, [{x: across, y: back}] from the sprite's center, one for each signature bolt the ship saves
 // up: left and right in turn, the outer pair first. A rack sits where the wing's front edge is, so a missile's nose sticks out.
-// ships[].wings sets how far out they are; without it that is CFG.wingBolts.out of the way to the wingtip. They move over
-// a pixel where a fitted gun stands in front of one. A ship that saves only one bolt carries it under the frame, out of sight:
-// its two racks are where OVERDRIVE's pair leaves from.
+// ships[].wings sets how far out they are; without it that is CFG.wingBolts.out of the way to the wingtip.
+// A ship that saves only one bolt carries it under the frame, out of sight: its two racks are where OVERDRIVE's pair leaves from.
 const wingMountCache = new WeakMap();
-function wingRacks() {
-  const hull = hullNow(), full = shipRows(hull), n = Math.max(2, sigStack());
-  let m = wingMountCache.get(full);
+function wingRacks(hull = hullNow(), fit = shipFit(hull)) {
+  const rows = fit ? fitArt(fit).plain : shipRows(hull), n = Math.max(2, boltStack(hull, fit));
+  let m = wingMountCache.get(rows);
   if (m && m.length === n) return m;
-  const fit = shipFit(hull), rows = fit ? fitArt(fitWith(fit, fitStandard(hull.id, "guns"))).plain : full;   // the ship without its fitted guns
   const half = (rows.length - 1) / 2, tip = Math.max(...rows.map(r => { const x = r.search(/[^. ]/); return x < 0 ? 0 : half - x; }));
-  const mid = Math.max(1, Math.round(tip * CFG.wingBolts.out)), G = n > 2 ? CFG.wingBolts.gap / 2 : 0, out = (hull.wings || [mid + G, mid - G]).slice(0, Math.ceil(n / 2));
-  const edge = (R, x) => { const c = half + Math.round(x), y = R.findIndex(r => (r[c] || ".") !== "."); return y < 0 ? half : y; };
-  const move = [0, 1, -1].find(d => out.every(x => x + d <= tip && edge(full, x + d) === edge(rows, x + d))) || 0;
+  const mid = Math.max(1, Math.round(tip * CFG.wingBolts.out)), G = n > 2 ? CFG.wingBolts.gap / 2 : 0, out = hull.wings || [mid + G, mid - G];
   m = [];
   for (let k = 0; k < n; k++) {
-    const x = out[Math.min(k >> 1, out.length - 1)] + move;
-    m.push({ x: x * (k % 2 ? 1 : -1), y: edge(rows, x) - half - 1 });
+    const x = out[Math.min(k >> 1, out.length - 1)];
+    m.push({ x: x * (k % 2 ? 1 : -1), y: wingEdge(rows, x) - half - 1 });
   }
-  wingMountCache.set(full, m);
+  wingMountCache.set(rows, m);
   return m;
 }
 // where rack k of ship s is on the field; -1: under the frame

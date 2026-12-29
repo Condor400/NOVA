@@ -130,28 +130,33 @@ function fitArt(fit) {
       }
       a[kind] = G;
     }
-    const at = FIT_PART[fit.guns[0]].gunAt;
-    if (at) for (const q of [].concat(at)) for (const side of [-1, 1]) fitGun(a, side, q);
     a = { plain: a.plain.map(r => r.join("")), fine: a.fine.map(r => r.join("")) };
   }
   if (fitArts.size > 200) fitArts.clear();
   fitArts.set(key, a);
   return a;
 }
-// a gun barrel standing on the wing's front edge, `at` pixels out from the center line
-function fitGun(a, side, at) {
-  const P = a.plain, F = a.fine, x = (P.length - 1) / 2 + side * at, y = Math.max(2, P.findIndex(r => r[x] !== ".")), c = x * 3 + 1, top = (y - 2) * 3 + 1;
-  P[y - 1][x] = "K"; P[y - 2][x] = "N";
-  F[top][c] = F[top + 1][c] = "N"; F[top + 2][c] = F[top + 3][c] = "7";
-  for (let j = top + 4, on = 0; j < F.length && on < 4 && j < top + 12; j++) {
-    if (F[j][c] !== ".") on++;
-    F[j][c - 1] = "5"; F[j][c] = "6"; F[j][c + 1] = "8";
-  }
-}
 // where trim and stripes go on a fitted ship: data/shipyard.js, with what its parts say instead
 const fitGuides = fit => Object.assign({}, SHIPYARD.ships[fitShip(fit)], ...FIT_ART.map(s => FIT_PART[fit[s][0]].guides));
 
 // ---------- the PARTS page ----------
+// What the mounts do shows on the MOUNTS tab: a round leaving each gun, and the missiles they load. The ship's picture is drawn
+// between the two: under = the missiles beneath its wings. (x, y): the ship's center, k: canvas pixels to one of its pixels
+function drawMounts(h, fit, x, y, k, under) {
+  const w = shipGun(h, fit), racks = wingRacks(h, fit), hidden = boltStack(h, fit) < 2, rows = fitArt(fit).plain, half = (rows.length - 1) / 2;
+  if (under) {
+    if (w.charged) for (const m of hidden ? [{ x: half + 3, y: 0 }] : racks) {       // a single bolt is under the frame: shown beside the ship
+      const img = rackSprite(m, w.charged.look, 0), s = img.width / img.fine * k;
+      ctx.drawImage(img, snap(x - s / 2), snap(y - s / 2), s, s);
+    }
+    return;
+  }
+  const L = LOOKS[w.look] || LOOKS.bolt, nose = wingEdge(rows, 0) - half, at = gunMounts(h, fit), alt = w.alternate || 0;
+  for (const m of at.length ? at : alt ? [{ x: -alt, y: nose }, { x: alt, y: nose }] : [{ x: 0, y: nose }]) {
+    const top = m.y - (at.length ? 4 : 5) - (!hidden && racks.some(r => Math.abs(r.x - m.x) < 1) ? 2 : 0), box = (col, a, b, h) => { ctx.fillStyle = col; ctx.fillRect(snap(x + (m.x - a / 2) * k), snap(y + (top + b) * k), a * k, h * k); };
+    box(colorOf(L.mid || L.trail || L.head, pal()), 1, 1, 2.4); box(colorOf(L.head || "#ffffff", pal()), 1, 0, 1.2);
+  }
+}
 const LEGEND_COL = "#ffd23a", ORB_TAB = "orbiters";
 let partSlot = FIT_SLOTS[0], partPick = "", partPage = 0;          // the slot shown, the part tapped in it ("" = the fitted one), and the page when they don't all fit
 const partsData = () => yard[yardShip];
