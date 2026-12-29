@@ -76,9 +76,9 @@ function valueRow(it, v, now) {                    // now(): { h, st } the notes
     show = (cur, off) => { less.disabled = off || cur <= v.min; more.disabled = off || cur >= v.max; box.disabled = off; if (document.activeElement !== box || +box.value !== cur) box.value = cur; };
   }
   return { el, update() {
-    const { h, st } = now(), cur = tuneGet(it, v), off = !tuneUsable(it, v), diff = !off && tuneChanged(it, v), was = v.base(it);
+    const { h, st, o } = now(), cur = tuneGet(it, v), off = !tuneUsable(it, v), diff = !off && tuneChanged(it, v), was = v.base(it);
     label.textContent = v.label; label.className = diff ? "tuned" : "";
-    note.textContent = (v.pick ? tuneName(v, cur) : v.note(it, h, st).toLowerCase()) + (diff ? "  (changed from " + (v.pick ? tuneName(v, was) : v.on ? (was ? "on" : "off") : was) + ")" : "");
+    note.textContent = (v.pick ? tuneName(v, cur) : v.note(it, h, st, o).toLowerCase()) + (diff ? "  (changed from " + (v.pick ? tuneName(v, was) : v.on ? (was ? "on" : "off") : was) + ")" : "");
     el.classList.toggle("off", off); undo.classList.toggle("no", !diff); show(cur, off);
   } };
 }
@@ -189,13 +189,13 @@ const CMP = [
   { id: "gap", name: "FIRE GAP\nSECONDS", get: r => r.d.round.gap, dir: -1 },
   { id: "range", name: "RANGE\nPX", get: r => r.d.round.range || r.d.round.bRange, dir: 1 },
   { id: "room", name: "SHOTS ON\nSCREEN", get: r => r.d.round.room, dir: 1 },
-  { id: "launch", name: "LAUNCH\nPX/S/S", ship: true, get: r => r.st.thrust * (r.h.sail ? r.h.sail.push : 1) / tuneShipMass(r.h), dir: 1 },
+  { id: "launch", name: "LAUNCH\nPX/S/S", ship: true, get: r => r.st.thrust * (r.h.sail ? r.h.sail.push : 1) / massOf(r.h, r.o.fit), dir: 1 },
   { id: "speed", name: "TOP SPEED\nPX/S", ship: true, get: r => r.st.topSpeed, dir: 1 },
   { id: "turn", name: "TURN\nRAD/S", ship: true, get: r => r.st.turnRate, dir: 1, stat: "turnRate" },
   { id: "drag", name: "DRAG", ship: true, get: r => r.st.drag, dir: 0 },
   { id: "fuel", name: "FUEL\nSECONDS", ship: true, get: r => r.st.fuel, dir: 1 },
   { id: "size", name: "HITBOX\nPX", ship: true, get: r => r.st.hitRadius, dir: -1 },
-  { id: "mass", name: "MASS", ship: true, get: r => tuneShipMass(r.h), dir: 0 },
+  { id: "mass", name: "MASS", ship: true, get: r => massOf(r.h, r.o.fit), dir: 0 },
   { id: "rating", name: "RATING", ship: true, get: r => shipRating(r.st, r.h, r.gun), dir: 1 },
 ];
 function comparePage() {

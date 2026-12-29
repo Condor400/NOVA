@@ -177,7 +177,7 @@ window.novaShipStats = (opts = {}) => {
   for (const h of SHIPS) {
     const st = rows[h.name] = computeStats(Object.assign(shipBuild(h), opts));
     const r = shipRatings(h); Object.assign(st, { growth: h.growth || 1, rating: shipRating(st, h, shipGun(h)), ratingStart: r.start, ratingMax: r.max });
-    const m = h.mass || CFG.physics.mass[h.hull] || 1;           // b57: ship physics, launch acceleration = thrust / mass
+    const m = massOf(h, opts.fit);           // b57: ship physics, launch acceleration = thrust / mass
     Object.assign(st, { mass: m, launch: Math.round(st.thrust * (h.sail ? h.sail.push : 1) / m) });
   }
   try { console.table(rows); } catch (e) {}
