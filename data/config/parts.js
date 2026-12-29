@@ -208,12 +208,12 @@ const SHIP_PARTS = {
 				rackAt: 3
 			},
 			{ id: "weapon_autocannon", slot: "weapon", name: "AUTOCANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
-			{ id: "weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "VERY FAST, SHORT REACH" },
-			{ id: "weapon_twin", slot: "weapon", name: "TWIN LASER", weapon: "twin", about: "+1 DAMAGE UP CLOSE" },
+			{ id: "weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "FASTER THAN THE AUTOCANNON, LESS REACH, +1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
+			{ id: "weapon_twin", slot: "weapon", name: "TWIN LASER", weapon: "twin", about: "+1 DAMAGE UP CLOSE, +1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
 			{ id: "weapon_accelerator", slot: "weapon", name: "ACCELERATOR", weapon: "accelerator", about: "PIERCES ONE TARGET, SEEKS" },
 			{ id: "weapon_repeater", slot: "weapon", name: "REPEATER", weapon: "repeater", about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
 			{ id: "weapon_mining", slot: "weapon", name: "MINING LASER", weapon: "mining", about: "CRUMBLES METEORS, MORE IRIDIUM FROM COMETS, SEEKS" },
-			{ id: "weapon_hunter", slot: "weapon", name: "HUNTER CANNON", weapon: "hunter", about: "LIGHT AND QUICK" },
+			{ id: "weapon_hunter", slot: "weapon", name: "HUNTER CANNON", weapon: "hunter", about: "LIGHT AND QUICK, +1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
 			{ id: "weapon_nova", slot: "weapon", name: "NOVA CANNON", weapon: "nova", about: "+1 DAMAGE TO BOSSES AND ELITES, BURSTS, CRUMBLES METEORS, SEEKS" },
 			{ id: "weapon_blaster", slot: "weapon", name: "BLASTER", weapon: "blaster", about: "PLAIN AND FAST" },
 			{ id: "weapon_siege", slot: "weapon", name: "SIEGE CANNON", weapon: "siege", about: "+1 DAMAGE TO BOSSES AND ELITES, CRUMBLES METEORS, SEEKS" }
@@ -345,12 +345,12 @@ const SHIP_PARTS = {
 			},
 			{ id: "condor_weapon_siege", slot: "weapon", name: "SIEGE CANNON", standard: true, about: "ROUNDS +1 TO BOSSES AND ELITES, CRUMBLES METEORS, SEEKS" },
 			{ id: "condor_weapon_autocannon", slot: "weapon", name: "AUTOCANNON", weapon: "autocannon", about: "ROUNDS +1 TO BOSSES AND ELITES, SEEKS" },
-			{ id: "condor_weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "VERY FAST, SHORT REACH" },
-			{ id: "condor_weapon_twin", slot: "weapon", name: "TWIN LASER", weapon: "twin", about: "+1 DAMAGE UP CLOSE" },
+			{ id: "condor_weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "FASTER THAN THE AUTOCANNON, LESS REACH, ROUNDS +1 TO BOSSES AND ELITES, SEEKS" },
+			{ id: "condor_weapon_twin", slot: "weapon", name: "TWIN LASER", weapon: "twin", about: "+1 DAMAGE UP CLOSE, ROUNDS +1 TO BOSSES AND ELITES, SEEKS" },
 			{ id: "condor_weapon_accelerator", slot: "weapon", name: "ACCELERATOR", weapon: "accelerator", about: "PIERCES ONE TARGET, SEEKS" },
 			{ id: "condor_weapon_repeater", slot: "weapon", name: "REPEATER", weapon: "repeater", about: "ROUNDS +1 TO BOSSES AND ELITES, SEEKS" },
 			{ id: "condor_weapon_mining", slot: "weapon", name: "MINING LASER", weapon: "mining", about: "CRUMBLES METEORS, MORE IRIDIUM FROM COMETS, SEEKS" },
-			{ id: "condor_weapon_hunter", slot: "weapon", name: "HUNTER CANNON", weapon: "hunter", about: "LIGHT AND QUICK" },
+			{ id: "condor_weapon_hunter", slot: "weapon", name: "HUNTER CANNON", weapon: "hunter", about: "LIGHT AND QUICK, ROUNDS +1 TO BOSSES AND ELITES, SEEKS" },
 			{ id: "condor_weapon_nova", slot: "weapon", name: "NOVA CANNON", weapon: "nova", about: "ROUNDS +1 TO BOSSES AND ELITES, BURSTS, CRUMBLES METEORS, SEEKS" },
 			{ id: "condor_weapon_blaster", slot: "weapon", name: "BLASTER", weapon: "blaster", about: "PLAIN AND FAST" }
 		]

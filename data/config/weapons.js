@@ -84,17 +84,19 @@ Object.assign(NOVA_CONFIG, {
 			gapMul: 1
 		},
 
-		// COMET: a HOT ROUND from the wings, a long white-hot streak that turns toward its target
+		// COMET: a lighter Autocannon: it fires faster and its rounds don't reach as far. A HOT ROUND from the wings, a long white-hot streak that turns toward its target
 		rapid: {
 			name: "RAPID BLASTER",
 			look: "needle",
 			sound: "rapidBlaster",
 			count: 1,
 			spread: 0,
-			speedMul: 1.1,
-			lifeMul: 0.75,
-			gapMul: 0.66,
+			speedMul: 1.4,
+			lifeMul: 0.85,
+			gapMul: 1,
 			room: 1,
+			seek: { range: 110, turn: 0.8 },
+			heavyDmg: 1,
 			charged: {
 				name: "HOT ROUND",
 				look: "hotRound",
@@ -103,8 +105,8 @@ Object.assign(NOVA_CONFIG, {
 				fx: "hotRound",
 				burst: "#ffb43a",
 				rearm: 1.45,
-				speedMul: 1.35,
-				lifeMul: 1.1,
+				speedMul: 1.06,
+				lifeMul: 0.97,
 				dmg: 1,
 				pad: 1,
 				gravResist: -0.3,
@@ -154,7 +156,9 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.15,
 			lifeMul: 1,
-			gapMul: 0.72,
+			gapMul: 0.85,
+			seek: { range: 100, turn: 0.8 },
+			heavyDmg: 1,
 			closeSecs: 0.16,
 			closeDmg: 1,
 			alternate: 2,
@@ -173,7 +177,8 @@ Object.assign(NOVA_CONFIG, {
 				gravResist: 0.35,
 				toEdge: true,
 				splash: 38,
-				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" }
+				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
+				seek: { range: 0, turn: 0 } // its rounds home, this bolt flies straight
 			}
 		},
 
@@ -345,7 +350,7 @@ Object.assign(NOVA_CONFIG, {
 			}
 		},
 
-		// HARBINGER: light bolts, and a COLLAPSE BOLT from the wings that turns toward its target and opens a small black hole
+		// HARBINGER: light bolts that turn toward their target and hit bosses and elites harder, and a COLLAPSE BOLT from the wings that turns toward its target and opens a small black hole
 		// where it hits, which crushes what it draws in (charged.well)
 		hunter: {
 			name: "HUNTER CANNON",
@@ -357,6 +362,8 @@ Object.assign(NOVA_CONFIG, {
 			lifeMul: 0.9,
 			gapMul: 0.95,
 			room: 1,
+			seek: { range: 120, turn: 1 },
+			heavyDmg: 1,
 			charged: {
 				name: "COLLAPSE BOLT",
 				look: "collapse",

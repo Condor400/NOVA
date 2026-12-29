@@ -253,7 +253,7 @@ const AREAS = {
   bonus: {
     order: ["derelict", "convoy"],
     types: {
-      derelict: { name: "DERELICT FREIGHTER", area: "calm", rocks: 0.5, raiders: 0 },
+      derelict: { name: "DERELICT FREIGHTER", area: "calm", rocks: 0.5, raiders: 0.55 },
       convoy:   { name: "CONVOY AMBUSH", area: "calm", rocks: 0.4, raiders: 0.55 },
     },
   },
@@ -457,9 +457,10 @@ const AREAS = {
     // (Flitters), scrap, and upgrade caches. Your ship bumps off the hull; it soaks up shots.
     // only in bonus waves (AREAS.bonus).
     //   arrive: [min, max] s into the wave before it comes in.
+    //   crateHp: damage a container takes to open   cratePad: a shot this many px from a container still hits it
     //   droneCol: Flitters only ever come out of PURPLE containers, and purple containers always hold them.
     //   caches: how many upgrade caches a wreck carries (different ones), picked by weight from CACHES below.
-    derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2,   // b47 enterMul: x speed until fully on screen
+    derelict: { speed: 13, enterMul: 5, w: 150, h: 34, delay: 1.5, crateHp: 2, cratePad: 4,   // b47 enterMul: x speed until fully on screen
       arrive: [2, 3], warnSecs: 3,
       // what its containers hold. cargo: points   salvage: a ship part (data/config/salvage.js)   drones: a larva swarm
       // cache: an upgrade cache (below); the first one is the bonus wave's LEGENDARY

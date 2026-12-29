@@ -1671,15 +1671,18 @@ const EV_TYPES = {
     },
     shot(v, E, s) {
       if (v.wait > 0 || v.done) return false;
-      for (const c of v.crates) {
-        if (c.open) continue;
-        const b = this.crateAt(v, c), p = 1 + (s.pad || 0);
-        if (s.x >= b.x - p && s.x <= b.x + b.w + p && s.y >= b.y - p && s.y <= b.y + b.h + p) {
-          c.flash = 0.12; c.hp -= s.dmg || 1;
-          spark(s.x, s.y, "#ffffff", 3, 30); sfx.chip();
-          if (c.hp <= 0) this.open(v, E, c);
-          return true;
-        }
+      // the nearest closed container within E.cratePad px takes it, before the hull does: they sit just inside the hull's edge
+      let c = null, near = E.cratePad + (s.pad || 0);
+      for (const k of v.crates) {
+        if (k.open) continue;
+        const b = this.crateAt(v, k), d = Math.max(b.x - s.x, s.x - b.x - b.w, b.y - s.y, s.y - b.y - b.h, 0);
+        if (d <= near && (!c || d < near)) { near = d; c = k; }
+      }
+      if (c) {
+        c.flash = 0.12; c.hp -= s.dmg || 1;
+        spark(s.x, s.y, "#ffffff", 3, 30); sfx.chip();
+        if (c.hp <= 0) this.open(v, E, c);
+        return true;
       }
       const H = this.hull(v);
       if (s.x >= H.x0 && s.x <= H.x1 && s.y >= H.y0 && s.y <= H.y1) { spark(s.x, s.y, "#c8ccd8", 3, 30); return true; }   // the hull soaks it up
