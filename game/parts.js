@@ -292,7 +292,8 @@ function partCompare() {
   for (const s in SHIP_PARTS.stats) {
     const a = partValue(s, was, w0), b = partValue(s, now, w1);
     const gun = held && partSlot === "weapon" && ["gap", "speed", "range"].includes(SHIP_PARTS.stats[s].show);      // a fitted gun always lists these
-    if (a !== b || gun) rows.push([SHIP_PARTS.stats[s].name, held ? null : a, b, a === b ? null : a === "YES" ? false : b === "YES" || parseFloat(b) > parseFloat(a) !== !!SHIP_PARTS.stats[s].low]);
+    const most = statAtMax(s, now[s]);                       // listed even with no change, so it shows that more of it would be wasted
+    if (a !== b || gun || most) rows.push([SHIP_PARTS.stats[s].name + (most ? " (MAX)" : ""), held ? null : a, b, a === b ? null : a === "YES" ? false : b === "YES" || parseFloat(b) > parseFloat(a) !== !!SHIP_PARTS.stats[s].low]);
   }
   if (partSlot === "wings") { const a = boltStack(h, from0), b = boltStack(h, next); rows.push(["BOLTS HELD", held ? null : String(a), String(b), a === b ? null : b > a]); }
   const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);

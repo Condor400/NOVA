@@ -20,7 +20,7 @@
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 225,
+	balance: 226,
 
 	// ===================================================================
 	// STATS: what every ship starts from
@@ -34,7 +34,7 @@ Object.assign(NOVA_CONFIG, {
 		topSpeed: { base: 125, min: 30, label: "SPEED" }, // px/s
 		fuel: { base: 5, min: 0.5, label: "FUEL" }, // the tank: seconds of full throttle (see fuel below)
 		fuelRegen: { base: 5, min: 0.1 }, // tank refilled per second while coasting (in seconds of full throttle)
-		turnRate: { base: 3, min: 1, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio)
+		turnRate: { base: 3, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
 		drag: { base: 0.55, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
 		coastBrake: { base: 0, min: 0 }, // extra drag while not thrusting (0.3 = +30%)
 		hitRadius: { base: 4, fromSprite: 1, min: 2, label: "SIZE" }, // px; smaller is harder to hit. fromSprite: the ship's art sets its base: a circle with the same area as its drawn pixels, x this (0 = every ship uses base)
