@@ -39,11 +39,12 @@ function startBonus(kind) {
   statPower("bonus wave " + kind); shipSfx("boost");
 }
 function bonusBanner() { bannerText = "BONUS WAVE"; bannerText2 = bonus.B.name; bannerTimer = 2.2; }
-// the convoy is through or lost: no more aliens come, only the ones already here are left to beat
+// the convoy is through or lost, the derelict is empty or gone: no more aliens come, only the ones already here are left to beat
 const convoyOver = () => !enc || ["gone", "lost", "safe"].includes(enc.st);
+const derelictOver = () => !enc || enc.done || enc.opened >= enc.crates.length;
 function updateBonus() {
-  if (bonus.kind === "convoy" && convoyOver()) raidersLeft = Math.min(raidersLeft, raiders.length);
+  if (bonus.kind === "convoy" ? convoyOver() : derelictOver()) raidersLeft = Math.min(raidersLeft, raiders.length);
 }
 // may the wave end? (no aliens left is checked in game/main.js) A derelict: every container is open, or it is gone
-const bonusHolds = () => !!bonus && bonus.kind === "derelict" && (flitters.length > 0 || !!enc && !enc.done && enc.opened < enc.crates.length);
+const bonusHolds = () => !!bonus && bonus.kind === "derelict" && (flitters.length > 0 || !derelictOver());
 function endBonus() { bonusAt = wave; raidersLeft = 0; bannerText2 = ""; }
