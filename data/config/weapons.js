@@ -17,11 +17,13 @@ Object.assign(NOVA_CONFIG, {
 	// ===================================================================
 	weapons: {
 		//   speedMul / lifeMul / gapMul: x the ship's shotSpeed / shotLife / fireGap
-		//   seek        { range px, turn rad/s, near }: shots turn toward the nearest raider, Flitter, comet, mini boss
+		//   seek        { range px, turn rad/s, after, near }: shots turn toward the nearest raider, Flitter, comet, mini boss
 		//               (a little weaker, see alphaSeek below) or boss in range. On the gun it covers every shot; inside charged it covers (or overrides)
 		//               only the signature shot.
 		//               range = how near the BOLT an enemy must be before it steers (not how far it flies)
 		//               turn  = how fast it steers: 1 = 57 degrees a second
+		//               after = seconds it flies straight before it steers at all, so it doesn't curve into what is right beside the
+		//                       ship. Leave it out (0) to steer at once. The signature bolts' are about 40 px of flight
 		//               near  = { range px, turn rad/s }: optional. Once the bolt is this close it steers at this turn instead.
 		//                       Its range is measured to the target's edge, so it works the same on a small alien and a boss;
 		//                       the main range above is measured to the target's center
@@ -130,7 +132,7 @@ Object.assign(NOVA_CONFIG, {
 				pad: 0.5,
 				toEdge: true,
 				splash: 10,
-				seek: { range: 120, turn: 2.2, near: { range: 40, turn: 6 } }
+				seek: { range: 120, turn: 2.2, after: 0.12, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -192,7 +194,7 @@ Object.assign(NOVA_CONFIG, {
 				toEdge: true,
 				splash: 24,
 				ring: { secs: 0.3, shove: 130, shoveSecs: 0.35, sound: "magnetarRing" },
-				seek: { range: 150, turn: 1.9, near: { range: 40, turn: 6 } }
+				seek: { range: 150, turn: 1.9, after: 0.16, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -228,7 +230,7 @@ Object.assign(NOVA_CONFIG, {
 				toEdge: true,
 				splash: 38,
 				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
-				seek: { range: 180, turn: 1.6, near: { range: 40, turn: 6 } }
+				seek: { range: 180, turn: 1.6, after: 0.1, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -258,7 +260,7 @@ Object.assign(NOVA_CONFIG, {
 				toEdge: true,
 				splash: 38,
 				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
-				seek: { range: 180, turn: 1.6, near: { range: 40, turn: 6 } }
+				seek: { range: 180, turn: 1.6, after: 0.1, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -288,7 +290,7 @@ Object.assign(NOVA_CONFIG, {
 				dmg: 1,
 				pad: 1,
 				toEdge: true,
-				seek: { range: 190, turn: 2, near: { range: 40, turn: 6 } }
+				seek: { range: 190, turn: 2, after: 0.14, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -320,7 +322,7 @@ Object.assign(NOVA_CONFIG, {
 				pad: 1,
 				toEdge: true,
 				splash: 20,
-				seek: { range: 140, turn: 1.6, near: { range: 40, turn: 6 } }
+				seek: { range: 140, turn: 1.6, after: 0.18, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -351,7 +353,7 @@ Object.assign(NOVA_CONFIG, {
 				toEdge: true,
 				splash: 40,
 				well: { secs: 0.8, reach: 74, pull: 100, most: 4, sound: "collapseOpen", pop: "collapsePop" },
-				seek: { range: 140, turn: 4.5, near: { range: 40, turn: 6 } }
+				seek: { range: 140, turn: 4.5, after: 0.22, near: { range: 40, turn: 6 } }
 			}
 		},
 
@@ -384,7 +386,7 @@ Object.assign(NOVA_CONFIG, {
 				splash: 12,
 				crumble: 1,
 				gemBonus: 0.7,
-				seek: { range: 120, turn: 1.4, near: { range: 40, turn: 6 } }
+				seek: { range: 120, turn: 1.4, after: 0.35, near: { range: 40, turn: 6 } }
 			}
 		},
 	},

@@ -56,8 +56,9 @@ function seekTarget(s, range, bossToo) {
   return best;
 }
 // turns a shot toward its target at up to k.turn rad/s, or k.near.turn once it is within k.near.range px of the
-// target's edge (weapons[].seek and charged.seek, portal bolts)
+// target's edge (weapons[].seek and charged.seek, portal bolts). It flies straight for its first k.after seconds
 function seekShot(s, k, dt, bossToo = true) {
+  if (k.after && s.l0 && s.l0 - s.life < k.after) return;
   const T = seekTarget(s, k.range, bossToo);
   if (!T) return;
   const cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy), rate = k.near && T.edge < k.near.range ? k.near.turn : k.turn, most = rate * T.turn * dt;
