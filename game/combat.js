@@ -284,7 +284,7 @@ function collide() {
     if (e) {
       s.hit = 1; sigHit(s);
       const flew = s.l0 ? s.l0 - s.life : 0;
-      e.hp -= (s.dmg || 1) + gunBonus(W, flew, !!e.elite && !s.plain);
+      e.hp -= ((s.dmg || 1) + gunBonus(W, flew, !!e.elite && !s.plain)) * beaconWeak("alien", e.x, e.y, enemyRadius(e));
       if (s.burst) sigBoom(s);  // signature shot impact
       if (B) {                             // splash; b54: a piercing shot that kills flies on
         splashAt(s.x, s.y, B.splash, e, B);
@@ -509,7 +509,7 @@ function startGame(order = null) {
   fireTimer = 0; warpRequest = false; wingTimer = 0; rackNext = 0; boltAsk = boltWait = 0; sigMeter = sigPace = 0; boltSeen = -1;
   cleanRun = 0; waveLost = false; lastUsed = false; medalRunStart(); depotRunStart(); econRunStart(); expeditionStart();
   lastLightTimer = 0;
-  abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; clearB83(); allyReset();
+  abUses = CFG.loadout.freeUses; useWait = 0; abCores = 0; nova = null; miniNovas = []; seekers = []; lance = null; drive = null; arcField = null; arcFxs = []; customFx = []; customCd = {}; heavy = []; clearB83(); allyReset();
   paths = null; slide = null; endEvent(); starReset();
   orbiters = []; shieldCharge = 0; flitters = []; blastRings = []; cometDue = false; breakTimes = [];
   state = "play";

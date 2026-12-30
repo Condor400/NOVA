@@ -22,12 +22,14 @@ Object.assign(NOVA_CONFIG, {
 	//   wing    WINGMAN: allied fighters fly in and hunt for secs (count, recharge, speed, avoid, gap, range...)
 	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; out of hp, it pops as a mini nova (hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
+	//   beacon  a device you drop that helps you, or hurts aliens, inside its ring (secs, radius, toss...)
 	//   overdrive OVERDRIVE: signature bolts from both wings at once, no hits needed, and faster fire for secs (gapMul, boltRate...)
 	// A run flies with ONE ability, picked in the LAUNCH BAY: the ship's starter, or one of its others
 	// (ships[].starter and abilities in ships.js) once your Pilot Rank reaches its `rank` (left out: always open). Each
 	// firing takes a use; uses are bought (loadout below) or made from ability cores, and never recharge. The other
 	// button calls the ship's ally (ships[].wingman, a type wing entry): it takes no uses and is ready again recharge seconds after it has gone.
 	// price: iridium for one use. cores: ability cores for one use (each mini boss fight and big elite drops one).
+	// heavy: a BIG ABILITY, on no ship: every depot sells it to any ship for its price (AREAS.depot items), as a single use on its own button.
 	// surge: which of its numbers the surge stat multiplies.
 	// icon: menu icon (ICONS); its touchpad art is ABILITY_ART[id] in sprites.js.
 	// sound: a name from sounds.js. Its desc and help are in abilityText (text.js).
@@ -50,7 +52,8 @@ Object.assign(NOVA_CONFIG, {
 	//   lifePrices  the run's first, second and third extra ship
 	//   usePrice    a use of an ability without a price of its own (custom ones)
 	//   useCores    the same for its ability cores
-	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perLaunch: 2, perShop: 8, perExit: 2, lifePrices: [3, 4, 5], usePrice: 5, useCores: 2 },
+	//   heavyMax    big abilities carried at once
+	loadout: { starter: "decoy", freeUses: 1, useGap: 20, withdraw: 20, perLaunch: 2, perShop: 8, perExit: 2, lifePrices: [3, 4, 5], usePrice: 5, useCores: 2, heavyMax: 2 },
 	// TEST FLIGHT (game/testflight.js): secs long, among the aliens and meteors of wave `wave`. aliens: at least this
 	// many are always still to come. A fast meteor comes after firstComet s, then every cometGap s. It starts with a
 	// full signature meter and every ability use.
@@ -309,7 +312,7 @@ Object.assign(NOVA_CONFIG, {
 			id: "storm",
 			price: 4,
 			cores: 2,
-			rank: 4,
+			heavy: true,
 			surge: ["count", "guardSecs"],
 			type: "seekers",
 			name: "SHARD STORM",
@@ -364,7 +367,7 @@ Object.assign(NOVA_CONFIG, {
 			id: "arc",
 			price: 8,
 			cores: 3,
-			rank: 20,
+			heavy: true,
 			surge: ["secs", "radius", "aimRadius"],
 			type: "arc",
 			name: "ARC DISCHARGE",
@@ -440,6 +443,74 @@ Object.assign(NOVA_CONFIG, {
 			bossDamage: 4,
 			blastSound: "novaPulse"
 		},
+		// THE OTHER DECOYS: a HOLO DECOY that moves. Same hp, rams and blast, plus one of
+		//   run     it flies on at this many px/s, weaving (weave: [how quickly, how widely]), and drags the aliens round the field after it
+		//   blink   every blink s it jumps to a clear spot at least clear px from you
+		//   mirror  it copies your flight on the opposite side of the field, as if turned round its middle
+		{
+			id: "runner", price: 3, cores: 1, rank: 7, surge: ["hp", "radius"],
+			type: "decoy", name: "RUNNER DECOY", label: "RUNNER", icon: "speed", sound: "holoDecoy", stat: "runner decoy",
+			carry: 1, run: 85, weave: [0.9, 1.1],
+			hp: 12, ramHits: 2, ramGap: 0.5, radius: 135, blastSecs: 0.45, push: 80, bossDamage: 4, blastSound: "novaPulse"
+		},
+		{
+			id: "blink", price: 3, cores: 1, rank: 15, surge: ["hp", "radius"],
+			type: "decoy", name: "BLINK DECOY", label: "BLINK", icon: "eye", sound: "holoDecoy", stat: "blink decoy",
+			carry: 0, drag: 1.5, blink: 4, clear: 110,
+			hp: 10, ramHits: 2, ramGap: 0.5, radius: 135, blastSecs: 0.45, push: 80, bossDamage: 4, blastSound: "novaPulse"
+		},
+		{
+			id: "mirror", price: 3, cores: 1, rank: 20, surge: ["hp", "radius"],
+			type: "decoy", name: "MIRROR DECOY", label: "MIRROR", icon: "star", sound: "holoDecoy", stat: "mirror decoy",
+			carry: 1, mirror: true,
+			hp: 12, ramHits: 2, ramGap: 0.5, radius: 135, blastSecs: 0.45, push: 80, bossDamage: 4, blastSound: "novaPulse"
+		},
+
+		// BEACONS (game/beacons.js): a device you drop that works for secs on what is inside its ring, radius px (never more than fit x the
+		// field's height), opening over grow s. It keeps carry x your speed, plus toss px/s along your nose, and slows by drag /s; gravity
+		// moves it (beaconGravity below). foe: it works on aliens. col: its color. What it does is one of:
+		//   rapid  inside, your guns fire gun x and your allies' ally x as fast, with shots more of yours in flight
+		//   fuel   the share of your tank that comes back each second inside
+		//   guard  alien shots inside keep this share of their speed, and most burn out before they are through
+		//   weak   aliens inside take alien x the damage; a boss, mini boss or big elite boss x
+		//   jam    aliens' guns inside reload at this share of their speed (fire) and shoot up to miss radians wide, mini bosses' and big elites' aim too
+		//   slow   aliens, larvae, mini bosses and big elites inside keep this share of their speed. Never the boss
+		{
+			id: "weak", price: 4, cores: 1, rank: 3, surge: ["secs", "radius"],
+			type: "beacon", name: "WEAK POINT BEACON", label: "WEAK", icon: "star", sound: "beaconFoe", stat: "weak point beacon",
+			secs: 24, radius: 100, fit: 0.22, grow: 0.4, carry: 0.5, toss: 130, drag: 1.4, foe: true, col: "#ff5a7a",
+			weak: { alien: 2, boss: 1.5 }
+		},
+		{
+			id: "rapid", price: 4, cores: 1, rank: 5, surge: ["secs", "radius"],
+			type: "beacon", name: "RAPID BEACON", label: "RAPID", icon: "gap", sound: "beaconDrop", stat: "rapid beacon",
+			secs: 24, radius: 90, fit: 0.2, grow: 0.4, carry: 0.5, toss: 0, drag: 1.4, col: "#ffc24a",
+			rapid: { gun: 1.5, ally: 1.5, shots: 3 }
+		},
+		{
+			id: "guard", price: 3, cores: 1, rank: 9, surge: ["secs", "radius"],
+			type: "beacon", name: "GUARD BEACON", label: "GUARD", icon: "shield", sound: "beaconDrop", stat: "guard beacon",
+			secs: 24, radius: 90, fit: 0.2, grow: 0.4, carry: 0.5, toss: 0, drag: 1.4, col: "#62b8ff",
+			guard: 0.25
+		},
+		{
+			id: "jammer", price: 3, cores: 1, rank: 11, surge: ["secs", "radius"],
+			type: "beacon", name: "JAMMER BEACON", label: "JAMMER", icon: "eye", sound: "beaconFoe", stat: "jammer beacon",
+			secs: 24, radius: 140, fit: 0.3, grow: 0.4, carry: 0.5, toss: 130, drag: 1.4, foe: true, col: "#c07aff",
+			jam: { fire: 0.4, miss: 0.9 }
+		},
+		{
+			id: "fuel", price: 2, cores: 1, rank: 13, surge: ["secs", "radius"],
+			type: "beacon", name: "FUEL BEACON", label: "FUEL", icon: "leaf", sound: "beaconDrop", stat: "fuel beacon",
+			secs: 24, radius: 90, fit: 0.2, grow: 0.4, carry: 0.5, toss: 0, drag: 1.4, col: "#5dff8a",
+			fuel: 0.4
+		},
+		{
+			id: "drag", price: 3, cores: 1, rank: 17, surge: ["secs", "radius"],
+			type: "beacon", name: "DRAG BEACON", label: "DRAG", icon: "clock", sound: "beaconFoe", stat: "drag beacon",
+			secs: 24, radius: 120, fit: 0.26, grow: 0.4, carry: 0.5, toss: 130, drag: 1.4, foe: true, col: "#5ae0d0",
+			slow: 0.4
+		},
 		// STASIS FIELD: a bubble where you cast it, growing to radius px over grow s. For secs everything
 		// inside (meteors, aliens, larvae, alien shots) is frozen in place; whatever drifts in freezes too.
 		// The bubble's radius is never more than fit x the field's height, so on a small screen there is room outside it.
@@ -448,7 +519,7 @@ Object.assign(NOVA_CONFIG, {
 			id: "stasis",
 			price: 8,
 			cores: 3,
-			rank: 13,
+			heavy: true,
 			surge: ["secs", "radius"],
 			shatter: { secs: 0.6, push: 60, bossDamage: 2 }, // when time runs out: a blast the size of the bubble
 			type: "stasis",
@@ -468,7 +539,7 @@ Object.assign(NOVA_CONFIG, {
 			id: "overdrive",
 			price: 5,
 			cores: 2,
-			rank: 8,
+			heavy: true,
 			surge: ["secs"],
 			type: "overdrive",
 			name: "OVERDRIVE",
@@ -483,6 +554,10 @@ Object.assign(NOVA_CONFIG, {
 			extraShots: 6
 		},
 	],
+
+	// what pulls a beacon off its spot: px/s/s close in, fading to nothing at its reach (a black hole's own; reach x the field's short side
+	// for stars). drag: x a beacon's own drag while something pulls on it, so it can swing round. speed: the fastest it gets, px/s.
+	beaconGravity: { hole: 35, star: 25, sun: 10, reach: 0.5, drag: 0.4, speed: 120 },
 
 	// weapon power (abilityPower, Resonance Array) above 1 adds this much at most to the
 	// bossDamage of Nova Pulse, Shard Storm (per shard), Arc and Warp's mini nova

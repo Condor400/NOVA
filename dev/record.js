@@ -164,7 +164,7 @@ const recGameHurt = hurt;
 hurt = function (cause) { if (state === "play" && !DEV.god) recTry(() => recEvent((guardUp ? "shield " : "hit ") + cause)); return recGameHurt(cause); };
 const recFlick = touch.cfg.flick.use, recUse = touch.cfg.use;
 touch.cfg.flick.use = () => { recTry(() => recEvent("flick", sigLoaded())); recFlick(); };
-touch.cfg.use = i => { recTry(() => recEvent(i ? "ally" : "ability")); recUse(i); };
+touch.cfg.use = i => { recTry(() => recEvent(["ability", "ally", "big ability"][i])); recUse(i); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) recTry(recFlush); });
 window.addEventListener("pagehide", () => recTry(recFlush));
 

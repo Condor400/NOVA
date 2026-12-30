@@ -34,7 +34,8 @@ function devButtons() {
     half(163, 1, "REFILL ORBITERS", devFillOrbiters, { off: !alive });
     half(184, 0, "+1000 SCORE", () => devAddScore(1000), { off: !run });
     half(184, 1, "+10000 SCORE", () => devAddScore(10000), { off: !run });
-    row(205, "SHIP: " + hullNow().name + "  (TAP FOR NEXT)", devNextShip, { off: !run });
+    half(205, 0, "SHIP: " + hullNow().name, devNextShip, { off: !run });
+    half(205, 1, "BIG: " + (devHeavy ? abilityById(devHeavy).name : "NONE"), devNextHeavy, { off: !run });
   } else if (tab === "SPAWN") {
     const kinds = Object.keys(ENEMIES).filter(k => !ENEMIES[k].bossOnly);   // relays only fly with the Harrow
     kinds.forEach((k, i) => third(58 + Math.floor(i / 3) * 20, i % 3, ENEMIES[k].name || k, () => devSpawnRaider(k), { off: !play }));

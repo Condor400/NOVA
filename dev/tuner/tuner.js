@@ -132,7 +132,6 @@ function damageCard(get) {                         // get(): { h, st, gun }, wor
     if (a.round.held || a.overRound.held) notes.push("* The limit of shots on screen slows it down at this distance.");
     if (!a.C) notes.push("This gun has no signature bolt.");
     else if (a.C.toEdge) notes.push("+ A bolt fired nearer the edge than that still flies all the way to it.");
-    if (!dmgHasOver(h)) notes.push(h.name + " can't carry Overdrive; the numbers show what it would do.");
     el.append(...notes.map(t => $new("p", { className: "note", textContent: t })));
   } };
 }
@@ -226,8 +225,7 @@ function comparePage() {
         r.vals.map((v, i) => { const w = was.get(r.it).vals[i]; return $new("td", { className: n1(v) === n1(best[i]) ? "best" : "" }, n1(v), cols[i].stat && statAtMax(cols[i].stat, v) ? $new("small", { textContent: "limit" }) : null, n1(v) !== n1(w) ? $new("small", { textContent: "was " + n1(w) }) : null); }))));
   } }];
   return [opts.el, $new("div", { className: "scroll" }, table),
-    $new("p", { className: "note", textContent: "Tap a heading to sort, a name to tune it. Green is the best in its column. Damage is to one target that every shot hits, without splash; orbiters are not in the gun's numbers. Overdrive is shown for every ship; " +
-      SHIPS.filter(dmgHasOver).map(h => h.name).join(", ") + " can carry it." })];
+    $new("p", { className: "note", textContent: "Tap a heading to sort, a name to tune it. Green is the best in its column. Damage is to one target that every shot hits, without splash; orbiters are not in the gun's numbers. Any ship can buy Overdrive at a depot." })];
 }
 
 // ----- the frame around them -----

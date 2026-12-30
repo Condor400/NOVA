@@ -12,9 +12,6 @@ function dmgBuild(h, build) {
   const o = build === "yours" ? shipBuild(h) : build === "max" ? fullBuild(h) : { ship: h, fit: fitClean({}, h.id) };
   return { h, o, st: computeStats({ ...o, orbs: build === "stock" ? h.orbiters : orbitersOf(h) }), gun: shipGun(h, o.fit) };
 }
-// can ship h fly with OVERDRIVE?
-const dmgHasOver = h => (h.starter || CFG.loadout.starter) === DMG_OVER.id || (h.abilities || []).includes(DMG_OVER.id);
-
 // how gun w flies with stats st. at: { px to the target, heavy: a boss or elite, ship: the ship that flies it, if any }, over: in OVERDRIVE, bolts: with its signature bolts
 function dmgRun(w, st, at, over, bolts) {
   const A = over ? DMG_OVER : {}, C = w.charged, only = !!C && !!C.only;

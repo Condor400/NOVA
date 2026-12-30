@@ -319,7 +319,7 @@ function statKill(type, n = 1) {
 // v 4 (see above): the source of what is happening now, its row in `by`, and the abilities helping the gun
 const statSrc = () => statBy || (abCtx ? "ab " + abCtx.ab : "other");
 const statByRow = src => runSt.by[src] || (runSt.by[src] = [0, 0, 0, 0, 0]);
-const statHelpers = () => [abOver, stasis, decoy].filter(Boolean).map(o => o.A.id);
+const statHelpers = () => [abOver, stasis, decoy, ...beacons].filter(Boolean).map(o => o.A.id);
 // damage that really went in (never more than was left). alpha: the kind of a mini boss or big elite, "" for the boss
 function statDamage(alpha, dmg) {
   if (!runSt || !(dmg > 0)) return;

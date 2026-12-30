@@ -144,6 +144,10 @@ const SOUNDS = {
   gunshipCannon:       [{ tone: 420, dur: 0.07, wave: "square", vol: 0.022, slide: 120 }, { tone: 130, dur: 0.11, wave: "triangle", vol: 0.032, slide: 55, at: 0.01 }],   // the GUNSHIP's twin cannons
   wingOut:             [{ tone: 900, dur: 0.14, wave: "sine", vol: 0.025, slide: 300 }],
   holoDecoy:           [{ tone: 1200, dur: 0.25, wave: "sine", vol: 0.035, slide: 600 }, { tone: 1205, dur: 0.25, wave: "sine", vol: 0.03, slide: 610, at: 0.04 }, { noise: 0.12, vol: 0.03, filter: 5000 }],   // b83 HOLO DECOY
+  beaconDrop:          [{ tone: 330, dur: 0.1, wave: "square", vol: 0.03, slide: 220 }, { arp: [660, 880, 1320], dur: 0.09, wave: "triangle", vol: 0.04, step: 0.07, at: 0.1 }],   // a beacon that helps you
+  beaconFoe:           [{ tone: 330, dur: 0.1, wave: "square", vol: 0.03, slide: 220 }, { arp: [880, 660, 440], dur: 0.1, wave: "triangle", vol: 0.04, step: 0.08, at: 0.1 }],     // a beacon against aliens
+  beaconOut:           [{ tone: 520, dur: 0.22, wave: "triangle", vol: 0.03, slide: 130 }],                                             // a beacon's time is up
+  decoyBlink:          [{ tone: 900, dur: 0.1, wave: "sine", vol: 0.025, slide: 1700 }],                                              // a BLINK DECOY jumps
   stasisField:         [{ tone: 1800, dur: 0.5, wave: "triangle", vol: 0.04, slide: 220 }, { tone: 220, dur: 0.6, wave: "sine", vol: 0.05, slide: 110, at: 0.05 }],   // b83 STASIS FIELD: time winds down
   overdrive:           [{ tone: 200, dur: 0.3, wave: "sawtooth", vol: 0.04, slide: 900 }, { arp: [880, 1175, 1568], dur: 0.05, wave: "square", vol: 0.025, step: 0.05, at: 0.12 }],   // b83 OVERDRIVE: the gun spins up
   photonLance:         [{ tone: 300, dur: 0.18, wave: "sawtooth", vol: 0.04, slide: 2400 }, { tone: 2400, dur: 0.22, wave: "sine", vol: 0.035, slide: 1800, at: 0.06 }, { noise: 0.18, vol: 0.05, filter: 4000, at: 0.04 }],   // new

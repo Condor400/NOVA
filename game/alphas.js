@@ -169,6 +169,7 @@ function alphaSteer(g, G, want) {
 }
 // one aimed alpha shot (never held back by the aliens' shot limit)
 function alphaFire(g, a, spd, big, life = 1) {
+  a += beaconMiss(g.x, g.y);
   eshots.push({ x: g.x, y: g.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife * life, k: g.kind, big: big || 0 });
   sfx.eshot();
 }
@@ -197,6 +198,7 @@ function alphaShotAt(g, s, W, T) {
 }
 function alphaDamage(g, dmg) {
   if (g.st === "flee") return;
+  dmg *= beaconWeak("boss", g.x, g.y, g.D.r);
   const floor = g.part === "flee" ? g.max * ALPHA.retreat.at : 0;   // it is gone before a hit can take it lower
   dmg = Math.min(dmg, g.hp - floor);
   statDamage(g.kind, dmg); g.hp -= dmg; g.flash = 0.1; sfx.raiderHit();
