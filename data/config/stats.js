@@ -20,7 +20,7 @@
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 255,
+	balance: 256,
 
 	// ===================================================================
 	// STATS: what every ship starts from
@@ -161,8 +161,9 @@ Object.assign(NOVA_CONFIG, {
 			noBack: ["boons.rapid", "boons.novac", "boons.surge"]
 		},
 		// Connor's scale for normal guns (Dec 30 2026): 225 px/s is fast, past 200 px is long range, 300 px is sniper range, under 120 px is too
-		// short, and homing at 90 degrees a second that covers the whole range is nearly auto-aim. So a gun is priced by what its rounds do on a
-		// plain ship (speed, range, homing, below), and boss damage, splash and piercing are cheap.
+		// short, and homing at 90 degrees a second that covers the whole range is nearly auto-aim. Homing should get
+		// dear well before that, speed a little past 225, and so should flying longer than 1 second. So a gun is priced by what its rounds do on a
+		// plain ship (speed, range, life, homing, below), and boss damage, splash and piercing are cheap.
 		// Signature bolts are meant to be strong: only how often they load (charged.rearm) counts
 		guns: {
 			caps: { // below what each was worth in balance 250; 40 is the least, room for a good normal gun
@@ -175,10 +176,11 @@ Object.assign(NOVA_CONFIG, {
 			// what a plain gun has, where that isn't 0
 			from: { gapMul: 1.4, count: 1, "charged.rearm": 2 },
 			// [from this much on, points for each 1 more], worked out from a plain gun; less than a plain gun gives points back
-			speed: [[0, 0.2], [225, 1]], // px/s
+			speed: [[0, 0.2], [240, 1]], // px/s
 			range: [[0, 0.2], [200, 0.5], [300, 1]], // px
+			life: [[0, 0], [1, 100]], // seconds a round flies, on top of the range it gives
 			// degrees a second, x the share of its range that a round homes over
-			homing: [[0, 0.2], [60, 0.5], [90, 1]],
+			homing: [[0, 0.2], [30, 0.5], [60, 1]],
 			// on a gun that reaches past `range` px, firing slower hardly costs you anything, so it gives points back only past this gapMul (1.8 = 0.45 s)
 			slowFree: { range: 200, gapMul: 1.8 },
 			// the close turn: degrees a second, x its range (40 px or more = all of it)
