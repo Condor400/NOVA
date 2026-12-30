@@ -681,6 +681,9 @@ const ENEMY_DATA = {
     // THE STAR SHARD (neutron star waves): it passes the star pass[0..1] px off and curves round it. bend: how hard (px; keep it under
     // a third of pass[0], or the star would catch it). It never turns more than turnMax radians in all. cols: as above
     shard: { pass: [85, 125], bend: 28, turnMax: 2.4, cols: ["#ffffff", "#ffffff", "#d8e6f6", "#93a8c4", "#4a5a74"] },
+    // THE TORN STAR (black hole waves): a glowing chunk of a star the hole pulled apart. As above; stretch: how long it is drawn, in
+    // steps of its trail [far from the hole, right beside it]. The hole curves it but never pulls it in
+    torn: { pass: [72, 112], bend: 26, turnMax: 2.4, stretch: [16, 30], cols: ["#ffffff", "#fff0c0", "#ffb347", "#ff6a3a", "#8a3cc8"] },
     // THE COURIER: an unarmed Vetch ship that comes in the place of a wave's first fast meteor. It carries more iridium than
     // one, and later fast meteors stay away until that is made up, so a run holds the same iridium in all.
     //   chance    odds one comes this wave, by waves since the last one (as above); never on a boss's wave

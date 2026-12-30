@@ -1,10 +1,11 @@
 "use strict";
 /* NOVA: what a star fires into the field
    The red giant throws its embers from its corner (waves 7 to 9, `attack` in AREAS.events.supernova.stages), and the small neutron star of Nova
-   Prime's missions its flares from wherever it drifts (CFG.pulsar.blocks). Stages of the neutron star or the black hole with `corner` can too. By kind:
+   Prime's missions its flares from wherever it drifts (CFG.pulsar.blocks). The black hole of Harbinger's missions throws meteors, plasma and flares from
+   its corner (AREAS.events.blackhole.blocks). By kind:
      fan     rows of glowing shards or embers spread over the whole field, each row in the gaps of the one before
      stream  the hole spits a stream of plasma that sweeps across your ship
-     flares  a neutron star's giant flare: a few narrow wedges, one after the other, each marked where your ship was
+     flares  a neutron star's or quasar's giant flare: a few narrow wedges, one after the other, each marked where your ship was
      hurl    the hole slings hot meteors at your ship
    The pulsar's beams and the quasar's jets are in game/events.js. */
 
@@ -91,15 +92,15 @@ const CORNER = {
   burn(v, A, dt) {
     const far = Math.hypot(FW, PH) + 30;
     for (const w of v.wedges) {
-      if (w.warn > 0) { w.warn -= dt; if (w.warn <= 0) { w.R = v.coreR; addShake(1.5); sfx.cometBlast(); } continue; }
+      if (w.warn > 0) { w.warn -= dt; if (w.warn <= 0) { w.R = v.h || v.coreR; addShake(1.5); sfx.cometBlast(); } continue; }
       const R0 = w.R; w.R += A.speed * dt;
       const hit = (x, y) => { const d = Math.hypot(x - v.x, y - v.y); return d > R0 && d <= w.R && Math.abs(angTo(w.th, Math.atan2(y - v.y, x - v.x))) < A.arc / 2; };
       const ux = Math.cos(w.th), uy = Math.sin(w.th);
       if (shipFree() && ship.inv <= 0 && !novaShield() && hit(ship.x, ship.y)) {     // like a sun's flare: your shield, or fuel and a shove
-        if (guardUp) hurt("magnetar flare");
+        if (guardUp) hurt(A.cause || "magnetar flare");
         else {
           ship.vx += ux * A.push; ship.vy += uy * A.push; ship.fuel = Math.max(0, ship.fuel - S().fuel * A.fuel);
-          spark(ship.x, ship.y, v.cols[1], 14, 60); popup(ship.x, ship.y - 10, "FUEL LOST"); shipSfx("hit"); statPower("magnetar flare");
+          spark(ship.x, ship.y, v.cols[1], 14, 60); popup(ship.x, ship.y - 10, "FUEL LOST"); shipSfx("hit"); statPower(A.cause || "magnetar flare");
         }
       }
       for (let i = rocks.length - 1; i >= 0; i--) {  // rock is no cover: medium meteors burn up, bigger ones are nudged along

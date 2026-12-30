@@ -1,19 +1,24 @@
 "use strict";
 /* NOVA: fast meteors that fit the star they pass, and the alien courier
    Both live in the `comets` list (game/enemies.js) and take turns in a wave. c.look: "sun" = an icy comet whose tail points
-   away from the suns, "shard" = a bright splinter of the neutron star that curves round it, "" = a plain rock.
+   away from the suns, "shard" = a bright splinter of the neutron star that curves round it, "torn" = a glowing chunk of a
+   star the black hole pulled apart, stretched into a streak, "" = a plain rock.
    c.courier: the Vetch ship that carries iridium and runs when it is shot at. Tuned in ENEMY_DATA.comets. */
 
 // ---------- which look, and where the star is ----------
-const CSUN = COMET.sun, CSHARD = COMET.shard, COURIER = COMET.courier;
+const CSUN = COMET.sun, CSHARD = COMET.shard, CTORN = COMET.torn, COURIER = COMET.courier;
 const NEUTRON = { pulsar: 1, kilonova: 1 };
 function fastLook() {
   const id = evt && !evt.won ? evt.id : "";
   if (id === "supernova") return "sun";
   if (NEUTRON[id]) return "shard";
-  if (id === "blackhole" || testFly) return "";
-  return wave <= EXPED.sectors ? "sun" : blocks ? "shard" : "";   // a boss's wave, or one with no star in sight
+  if (id === "blackhole") return "torn";
+  if (testFly) return "";
+  if (wave <= EXPED.sectors) return "sun";           // a boss's wave, or one with no star in sight
+  return blocks ? STAR.blocks[blocks[0]].event === "blackhole" ? "torn" : "shard" : "";
 }
+// what a fast meteor of this look curves round now: its tuning, or null when that star isn't there
+const fastStar = look => !evt || evt.won ? null : look === "shard" && NEUTRON[evt.id] ? CSHARD : look === "torn" && evt.id === "blackhole" ? CTORN : null;
 // the suns as [{ x, y, R }]; with none in sight, one far off past the star's corner that never makes a comet flare
 function cometSuns() {
   if (evt && evt.id === "supernova") return evt.T.suns(evt).map(s => ({ x: s.x, y: s.y, R: evt.T.starR(s, evt.E) }));
@@ -34,28 +39,28 @@ function cometTail(x, y) {
 
 // ---------- the shard's curve ----------
 // it bends toward the star like light round a lens: the speed stays, only the heading turns, harder the closer it passes
-function shardTurn(c, sx, sy, dt) {
+function shardTurn(c, sx, sy, dt, K) {
   const dx = sx - c.x, dy = sy - c.y, d = Math.max(8, Math.hypot(dx, dy)), sp = Math.hypot(c.vx, c.vy) || 1;
   const side = (c.vx * dy - c.vy * dx) / (sp * d);   // sine of the angle from its heading to the star
-  const turn = clamp(sp * CSHARD.bend / (d * d) * side * dt, -0.3, 0.3);
+  const turn = clamp(sp * K.bend / (d * d) * side * dt, -0.3, 0.3);
   c.turned += Math.abs(turn);
-  if (c.turned > CSHARD.turnMax) return;             // never caught in a circle
+  if (c.turned > K.turnMax) return;             // never caught in a circle
   const a = Math.atan2(c.vy, c.vx) + turn;
   c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp;
 }
 // its way in: from a random edge, passing the star at pass px off. Of a few tries, the first that bends well and stays in sight for a while
-function shardPath(spd) {
+function shardPath(spd, K) {
   const s = { x: evt.x, y: evt.y, vx: evt.stage && evt.stage.drift ? evt.vx || 0 : 0 };
   let best = null, top = -1;
   for (let n = 0; n < 14; n++) {
     const e = fastEdge(), t0 = COMET.warn + Math.hypot(s.x - e.x, s.y - e.y) / spd, tx = s.x + s.vx * t0;   // where the star will be by then
-    const d = Math.hypot(tx - e.x, s.y - e.y), b = rnd(CSHARD.pass[0], CSHARD.pass[1]) * (Math.random() < 0.5 ? -1 : 1);
+    const d = Math.hypot(tx - e.x, s.y - e.y), b = rnd(K.pass[0], K.pass[1]) * (Math.random() < 0.5 ? -1 : 1);
     if (d < Math.abs(b) * 1.5) continue;
     const a = Math.atan2(s.y - e.y, tx - e.x) + Math.asin(b / d), c = { x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, turned: 0 };
     let t = 0;
     for (; t < 8 && (t < 0.3 || c.x > -8 && c.x < FW + 8 && c.y > -8 && c.y < PH + 8); t += 1 / 30) {
       c.x += c.vx / 30; c.y += c.vy / 30;
-      shardTurn(c, s.x + s.vx * (COMET.warn + t), s.y, 1 / 30);
+      shardTurn(c, s.x + s.vx * (COMET.warn + t), s.y, 1 / 30, K);
     }
     const seen = t * spd / Math.min(FW, PH), q = Math.min(seen, 1) + Math.min(c.turned, 0.8);
     if (q > top) { top = q; best = { x: e.x, y: e.y, a }; }
@@ -109,6 +114,7 @@ function courierSteer(c) {
       const out = Math.max(0, M - x, x - FW + M) + Math.max(0, M - y, y - PH + M);
       if (c.st !== "leave") q -= out * 3;
       if (away) q += Math.min(wdist(x, y, ship.x, ship.y), 170) * 0.55;
+      if (evt && !evt.won && evt.id === "blackhole") { const d = Math.hypot(x - evt.x, y - evt.y) - evt.h; if (d < 40) q -= (40 - d) * 3; }
       for (const r of rocks) { const d = wdist(x, y, r.x, r.y) - ROCK_SIZES[r.size] / 2; if (d < 14) q -= (14 - d) * 3; }
     }
     if (c.st === "leave") q -= Math.min(c.x + cx * 400 < 0 ? c.x / -cx : 1e3, c.x + cx * 400 > FW ? (FW - c.x) / cx : 1e3, c.y + cy * 400 < 0 ? c.y / -cy : 1e3, c.y + cy * 400 > PH ? (PH - c.y) / cy : 1e3) * 0.5;
@@ -208,6 +214,29 @@ function drawShard(c) {
   const r = 2.5 + 2.5 * pulse;                       // its glint
   if (FINE > 1) fineSparkle(x, y, r, "#ffffff");
   else { const q = Math.round(r) - 1, X = Math.round(x), Y = Math.round(y) + TOP; ctx.fillStyle = "#ffffff"; ctx.fillRect(X - q, Y, 2 * q + 1, 1); ctx.fillRect(X, Y - q, 1, 2 * q + 1); }
+  if (c.ore) oreSparks(c);
+}
+// the chunk of a torn star: one long streak of its plasma, thick and white-hot at the front, thinning through gold to violet behind. The nearer
+// the hole, the longer and thinner it is pulled
+function drawTorn(c) {
+  const cols = c.ore ? c.cols : CTORN.cols, K = CTORN.stretch, H = STARFX.hash, hole = fastStar("torn");
+  const near = hole ? clamp(1 - (Math.hypot(c.x - evt.x, c.y - evt.y) - evt.h) / 160, 0, 1) : 0, sp = Math.hypot(c.vx, c.vy) || 1, fx = c.vx / sp, fy = c.vy / sp;
+  const P = [[c.x + fx * (3 + 5 * near), c.y + fy * (3 + 5 * near)], [c.x, c.y], ...c.trail.slice(0, Math.round(K[0] + (K[1] - K[0]) * near))], n = P.length - 1, wide = 3.4 - 1.2 * near;
+  if (n < 2) return;
+  STARFX.add();
+  for (let i = 1; i <= n; i++) {                     // its glow
+    const k = i / n; ctx.globalAlpha = 0.2 * (1 - k); ctx.strokeStyle = cols[Math.min(cols.length - 1, 1 + Math.floor(k * 4))]; ctx.lineWidth = (wide * 2 + 7) * (1 - k * 0.6);
+    ctx.beginPath(); ctx.moveTo(P[i - 1][0], P[i - 1][1] + TOP); ctx.lineTo(P[i][0], P[i][1] + TOP); ctx.stroke();
+  }
+  for (let i = 0; i < 240; i++) {                    // its plasma: specks that slide back along the curve
+    const k = (H(i + c.seed % 97) + time * (0.5 + 0.5 * H(i + 300))) % 1, q = k * n, j = Math.min(n - 1, Math.floor(q)), t = q - j, a = P[j], b = P[j + 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, o = (H(i + 600) - 0.5) * 2, w = wide * Math.min(1, 0.35 + q * 0.5) * Math.pow(1 - k, 0.7) * o;
+    ctx.globalAlpha = (1 - k * 0.8) * (0.55 + 0.45 * H(i + Math.floor(time * 12)));
+    ctx.fillStyle = cols[Math.min(cols.length - 1, Math.floor((k * 0.75 + Math.abs(o) * 0.35) * cols.length))];
+    pip(a[0] + dx * t - dy / l * w, a[1] + dy * t + dx / l * w + TOP, k < 0.3 ? 1.33 : 1);
+  }
+  STARFX.done();
+  evGlow(c.x, c.y + TOP, c.ore ? 8 : 6.5, [[0, "#ffffff"], [0.35, cols[1]], [0.6, rgba(cols[2], 0.6)], [1, rgba(cols[3], 0)]], 1, true);
   if (c.ore) oreSparks(c);
 }
 function drawCourier(c, p) {

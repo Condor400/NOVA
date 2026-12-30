@@ -334,6 +334,7 @@ function drawComet(c, p) {
   if (c.courier) return drawCourier(c, p);         // the three below are in game/fast.js
   if (c.look === "sun") return drawSunComet(c);
   if (c.look === "shard") return drawShard(c);
+  if (c.look === "torn") return drawTorn(c);
   const n = c.trail.length, sp = Math.hypot(c.vx, c.vy) || 1, nx = -c.vy / sp, ny = c.vx / sp;
   const hot = c.ore ? c.cols : ["#ffffff", "#ffffff", p.rockHi, p.rockHi, p.rock];
   for (let i = n - 1; i >= 0; i--) {

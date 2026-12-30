@@ -1231,7 +1231,7 @@ function launchComet(ore = fastOre(), cols = ore ? oreColors() : null) {
   // aim through a point near the middle, from a random edge, with a warning first
   const spd = Math.min(COMET.speed + wave * COMET.speedPerWave, COMET.speedMax), look = fastLook();
   let { x, y } = fastEdge(), a = Math.atan2(rnd(PH * 0.25, PH * 0.75) - y, rnd(FW * 0.25, FW * 0.75) - x);
-  const q = look === "shard" && evt && NEUTRON[evt.id] ? shardPath(spd) : null;   // a shard aims past its star instead
+  const K = fastStar(look), q = K ? shardPath(spd, K) : null;   // a shard aims past its star instead, a chunk of the torn star past the hole
   if (q) { x = q.x; y = q.y; a = q.a; }
   comets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, warn: COMET.warn, seed: Math.floor(rnd(0, 9999)), spin: 0, trail: [],
     ore, cols, look, turned: 0, bossHit: false });
@@ -1254,8 +1254,8 @@ function updateComets(dt) {
   for (const c of comets) {
     if (c.warn > 0) { c.warn -= dt; continue; }
     if (c.courier) { updateCourier(c, dt); continue; }
-    c.trail.unshift([c.x, c.y]); if (c.trail.length > (c.ore || c.look === "shard" ? 18 : 12)) c.trail.pop();
-    if (c.look === "shard" && evt && !evt.won && NEUTRON[evt.id]) shardTurn(c, evt.x, evt.y, dt);
+    c.trail.unshift([c.x, c.y]); if (c.trail.length > (c.look === "torn" ? CTORN.stretch[1] : c.ore || c.look === "shard" ? 18 : 12)) c.trail.pop();
+    const K = fastStar(c.look); if (K) shardTurn(c, evt.x, evt.y, dt, K);
     c.x += c.vx * dt; c.y += c.vy * dt; c.spin = (c.spin + dt * 20) % SPIN_FRAMES;
     if (c.ore && cometOn(c) && Math.random() < dt * 40)  // ore-rich: sparks shed from its surface
       particles.push({ x: c.x + rnd(-3, 3), y: c.y + rnd(-3, 3), vx: -c.vx * 0.15 + rnd(-25, 25), vy: -c.vy * 0.15 + rnd(-25, 25),

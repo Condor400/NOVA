@@ -402,7 +402,8 @@ const EV_TYPES = {
   blackhole: {
     start(v, E) {
       const st = v.stage = starStage("blackhole", E);
-      v.sling = { ...E.sling, ...st.sling };
+      v.sling = { ...E.sling, ...(st.breathe ? E.breathe.sling : null), ...st.sling };
+      v.air = { ph: "rest", t: E.breathe.first, k: st.breathe ? 0 : 1 };   // its breathing: k = how hard it pulls now, 0..1
       this.place(v, E);
       v.R0 = clamp(evShort() * E.pullR[0], E.pullR[1], E.pullR[2]);
       v.hMax = Math.min(st.max, E.horizonMax); v.RMax = v.R0 + E.growRMax * st.reach;
@@ -414,12 +415,33 @@ const EV_TYPES = {
       v.jet = { ph: "off", t: E.jet.first, a: 0, len: [0, 0] };   // the quasar's two jets
       v.motes = [];
       for (let i = 0; i < 220; i++) v.motes.push({ r: 1.3 + Math.pow(Math.random(), 1.5) * 4.6, a: rnd(0, Math.PI * 2), s: rnd(0.85, 1.15), b: Math.random() < 0.15 });
-      if (v.stage.attack) CORNER.start(v, ["#c0301a", "#ff9a3a", "#fff3c4"]);
+      if (v.stage.attack) CORNER.start(v, st.blaze ? ["#8a3cff", "#ffb05a", "#fff3d8"] : ["#c0301a", "#ff9a3a", "#fff3c4"]);
+      if (st.blaze) codexSee("jet");
       if (v.stage.star) { TIDAL.start(v); codexSee("tidal"); }
       sfx.swallow();
     },
     // the size it pulls like: its own, or its stage's pullAs, worked back from how far its reach has grown
     pullSize(v, E) { const P = v.stage.pullAs; return P ? clamp(E.horizon + (v.R - v.R0) / E.growR * E.growH, P[0], P[1]) : v.h; },
+    // BREATHING (E.breathe): rest, a warning, then a pull shorter than the rest. It and the attack take turns
+    breathe(v, B, dt, live) {
+      const q = v.air, atk = v.atk;
+      if (!live) { q.ph = "rest"; q.t = 99; }
+      const busy = atk && atk.ph !== "off" || v.wedges && v.wedges.length;
+      q.t -= dt;
+      if (q.ph === "rest" && q.t <= 0 && !busy && ship && ship.alive) { q.ph = "warn"; q.t = B.warn; sfx.pulsarWarn(); }
+      else if (q.ph === "warn" && q.t <= 0) { q.ph = "pull"; q.t = B.pull; sfx.swallow(); }
+      else if (q.ph === "pull" && q.t <= 0) { q.ph = "rest"; q.t = rnd(B.rest[0], B.rest[1]); }
+      if (atk && q.ph !== "rest") atk.t = Math.max(atk.t, q.t + (q.ph === "warn" ? B.pull : 0) + 1);
+      q.k = clamp(q.k + (q.ph === "pull" ? dt : -dt) / B.ease, 0, 1);
+    },
+    // how much it draws dust in right now, 0..1: the warning you see
+    drawing: v => !v.stage.breathe ? 0 : v.air.ph === "warn" ? clamp(1 - v.air.t / v.E.breathe.warn, 0.1, 1) : v.air.k,
+    // a quasar's pole swings round to the wedge it has marked
+    aimPole(v, dt) {
+      const w = v.wedges.find(w => w.warn > 0);
+      if (!w) return;
+      const d = w.th - Math.PI / 2 - v.tilt; v.tilt += Math.atan2(Math.sin(2 * d), Math.cos(2 * d)) / 2 * Math.min(1, dt * 5);
+    },
     place(v, E) {                                    // every frame: the field can change size
       if (v.stage.corner) Object.assign(v, cornerSpot(v.stage.corner, holeInset()));
       else { v.x = FW * E.spot[0]; v.y = PH - E.spot[1]; }
@@ -430,12 +452,16 @@ const EV_TYPES = {
       for (const m of v.motes) m.a += dt * v.dir * 5 * m.s / Math.pow(m.r, 1.5);
       // b39 (Connor): a longer reach (falloff E.falloff) and more pull as it grows
       const R = v.R, k = (live ? 1 : v.fade) * Math.min(E.growPullMax, 1 + (this.pullSize(v, E) - E.horizon) * E.growPull) * (v.stage.pull || 1);
-      const pull = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k : 0 }; };
+      const B = v.stage.breathe ? E.breathe : null;
+      if (B) this.breathe(v, B, dt, live);
+      const air = d => B ? Math.max(v.air.k, clamp((B.near[1] - (d - v.h)) / (B.near[1] - B.near[0]), 0, 1)) : 1;   // resting, it only pulls close in
+      const pull = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k * air(d) : 0 }; };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
       for (const q of particles) { const g = pull(q.x, q.y); if (g.f) { q.vx += g.ux * E.particle * g.f * dt; q.vy += g.uy * E.particle * g.f * dt; if (g.d < v.h) q.life = 0; } }
       if (v.stage.star) TIDAL.update(v, E, dt, live);
       if (v.stage.jets) this.jets(v, v.jetNow || E.jet, dt, live);
       if (v.stage.attack) CORNER.update(v, dt, live);
+      if (v.stage.blaze) this.aimPole(v, dt);
       CORNER.hurled(dt);
       if (!live) return;
       const eat = (x, y, col, n) => this.swallow(v, E, x, y, col, n);
@@ -493,7 +519,7 @@ const EV_TYPES = {
         if (!gm.home && g.d < v.h + E.crateKeep) { gm.x = wrapX(gm.x - g.ux * E.cratePush * dt); gm.y = wrapY(gm.y - g.uy * E.cratePush * dt); }
       }
       for (const c of comets) {
-        if (c.warn > 0) continue;
+        if (c.warn > 0 || c.courier || c.look === "torn") continue;   // a courier knows its way round, and a chunk of the torn star has its own curve (game/fast.js)
         const g = pull(c.x, c.y);
         if (!g.f) continue;
         c.vx += g.ux * E.comet * g.f * dt; c.vy += g.uy * E.comet * g.f * dt;
@@ -562,7 +588,8 @@ const EV_TYPES = {
     // (ship.over is how far, player.js lets you keep it); heading out it only brakes you by outPull, so you leave fast.
     sling(v, E, g, dt) {
       const L = v.sling, top = S().topSpeed, out = ship.vx * g.ux + ship.vy * g.uy < 0;
-      const a = E.ship * g.f * dt * (out ? L.outPull : 1) * (1 + L.near * Math.exp(-Math.max(0, g.d - v.h) / L.nearPx));
+      const most = v.stage.breathe ? E.breathe.most * S().thrust / (PHYS.on ? massOf(hullNow()) : 1) : Infinity;
+      const a = Math.min(E.ship * g.f, most) * dt * (out ? L.outPull : 1) * (1 + L.near * Math.exp(-Math.max(0, g.d - v.h) / L.nearPx));
       tugShip(g.ux * a, g.uy * a);
       const s0 = Math.hypot(ship.vx, ship.vy);
       if (s0 > top * L.assistMin) {                // the assist: deep in the well it throws you along your heading
@@ -656,9 +683,11 @@ const EV_TYPES = {
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     },
     // the pull: a deep violet haze over its reach
-    sky(v, E) { evGlow(v.x, v.y + TOP, v.R * 0.7, [[0, "rgba(140,70,220,0.30)"], [0.35, "rgba(80,30,150,0.14)"], [1, "rgba(20,0,40,0)"]], v.fade * this.glow(v, E)); },
+    sky(v, E) { evGlow(v.x, v.y + TOP, v.R * (0.7 + 0.25 * this.drawing(v)), [[0, "rgba(140,70,220,0.30)"], [0.35, "rgba(80,30,150,0.14)"], [1, "rgba(20,0,40,0)"]], v.fade * this.glow(v, E)); },
     back(v, E) {
-      const x = v.x, y = v.y + TOP, gl = this.glow(v, E), a = v.fade * gl;
+      const x = v.x, y = v.y + TOP, gl = this.glow(v, E), a = v.fade * gl, air = this.drawing(v);
+      if (air > 0) STARFX.inflow(v.x, v.y, v.fade * air, STARFX.HUES.violet, v.h + 4, v.R, time * 1.2, v.dir);   // dust streams in: the pull is coming, or on
+      if (v.stage.attack) CORNER.back(v);
       // gravitational lensing: two shimmering Einstein rings (b55: fainter, the real lens in warp() does the bending)
       const lr = E.lens && E.lens.on ? 0.4 : 1;
       ctx.globalAlpha = a * lr * (0.3 + 0.12 * Math.sin(time * 3));
@@ -696,7 +725,9 @@ const EV_TYPES = {
     front(v, E) {
       const x = v.x, y = v.y + TOP, h = v.h, gl = this.glow(v, E), a = v.fade * gl, sh = h * (E.shadow || 1);
       if (v.stage.star) TIDAL.draw(v, E);
-      if (v.stage.jets) { this.drawJets(v, v.jetNow || E.jet); evGlow(x, y, h * 4.5, [[0, "rgba(255,230,180,0.55)"], [0.45, "rgba(255,140,90,0.22)"], [1, "rgba(120,40,220,0)"]], a * (0.8 + 0.2 * hivePulse), true); }   // a quasar: its disk blazes
+      if (v.stage.jets) this.drawJets(v, v.jetNow || E.jet);
+      if (v.stage.jets || v.stage.blaze) evGlow(x, y, h * 4.5, [[0, "rgba(255,230,180,0.55)"], [0.45, "rgba(255,140,90,0.22)"], [1, "rgba(120,40,220,0)"]], a * (0.8 + 0.2 * hivePulse), true);   // a quasar: its disk blazes
+      if (v.stage.attack) CORNER.front(v);           // under the shadow, so the warning's glow never lights it up
       // b63 (Connor): beyond the horizon it is completely black: a solid shadow (shadow x the horizon), drawn at
       // full strength from the start, so it blots out the stars and lensed light behind it
       ctx.globalAlpha = v.fade; ctx.fillStyle = "#000000";
@@ -711,7 +742,6 @@ const EV_TYPES = {
       else pixRing(v.x, v.y, sh + 0.5, lip, Math.round(sh * 7), 1, time * 2);
       ctx.globalAlpha = 1;
       this.disk(v, true, gl);
-      if (v.stage.attack) CORNER.front(v);
       if (v.gulp > 0) { ctx.globalAlpha = v.fade * Math.max(0.5, gl) * v.gulp / 0.35; pixRing(v.x, v.y, sh + 12 * v.gulp / 0.35, "#ffffff", 30); ctx.globalAlpha = 1; }
     },
   },

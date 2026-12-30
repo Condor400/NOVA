@@ -102,7 +102,7 @@ function drawGlows(p) {
   if (boss && !boss.ghost && !(boss.warp > 0)) glowAt(boss.x, boss.y, 34, (ENEMY_COL[boss.kind] || ENEMY_COL.boss)[0], G * (0.35 + hivePulse * 0.35));
   for (const c of comets) if (!(c.warn > 0)) {
     const f = c.look === "sun" ? cometTail(c.x, c.y).flare : 0;   // a comet flaring near a sun
-    glowAt(c.x, c.y, 16 + 14 * f, c.courier ? ENEMY_COL.courier[0] : c.ore ? c.cols[3] : c.look === "shard" ? "#cfe4ff" : "#ffcf9a", G * (c.look === "shard" ? 1 : 0.7 + 0.5 * f));
+    glowAt(c.x, c.y, 16 + 14 * f, c.courier ? ENEMY_COL.courier[0] : c.ore ? c.cols[3] : c.look === "shard" ? "#cfe4ff" : c.look === "torn" ? "#ffb060" : "#ffcf9a", G * (c.look === "shard" || c.look === "torn" ? 1 : 0.7 + 0.5 * f));
   }
   for (const s of shots) {
     if (s.nvFx) continue;                            // the Nova Bolt has its own light
