@@ -219,8 +219,9 @@ const AREAS = {
     ],
     roomy: ["supernova", "kilonova"],
     // BLOCKS: a mission with `blocks` (data/config/salvage.js) flies these three in its order instead of the route's dive waves. A block is a
-    // calm wave, three waves that build one idea, then the boss. All three hold the same small neutron star.
-    //   event    what its three waves hold. Their stages are blocks.<id> of that event (CFG.pulsar), easiest first
+    // calm wave, three waves that build one idea, then the boss. Nova Prime's three (drift, flares, storm) hold the same small neutron
+    // star, Harbinger's (hole, captive, quasar) the same black hole.
+    //   event    what its three waves hold. Their stages are blocks.<id> of that event (CFG.pulsar, events.blackhole below), easiest first
     //   palette  the sky and meteor colors, by name
     //   rows     its four waves: name, area, heat and bonus like the route's
     blocks: {
@@ -239,6 +240,21 @@ const AREAS = {
         { name: "RESTLESS STAR", area: "ore", heat: [], bonus: 0.25 },
         { name: "RUNAWAY STAR", area: "raid", heat: [], bonus: 0.3 },
         { name: "STARQUAKE", area: "field", heat: [], bonus: 0.5 }] },
+      hole: { event: "blackhole", palette: "act3", rows: [
+        { name: "NO STARS", area: "calm", heat: [] },
+        { name: "BLACK HOLE", area: "field", heat: [], bonus: 0.3 },
+        { name: "SLINGSHOT", area: "ore", heat: ["elite"], bonus: 0.2 },
+        { name: "EVENT HORIZON", area: "field", heat: [], bonus: 0.45 }] },
+      captive: { event: "blackhole", palette: "act3", rows: [
+        { name: "LAST LIGHT", area: "calm", heat: [] },
+        { name: "CAPTURED STAR", area: "field", heat: [], bonus: 0.3 },
+        { name: "TORN STAR", area: "ore", heat: ["elite"], bonus: 0.2 },
+        { name: "STARFALL", area: "field", heat: [], bonus: 0.45 }] },
+      quasar: { event: "blackhole", palette: "act3", rows: [
+        { name: "THE DARK", area: "calm", heat: [] },
+        { name: "QUASAR", area: "ore", heat: [], bonus: 0.25 },
+        { name: "BRIGHTER", area: "field", heat: [], bonus: 0.4 },
+        { name: "BLAZING HEART", area: "field", heat: [], bonus: 0.5 }] },
     },
     pay: { points: 2500 },
     arrive: { burst: 2.4, supernova: 3.2, kilonova: 2.6, pulsar: 2.4, blackhole: 2.2, leap: 2.4, collapse: 4 }, fade: 1.1, bossSecs: 0.7,
@@ -297,7 +313,45 @@ const AREAS = {
           dive: { corner: 0, shotReach: 0, shotBend: 0, jet: null, star: { orbit: [112, 72], secs: 12, ribbon: true, laps: 5 },
             sling: { max: 1.6, least: 240, close: [25, 80], assist: 380, assistIn: 110, outPull: 0.1, drag: 0.35, decay: 50 } },
           sling: { max: 1.6, least: 240, close: [75, 190], assist: 520, assistFalloff: 1.4, assistIn: 110, outPull: 0.1, drag: 0.18, decay: 20 } }],
-      // THE TIDAL DISRUPTION (dives only, game/tidal.js): a neutron star in orbit round the hole. dive.star in a stage: orbit = [px wide, px high]
+      // HARBINGER'S MISSIONS (AREAS.star.blocks): the same hole all the way, in the corner across from the first dying star's.
+      //   full: laid over the stage in the mission's last block, so only the idea a mission ends on reaches full strength
+      //   blaze: its disk blazes like a quasar's
+      blocks: {
+        hole: [
+          { size: 10, max: 13, reach: 0.2, glow: 0.45, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true },
+          { size: 12, max: 16, reach: 0.3, glow: 0.6, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true,
+            attack: { kind: "hurl", first: 5, every: [8, 11], warn: 1.4, n: 1, sizes: [1], spread: 0.3, speed: 190, fly: 2.6 } },
+          { size: 14, max: 19, reach: 0.4, glow: 0.7, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true,
+            attack: { kind: "hurl", first: 5, every: [8, 11], warn: 1.4, n: 1, sizes: [1, 1], spread: 0.36, speed: 190, fly: 2.6 },
+            full: { size: 18, max: 24, reach: 0.55, glow: 0.85,
+              attack: { kind: "hurl", first: 5, every: [7.5, 10], warn: 1.4, n: 1, sizes: [1, 1, 1], spread: 0.36, speed: 200, fly: 2.6 } } },
+        ],
+        captive: [
+          { size: 12, max: 15, reach: 0.25, glow: 0.5, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true, star: { orbit: [98, 66], secs: 10 } },
+          { size: 12, max: 16, reach: 0.25, glow: 0.6, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true, star: { orbit: [98, 66], secs: 10, ribbon: true },
+            attack: { kind: "stream", first: 6, every: [8, 10], warn: 1.4, n: 10, gap: 0.12, arc: 0.75, speed: 170, r: 4, cause: "plasma stream" } },
+          { size: 13, max: 18, reach: 0.3, glow: 0.7, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true, star: { orbit: [98, 66], secs: 9.5, ribbon: true },
+            attack: { kind: "stream", first: 6, every: [7, 9], warn: 1.3, n: 12, gap: 0.11, arc: 0.85, speed: 180, r: 4, cause: "plasma stream" },
+            full: { max: 22, star: { orbit: [98, 66], secs: 9, ribbon: true, laps: 3 } } },
+        ],
+        quasar: [
+          { size: 14, max: 17, reach: 0.25, glow: 0.8, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true, blaze: true,
+            attack: { kind: "flares", first: 5, every: [7.5, 9.5], warn: 1.5, n: 1, gap: 0.9, arc: 0.36, speed: 250, push: 70, fuel: 0.3, rock: 15, cause: "quasar flare" } },
+          { size: 14, max: 18, reach: 0.25, glow: 0.9, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true, blaze: true,
+            attack: { kind: "flares", first: 5, every: [7.5, 9.5], warn: 1.4, n: 2, gap: 0.9, arc: 0.36, speed: 260, push: 70, fuel: 0.3, rock: 15, cause: "quasar flare" } },
+          { size: 15, max: 19, reach: 0.3, glow: 1, corner: -1, shotReach: 0.3, shotBend: 350, breathe: true, blaze: true,
+            attack: { kind: "flares", first: 5, every: [7.5, 9.5], warn: 1.4, n: 2, gap: 0.9, arc: 0.44, speed: 260, push: 70, fuel: 0.3, rock: 15, cause: "quasar flare" },
+            full: { size: 17, max: 22, attack: { kind: "flares", first: 5, every: [7, 9], warn: 1.4, n: 3, gap: 0.9, arc: 0.5, speed: 260, push: 70, fuel: 0.3, rock: 15, cause: "quasar flare" } } },
+        ],
+      },
+      // BREATHING (stages with breathe): the hole rests for rest[0..1] s, draws dust in for warn s, then pulls for pull s, easing in and out over
+      // ease s. It never breathes in while its attack is on, and its attack waits until it has breathed out.
+      //   near      [a, b]: the slingshot always works: full pull within a px of the horizon, none beyond b px, resting or not
+      //   most      the pull is never more than this share of what your ship's engine can push, so a heavy ship can always fly out
+      //   sling     over the slingshot's numbers below
+      breathe: { first: 7, rest: [8.5, 11], warn: 1.6, pull: 4, ease: 0.8, near: [45, 95], most: 0.65,
+        sling: { max: 1.6, least: 240, close: [60, 110], assist: 520, assistFalloff: 1.4, assistIn: 110, outPull: 0.1, drag: 0.18, decay: 20 } },
+      // THE TIDAL DISRUPTION (game/tidal.js): a neutron star in orbit round the hole. star in a stage: orbit = [px wide, px high]
       // (from the middle), secs = s a lap, ribbon = the hole is pulling plasma off it, laps = every lap charges the next jets, and after this many it falls in.
       // first: s the star is harmless and has no ribbon   growSecs: s the ribbon takes to reach the hole   wind: radians it winds round on its way in
       // w: px across. Star and ribbon cost a shield or a ship; the ribbon kills aliens and burns medium meteors (your kills)
@@ -305,12 +359,12 @@ const AREAS = {
       // fallSecs: s it takes to fall in   meal: meal points the hole gets for it
       tidal: { first: 2.5, coreR: 5, fling: 130, growSecs: 3.5, wind: 3.6, w: 7, graze: { w: 9, every: 0.35, fuel: 0.08, most: 5 },
         fed: { w: 1.6, on: 1.4, last: 1.5 }, fallSecs: 2.2, meal: 12,
-        lore: "A NEUTRON STAR THAT CAME TOO CLOSE. THE SIDE NEAR THE HOLE FALLS HARDER THAN THE FAR SIDE, SO IT IS PULLED OUT INTO A RIBBON OF BURNING PLASMA. EVERY LAP FEEDS THE JETS. THE RIBBON SWEEPS THE SLINGSHOT LANE, SO TIME YOUR PASS." },
+        lore: "A NEUTRON STAR THAT CAME TOO CLOSE. THE SIDE NEAR THE HOLE FALLS HARDER THAN THE FAR SIDE, SO IT IS PULLED OUT INTO A RIBBON OF BURNING PLASMA. SOME OF IT SPILLS OUT IN STREAMS. THE RIBBON SWEEPS THE SLINGSHOT LANE, SO TIME YOUR PASS." },
       // THE QUASAR'S JETS: two opposite beams out of its poles. Every every[0..1] s (the first after first s) it swings them
       // round toward your ship and marks their line for warn s, then they burn for on s without turning. w: px across.
       // They cost a ship or a shield, kill aliens (your kills) and burn up medium meteors; bigger ones are shoved along at push px/s/s
       jet: { first: 5, every: [6, 9], warn: 1.7, on: 1.8, w: 12, push: 90,
-        lore: "FEED A BLACK HOLE FASTER THAN IT CAN SWALLOW AND IT BECOMES A QUASAR, OUTSHINING A WHOLE GALAXY. WHAT IT CAN'T EAT IT SPITS OUT OF ITS POLES IN JETS. WATCH THE DASHED LINE AND BE ELSEWHERE." },
+        lore: "FEED A BLACK HOLE FASTER THAN IT CAN SWALLOW AND IT BECOMES A QUASAR, OUTSHINING A WHOLE GALAXY. WHAT IT CAN'T EAT IT SPITS OUT OF ITS POLES. A POLE SWINGS ROUND TO YOU FIRST, AND A WEDGE OF LIGHT SHOWS WHERE THE FIRE WILL GO. BE ELSEWHERE." },
       pullR: [0.62, 110, 175],          // pull radius: x the field's short side, clamped to [min, max] px
       horizon: 8, horizonMax: 24,                  // px; it grows with every meal
       shadow: 1.15,                                // b63: solid black out to this x the horizon (beyond the horizon nothing shows)
@@ -346,7 +400,7 @@ const AREAS = {
       // its disc, jets and glow brighten as it feeds: start + perSec x seconds + perMeal x meal points (0..1),
       // never under its stage's glow
       glow: { start: 0.04, perSec: 0.006, perMeal: 0.05 },
-      lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
+      lore: "A DEAD STAR THAT FELL IN ON ITSELF. NOTHING THAT CROSSES ITS HORIZON COMES BACK: NOT ROCK, NOT ALIENS, NOT LIGHT. IT BREATHES: WHEN DUST STREAMS IN, THE PULL COMES NEXT, THEN IT RESTS. CLOSE IN IT NEVER RESTS, SO PILOTS SLING AROUND ITS EDGE FOR SPEED AND LEAD THE ALIENS IN." },
     // a neutron star, on dives: one that bends shots, then a pulsar, its beams dividing the field, then a magnetar with lightning tethers. Big and larger meteors block
     // the beams, and burn down one size after crackSecs (a big one is gone). Medium ones burn to dust at once. Its spin, beams, pull, bursts and timing are CFG.pulsar in data/config/game.js.
     // coreR: px, touching the star is a hit. beamW: px

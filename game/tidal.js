@@ -1,8 +1,8 @@
 "use strict";
-/* NOVA: the TIDAL DISRUPTION (the black hole's act on dives)
-   A neutron star is caught in orbit round the black hole. From the act's second sector the hole tears a ribbon of plasma off
-   it that spirals in; in the last one every lap it completes feeds the quasar's jets, until the hole swallows it.
-   EV_TYPES.blackhole (game/events.js) runs this for a stage that has `star`. Tuning: `dive` in its stages and `tidal`, AREAS.events.blackhole. */
+/* NOVA: the TIDAL DISRUPTION (the captured star of Harbinger's missions)
+   A neutron star is caught in orbit round the black hole. From the second sector the hole tears a ribbon of plasma off
+   it that spirals in; in the last one the hole swallows it.
+   EV_TYPES.blackhole (game/events.js) runs this for a stage that has `star`. Tuning: `star` in its stages and `tidal`, AREAS.events.blackhole. */
 const TIDAL = {
   start(v) {
     v.tide = { a: v.dir > 0 ? Math.PI : 0, turned: 0, x: 0, y: 0, vx: 0, vy: 0, k: 1, grown: 0, P: [], out: 0, graze: 0, grazes: 0, grazing: 0, gone: false };
@@ -47,7 +47,7 @@ const TIDAL = {
     if (!live) return;
     if (M.laps && s.out <= 0 && Math.floor(s.turned / (Math.PI * 2)) > laps) {
       if (laps + 1 >= M.laps) { s.out = T.fallSecs; sfx.pulsarWarn(); }
-      else { v.fed = 1; sfx.swallow(); v.gulp = 0.35; }
+      else if (v.stage.jets) { v.fed = 1; sfx.swallow(); v.gulp = 0.35; }
     }
     if (v.t > T.first && shipFree() && Math.hypot(ship.x - s.x, ship.y - s.y) < T.coreR + shipR()) {
       evHurt("neutron star");
@@ -79,6 +79,7 @@ const TIDAL = {
     v.tide.gone = true; v.tide.P.length = 0;
     v.T.swallow(v, E, v.x + v.h, v.y, "#ffc861", E.tidal.meal);
     addShake(3); sfx.cometBlast();
+    if (live && v.atk && v.atk.ph === "off") v.atk.t = 1.2;   // too much at once: it spills the next stream
     if (live && v.stage.jets) { v.fed = 2; if (v.jet.ph === "off") v.jet.t = 0; }
   },
   // the jets' numbers for the next burn: fed by the star, they are wider and burn longer. The warning never gets shorter

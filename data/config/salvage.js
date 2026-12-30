@@ -108,9 +108,9 @@ const SALVAGE = {
   //   bonusWave    what its bonus waves hold: "derelict" or "convoy" (none: they take turns)
   missions: {
     hull_harbinger: { list: [
-      { parts: ["hull", "relay"],  name: "GHOST SHIPS",       desc: "DERELICTS, ONE MORE FLOCK OF LARVAE", bonus: 0.4, bonusWave: "derelict", flitters: 1 },
-      { parts: ["engine", "gun"],  name: "DARK RUN",          desc: "3 TIMES THE ELITES", bonus: 0.5, elites: 3 },
-      { parts: ["vanes", "core"],  name: "CUT OUT ITS HEART", desc: "WORMHOLES, BOLTS LOAD 25% FASTER", bonus: 0.6, encounter: "wormholes", boltLoad: 0.75 } ] },
+      { parts: ["hull", "relay"],  name: "GHOST SHIPS",       desc: "DERELICTS, ONE MORE FLOCK OF LARVAE", bonus: 0.4, bonusWave: "derelict", flitters: 1, blocks: ["captive", "quasar", "hole"] },
+      { parts: ["engine", "gun"],  name: "DARK RUN",          desc: "3 TIMES THE ELITES", bonus: 0.5, elites: 3, blocks: ["quasar", "hole", "captive"] },
+      { parts: ["vanes", "core"],  name: "CUT OUT ITS HEART", desc: "WORMHOLES, BOLTS LOAD 25% FASTER", bonus: 0.6, encounter: "wormholes", boltLoad: 0.75, blocks: ["hole", "captive", "quasar"] } ] },
     hull_arrow: { list: [
       { parts: ["hull", "gun"],      name: "THE LOST CONVOY",   desc: "CONVOYS, A HAULER TO GUARD ON CALM WAVES", bonus: 0.6, bonusWave: "convoy", encounter: "convoy", blocks: ["drift", "flares", "storm"] },
       { parts: ["engine", "beacon"], name: "COMET ROAD",        desc: "MORE COMETS", bonus: 0.55, blocks: ["drift", "flares", "storm"], comets: 2 },

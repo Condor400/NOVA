@@ -51,7 +51,7 @@ function starStage(id, E) {
 }
 // the stage of act `a` (starAct) in sector w
 function stageAt(E, a, w) {
-  if (a.block) return E.blocks[a.block][a.at];
+  if (a.block) { const st = E.blocks[a.block][a.at]; return st.full && a.n === blocks.length - 1 ? { ...st, ...st.full } : st; }   // full: a mission's last block goes all the way
   const st = E.stages[Math.min(a.at, E.stages.length - 1)];
   return st.dive && w > EXPED.sectors ? { ...st, ...st.dive } : st;         // dive: what is different about it on dives
 }
@@ -139,7 +139,8 @@ function nextStar() {
   return { id: id && STAR.blocks[id].event, block: id };
 }
 function nextStarSpot() {
-  const { id } = nextStar();
+  const { id, block } = nextStar();
+  if (id === "blackhole" && block) return cornerSpot(AREAS.events.blackhole.blocks[block][0].corner, holeInset());
   return id === "supernova" ? cornerSpot(1, 26) : id === "blackhole" ? { x: FW * AREAS.events.blackhole.spot[0], y: PH - 20 } : blowSpot();
 }
 const blowSpot = () => ({ x: crashSpot().x, y: STAR.collapse.y });

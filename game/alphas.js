@@ -142,7 +142,7 @@ function alphaAvoid(g, G, want) {
   for (const v of evRuns()) {
     if (v.won) continue;
     if (v.id === "blackhole") {
-      const R = v.R * G.holeAvoid, dx = wdx(g.x - v.x), dy = wdy(g.y - v.y), d = Math.hypot(dx, dy) || 0.01;
+      const R = v.R * G.holeAvoid, C = v.stage.corner, dx = C ? g.x - v.x : wdx(g.x - v.x), dy = C ? g.y - v.y : wdy(g.y - v.y), d = Math.hypot(dx, dy) || 0.01;   // in a corner it doesn't reach across the edges
       if (d < R) { const k = (1 - d / R) * 2.5; ax += dx / d * k; ay += dy / d * k; }
     } else if (v.id === "pulsar" && (v.ph === "warn" || v.ph === "on")) {
       for (let k = 0; k < v.stage.beams; k++) {

@@ -145,7 +145,9 @@ function takePath(g, hole) {
   const ex = dx < 0 ? FW - E : dx > 0 ? E : clamp(sx, E, FW - E);
   // from below into a black hole's sector: it sits there, so the ship flies on past it to the launch spot
   const next = starAct(wave + 1), deep = next && next.event === "blackhole" && !cornerOf("blackhole", wave + 1);
-  const ey = dy < 0 ? (deep ? launchSpot("blackhole").y : PH - E) : clamp(sy, E, PH - E);
+  let ey = dy < 0 ? (deep ? launchSpot("blackhole").y : PH - E) : clamp(sy, E, PH - E);
+  const cn = cornerOf("blackhole", wave + 1), hc = cn && cornerSpot(cn, holeInset());
+  if (hc && Math.hypot(ex - hc.x, ey - hc.y) < 175) ey = Math.min(PH - E, hc.y + 175);   // not right beside a black hole in its corner
   setArea(g.area.id, g.heat.map(h => h.id), wave + 1); codexSee("area." + g.area.id);
   statPath(g, paths && paths.gates, g.side);
   statPick("path", g.area.name + (g.heat.length ? " +" + g.heat.map(h => h.name).join("+") : ""));
