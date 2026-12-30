@@ -284,11 +284,11 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flySkylark2",
 				fx: "skylark",
 				burst: "#5dffb8",
-				rearm: 2,
+				rearm: 4,
 				speedMul: 1,
 				lifeMul: 1,
-				dmg: 1,
-				pad: 1,
+				dmg: 2,
+				pad: 1.5,
 				toEdge: true
 			}
 		},
@@ -406,7 +406,7 @@ Object.assign(NOVA_CONFIG, {
 	//   stack  bolts a ship can save up (ships[].bolts sets it for one ship)
 	//   gap    least seconds between two launches (ships[].boltGap sets it for one ship)
 	// OVERDRIVE sends bolts by itself while FIRE is held, and leaves the saved ones where they are.
-	sigMeter: { share: 0.5, stack: 1, gap: 0.08 },
+	sigMeter: { share: 1, stack: 1, gap: 0.35 },
 
 	// KNOCKBACK (weapons[].charged.push): seconds a push takes to run out
 	pushSecs: 0.35,
@@ -424,11 +424,11 @@ Object.assign(NOVA_CONFIG, {
 	// charged.toEdge: the shot lives at least until it reaches the screen edge it is heading for. If it has range
 	// left there it wraps with edgeWrapKeep of it: 1 = loses nothing, 0.7 = loses 30%, 0 = stops at the edge.
 	// A shot fired from farther away than its own range has none left and ends at the edge. Only toEdge shots.
-	edgeWrapKeep: 0.7,
+	edgeWrapKeep: 0.5,
 
 	// SEEKING SHOTS vs mini bosses and big elites (Gyre, Stalker, and the warships; never a cloaked Stalker)
 	//   turn  x the gun's own seek turn. 1 = tracks them as hard as other enemies, 0 = not at all
 	//   hold  radians: a shot flying within this angle of one (0.35 = 20 degrees) isn't pulled away to
 	//         an enemy farther off its line
-	alphaSeek: { turn: 0.75, hold: 0.35 },
+	alphaSeek: { turn: 1, hold: 0.35 },
 });

@@ -30,23 +30,23 @@ Object.assign(NOVA_CONFIG, {
 	// ===================================================================
 	stats: {
 		// flight
-		thrust: { base: 160, min: 20, label: "THRUST" }, // px/s² at full thrust
-		topSpeed: { base: 125, min: 30, label: "SPEED" }, // px/s
-		fuel: { base: 5, min: 0.5, label: "FUEL" }, // the tank: seconds of full throttle (see fuel below)
-		fuelRegen: { base: 5, min: 0.1 }, // tank refilled per second while coasting (in seconds of full throttle)
-		turnRate: { base: 3, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
-		drag: { base: 0.55, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
+		thrust: { base: 150, min: 20, label: "THRUST" }, // px/s² at full thrust
+		topSpeed: { base: 110, min: 30, label: "SPEED" }, // px/s
+		fuel: { base: 4, min: 0.5, label: "FUEL" }, // the tank: seconds of full throttle (see fuel below)
+		fuelRegen: { base: 4, min: 0.1 }, // tank refilled per second while coasting (in seconds of full throttle)
+		turnRate: { base: 2.8, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
+		drag: { base: 0.45, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
 		coastBrake: { base: 0, min: 0 }, // extra drag while not thrusting (0.3 = +30%)
 		hitRadius: { base: 4, fromSprite: 1, min: 2, label: "SIZE" }, // px; smaller is harder to hit. fromSprite: the ship's art sets its base: a circle with the same area as its drawn pixels, x this (0 = every ship uses base)
 		// main gun
-		fireGap: { base: 0.25, min: 0.125, label: "FIRE GAP" }, // seconds between shots
-		shots: { base: 2, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
-		shotSpeed: { base: 180, min: 60 }, // px/s
-		shotLife: { base: 0.75, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
+		fireGap: { base: 0.35, min: 0.125, label: "FIRE GAP" }, // seconds between shots
+		shots: { base: 3, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
+		shotSpeed: { base: 160, min: 60 }, // px/s
+		shotLife: { base: 1, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through medium meteors
-		boltRearm: { base: 1, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm) and the hits it takes (sigMeter)
-		boltDamage: { base: 0, min: 0, round: "floor" }, // extra damage per signature bolt hit
+		boltRearm: { base: 2, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm) and the hits it takes (sigMeter)
+		boltDamage: { base: 1, min: 0, round: "floor" }, // extra damage per signature bolt hit
 		// ability slot
 		useMax: { base: 3, min: 1, round: "round", label: "USES HELD" }, // ability uses held at once
 		surge: { base: 1, min: 0.5, label: "ABILITY SIZE" }, // x the numbers an ability names in its surge list (how long, how far)
@@ -105,15 +105,15 @@ Object.assign(NOVA_CONFIG, {
 		{ id: "gyro", mods: { turnRate: { pct: 0.01 } }, max: 100, name: "VECTOR GYRO", icon: "orbit", rar: 0, card: 5, lines: ["TURN 5%", "FASTER"] },
 		{ id: "glide", mods: { drag: { pct: -0.01 } }, max: 80, name: "LOW-DRAG HULL", icon: "wing", rar: 0, card: 6, lines: ["6% LESS DRAG:", "LONGER DRIFT"] },
 		{ id: "brake", mods: { coastBrake: { add: 0.01 } }, max: 100, name: "INERTIA BRAKE", icon: "anchor", rar: 0, card: 15, lines: ["COAST TO A STOP", "15% SOONER"] }, // starts at 0, so a penalty does nothing
-		{ id: "fuel", mods: { fuel: { pct: 0.01 } }, max: 100, name: "AUX TANK", icon: "plus", rar: 0, card: 4, lines: ["+4% FUEL TANK"] },
-		{ id: "refill", mods: { fuelRegen: { pct: 0.01 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
+		{ id: "fuel", mods: { fuel: { pct: 0.02 } }, max: 100, name: "AUX TANK", icon: "plus", rar: 0, card: 4, lines: ["+4% FUEL TANK"] },
+		{ id: "refill", mods: { fuelRegen: { pct: 0.02 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
 
 		// main gun
-		{ id: "rapid", mods: { fireGap: { pct: -0.01 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
-		{ id: "range", mods: { shotLife: { pct: 0.01 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
-		{ id: "barrel", mods: { shots: { add: 1 } }, max: 5, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
+		{ id: "rapid", mods: { fireGap: { pct: -0.02 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
+		{ id: "range", mods: { shotLife: { pct: 0.02 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
+		{ id: "barrel", mods: { shots: { add: 1 } }, max: 3, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
 		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "MEDIUM METEORS"] },
-		{ id: "chain", mods: { chainChance: { add: 0.01 } }, max: 60, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
+		{ id: "chain", mods: { chainChance: { add: 0.1 } }, max: 10, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
 
 		// defense
 		{ id: "shield", mods: { shield: { add: 1 } }, max: 1, name: "AEGIS SHIELD", icon: "shield", rar: 1, lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"] },
