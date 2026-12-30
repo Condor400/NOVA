@@ -85,7 +85,8 @@ function recStart() {
   else {
     const st = S(), w = gunWeapon();
     rec.cur = { id: runSt.t, v: 1, ver: statVer(), ship: hullNow().id, gun: w.name || "", screen: statScreen(), field: [FW, PH], names: ["?"],
-      stats: { topSpeed: st.topSpeed, thrust: st.thrust, turnRate: st.turnRate * CTL.stickTurnRatio, shotSpeed: st.shotSpeed * (w.speedMul || 1), shotLife: st.shotLife * (w.lifeMul || 1), rate: st.fireRate, r: shipR() },
+      stats: { topSpeed: st.topSpeed, thrust: st.thrust, turnRate: st.turnRate * CTL.stickTurnRatio,   // as flown: the stat times the stick's ratio
+        shotSpeed: st.shotSpeed * (w.speedMul || 1), shotLife: st.shotLife * (w.lifeMul || 1), fireGap: st.fireGap, r: shipR() },
       stick: { dead: STICK_DEAD, thrust: STICK_THRUST, full: STICK_FULL, max: STICK_MAX, sens: padSensStep(), side: padLayoutName() },
       waves: [wave, wave], secs: 0, secs0: 0, size: 0, chunks: 0 };
     rec.list.unshift(rec.cur);
@@ -197,7 +198,7 @@ async function recPack(M) {
   let out = raw, gz = false;
   if (typeof CompressionStream === "function") { out = await new Response(raw.stream().pipeThrough(new CompressionStream("gzip"))).blob(); gz = true; }
   const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1] || ""); f.onerror = () => no(f.error); f.readAsDataURL(out); });
-  return { ...M, gz, data, run: devRunsLoad().find(r => r.t === M.id) || null };
+  return { ...M, gz, data, run: devRunsLoad().find(r => r.t === M.id) || (runSt && runSt.t === M.id ? { ...runSt, end: "flying" } : null) };   // still flying: its stats so far
 }
 // the file is made first and the buttons come after it: iPadOS only opens its share sheet straight from a tap
 async function recShare(list) {
