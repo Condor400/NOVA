@@ -294,7 +294,7 @@ function partCompare() {
   const m0 = massOf(h, from0).toFixed(2), m1 = massOf(h, next).toFixed(2);
   const own = FIT_PART[id].mass || 0;                         // what this part itself adds, after the name
   if (m0 !== m1 || own) rows.push(["MASS" + (own ? " (" + (own > 0 ? "+" : "") + own.toFixed(2) + ")" : ""), held ? null : m0, m1, m0 === m1 ? null : +m1 < +m0]);
-  if (partSlot === "wings") { const a = boltStack(h, from0), b = boltStack(h, next); rows.push(["BOLTS HELD", held ? null : String(a), String(b), a === b ? null : b > a]); }
+  if (partSlot === "wings" && FIT_PART[next.wings[0]].bolts) { const a = boltStack(h, from0), b = boltStack(h, next); rows.push(["BOLTS HELD", held ? null : String(a), String(b), a === b ? null : b > a]); }
   const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);
   return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !lv ? "COSTS " + partPrice(id) + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
     rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [held ? null : shipRating(was, h, w0), shipRating(now, h, w1)] };
