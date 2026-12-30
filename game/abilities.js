@@ -622,10 +622,11 @@ function wingGoal(w, A, dt) {
   if (w.ph === "out") return w.exit;
   if (w.ph === "in") return { x: clamp(ship.x + Math.cos(w.orb) * A.escort, 30, FW - 30), y: clamp(ship.y + Math.sin(w.orb) * A.escort, 30, PH - 30) };
   w.look -= dt;
-  if (w.look <= 0 || !wingTgtLive(w.tgt)) {
-    const t0 = w.tgt; w.tgt = wingHunt(w, A);
+  if (!wingTgtLive(w.tgt) || (w.look <= 0 && !(w.glide > 0))) {   // it finishes a glide before it looks for a better one
+    const t0 = w.tgt, down = t0 && !wingTgtLive(t0); w.tgt = wingHunt(w, A);
     w.look = wingmen.some(q => q !== w && !q.gone && q.tgt === w.tgt) ? 0.15 : 0.6;   // sharing one: look again soon for a free one
     if (w.tgt !== t0) w.glide = w.past = 0;
+    if (down) w.coast = rnd(A.fight.coast[0], A.fight.coast[1]);
   }
   if (w.tgt) return null;
   w.orb += w.side * 0.9 * dt;                      // nothing to hunt: loops round a spot ahead of you
@@ -890,22 +891,28 @@ function updateWingmen(dt) {
     let gx, gy;
     if (G) { gx = wrapped ? wdx(G.x - w.x) : G.x - w.x; gy = wrapped ? wdy(G.y - w.y) : G.y - w.y; }
     else { const h = wingFight(w, A, dt, av); gx = Math.sin(h); gy = -Math.cos(h); }
-    const gl = Math.hypot(gx, gy) || 1, glide = !G && w.glide > 0;
-    const want = glide ? Math.atan2(gx, -gy) : Math.atan2(gx / gl * keep + ax * 1.6, -(gy / gl * keep + ay * 1.6));
+    // its target is down: it drifts on for a moment, engine off and nose still, unless it can glide at the next one or must dodge
+    if (w.coast > 0) w.coast = w.ph !== "hunt" || av > A.fight.dodge || w.glide > 0 ? 0 : w.coast - dt;
+    const gl = Math.hypot(gx, gy) || 1, glide = !G && w.glide > 0, coast = w.coast > 0;
+    const want = coast ? w.a : glide ? Math.atan2(gx, -gy) : Math.atan2(gx / gl * keep + ax * 1.6, -(gy / gl * keep + ay * 1.6));
     const turn = angTo(w.a, want);
     const rate = A.turn * (w.ph === "out" ? 1 : A.enterTurn + (1 - A.enterTurn) * Math.max(open, Math.min(1, av * 2)));   // it can always turn hard to dodge
-    w.a += clamp(turn, -rate * dt, rate * dt);
+    // the turn eases in and out: its turn rate changes by at most A.spin rad/s/s (much more to dodge)
+    const spin = A.spin * (av > A.fight.dodge ? 3 : 1), aim = Math.sign(turn) * Math.min(rate, Math.sqrt(2 * spin * 0.7 * Math.abs(turn)), Math.abs(turn) / dt);
+    w.spin = (w.spin || 0) + clamp(aim - (w.spin || 0), -spin * dt, spin * dt);
+    w.a += w.spin * dt;
     let thr;
-    if (G) {
+    w.loop = G && !coast ? Math.min(1, (w.loop || 0) + dt) : 0;   // s since it stopped fighting, up to 1: its drift lines up with the nose bit by bit
+    if (G && !coast) {
       thr = clamp(1 - Math.max(0, Math.abs(turn) - 0.8) * 0.5 - Math.min(0.5, av * 0.4), 0.35, 1);
       const sp0 = Math.hypot(w.vx, w.vy), sp = sp0 + clamp(top * thr - sp0, -A.accel * dt, A.accel * dt);
-      const k = Math.min(1, A.grip * dt), hx = Math.sin(w.a) * sp, hy = -Math.cos(w.a) * sp;
+      const k = Math.min(1, A.grip * (w.ph === "hunt" ? w.loop : 1) * dt), hx = Math.sin(w.a) * sp, hy = -Math.cos(w.a) * sp;
       w.vx += (hx - w.vx) * k; w.vy += (hy - w.vy) * k;
     } else {
       const F = A.fight, nx = Math.sin(w.a), ny = -Math.cos(w.a), ahead = w.vx * nx + w.vy * ny;
-      const far = wdist(w.x, w.y, w.tgt.x, w.tgt === boss ? boss.y : wrapY(w.tgt.y)) > A.range * 1.2;   // a long way to go: it may fly faster
-      thr = glide || Math.abs(turn) > 1.2 || ahead > F.speed * (far ? F.chase : 1) ? 0 : 1;
-      const slip = glide ? 0 : 1 - Math.exp(-F.grip * dt), drag = Math.exp(-F.drag * dt), push = F.push * thr * dt;
+      const far = w.tgt && wdist(w.x, w.y, w.tgt.x, w.tgt === boss ? boss.y : wrapY(w.tgt.y)) > A.range * 1.2;   // a long way to go: it may fly faster
+      thr = glide || coast || Math.abs(turn) > 1.2 || ahead > F.speed * (far ? F.chase : 1) ? 0 : 1;
+      const slip = glide || coast ? 0 : 1 - Math.exp(-F.grip * dt), drag = Math.exp(-F.drag * dt), push = F.push * thr * dt;
       w.vx = (w.vx - (w.vx - nx * ahead) * slip) * drag + nx * push; w.vy = (w.vy - (w.vy - ny * ahead) * slip) * drag + ny * push;
     }
     w.x += w.vx * dt; w.y += w.vy * dt;
@@ -926,7 +933,7 @@ function updateWingmen(dt) {
 // through the wormhole with you (game/wormhole.js). wingBoard: the trip starts, only those still with you come along
 function wingBoard() {
   wingmen = wingmen.filter(w => !w.gone && w.ph !== "out");
-  for (const w of wingmen) { w.sx = w.x; w.sy = w.y; w.ph = "hunt"; w.tgt = null; w.glide = 0; }
+  for (const w of wingmen) { w.sx = w.x; w.sy = w.y; w.ph = "hunt"; w.tgt = null; w.glide = w.coast = w.spin = 0; }
 }
 // one frame of the trip: into the mouth behind you, then out of the far one at your side. done: the wave starts
 function wingTrip(done) {
