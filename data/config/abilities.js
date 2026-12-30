@@ -348,8 +348,8 @@ Object.assign(NOVA_CONFIG, {
 
 		// arc: an ARC FIELD for secs: raider shots that come within radius px are zapped, and every gap s
 		// lightning leaps from the ship to a target within aimRadius, then on within jumpRadius, up to
-		// `links` (relays and pylons first, enemies before meteors). Raiders take weapon power, meteors
-		// break one size, a boss takes bossDamage (at most bossHits per field). shield: raises the ship's shield.
+		// `links` (relays and pylons first, enemies before meteors). Raiders take weapon power, medium
+		// meteors break, big ones are left alone as cover, a boss takes bossDamage (at most bossHits per field). shield: raises the ship's shield.
 		{
 			id: "arc",
 			price: 8,
