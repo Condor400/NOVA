@@ -252,7 +252,7 @@ const ENEMY_DATA = {
   //     shot, leading you by lead), then boostSecs at boostMul x top turning boostTurn x, then swingSecs turning
   //     swingTurn x (the overshoot window), then back to stalking
   //   phase 2 below half hp: rageTop x top, rageSpin x spin, rageGap x gap, rageBurst more shots
-  //   abilities: true (b87, Connor): your abilities hurt it, by their boss numbers (bossDamage, at most bossHits). Nova
+  //   abilities: true: your abilities hurt it (your ally's shots hurt every mini boss and big elite), by their boss numbers (bossDamage, at most bossHits). Nova
   //   Pulse can't pull it and Stasis can't pin it. It steers clear of a black hole within holeAvoid x its pull radius and
   //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
@@ -330,7 +330,7 @@ const ENEMY_DATA = {
         "AFTER EACH BROADSIDE IT SWINGS WIDE WITH ITS ENGINES GLOWING. HIT ITS STERN THEN FOR DOUBLE.",
         "SHOOT OUT THE GUNS ON ONE SIDE AND THAT SIDE IS SAFE UNTIL IT REPAIRS THEM. LOSE BOTH AND IT STALLS.",
         "IT DOESN'T STEER ROUND METEORS. A BIG ONE IN ITS WAY HURTS IT AND STALLS IT.",
-        "ABILITIES DON'T HURT IT.",
+        "ABILITIES DON'T HURT IT. ALLIES DO.",
       ] },
     // THE BOMBARD: flies straight at where you will be (lead). Within range px and aimArc rad of its bow, every gap [s]
     // (firstRun for the first): tell s at tellThrust, then a pair of torpedoes, then it breaks away breakTurn rad to one side
@@ -356,7 +356,7 @@ const ENEMY_DATA = {
         "THEY DON'T KNOW FRIEND FROM FOE. LEAD ONE BACK INTO THE BOMBARD AND IT STALLS.",
         "WHEN ITS TUBES GLOW RED, FIRE INTO ITS BOW. A TORPEDO GOES OFF INSIDE AND NONE COME OUT.",
         "IT BREAKS AWAY AFTER EVERY LAUNCH. CHASE IT.",
-        "ABILITIES DON'T HURT IT, BUT THEIR SHOTS SET OFF ITS TORPEDOES.",
+        "ALLIES HURT IT, ABILITIES DON'T. SHOTS FROM BOTH SET OFF ITS TORPEDOES.",
       ] },
     // THE HAULER: hooks the nearest big or medium meteor within reach px of its rock face (a medium one counts as midWorse px
     // farther) and reels it in at reel px/s until cable px are left. With nothing to hook for wait s, one drifts in.
@@ -380,7 +380,7 @@ const ENEMY_DATA = {
         "WHEN THE CABLE GLOWS RED IT IS ABOUT TO LET GO. BREAK SIDEWAYS, OR SHOOT THE METEOR IN THE AIR.",
         "THE METEOR SHIELDS IT. HIT IT FROM THE SIDE THE ROCK ISN'T ON.",
         "IT HAS NO GUNS. WITH NOTHING ON THE CABLE IT CAN ONLY RAM YOU.",
-        "ABILITIES DON'T HURT IT.",
+        "ABILITIES DON'T HURT IT. ALLIES DO.",
       ] },
     // THE MIRAGE: it and its two holograms circle you ring px out for circle s, then, within range px: tell s (tellThrust,
     // tellTurn x turn), then all three dive for diveSecs at diveMul x top, miss rad to one side of you. The real one fires
@@ -402,7 +402,7 @@ const ENEMY_DATA = {
         "ONE SHOT POPS A HOLOGRAM. POP BOTH AND IT STALLS AND TAKES DOUBLE.",
         "ONLY THE REAL ONE SHOOTS, AND ONLY THE REAL ONE CAN RAM YOU.",
         "AFTER EVERY FLASH THEY MAY HAVE TRADED PLACES. LOOK AGAIN.",
-        "SEEKING SHOTS ALWAYS GO FOR THE REAL ONE. ABILITIES DON'T HURT IT, BUT THEIR SHOTS POP HOLOGRAMS.",
+        "SEEKING SHOTS ALWAYS GO FOR THE REAL ONE. ALLIES HURT IT, ABILITIES DON'T. SHOTS FROM BOTH POP HOLOGRAMS.",
       ] },
     // THE FIREBRAND: heads for where you will be (lead), circle px to one side. Within range px and gap s into the run: tell
     // s at tellThrust, then for laySecs it flies round you circle px out (layMul x top, layTurn x turn), dropping burning
@@ -426,7 +426,7 @@ const ENEMY_DATA = {
         "WHILE IT BURNS ITS TANKS GLOW. SHOOT THEM: ONE GOES UP, THE FIRE DIES AND IT STALLS.",
         "YOUR SHOTS FLY THROUGH THE FIRE. YOU DON'T.",
         "AFTER A RING IT IS DRY AND SLOW. THAT IS YOUR TURN.",
-        "A BIG METEOR IN ITS WAY STALLS IT. ABILITIES DON'T HURT IT.",
+        "A BIG METEOR IN ITS WAY STALLS IT. ABILITIES DON'T HURT IT. ALLIES DO.",
       ] },
     // b82 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
     // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,
@@ -458,7 +458,7 @@ const ENEMY_DATA = {
         "IT LOCKS ITS LINE JUST BEFORE IT LUNGES. SLIP ASIDE THEN, AND IT FLIES PAST.",
         "AFTER A LUNGE IT HANGS DAZED. TURN AND SHOOT. BADLY HURT, IT LUNGES TWICE FIRST.",
         "PUT A METEOR IN ITS WAY. HITTING ONE HURTS IT AND DAZES IT FOR LONGER.",
-        "ABILITIES DON'T HURT IT.",
+        "ABILITIES DON'T HURT IT. ALLIES DO.",
       ] } },
   // b77 (Connor: make the Harrow the strongest): the Spindle comes first (wave 5), the Maw second, and the Harrow last
   // as the climax (wave 15), growing stronger each time it returns (boss.visits)
