@@ -727,6 +727,7 @@ for (const s of seekers) {
 
 
   for (const s of eshots) {
+    if (s.torp) continue;                          // a Bombard's torpedo (game/alphas.js)
     if (FINE > 1) {                                // engine/fine.js
       const C = s.barb ? ENEMY_COL[s.col] || ENEMY_COL.boss : null, col = C ? C[0] : raiderCol(s.k, p), big = s.big || 0;
       drawFineShot(s.x, s.y, C ? s.vx : 1, C ? s.vy : 0, C ? "barb" : "blob", { head: col, trail: C ? C[1] : mixHex(col, "#000000", 0.45), big }, "e" + col + big + (C ? "b" : ""), p);

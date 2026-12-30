@@ -1376,7 +1376,6 @@ function matureSwarm(fl) {
   for (const f of kids) { f.dead = true; explode(f.x, f.y, ENEMY_COL.flitter[0], 3, 14); }
   if (kids.length < FLIT.matureMin || !ENEMIES.manta) return;
   const m = raiderDef("manta"), a = rnd(0, Math.PI * 2);
-  fl.grew = true;                                  // b70: the Brood Matron's medal watches for this
   raiders.push({ kind: "manta", x: fl.x, y: fl.y, vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed, turn: 1, shoot: rnd(1.2, 1.8), age: 0,
     dash: 0, aim: 0, leave: false, snd: 0, grp: null, hp: m.hp || 1, flash: 0, in: true });
   growShell(raiders[raiders.length - 1], m);

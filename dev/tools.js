@@ -153,22 +153,21 @@ function devDrawHitboxes() {
   if (ship && ship.alive) devRing(ship.x, ship.y, shipR(), ship.inv > 0 ? "#888888" : "#ffffff");
   orbiters.forEach((o, i) => { try { const p = orbPos(i); devRing(p.x, p.y, 2, "#40c0ff"); } catch (e) {} });
 }
-// a mini boss or big elite: red where your shots hurt it, yellow where they hurt double, dim where they pass through or
-// glance off; purple: what rams your ship
+// a mini boss or big elite: red where your shots hurt it, yellow where they hurt more, dim where they pass through; purple: what rams your ship
 function devAlphaHitbox(g) {
   const G = g.D, R = alphaShotR(G), red = "#ff4040", dim = "#884040", dbl = "#ffff40";
   if (!alphaSolid(g)) devRing(g.x, g.y, R, dim);
-  else if (g.kind === "beetle") {
-    const v = Math.PI - G.ventArc;
-    devRing(g.x, g.y, R, g.st === "charge" ? dim : red, g.a - G.shellArc, g.a + G.shellArc);
-    devRing(g.x, g.y, R, red, g.a + G.shellArc, g.a + v); devRing(g.x, g.y, R, red, g.a - v, g.a - G.shellArc);
-    devRing(g.x, g.y, R, dbl, g.a + v, g.a + Math.PI + G.ventArc);
-  } else if (g.kind === "matron") {
+  else if (g.kind === "marauder") {
+    const v = Math.PI - G.sternArc;
+    if (g.st === "stall") devRing(g.x, g.y, R, dbl);
+    else { devRing(g.x, g.y, R, red, g.a - v, g.a + v); devRing(g.x, g.y, R, marauderHot(g) ? dbl : red, g.a + v, g.a + Math.PI + G.sternArc); }
+    for (const k of [-1, 1]) if (marauderBat(g, k).hp > 0) { const P = marauderGun(g, G, k); devRing(P.x, P.y, G.gunR + 1, red); }
+  } else if (g.kind === "bombard") {
     devRing(g.x, g.y, R, red);
-    for (const e of g.eggs) devRing(e.x, e.y, G.eggR, red);
-    g.sacs.forEach((c, k) => { if (c.hp > 0) { const P = matronSacPos(g, G, k); devRing(P.x, P.y, G.sacR + 1 + (G.sacPad || 0), red); } });
+    if (g.st === "tell") devRing(g.x, g.y, R, dbl, g.a - G.tubeArc, g.a + G.tubeArc);
+    for (const t of bombardTorps(g)) devRing(t.x, t.y, G.torpR, red);
   } else devRing(g.x, g.y, R, red);
-  if (g.kind === "gyre" && g.in || g.kind === "matron" && g.st !== "reel" && g.stun <= 0 || g.kind === "beetle" && !beetleSpent(g) || g.kind === "stalker" && g.st === "lunge") devRing(g.x, g.y, G.r, "#c060ff");
+  if (g.kind === "gyre" && g.in || isBigElite(g.kind) && g.st !== "stall" || g.kind === "stalker" && g.st === "lunge") devRing(g.x, g.y, G.r, "#c060ff");
 }
 function devDrawInfo() {
   const g = fieldCtx, on = [];
