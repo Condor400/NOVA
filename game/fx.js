@@ -109,9 +109,9 @@ function drawGlows(p) {
     const L = LOOKS[s.look] || LOOKS.bolt;
     glowAt(s.x, s.y, s.c ? 11 : 7, colorOf(L.glow || L.mid || L.trail || L.head, p), G * 0.8);
   }
-  if (ship && ship.alive && state === "play" && ship.warping <= 0 && kineticReady(sigGun())) {   // at top speed: the loaded HOT ROUNDS burn on their racks
+  if (ship && ship.alive && state === "play" && ship.warping <= 0 && kineticReady(sigGun())) {   // at top speed: the loaded HOT ROUNDS burn on their racks, or a single one under the frame
     const n = sigStack(), loaded = sigLoaded();
-    for (let k = 0; k < n; k++) if ((k - rackNext + n) % n < loaded) { const q = rackAt(ship, k); glowAt(q.x, q.y, 9, "#ffb43a", 0.75 + 0.25 * Math.sin(time * 30 + k * 2)); }
+    for (let k = 0; k < n; k++) if ((k - rackNext + n) % n < loaded) { const q = rackAt(ship, n > 1 ? k : -1); glowAt(q.x, q.y, 9, "#ffb43a", 0.75 + 0.25 * Math.sin(time * 30 + k * 2)); }
   }
   for (const s of seekers) if (!(s.wait > 0)) glowAt(s.x, s.y, 7, p.gem, G * 0.7);
   for (const s of eshots) glowAt(s.x, s.y, 7 + (s.big || 0) * 3, s.barb ? (ENEMY_COL[s.col] || ENEMY_COL.boss)[0] : raiderCol(s.k), G * 0.8);

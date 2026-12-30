@@ -293,7 +293,7 @@ function wingEdge(rows, x) {
 // A ship that saves only one bolt carries it under the frame, out of sight: its two racks are where OVERDRIVE's pair leaves from.
 const wingMountCache = new WeakMap();
 function wingRacks(hull = hullNow(), fit = shipFit(hull)) {
-  const rows = fit ? fitArt(fit).plain : shipRows(hull), n = Math.max(2, boltStack(hull, fit));
+  const rows = fit ? fitArt(fit).plain : shipRows(hull), n = Math.max(2, boltStack(hull));
   let m = wingMountCache.get(rows);
   if (m && m.length === n) return m;
   const half = (rows.length - 1) / 2, tip = Math.max(...rows.map(r => { const x = r.search(/[^. ]/); return x < 0 ? 0 : half - x; }));

@@ -309,7 +309,7 @@ function drawYard(p) {
   };
   const fit = parts ? partTryFit() : undefined;        // the part tapped shows on the ship before it is bought or fitted
   const guns = parts && partSlot === "guns" && SHIPS.find(h => h.id === yardShip);      // the MOUNTS tab: the missiles too, and on the cards the shots
-  if (guns && boltStack(guns, fit) > 1) drawMounts(guns, fit, P.ship.x, P.ship.y, P.k, true);
+  if (guns && boltStack(guns) > 1) drawMounts(guns, fit, P.ship.x, P.ship.y, P.k, true);
   for (const [q, id] of [[P.ship, yardShip], [P.ally, yardAlly]]) if (q) place(yardPic(id, yard[id], "", fit), yardPic(id, yard[id], "#060916", fit), q);
   if (parts) { drawPadOrbs(P, p); drawPartInfo(P.info); }
   const ty = yardNameY(L);

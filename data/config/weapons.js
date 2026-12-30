@@ -442,13 +442,13 @@ Object.assign(NOVA_CONFIG, {
 	},
 
 	// SIGNATURE METER: rounds from the ship's own gun that hit an alien or a boss fill it, and a full one loads a signature bolt.
-	// Loaded bolts hang under the wings until you flick your thumb down on FIRE (controls.flick): one flick, one bolt.
+	// Loaded bolts hang under the wings, or a single one under the frame, until you flick your thumb down on FIRE (controls.flick): one flick, one bolt.
 	//   share  the hits it takes, as a share of the rounds the gun fires in its charged.rearm seconds (rounded, at least 1).
 	//          Lower = fewer hits a bolt. Bolts never load faster than one per rearm, whatever this is.
 	//   stack  bolts a ship can save up (ships[].bolts sets it for one ship)
 	//   gap    least seconds between two launches (ships[].boltGap sets it for one ship)
 	// OVERDRIVE sends bolts by itself while FIRE is held, and leaves the saved ones where they are.
-	sigMeter: { share: 0.5, stack: 2, gap: 0.08 },
+	sigMeter: { share: 0.5, stack: 1, gap: 0.08 },
 
 	// KNOCKBACK (weapons[].charged.push): seconds a push takes to run out
 	pushSecs: 0.35,

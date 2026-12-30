@@ -27,7 +27,7 @@ function dmgRun(w, st, at, over, bolts) {
   const gap = st.fireGap * (w.gapMul || 1) * (A.gapMul || 1), room = st.shots + (A.extraShots || 0), n = only ? 0 : Math.max(1, w.count || 1);
   const rearm = C ? (C.rearm || 0) * st.boltRearm * st.fireGap / STAT_DEFS.fireGap.base : 0;
   const need = C ? Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * st.boltRearm : 0;
-  const stack = CFG.sigMeter.stack;                                           // bolts are launched as soon as they load
+  const stack = at.ship && at.ship.bolts || CFG.sigMeter.stack;                          // bolts are launched as soon as they load
   let fireT = 0, wingT = 0, meter = 0, rounds = 0, sent = 0, held = 0, frames = 0, sum = 0, bSum = 0, air = [], bAir = [];
   for (let f = 0; f < DMG_SECS / DMG_DT; f++) {
     const now = f * DMG_DT, count = now >= DMG_WARM;
