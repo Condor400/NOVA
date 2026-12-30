@@ -96,6 +96,7 @@ Script order in `NOVA.html`: `data/` first (`check.js`, `config/stats.js` ... th
 | `dev/runs.js` | The RUNS tab: run history, lifetime totals and the stats export (COPY ALL: the progress log, totals and the newest runs, 250 KB at most). |
 | `dev/tune-data.js` | Every value of a ship and a weapon that can be tuned, and the changes made to them, kept in `localStorage` under `nova.tune`. Used by the TUNE tab and the tuner. |
 | `dev/tune.js` | The TUNE tab. |
+| `dev/record.js` | The REC tab: the flight recorder. Records the stick, FIRE, flicks and what is near the ship, for a test bot. Kept in IndexedDB (`nova.flight.*`, the newest 8 runs); SHARE makes one file. Wraps `statTick`, `hurt` and the controller's `use`. |
 | `dev/tuner/` | The tuner page: `tuner.js` (the page), `damage.js` (its damage numbers), `tuner.css`. |
 
 DEVELOPER menu tabs:
@@ -109,6 +110,7 @@ DEVELOPER menu tabs:
 - **LOG:** every error and warning, newest first.
 - **UNLOCK:** add vault iridium, XP, best wave or high score; unlock every ship and achievement; +20 iridium in the current run; SHIP UPGRADES: ON flies with every upgrade the ship can have until the game is reopened (nothing is saved); clear the run stats (history and totals). (Backup, restore and erase are on the game's own PROFILE page.)
 - **TUNE:** pick a ship and change its values with - and + (hold to keep going). The grey line under each shows the stat it gives with your current upgrades and mastery. On the GUN page, CHOOSE picks any weapon for the ship and TUNE opens that weapon: its rounds, traits, homing, signature bolt and sounds (a weapon's changes count for every ship that carries it, and a wingman's signature bolt). SOUND picks the ship's engine, warp, shield and death sounds; PLAY hears one. Changes are felt on resuming, stay on this device and only apply while the developer menu is on. Orange = differs from `data/config/`; RESET puts one value, one ship, one gun or everything back. COPY CHANGES lists every difference, to be written into `data/config/`. Runs flown on a tuned ship are marked. BIG PAGE opens the tuner.
+- **REC:** the flight recorder, on by default while the developer menu is on. It records every run (not test flights): the stick, FIRE, flicks, ability buttons and, ten times a second, the ship and the 16 things closest to it. The newest 8 runs are kept on the device. SHARE makes a file to hand to Claude. The format is described at the top of `dev/record.js`.
 
 ## Tuner
 
