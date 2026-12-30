@@ -21,7 +21,7 @@ function testLaunch() {
   prResuming = true;                                 // no warp start
   startGame();
   wave = T.wave; setRoute(wave); statsDirty(); makeStars(); spawnWave(); endEvent();
-  nextLife = Infinity; abUses = useCap(); sigMeter = sigNeed() * sigStack();   // every bolt ready at once
+  nextLife = Infinity; abUses = useCap(); heavy = ABILITIES.filter(A => A.heavy).map(A => A.id); sigMeter = sigNeed() * sigStack();   // every bolt ready at once
   bannerText = "TEST FLIGHT"; bannerText2 = T.secs + " SECONDS. NOTHING HERE COUNTS"; bannerTimer = 2.4;
   touchReset();
 }

@@ -244,7 +244,8 @@ function updateShip(dt) {
     if (!useWait && abUses > 0) sfx.charged();
   }
   if (s.inv > 0) s.inv -= dt;
-  if (wingTimer > 0) wingTimer -= dt * boltRate();     // the wing racks re-arm, firing or not, faster in OVERDRIVE
+  const rapid = beaconRapid(s.x, s.y);                // inside a RAPID BEACON
+  if (wingTimer > 0) wingTimer -= dt * boltRate() * rapid;     // the wing racks re-arm, firing or not, faster in OVERDRIVE
   if (s.warping > 0) {
     boltAsk = 0;
     s.warping -= dt;
@@ -261,7 +262,7 @@ function updateShip(dt) {
   updateSpeedShield(s, dt);
   if (warpRequest) doWarp(warpRequest);
   warpRequest = false;
-  fireTimer -= dt;
+  fireTimer -= dt * rapid;
   if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
   updateBolts(dt);
 }
@@ -418,7 +419,7 @@ function gunShot(w, C, x, y, a) {
 // flick launches one (updateBolts()). Rounds and bolts each have their own room on screen (the SHOTS stat), so a long-lived bolt
 // never holds the gun up, and a bolt you launch with a flick needs no room; a pair or fan (count 2+) takes the room of one shot until its last round is gone (b96, Connor); a bolt with no room waits on its rack for the next round.
 function fire() {
-  const s = ship, st = S(), w = gunWeapon(), room = st.shots + (abOver ? abOver.A.extraShots || 0 : 0);   // b83: OVERDRIVE lets a few more fly
+  const s = ship, st = S(), w = gunWeapon(), room = st.shots + (abOver ? abOver.A.extraShots || 0 : 0) + beaconShots(s.x, s.y);   // b83: OVERDRIVE lets a few more fly
   const C = w.charged, only = !!C && !!C.only;   // only: a gun of nothing but signature bolts (NOVA LAUNCHER)
   const flying = bolts => new Set(shots.filter(x => !x.o && !!x.c === bolts).map(x => x.vol)).size;
   if (flying(only) >= room + (only ? 0 : w.room | 0)) return;

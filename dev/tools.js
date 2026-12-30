@@ -33,6 +33,7 @@ update = function (dt) {
   if (fitTry) statFlag("parts");
   if (DEV.inf) {                                   // every ability use back, the wingman ready
     abUses = useCap(); useWait = 0; allyTimer = 0;
+    if (devHeavy && !heavy.length) heavy = [devHeavy];
   }
   if (DEV.oneHit) {
     for (const e of raiders) if (e.hp > 1) e.hp = 1;
@@ -268,6 +269,13 @@ function devClearRaiders() {
 }
 function devAddLife() { if (devInRun()) lives = Math.min(lives + 1, MAX_LIVES); }
 function devLoseShip() { if (devAlive()) { ship.inv = 0; killShip("dev"); } }
+// the big ability the CHEATS tab put aboard ("": none); INFINITE ABILITIES brings it back after each use
+let devHeavy = "";
+function devNextHeavy() {
+  if (!devInRun()) return;
+  const L = ["", ...ABILITIES.filter(A => A.heavy).map(A => A.id)];
+  devHeavy = L[(L.indexOf(devHeavy) + 1) % L.length]; heavy = devHeavy ? [devHeavy] : [];
+}
 function devFillAbilities() { if (devInRun()) { abUses = useCap(); useWait = 0; allyTimer = 0; } }
 function devFillOrbiters() { if (devAlive()) { orbiters = []; fillOrbiters(); } }
 function devAddScore(n) { if (devInRun()) addScore(n); }

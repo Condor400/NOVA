@@ -103,8 +103,10 @@ function prepPay(o) {
 }
 
 // ---------- the screen (240 x 256) ----------
-// ability card i of n: one row, or two rows of three
+// ability card i of n
+// up to six in one or two rows; more: three rows of four small ones, with short names
 const LB_CARD = (i, n) => {
+  if (n > 6) return { x: 8 + (i % 4) * 57, y: 38 + Math.floor(i / 4) * 18, w: 53, h: 17 };
   const c = Math.min(n, 3), w = Math.floor((228 - 4 * c) / c), two = n > 3;
   return { x: 8 + (i % c) * (w + 4), y: 40 + (two ? Math.floor(i / c) * 26 : 0), w, h: two ? 24 : 32 };
 };
@@ -187,22 +189,23 @@ function drawPrep(p) {
   const ids = abilityChoices(h), cards = prepCards(h), show = abilityById(ids.includes(prepShow) ? prepShow : pick);
   text(ids.length > 1 ? "PICK ONE ABILITY FOR THIS RUN" : "THIS SHIP'S ABILITY", 9, 31, "#62eaff");
   ids.forEach((id, i) => {
-    const b = LB_CARD(i, cards), a = abilityById(id), on = id === pick, open = abilityOpen(id, h);
+    const b = LB_CARD(i, cards), a = abilityById(id), on = id === pick, open = abilityOpen(id, h), few = cards <= 6;
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : open ? "#0b1422" : "#0c0c12", on ? "#52e6ff" : a.id === show.id ? "#8ea9c4" : open ? "#29445a" : "#2a2a36");
-    prIcon(a.icon, b.x + 8, b.y + 8, on ? "#ffd27a" : open ? "#8290a0" : "#444455");
-    text(a.name, b.x + 16, b.y + 6, on ? "#ffffff" : open ? "#b8c4d0" : "#666677");
-    text(open ? usePrice(a) + " A USE" : "RANK " + a.rank, b.x + 5, b.y + b.h - 9, open ? PROG.curCol : "#a58cff");
-    if (on && ids.length > 1) text("PICKED", b.x + b.w - 4, b.y + b.h - 9, "#62eaff", 1, "right");
+    if (few) prIcon(a.icon, b.x + 8, b.y + 8, on ? "#ffd27a" : open ? "#8290a0" : "#444455");
+    text(few ? a.name : a.label, b.x + (few ? 16 : 4), b.y + (few ? 6 : 3), on ? "#ffffff" : open ? "#b8c4d0" : "#666677");
+    text(open ? usePrice(a) + " A USE" : "RANK " + a.rank, b.x + (few ? 5 : 4), b.y + b.h - (few ? 9 : 7), open ? PROG.curCol : "#a58cff");
+    if (on && few && ids.length > 1) text("PICKED", b.x + b.w - 4, b.y + b.h - 9, "#62eaff", 1, "right");
   });
   if (cards > ids.length) {
     const b = LB_CARD(ids.length, cards), other = allyChoices(h).some(id => id !== allyPick(h) && allyOpen(id, h));
     prBox(b.x, b.y, b.w, b.h, "#0f2418", other ? "#5dff8a" : "#2c5a3c");
-    prIcon("wing", b.x + 8, b.y + 8, "#5dff8a");
-    text(shipWingman(h).name, b.x + 16, b.y + 6, "#ffffff");
-    text("ALLY", b.x + 5, b.y + b.h - 9, "#8fd4a4");
-    if (other) text("SWAP", b.x + b.w - 4, b.y + b.h - 9, "#5dff8a", 1, "right");
+    const few = cards <= 6, al = shipWingman(h);
+    if (few) prIcon("wing", b.x + 8, b.y + 8, "#5dff8a");
+    text(few ? al.name : al.name.replace(/ WINGMAN$/, ""), b.x + (few ? 16 : 4), b.y + (few ? 6 : 3), "#ffffff");
+    text(few || !other ? "ALLY" : "SWAP ALLY", b.x + (few ? 5 : 4), b.y + b.h - (few ? 9 : 7), "#8fd4a4");
+    if (few && other) text("SWAP", b.x + b.w - 4, b.y + b.h - 9, "#5dff8a", 1, "right");
   }
-  wrapText([abilityText(show).desc], 55).slice(0, 1).forEach(l => text(l, 9, cards > 3 ? 94 : 78, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
+  wrapText([(cards > 6 ? show.name + ": " : "") + abilityText(show).desc], 56).slice(0, 1).forEach(l => text(l, 9, cards > 3 ? 94 : 78, show.id === pick ? "#cfe0ee" : "#9aa4b0"));
   text("BUY BEFORE YOU LAUNCH", 9, 104, "#62eaff");
   text(prep.lives + prep.uses + " OF " + LOAD.perLaunch + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
   const can = k => !prepBlock({ ...prep, [k]: prep[k] + 1 });

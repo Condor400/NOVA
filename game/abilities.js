@@ -54,11 +54,15 @@ function abSized(A) {
 // (its config entry); the shared update and draw code reads the numbers off A.
 // Button 0 is the run's ability, button 1 the ship's ally.
 const ALLY_SLOT = 1;                               // the ship's wingman or gunship (see THE WINGMAN BUTTON)
-const slotAbility = i => i === ALLY_SLOT ? runAlly() : ABILITIES.find(a => a.id === runAbility()) || null;
+// BIG ABILITIES (abilities[].heavy): bought at a depot by any ship, one use each, fired from their own button in the order you bought them
+const HEAVY_SLOT = 2;
+let heavy = [];                                    // the ids of those aboard
+const heavyRoom = () => heavy.length < CFG.loadout.heavyMax;
+const slotAbility = i => i === ALLY_SLOT ? runAlly() : i === HEAVY_SLOT ? ABILITIES.find(a => a.id === heavy[0]) || null : ABILITIES.find(a => a.id === runAbility()) || null;
 // an ability can't fire again while its own effect is still out
 const abilityBusy = A => A.type === "custom" ? customFx.some(f => f.A === A) : A.type === "pulse" ? !!nova : A.type === "seekers" ? seekers.length > 0 : A.type === "beam" ? !!lance :
   A.type === "arc" ? !!arcField : A.type === "ram" ? !!drive : A.type === "wing" ? wingLive(A) : A.type === "decoy" ? !!decoy :
-  A.type === "stasis" ? !!stasis : A.type === "overdrive" ? !!abOver : A.type === "warp" ? !!warpRequest : false;
+  A.type === "stasis" ? !!stasis : A.type === "beacon" ? beacons.length > 0 : A.type === "overdrive" ? !!abOver : A.type === "warp" ? !!warpRequest : false;
 // b19: weapon power above 1 (Resonance Array) also adds to the boss damage of the abilities
 // that don't deal weapon power (Nova Pulse, Shard Storm, Arc, Warp's mini nova), at most CFG.abilityBoss.powerCap
 const abBossDmg = A => !A.bossDamage ? 0 : A.bossDamage + clamp(Math.floor(weaponPower()) - 1, 0, (CFG.abilityBoss || {}).powerCap || 0);
@@ -88,11 +92,12 @@ function abilityReady(i) {
   if (!A || !canAct()) return false;
   if (i === ALLY_SLOT) return allyTimer <= 0 && !allyLocked() && !wingLive(A);
   if (A.type === "beam" && !lanceTarget(A)) return false;   // Photon Lance waits for a target in range
+  if (i === HEAVY_SLOT) return !abilityBusy(A);
   return A.cooldown ? abilityCooldown(A) <= 0 : abUses > 0 && useWait <= 0 && !abilityBusy(A);
 }
 const ABILITY_TYPES = {
   pulse: useNova, seekers: useStorm, beam: useLance, arc: useArc, ram: useDrive,
-  wing: useWing, decoy: useDecoy, stasis: useStasis, overdrive: useOverdrive,   // b83 (see the end of this file's ability code)
+  wing: useWing, decoy: useDecoy, stasis: useStasis, overdrive: useOverdrive, beacon: useBeacon,   // beacon: game/beacons.js; b83 (see the end of this file's ability code)
   warp: A => { warpRequest = A; },           // jumps at the next update, beside an enemy (doWarp in game/player.js)
   custom: useCustom,                         // abilities from custom/abilities/*.js (addAbility below)
 };
@@ -258,7 +263,7 @@ function updateMiniNovas(dt) {
 const bossPart = e => !!(e.relay || e.pylon);
 // one hit of weapon power on a raider (Lance, Storm shards, Arc, Comet Drive)
 function abHitRaider(e, dmg) {
-  e.hp -= dmg;
+  e.hp -= dmg * beaconWeak("alien", e.x, e.y, enemyRadius(e));
   if (e.hp <= 0) killEnemy(e, true); else { e.flash = 0.14; sfx.beamHit(); }
 }
 
@@ -775,7 +780,7 @@ function wingTarget(w, A) {
 // b87: its gun fires along its nose, like yours: it shoots what it is lined up on (A.cone rad either side,
 // leading a moving target): a meteor about to hit it first, else an alien in range, else (no alien near) a meteor
 function wingShoot(w, A, dt) {
-  w.gun -= dt;
+  w.gun -= dt * beaconAlly(w.x, w.y);
   if (w.gun > 0 || w.ph !== "hunt") return;
   const t = wingTarget(w, A);
   if (!t) return;
@@ -984,7 +989,7 @@ const realShip = () => decoySave || ship;                 // your ship's real po
 const aimPt = () => decoy && ship && ship.alive ? decoy : ship;   // what alien guns aim at
 function useDecoy(A) {
   if (!ship) return false;
-  decoy = { A, x: ship.x, y: ship.y, vx: ship.vx * A.carry, vy: ship.vy * A.carry, a: ship.a, hp: A.hp, max: A.hp, flash: 0, rams: new Map(),
+  decoy = { A, x: ship.x, y: ship.y, vx: ship.vx * A.carry, vy: ship.vy * A.carry, a: ship.a, hp: A.hp, max: A.hp, flash: 0, next: A.blink || 0, rams: new Map(),
     blast: { id: A.id, radius: A.radius, secs: A.blastSecs, push: A.push, bossDamage: A.bossDamage, blastSound: A.blastSound } };
   explode(ship.x, ship.y, "#7fe0ff", 10, 35);
 }
@@ -1010,14 +1015,41 @@ function decoyPop() {
   decoy = null;
   if (D) startMiniNova(D.blast, D.x, D.y);
 }
+// how each decoy flies: run = px/s, weaving; blink = s between jumps; mirror = your own flight, seen from the far side of the field; else it drifts to a stop
+function moveDecoy(D, A, dt) {
+  if (A.mirror) {
+    const x = D.x, y = D.y, k = Math.min(1, dt * 6), tx = wrapX(FW - ship.x), ty = wrapY(PH - ship.y);   // it glides over to its place first
+    D.x = wrapX(x + wdx(tx - x) * k); D.y = wrapY(y + wdy(ty - y) * k);
+    D.vx = -ship.vx; D.vy = -ship.vy; D.a = ship.a + Math.PI;
+    return;
+  }
+  if (A.run) {
+    D.a += Math.sin(time * A.weave[0]) * A.weave[1] * dt;
+    const k = Math.min(1, dt * 3);
+    D.vx += (Math.sin(D.a) * A.run - D.vx) * k; D.vy += (-Math.cos(D.a) * A.run - D.vy) * k;
+    if (Math.random() < dt * 30) particles.push({ x: D.x - Math.sin(D.a) * 5, y: D.y + Math.cos(D.a) * 5, vx: -D.vx * 0.3 + rnd(-8, 8), vy: -D.vy * 0.3 + rnd(-8, 8), life: rnd(0.2, 0.4), color: "#7fe0ff" });
+  } else {
+    const k = Math.exp(-A.drag * dt);
+    D.vx *= k; D.vy *= k;
+  }
+  if (A.blink && (D.next -= dt) <= 0) {
+    D.next = A.blink; explode(D.x, D.y, "#7fe0ff", 8, 40);
+    let best = null, bd = -1;                       // the spot of eight that is clearest of meteors, away from you
+    for (let i = 0; i < 8; i++) {
+      const x = rnd(20, FW - 20), y = rnd(20, PH - 20), d = Math.min(warpClear(x, y, null, 60), wdist(x, y, ship.x, ship.y) - A.clear);
+      if (d > bd || !best) { bd = d; best = { x, y }; }
+    }
+    D.x = best.x; D.y = best.y; D.vx = D.vy = 0; D.a = rnd(0, Math.PI * 2);
+    explode(D.x, D.y, "#7fe0ff", 10, 45); sfx.decoyBlink();
+  }
+  D.x = wrapX(D.x + D.vx * dt); D.y = wrapY(D.y + D.vy * dt);
+}
 function updateDecoy(dt) {
   const D = decoy;
   if (!D) return;
   if (!ship || !fieldLive() || paths || slide) { decoy = null; return; }
   if (D.flash > 0) D.flash -= dt;
-  const k = Math.exp(-D.A.drag * dt);
-  D.vx *= k; D.vy *= k;
-  D.x = wrapX(D.x + D.vx * dt); D.y = wrapY(D.y + D.vy * dt);
+  moveDecoy(D, D.A, dt);
   for (const q of eshots) if (q.life > 0 && wdist(q.x, q.y, D.x, D.y) < 5 + (q.big || 0) * 0.5) {
     q.life = 0; D.hp--; D.flash = 0.15; explode(q.x, q.y, "#7fe0ff", 5, 30); sfx.beamHit();
   }
@@ -1165,12 +1197,12 @@ function drawOverdrive() {
 // Between two ships (state "dying"): allies, and abilities that are out on the field, carry on. Those that work from the
 // ship (Photon Lance, Arc Discharge, Overdrive, custom ones) wait with the time they have left for the next ship.
 function updateDying(dt) {
-  updateNova(dt); updateSeekers(dt); updateDecoy(dt); updateWingmen(dt); updateStasis(dt);
+  updateNova(dt); updateSeekers(dt); updateDecoy(dt); updateWingmen(dt); updateStasis(dt); updateBeacons(dt);
 }
 const fieldLive = () => state === "play" || state === "dying";
 // everything above, drawn over the field (game/draw.js)
-function drawB83(p) { drawStasis(p); drawDecoy(p); drawWingmen(p); drawOverdrive(); }
-function clearB83() { wingmen = []; decoy = null; decoySave = null; abOver = null; stasisRelease(); }
+function drawB83(p) { drawBeacons(); drawStasis(p); drawDecoy(p); drawWingmen(p); drawOverdrive(); }
+function clearB83() { wingmen = []; decoy = null; decoySave = null; abOver = null; beacons = []; stasisRelease(); }
 
 // the controller's ability button and ally button read these
 function slotInfo(i) {
@@ -1180,7 +1212,8 @@ function slotInfo(i) {
   if (i === ALLY_SLOT) {
     info.locked = allyLocked();
     info.charge = info.locked ? null : wingLive(A) ? 0 : 1 - allyTimer / (allyTuned(A).recharge || 1);
-  } else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
+  } else if (i === HEAVY_SLOT) info.count = heavy.length;
+  else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
   else { info.count = abUses; info.pips = [abCores, coreNeed(A)]; info.charge = abUses > 0 ? 1 - useWait / CFG.loadout.useGap : null; }
   return info;
 }
@@ -1191,6 +1224,7 @@ function useSlot(i) {
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
   if (use(A.type === "wing" || A.custom ? A : abSized(A)) === false) { statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
   if (i === ALLY_SLOT) { allyOut = A; allyUsed = 1; }
+  else if (i === HEAVY_SLOT) heavy.shift();
   else if (!A.cooldown) { abUses--; useWait = CFG.loadout.useGap; mergeCores(); }
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id); statAbility(i, 0);

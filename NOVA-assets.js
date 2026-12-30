@@ -51,7 +51,7 @@ if (!fm.fileExists(src)) {
 }
 // the files the ABILITIES tab shows and edits
 const files = {};
-for (const f of ["data/config/ships.js", "data/config/abilities.js", "data/sounds.js", "data/sprites.js", "data/sprites-fine.js", "data/palette.js", "game/abilities.js", "game/player.js", "game/draw.js"]) {
+for (const f of ["data/config/ships.js", "data/config/abilities.js", "data/sounds.js", "data/sprites.js", "data/sprites-fine.js", "data/palette.js", "game/abilities.js", "game/beacons.js", "game/player.js", "game/draw.js"]) {
   const p = fm.joinPath(dir, f);
   if (fm.fileExists(p)) files[f] = fm.readString(p);
 }

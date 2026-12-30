@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, sm: sigMeter };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, cr: [lastCourierWave, fastDebt], sm: sigMeter, pr: prSaveRun(),
+      uses: abUses, hv: heavy, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, cr: [lastCourierWave, fastDebt], sm: sigMeter, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), blk: diveMission ? null : blocks, leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -34,6 +34,7 @@ const MENU = {
     cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
     statsDirty();
     abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, CFG.loadout.useGap); abCores = Math.max(0, s.cores | 0); mergeCores();
+    heavy = Array.isArray(s.hv) ? s.hv.filter(id => ABILITIES.some(A => A.heavy && A.id === id)).slice(0, CFG.loadout.heavyMax) : [];
     const ally = allyTuned(slotAbility(ALLY_SLOT));
     allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
     lastUsed = !!s.last;
@@ -109,11 +110,15 @@ const MENU = {
       "Put a thumb down in the stick area and drag a little: your ship turns to point the way you dragged. Drag farther to fire the engine. Lift your thumb to coast.",
       "Beside the stick, FUEL shows your tank, THR your throttle and SPD your speed, with the speed bonus under it.",
       "Full throttle burns fuel. Braking is cheap: turn against your drift and thrust, and the burn costs a quarter as much. Ease off to half throttle or coast and the tank refills on its own. Run it dry and the engine is held at half power until the tank is back to a third.",
-      "Hold FIRE to keep firing. Flick down on it to launch a SIGNATURE BOLT. The button beside it calls your WINGMAN or GUNSHIP. The one farther up, away from FIRE, uses your ABILITY. Your ally is ready when you launch and recharges on a timer once it has gone. One still flying when you clear a wave comes through the wormhole with you, with the time it has left. It is locked in boss sectors. Fly inside the ring round your ally and your engine burns " + Math.round((1 - DRAFT.burn) * 100) + "% less fuel, and for " + DRAFT.secs + " seconds after you leave it.",
+      "Hold FIRE to keep firing. Flick down on it to launch a SIGNATURE BOLT. The button beside it calls your WINGMAN or GUNSHIP. The one farther up, away from FIRE, uses your ABILITY. A third button shows up out there when you carry a BIG ABILITY from a depot. Your ally is ready when you launch and recharges on a timer once it has gone. One still flying when you clear a wave comes through the wormhole with you, with the time it has left. It is locked in boss sectors. Fly inside the ring round your ally and your engine burns " + Math.round((1 - DRAFT.burn) * 100) + "% less fuel, and for " + DRAFT.secs + " seconds after you leave it.",
       "#SIGNATURE BOLTS",
       "Each ship's gun has a SIGNATURE BOLT. Every round of yours that hits an alien or a boss fills the SIG meter at the top right. Most ships hold " + CFG.sigMeter.stack + ", hidden under the frame. The " + SHIPS.filter(h => boltStack(h) > 1).map(h => h.name).join(", ") + " hold 2, and the loaded ones show as missiles under the wings. FLICK your thumb DOWN on the FIRE side to launch one. With two loaded, flick again for the second. Holding or tapping FIRE never launches them. The COMET's HOT ROUND is the fastest. Launched at top speed, while it glows, it goes off in a large explosion. Misses, waiting and losing a ship take nothing away. Bolts, allies, orbiters and abilities don't fill it.",
       "#YOUR ABILITY",
       "Every ship has one ability of its own. The SPARROW and the CONDOR are the exceptions: they start with " + abilityById(CFG.loadout.starter).name + ", open more as your Pilot Rank rises, and fly with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and time or kills never bring one back. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more. All of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
+      "#BEACONS AND DECOYS",
+      "Most abilities are BEACONS. You drop one, and it works for " + abilityById("rapid").secs + " seconds on whatever is inside its ring. RAPID, FUEL and GUARD help you while you stay inside, and RAPID helps your ally too. WEAK POINT, JAMMER and DRAG weaken aliens, so they fly out ahead of your nose a little way. The white ring inside the edge shows the time left. Gravity pulls on a beacon: near a black hole, a neutron star or a sun it drifts off its spot, and it is lost if it falls in. DECOYS make aliens hunt a hologram instead of you, until its HP is gone.",
+      "#BIG ABILITIES",
+      ABILITIES.filter(a => a.heavy).map(a => a.name).join(", ").replace(/, ([^,]*)$/, " and $1") + " are sold on the GEAR page of every depot, for any ship. Each one you buy is a single use on its own button, and you can carry " + CFG.loadout.heavyMax + ".",
       "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. With no room for another use, one use's worth of cores waits until you fire.",
       "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perLaunch + " extra ships or ability uses there. Its INTEL AND JOBS page names the bosses on the way to the first depot, sells a counter item for each and offers two CONTRACTS, which don't count as items. The depots after SECTOR 10 and SECTOR 25 sell more, so it pays to carry " + CURRENCY + " to them. Whatever you carry is lost if you die.",
       "TEST FLIGHT, in the LAUNCH BAY and the SHIPYARD, is a " + CFG.testFlight.secs + " second flight to try a ship. In the SHIPYARD it flies with the part you tapped, even one you don't own. Nothing you do there counts.",
@@ -181,7 +186,7 @@ const MENU = {
       "#ELITE ALIENS",
       "From wave " + ENEMY_DATA.elites.fromWave + ", an alien sometimes comes as an ELITE, circled by a colored ring. SHIELDED ones take extra hits, SWIFT ones fly and fire faster, and SPLITTING ones break into two Drones. Elites pay double points and XP . Hive Lanes and ELITE GUARD waves bring more of them.",
       "#SUPPLY DEPOTS",
-      "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. You can buy " + CFG.loadout.perShop + " items at a stop, but only " + CFG.loadout.perExit + " after SECTOR 15. The other two also sell ALLY OVERHAUL, which recharges your ally twice as fast for 5 waves. Their GEAR page holds BLANK parts, abilities and weapons: test items that cost " + CURRENCY + " but do nothing yet. A part bought there is yours once you beat SECTOR " + EXPED.sectors + ", or SECTOR " + LAST_SECTOR + " if you bought it after " + EXPED.sectors + ". Lose the run before that and it is lost. Only the depot after SECTOR 15 has a bank. It takes the ship parts from your crates by itself, but you choose whether to BANK your " + CURRENCY + ", and you can also WITHDRAW until you carry " + CFG.loadout.withdraw + ". LEAVE takes you on to the next wave.",
+      "There are three: after SECTOR 10, after SECTOR 15 and after SECTOR 25. Each is a calm stop with a station: fly into it to spend what you carry. You can buy " + CFG.loadout.perShop + " items at a stop, but only " + CFG.loadout.perExit + " after SECTOR 15. The other two also sell ALLY OVERHAUL, which recharges your ally twice as fast for 5 waves. The GEAR page sells BIG ABILITIES at every stop. It also holds BLANK parts and weapons after SECTORS 10 and 25: test items that cost " + CURRENCY + " but do nothing yet. A part bought there is yours once you beat SECTOR " + EXPED.sectors + ", or SECTOR " + LAST_SECTOR + " if you bought it after " + EXPED.sectors + ". Lose the run before that and it is lost. Only the depot after SECTOR 15 has a bank. It takes the ship parts from your crates by itself, but you choose whether to BANK your " + CURRENCY + ", and you can also WITHDRAW until you carry " + CFG.loadout.withdraw + ". LEAVE takes you on to the next wave.",
       "The INTEL AND JOBS page names the next boss and how to beat it, and sells one counter item for that fight only. It also offers two CONTRACTS: take one, finish it before the next depot, and that depot fits its reward for free. The last depot has none.",
       "#CODEX",
       "The CODEX is in this menu, in a game or out of one, and on the PILOT page. It has the story and the WEAKNESS of every boss and alien. A boss's entry opens one sector before the fight. A gold dot on the menu button means a new entry is waiting.",
@@ -192,7 +197,7 @@ const MENU = {
       { name: "ORBITER", fps: 8, scale: 3, art: () => menuOrbitArt(), lines: ["CIRCLES YOUR SHIP AND BLOCKS ONE CONTACT HIT. MOST FRAMES CARRY THEIR OWN. THE SPARROW AND THE CONDOR GET THEIRS IN THE SHIPYARD. BOLT DRONES LOAD YOUR SIGNATURE BOLTS FASTER, BREAKERS SHOOT METEORS, SHIELD DRONES RECHARGE YOUR SHIELD."] },
     ] },
     { title: "NOVA SYSTEMS", cards: ABILITIES.map(a => ({ name: a.name, scale: 3, art: () => slotArt(a.id, ABILITY_ART[a.id]),
-      pts: (a.rank ? "RANK " + a.rank + " ON SPARROW AND CONDOR   " : "") + "ON: " + (SHIPS.filter(h => abilityChoices(h).includes(a.id) || allyChoices(h).includes(a.id)).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
+      pts: a.heavy ? "SOLD AT EVERY SUPPLY DEPOT, FOR ANY SHIP" : (a.rank ? "RANK " + a.rank + " ON SPARROW AND CONDOR   " : "") + "ON: " + (SHIPS.filter(h => abilityChoices(h).includes(a.id) || allyChoices(h).includes(a.id)).map(h => h.name).join(", ") || "NO FRAME"), lines: [abilityText(a).help || abilityText(a).desc] })) },
   ],
 };
 function slotArt(key, rows) {       // a touchpad slot icon, for the How to Play page
@@ -703,7 +708,7 @@ function drawPadPage(col) {
   mText("FAST", sens[sens.length - 1].x + sens[sens.length - 1].w, sy, "#888888", 1, "right");
   const tips = { movefire: "DRAG THE STICK ON THE LEFT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE RIGHT.",
     firemove: "DRAG THE STICK ON THE RIGHT TO STEER, FARTHER TO THRUST. HOLD FIRE ON THE LEFT." };
-  const slotTip = " THE TWO BUTTONS AROUND FIRE ARE YOUR SHIP'S ABILITIES, THE ONE FARTHER OUT CALLS ITS WINGMAN (SEE THE HANGAR).";
+  const slotTip = " THE BUTTON BESIDE FIRE CALLS YOUR ALLY, THE ONE FARTHER UP IS YOUR ABILITY. A BIG ABILITY FROM A DEPOT GETS A THIRD.";
   const tip = wrapText([(tips[cur] || "") + slotTip], 52);
   tip.forEach((l, i) => mText(l, W / 2, sy + 18 + i * 8, "#ffffff", 1, "center"));
   mText("LAYOUT IS SAVED FOR THIS GAME.", W / 2, SUB.y + SUB.h - 18, "#888888", 1, "center");

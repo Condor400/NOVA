@@ -290,8 +290,9 @@
     warp: ["doWarp", "warpBeside", "warpClear", "startMiniNova", "updateMiniNovas"],
     custom: ["addAbility", "useCustom", "updateCustomFx", "drawCustomFx"],
     wing: ["useWing", "wingHunt", "wingGoal", "wingKeep", "wingFight", "wingLead", "wingAvoid", "wingTarget", "wingShoot", "wingTouch", "wingHit", "wingLeave", "updateWingmen", "updateAlly", "drawWingmen"],
-    decoy: ["useDecoy", "asDecoy", "hurtReal", "decoyPop", "updateDecoy", "decoyBar", "drawDecoy"],
+    decoy: ["useDecoy", "asDecoy", "hurtReal", "decoyPop", "moveDecoy", "updateDecoy", "decoyBar", "drawDecoy"],
     stasis: ["useStasis", "stasisCatch", "stasisRelease", "updateStasis", "drawStasis"],
+    beacon: ["useBeacon", "beaconAt", "beaconWells", "moveBeacon", "updateBeacons", "beaconWork", "beaconSlow", "drawBeacons"],
     overdrive: ["useOverdrive", "updateOverdrive", "drawOverdrive"],
   };
   const SHARED_CODE = ["useSlot", "abilityReady", "abHitRaider", "slotInfo"];
@@ -501,7 +502,7 @@
     const end = skipTo(t, m.index, "{", "}");
     return end > 0 ? { start: m.index, end } : null;
   }
-  const CODE_FILES = ["game/abilities.js", "game/player.js", "game/draw.js", "game/combat.js"];
+  const CODE_FILES = ["game/abilities.js", "game/beacons.js", "game/player.js", "game/draw.js", "game/combat.js"];
   // where a piece is now: { file, start, end, text } (or { text, readOnly } when the file isn't here)
   function locate(pc) {
     if (pc.whole) return FILES[pc.file] != null ? { file: pc.file, start: 0, end: FILES[pc.file].length, text: FILES[pc.file] } : null;

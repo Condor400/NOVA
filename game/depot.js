@@ -23,7 +23,7 @@ const depotTimedOn = give => depotTimed[give] >= wave ? DEPOT.items.find(it => i
 // what is on sale at this stop
 const depotServices = () => DEPOT.items.filter(it => it.sold !== false && !it.gear && (it.exit !== false || !isExit(wave)));
 // and on its GEAR page (empty: this stop has no such page)
-const depotGear = () => DEPOT.items.filter(it => it.gear && it.wave === wave);
+const depotGear = () => DEPOT.items.filter(it => it.gear && (it.give === "heavy" || it.wave === wave));
 function gemGot(src) { earn(1, src || "other"); }   // src: what dropped it (run stats). earn() is in game/economy.js
 
 // ---------- the depot stop ----------
@@ -73,19 +73,20 @@ function depotLeave() {
   openPaths();
 }
 // extra ships and ability uses have the LAUNCH BAY's prices (game/prep.js)
-const depotCost = it => it.give === "life" ? lifePrice(runBuffs[it.id] | 0) : it.give === "use" ? usePrice(slotAbility(0)) : it.cost;
+const depotCost = it => it.give === "life" ? lifePrice(runBuffs[it.id] | 0) : it.give === "use" ? usePrice(slotAbility(0)) : it.give === "heavy" ? usePrice(abilityById(it.ability)) : it.cost;
 // how many items this stop sells, and how many you have bought here
 const depotLimit = () => isExit(wave) ? LOAD.perExit : LOAD.perShop;
 const depotBought = () => depotShop[0] === wave ? depotShop[1] : 0;
 const canBank = () => isExit(wave);
-const depotName = it => it.give === "use" && slotAbility(0) ? "+1 " + slotAbility(0).name : it.name;
-const depotDesc = it => it.give === "use" ? "ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap() : it.part ? it.desc + ", YOURS IF YOU BEAT WAVE " + nextFinale() : it.desc;
+const depotName = it => it.give === "use" && slotAbility(0) ? "+1 " + slotAbility(0).name : it.give === "heavy" ? abilityById(it.ability).name : it.name;
+const depotDesc = it => it.give === "use" ? "ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap() : it.give === "heavy" ? abilityText(abilityById(it.ability)).desc : it.part ? it.desc + ", YOURS IF YOU BEAT WAVE " + nextFinale() : it.desc;
 const nextFinale = () => (Math.floor(wave / EXPED.sectors) + 1) * EXPED.sectors;
 // why an item can't be bought right now ("" if it can)
 function depotBlock(it) {
   if ((runBuffs[it.id] | 0) >= it.max) return it.max === 1 ? "BOUGHT" : "MAXED";
   if (it.give === "life" && lives >= MAX_LIVES) return "SHIPS FULL";
   if (it.give === "use" && abUses >= useCap()) return "USES FULL";
+  if (it.give === "heavy" && !heavyRoom()) return "CARRYING " + heavy.length;
   if (it.waves && depotTimed[it.give] > wave) return "FITTED";
   if (depotBought() >= depotLimit()) return "STOP LIMIT";
   if (gemPurse < depotCost(it)) return "NEED " + depotCost(it) + " " + CURRENCY;
@@ -96,6 +97,7 @@ function depotGive(it) {
   const give = it.give;
   if (give === "life") lives = Math.min(lives + 1, MAX_LIVES);
   if (give === "use") abGive(1, "depot");
+  if (give === "heavy") heavy.push(it.ability);
   if (give === "core") takeCore("job");
   if (it.waves) depotTimed[give] = wave + it.waves;
   if (it.part) { depotParts.push([it.id, wave, 0]); statDepotParts(); }
@@ -117,7 +119,7 @@ function depotBuy(it) {
   pay({ gems: c, from: "purse" }, it.id); runBuffs[it.id] = (runBuffs[it.id] | 0) + 1;
   depotShop = [wave, depotBought() + 1];
   depotGive(it);
-  statsDirty(); statPick("depot", it.name); statDepot(it.id, c);
+  statsDirty(); statPick("depot", it.name || depotName(it)); statDepot(it.id, c);
   if (depot && !depot.medal) { depot.medal = true; medal("depot"); }   // once per stop
   pilotEvent("spend", c);
   depotSay(depotName(it) + (it.waves ? " FITTED UNTIL WAVE " + depotTimed[it.give] : " BOUGHT")); beep(988, 0.08); beep(1318, 0.12);
@@ -235,6 +237,7 @@ function depotTabs() {
   return L.map(([t, label], i) => ({ t, label, x: 6 + i * (w + 4), y: 30, w, h: 14 }));
 }
 const DP_ROW = i => ({ x: 6, y: 58 + i * 23, w: 228, h: 21 });
+const DP_GEAR = i => ({ x: 6, y: 57 + i * 18, w: 228, h: 17 });
 const DP_BROKER = { x: 6, y: 166, w: 228, h: 21 };
 const DP_TAKE5 = { x: 142, y: 123, w: 42, h: 20 }, DP_TAKEALL = { x: 187, y: 123, w: 44, h: 20 };   // WITHDRAW, where the bank is
 const DP_INTEL = { x: 6, y: 88, w: 228, h: 18 }, DP_JOB = k => ({ x: 6, y: 140 + k * 20, w: 228, h: 18 });
@@ -256,7 +259,7 @@ function depotTap(q) {
   if (depotTab === 2) {                              // GEAR
     const p = depotPick();
     if (p && prIn(q, DP_BUY)) { depotBuy(p.item); return; }
-    depotGear().forEach((it, i) => { if (prIn(q, DP_ROW(i))) { depotSel = 400 + i; depotMsgT = 0; beep(660); } });
+    depotGear().forEach((it, i) => { if (prIn(q, DP_GEAR(i))) { depotSel = 400 + i; depotMsgT = 0; beep(660); } });
     return;
   }
   if (canBank() && prIn(q, DP_TAKE5)) { depotTake(5); return; }
@@ -268,11 +271,11 @@ function depotTap(q) {
 }
 // one item row (a service, or a stat item in the stock)
 function drawDepotItem(it, b, sel) {
-  const n = runBuffs[it.id] | 0, why = depotBlock(it);
+  const n = runBuffs[it.id] | 0, why = depotBlock(it), y = b.y + (b.h < 21 ? 3 : 5), y2 = b.y + (b.h < 21 ? 10 : 13);
   prBox(b.x, b.y, b.w, b.h, sel ? "#0d2c2a" : "#10161a", sel ? "#6ffff0" : "#2a3a40");
-  text(depotName(it), b.x + 5, b.y + 5, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
-  text(depotDesc(it), b.x + 5, b.y + 13, "#8ab8b4");
-  text(why === "MAXED" ? "MAX" : why === "BOUGHT" ? why : depotCost(it) + " " + CURRENCY, b.x + b.w - 4, b.y + 5, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
+  text(depotName(it), b.x + 5, y, why && !why.startsWith("NEED") ? "#777777" : "#ffffff");
+  text(depotDesc(it), b.x + 5, y2, "#8ab8b4");
+  text(why === "MAXED" ? "MAX" : why === "BOUGHT" ? why : depotCost(it) + " " + CURRENCY, b.x + b.w - 4, y, why.startsWith("NEED") ? "#666666" : "#6ffff0", 1, "right");
   if (it.give === "life") for (let k = 0; k < Math.min(it.max, 9); k++) { ctx.fillStyle = k < n ? "#6ffff0" : "#26363a"; ctx.fillRect(b.x + b.w - 5 - (Math.min(it.max, 9) - k) * 5, b.y + 13, 4, 3); }
 }
 function drawDepotButton(b, label, on, col, fill) {
@@ -308,12 +311,13 @@ function drawDepotLeft() {
   const left = depotLimit() - depotBought();
   text("ITEMS: " + left + " OF " + depotLimit() + " LEFT HERE", 8, 48, left ? "#ffffff" : "#ff9a3a");
 }
-// GEAR: ship parts, abilities and weapons
+// GEAR: big abilities, ship parts and weapons
 function drawDepotGear() {
   drawDepotLeft();
   const L = depotGear(), p = depotPick();
-  L.forEach((it, i) => drawDepotItem(it, DP_ROW(i), depotSel === 400 + i));
-  if (L.some(it => !it.give)) text("BLANKS ARE TEST ITEMS: THEY COST " + CURRENCY + " BUT DO NOTHING", W / 2, 203, "#ff9a3a", 1, "center");
+  L.forEach((it, i) => drawDepotItem(it, DP_GEAR(i), depotSel === 400 + i));
+  if (L.some(it => !it.give)) text("BLANKS ARE TEST ITEMS: THEY COST " + CURRENCY + " BUT DO NOTHING", W / 2, 208, "#ff9a3a", 1, "center");
+  text("ONE USE EACH, CARRY " + CFG.loadout.heavyMax, 232, 48, "#ffd27a", 1, "right");
   text(depotMsgT > 0 ? depotMsg : p ? depotDesc(p.item) : "SELECT AN ITEM, THEN BUY IT", W / 2, 219, depotMsgT > 0 ? "#6ffff0" : "#8ab8b4", 1, "center");
   if (p) { const why = depotBlock(p.item); drawDepotButton(DP_BUY, why || "BUY FOR " + depotCost(p.item), !why, "#b8ff6a", "#1a2a10"); }
 }

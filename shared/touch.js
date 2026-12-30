@@ -121,7 +121,7 @@ const inRect = (r, x, y) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.
 function touchRole(e) {
   if (!touchOn() || !touch.rects) return null;
   const R = touch.rects, x = e.clientX, y = e.clientY;
-  for (let i = 0; i < R.slots.length; i++) if (inRect(R.slots[i], x, y)) return "slot" + i;
+  for (let i = 0; i < R.slots.length; i++) if (inRect(R.slots[i], x, y) && touchAbility(i)) return "slot" + i;
   if (inRect(R.fire, x, y)) return Math.hypot(x - R.fireBtn.cx, y - R.fireBtn.cy) <= R.fireBtn.r + PAD_HIT ? "fire" : "idle";
   if (inRect(R.stick, x, y)) return "move";
   return null;
@@ -214,12 +214,12 @@ function touchLayout() {
   const fr = Math.round(PAD_FIRE_R * k), sr = Math.round(PAD_SLOT_R * k), fcx = right - fr - 6, fcy = bottom - fr - 6;
   const fireBtn = { cx: fcx, cy: fcy, r: fr };
   const dist = fr + sr + Math.round(12 * k), slots = [], slotBtns = [];
-  const far = Number.isInteger(touch.cfg.far) && touch.cfg.far < n ? touch.cfg.far : -1;
+  const far = [].concat(touch.cfg.far == null ? [] : touch.cfg.far).filter(i => i < n);
   for (let i = 0; i < n; i++) {
     let a = Math.PI * (n === 1 ? 1.25 : [1.17, 1.5, 1.335][i]);     // ~210 deg (up-left of FIRE), 270 deg (above it), then halfway between
     let d = i === 2 ? dist + Math.round(48 * k) : dist;             // the third sits farther out, clear of the other two
-    if (i === far) { a = Math.PI * 1.5; d = fr + sr + Math.round(PAD_FAR_GAP * k); }   // set apart, straight above FIRE
-    else if (far >= 0) { a = Math.PI * [1, 1.3][i > far ? i - 1 : i]; d = dist; }     // the rest, close to FIRE: the first level with it
+    if (far.includes(i)) { a = Math.PI * [1.5, 1.25, 1][far.indexOf(i)]; d = fr + sr + Math.round(PAD_FAR_GAP * k); }   // set apart: the first straight above FIRE, the next up beside it
+    else if (far.length) { a = Math.PI * [1, 1.3][i - far.filter(f => f < i).length]; d = dist; }     // the rest, close to FIRE: the first level with it
     const cx = Math.round(fcx + Math.cos(a) * d), cy = Math.round(fcy + Math.sin(a) * d);
     slotBtns.push({ cx, cy, r: sr });
     const h = sr + PAD_HIT;
@@ -352,7 +352,9 @@ function touchDraw() {
 
   // ---- ability buttons: small rounds around FIRE ----
   R.slotBtns.forEach((b, i) => {
-    const r = C(b), a = slots[i], ready = !!a && a.ready !== false;
+    const r = C(b), a = slots[i];
+    if (!a) return;                                         // nothing on this button now
+    const ready = !!a && a.ready !== false;
     g.globalAlpha = PAD_BTN_ALPHA * (ready ? 0.14 : 0.05); touchDisc(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
     g.globalAlpha = PAD_BTN_ALPHA * (ready ? 0.8 : 0.22); pixelCircle(g, r.x, r.y, r.r, ready ? hue : "#ffffff");
     if (a && !ready && a.charge != null) {                 // recharging: the ring fills clockwise from the top

@@ -1159,6 +1159,15 @@ const ABILITY_ART = {
 	wingPulse: ["...W...", "..WWW..", "C.WWW.C", "C..W..C", "CC.W.CC", ".......", "...C..."], // Pulse escorts
 	gunship: ["...W...", "W.WWW.W", "W.WCW.W", "WWWCWWW", "WWWWWWW", "WW.W.WW", ".C.C.C."], // a heavy frame with two cannons
 	decoy: ["..C.C..", ".C...C.", "C..W..C", "..WWW..", ".WWWWW.", "W..W..W", "...W..."], // a ship and its flickering ghost
+	runner: ["......W", "C...WW.", ".C.WWW.", "..CWW..", ".C..W..", "C......", "..C.C.."], // a ghost ship on the run
+	blink: ["CC...CC", "C..W..C", "..WWW..", ".......", "..WWW..", "C..W..C", "CC...CC"], // here, then there
+	mirror: ["..W....", ".WWW...", "W.W.W.C", "...C...", "C.W.C.C", "...CCC.", "....C.."], // a ship and its image
+	weak: ["C..W..C", "..WWW..", ".W.C.W.", "WWCCCWW", ".W.C.W.", "..WWW..", "C..W..C"], // a target
+	rapid: ["...W...", "..WCW..", ".WC.CW.", "...W...", "..WCW..", ".WC.CW.", "W.....W"], // chevrons
+	guard: ["CWWWWWC", "W..C..W", "W..C..W", "WCCCCCW", "W..C..W", ".W.C.W.", "..WWW.."], // a shield
+	jammer: ["W.C.C.W", ".W...W.", "C.W.W.C", "...W...", "C.W.W.C", ".W...W.", "W.C.C.W"], // a crossed-out signal
+	fuel: ["...W...", "..WWW..", "..WWW..", ".WWCWW.", ".WCCCW.", ".WCCCW.", "..WWW.."], // a drop
+	drag: ["WWWWWWW", ".W...W.", "..WCW..", "...W...", "..WCW..", ".WCCCW.", "WWWWWWW"], // an hourglass
 	stasis: [".CCCCC.", "C..W..C", "C..W..C", "C..WWWC", "C.....C", "C.....C", ".CCCCC."], // a frozen clock
 	overdrive: ["W..W..W", "W..W..W", "C..C..C", "W..W..W", "C..C..C", "...W...", "..CWC.."], // a hail of shots
 };
