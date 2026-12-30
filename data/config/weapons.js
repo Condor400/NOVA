@@ -16,7 +16,7 @@ Object.assign(NOVA_CONFIG, {
 	// To add a weapon type: add an entry here, then set weapon: "<id>" on a ship.
 	// ===================================================================
 	weapons: {
-		//   speedMul / lifeMul / gapMul: x the ship's shotSpeed / shotLife / fireGap
+		//   speedMul / lifeMul / gapMul: x the ship's shotSpeed / shotLife / fireGap (balance 244: every gun's gapMul went up by 0.4, which is 0.1 s between shots)
 		//   seek        { range px, turn rad/s, after, near }: shots turn toward the nearest raider, Flitter, comet, mini boss
 		//               (a little weaker, see alphaSeek below) or boss in range. On the gun it covers every shot; inside charged it covers (or overrides)
 		//               only the signature shot.
@@ -84,7 +84,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1,
 			lifeMul: 1,
-			gapMul: 1
+			gapMul: 1.4
 		},
 
 		// COMET: a lighter Autocannon: it fires faster and its rounds don't reach as far. A HOT ROUND from the wings, a long white-hot streak that turns toward its target,
@@ -97,7 +97,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.4,
 			lifeMul: 0.85,
-			gapMul: 1,
+			gapMul: 1.4,
 			room: 1,
 			seek: { range: 110, turn: 0.8 },
 			heavyDmg: 1,
@@ -129,7 +129,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.6,
 			lifeMul: 0.7,
-			gapMul: 1.25,
+			gapMul: 1.65,
 			seek: { range: 120, turn: 2.2 },
 			pierceHits: 1,
 			charged: {
@@ -161,7 +161,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.15,
 			lifeMul: 1,
-			gapMul: 0.85,
+			gapMul: 1.25,
 			seek: { range: 100, turn: 0.8 },
 			heavyDmg: 1,
 			closeSecs: 0.16,
@@ -197,7 +197,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.6,
 			lifeMul: 1,
-			gapMul: 1.25,
+			gapMul: 1.65,
 			seek: { range: 150, turn: 1.9 },
 			heavyDmg: 1,
 			charged: {
@@ -231,7 +231,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.6,
 			lifeMul: 0.7,
-			gapMul: 1.2,
+			gapMul: 1.6,
 			seek: { range: 180, turn: 1.6 },
 			heavyDmg: 1,
 			splash: 12,
@@ -267,7 +267,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.6,
 			lifeMul: 0.7,
-			gapMul: 2.2,
+			gapMul: 2.6,
 			crumble: 0.25,
 			charged: {
 				name: "NOVA BOLT",
@@ -298,7 +298,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.4,
 			lifeMul: 1.2,
-			gapMul: 1.2,
+			gapMul: 1.6,
 			room: 1,
 			seek: { range: 120, turn: 1 },
 			heavyDmg: 1,
@@ -329,7 +329,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.4,
 			lifeMul: 1.1,
-			gapMul: 1.3,
+			gapMul: 1.7,
 			room: 1,
 			seek: { range: 120, turn: 1.2 },
 			heavyDmg: 1,
@@ -365,7 +365,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1.05,
 			lifeMul: 0.9,
-			gapMul: 0.95,
+			gapMul: 1.35,
 			room: 1,
 			seek: { range: 120, turn: 1 },
 			heavyDmg: 1,
@@ -398,7 +398,7 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 0.7,
 			lifeMul: 2.2,
-			gapMul: 1.2,
+			gapMul: 1.6,
 			seek: { range: 120, turn: 1.4 },
 			crumble: 0.5,
 			gemBonus: 0.35,
