@@ -107,3 +107,10 @@ tr.big td:first-child { font-size: 15px; }
   .cards { columns: auto; }
 }
 @media (max-height: 480px) { #bar { padding: 4px 10px; } #list { padding: 4px 10px; } }
+
+.points { margin-top: 6px; font-size: 14px; }
+.points[hidden] { display: none; }
+.points .bar { height: 7px; margin-top: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.points .bar i { display: block; height: 100%; background: #56d3d8; }
+.points.over { color: #ffb43a; }
+.points.over .bar i { background: #ffb43a; }

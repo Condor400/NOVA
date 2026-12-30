@@ -27,6 +27,9 @@ Object.assign(NOVA_CONFIG, {
 		//               near  = { range px, turn rad/s }: optional. Once the bolt is this close it steers at this turn instead.
 		//                       Its range is measured to the target's edge, so it works the same on a small alien and a boss;
 		//                       the main range above is measured to the target's center
+		// DEFAULTS (balance 251): every gun has the Blaster's stats and no traits, and every signature bolt the same rearm 2, speed and life
+		//               x 1, dmg 1, pad 1 and no homing. Only a bolt's own effect (splash, push, ring, well, pierceHits, crumble, kinetic) sets it
+		//               apart. They are to be built up again in the tuner, each gun within its own point cap (points in stats.js)
 		//   (range = speed x life, so a fast bolt with a short life can still reach far)
 		//   look: how the bolt is drawn (looks below)   sound: a name from sounds.js
 		// Each gun lists name, look and sound, then its stats, then its charged bolt.
@@ -87,20 +90,16 @@ Object.assign(NOVA_CONFIG, {
 			gapMul: 1.4
 		},
 
-		// COMET: a lighter Autocannon: it fires faster and its rounds don't reach as far. A HOT ROUND from the wings, a long white-hot streak that turns toward its target,
-		// the fastest bolt there is. Launched at the Comet's top speed it goes off in a large kinetic explosion (charged.kinetic)
+		// COMET: a HOT ROUND from the wings, a long white-hot streak. Launched at the Comet's top speed it goes off in a large kinetic explosion (charged.kinetic)
 		rapid: {
 			name: "RAPID BLASTER",
 			look: "needle",
 			sound: "rapidBlaster",
 			count: 1,
 			spread: 0,
-			speedMul: 1.4,
-			lifeMul: 0.85,
+			speedMul: 1,
+			lifeMul: 1,
 			gapMul: 1.4,
-			room: 1,
-			seek: { range: 110, turn: 0.8 },
-			heavyDmg: 1,
 			charged: {
 				name: "HOT ROUND",
 				look: "hotRound",
@@ -108,15 +107,13 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyHotRound",
 				fx: "hotRound",
 				burst: "#ffb43a",
-				rearm: 1.45,
-				speedMul: 1.7,
-				lifeMul: 0.6,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
 				dmg: 1,
 				pad: 1,
-				gravResist: -0.3,
 				toEdge: true,
-				seek: { range: 120, turn: 2.4, after: 0.1, near: { range: 40, turn: 10 } },
-				kinetic: { speed: 165, splash: 54, push: 34, pushReach: 82, fx: "kineticRound", sound: "kineticBlast", shake: 2.5 }
+				kinetic: { speed: 112, splash: 54, push: 34, pushReach: 82, fx: "kineticRound", sound: "kineticBlast", shake: 2.5 }
 			}
 		},
 
@@ -127,11 +124,9 @@ Object.assign(NOVA_CONFIG, {
 			sound: "railPlasma",
 			count: 1,
 			spread: 0,
-			speedMul: 1.6,
-			lifeMul: 0.7,
-			gapMul: 1.65,
-			seek: { range: 120, turn: 2.2 },
-			pierceHits: 1,
+			speedMul: 1,
+			lifeMul: 1,
+			gapMul: 1.4,
 			charged: {
 				name: "OVERCHARGED RAIL",
 				look: "overRail",
@@ -139,16 +134,14 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyOverRail",
 				fx: "overRail",
 				burst: "#62eaff",
-				rearm: 1.85,
-				speedMul: 1.15,
-				lifeMul: 1.1,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
 				dmg: 1,
 				pierceHits: 3,
-				pad: 0.5,
-				gravResist: 0.35,
+				pad: 1,
 				toEdge: true,
-				splash: 10,
-				seek: { range: 120, turn: 2.2, after: 0.12, near: { range: 40, turn: 6 } }
+				splash: 10
 			}
 		},
 
@@ -159,13 +152,9 @@ Object.assign(NOVA_CONFIG, {
 			sound: "twinLaser",
 			count: 1,
 			spread: 0,
-			speedMul: 1.15,
+			speedMul: 1,
 			lifeMul: 1,
-			gapMul: 1.25,
-			seek: { range: 100, turn: 0.8 },
-			heavyDmg: 1,
-			closeSecs: 0.16,
-			closeDmg: 1,
+			gapMul: 1.4,
 			alternate: 2,
 			charged: {
 				name: "NOVA BOLT",
@@ -173,33 +162,29 @@ Object.assign(NOVA_CONFIG, {
 				sound: "novaBolt",
 				fx: "novaBolt",
 				burst: "#b48cff",
-				rearm: 1.3,
-				speedMul: 1.53,
-				lifeMul: 1.38,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
 				dmg: 1,
 				pierceHits: 2,
-				pad: 1.5,
-				gravResist: 0.35,
+				pad: 1,
 				toEdge: true,
 				splash: 38,
-				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
-				seek: { range: 0, turn: 0 } // its rounds home, this bolt flies straight
+				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" }
 			}
 		},
 
 		// AEGIS: a MAGNETAR BURST from the wings: a small magnetar that bursts into a magnetic ring. The ring breaks small
-		// meteors, hits aliens for 1 and shoves back what it doesn't kill (the heavy bonus still applies to what the bolt hits)
+		// meteors, hits aliens for 1 and shoves back what it doesn't kill
 		repeater: {
 			name: "REPEATER",
 			look: "slug",
 			sound: "heavyPlasma",
 			count: 1,
 			spread: 0,
-			speedMul: 1.6,
+			speedMul: 1,
 			lifeMul: 1,
-			gapMul: 1.65,
-			seek: { range: 150, turn: 1.9 },
-			heavyDmg: 1,
+			gapMul: 1.4,
 			charged: {
 				name: "MAGNETAR BURST",
 				look: "magnetar",
@@ -207,21 +192,20 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyMagnetar",
 				fx: "magnetar",
 				burst: "#e09aff",
-				rearm: 2.05,
-				speedMul: 0.85,
-				lifeMul: 1.2,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
+				dmg: 1,
 				pad: 1,
-				gravResist: 0.7,
 				toEdge: true,
 				splash: 24,
 				push: 23,
 				pushReach: 40,
-				ring: { secs: 0.3, sound: "magnetarRing" },
-				seek: { range: 150, turn: 1.9, after: 0.16, near: { range: 40, turn: 6 } }
+				ring: { secs: 0.3, sound: "magnetarRing" }
 			}
 		},
 
-		// NOVA PRIME: rounds of violet plasma that burst on impact, and a NOVA BOLT from the wings that sucks in
+		// NOVA PRIME: rounds of violet plasma, and a NOVA BOLT from the wings that sucks in
 		// what is close for an instant, then explodes
 		nova: {
 			name: "NOVA CANNON",
@@ -229,32 +213,26 @@ Object.assign(NOVA_CONFIG, {
 			sound: "novaPlasma",
 			count: 1,
 			spread: 0,
-			speedMul: 1.6,
-			lifeMul: 0.7,
-			gapMul: 1.6,
-			seek: { range: 180, turn: 1.6 },
-			heavyDmg: 1,
-			splash: 12,
+			speedMul: 1,
+			lifeMul: 1,
+			gapMul: 1.4,
 			burst: "#b060ff",
 			fx: "novaPlasma",
-			crumble: 0.25,
 			charged: {
 				name: "NOVA BOLT",
 				look: "novaBolt",
 				sound: "novaCannonGravity3",
 				fx: "novaBolt",
 				burst: "#b48cff",
-				rearm: 1.6,
-				speedMul: 1.4,
-				lifeMul: 1.4,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
 				dmg: 1,
 				pierceHits: 2,
-				pad: 1.5,
-				gravResist: 0.35,
+				pad: 1,
 				toEdge: true,
 				splash: 38,
-				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" },
-				seek: { range: 180, turn: 1.6, after: 0.1, near: { range: 40, turn: 6 } }
+				well: { secs: 0.22, reach: 58, pull: 230, most: 6, sound: "novaDraw", pop: "novaBlast" }
 			}
 		},
 
@@ -296,12 +274,9 @@ Object.assign(NOVA_CONFIG, {
 			sound: "autoPlasma",
 			count: 1,
 			spread: 0,
-			speedMul: 1.4,
-			lifeMul: 1.2,
-			gapMul: 1.6,
-			room: 1,
-			seek: { range: 120, turn: 1 },
-			heavyDmg: 1,
+			speedMul: 1,
+			lifeMul: 1,
+			gapMul: 1.4,
 			charged: {
 				name: "SKYLARK",
 				look: "skylark",
@@ -309,31 +284,25 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flySkylark2",
 				fx: "skylark",
 				burst: "#5dffb8",
-				rearm: 2.1,
-				speedMul: 1.15,
+				rearm: 2,
+				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
 				pad: 1,
-				gravResist: -0.3,
-				toEdge: true,
-				seek: { range: 220, turn: 2.6, after: 0.14, near: { range: 40, turn: 6 } }
+				toEdge: true
 			}
 		},
 
-		// CONDOR: heavy rounds that crack meteors apart, and a THUNDERBIRD: a great bird of golden light that turns toward its target and bursts
+		// CONDOR: heavy rounds, and a THUNDERBIRD: a great bird of golden light that bursts
 		siege: {
 			name: "SIEGE CANNON",
 			look: "slug",
 			sound: "heavyPlasma",
 			count: 1,
 			spread: 0,
-			speedMul: 1.4,
-			lifeMul: 1.1,
-			gapMul: 1.7,
-			room: 1,
-			seek: { range: 120, turn: 1.2 },
-			heavyDmg: 1,
-			crumble: 0.25,
+			speedMul: 1,
+			lifeMul: 1,
+			gapMul: 1.4,
 			charged: {
 				name: "THUNDERBIRD",
 				look: "thunderbird",
@@ -341,21 +310,19 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyThunderbird",
 				fx: "thunderbird",
 				burst: "#ffc24a",
-				rearm: 2.1,
-				speedMul: 0.9,
-				lifeMul: 1.15,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
 				dmg: 1,
 				pad: 1,
-				gravResist: 0.7,
 				toEdge: true,
 				splash: 20,
 				push: 26,
-				pushReach: 46,
-				seek: { range: 140, turn: 1.6, after: 0.18, near: { range: 40, turn: 6 } }
+				pushReach: 46
 			}
 		},
 
-		// HARBINGER: light bolts that turn toward their target and hit bosses and elites harder, and a COLLAPSE BOLT from the wings that turns toward its target and opens a small black hole
+		// HARBINGER: light bolts, and a COLLAPSE BOLT from the wings that opens a small black hole
 		// where it hits, which crushes what it draws in (charged.well)
 		hunter: {
 			name: "HUNTER CANNON",
@@ -363,12 +330,9 @@ Object.assign(NOVA_CONFIG, {
 			sound: "laserPulse",
 			count: 1,
 			spread: 0,
-			speedMul: 1.05,
-			lifeMul: 0.9,
-			gapMul: 1.35,
-			room: 1,
-			seek: { range: 120, turn: 1 },
-			heavyDmg: 1,
+			speedMul: 1,
+			lifeMul: 1,
+			gapMul: 1.4,
 			charged: {
 				name: "COLLAPSE BOLT",
 				look: "collapse",
@@ -376,16 +340,14 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyCollapse",
 				fx: "collapse",
 				burst: "#d58cff",
-				rearm: 1.6,
-				speedMul: 0.95,
-				lifeMul: 1.6,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
 				dmg: 1,
 				pad: 1,
-				gravResist: 0.35,
 				toEdge: true,
 				splash: 40,
-				well: { secs: 0.8, reach: 74, pull: 100, most: 4, sound: "collapseOpen", pop: "collapsePop" },
-				seek: { range: 140, turn: 4.5, after: 0.22, near: { range: 40, turn: 6 } }
+				well: { secs: 0.8, reach: 74, pull: 100, most: 4, sound: "collapseOpen", pop: "collapsePop" }
 			}
 		},
 
@@ -396,12 +358,9 @@ Object.assign(NOVA_CONFIG, {
 			sound: "miningLaser",
 			count: 1,
 			spread: 0,
-			speedMul: 0.7,
-			lifeMul: 2.2,
-			gapMul: 1.6,
-			seek: { range: 120, turn: 1.4 },
-			crumble: 0.5,
-			gemBonus: 0.35,
+			speedMul: 1,
+			lifeMul: 1,
+			gapMul: 1.4,
 			charged: {
 				name: "CORE DRILL",
 				look: "drill",
@@ -409,19 +368,18 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyCoreDrill",
 				fx: "coreDrill",
 				burst: "#ffcf5a",
-				rearm: 2.05,
-				speedMul: 0.9,
-				lifeMul: 1.2,
+				rearm: 2,
+				speedMul: 1,
+				lifeMul: 1,
+				dmg: 1,
 				pierceHits: 2,
 				pad: 1,
-				gravResist: 0.7,
 				toEdge: true,
 				splash: 12,
 				push: 16,
 				pushReach: 28,
 				crumble: 1,
-				gemBonus: 0.7,
-				seek: { range: 120, turn: 1.4, after: 0.35, near: { range: 40, turn: 6 } }
+				gemBonus: 0.7
 			}
 		},
 	},

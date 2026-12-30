@@ -64,7 +64,7 @@ function valueRow(it, v, now) {                    // now(): { h, st } the notes
     } else { el.append(undo, btn("TUNE", () => openGun(tuneId(tuneGunOf(it)), it.id), { className: "wide" }), pick); show = () => {}; }
   } else if (v.on) {
     const sw = btn("", () => set(tuneGet(it, v) ? 0 : 1), { className: "wide", ariaLabel: v.label });
-    el.append(undo, sw); show = cur => { sw.textContent = cur ? "ON" : "OFF"; sw.classList.toggle("on", !!cur); };
+    el.append(undo, sw); show = cur => { sw.textContent = cur ? "ON" : "OFF"; sw.disabled = !cur && !tuneFits(it, v, 1); sw.classList.toggle("on", !!cur); };
   } else {
     const step = d => k => set(tuneGet(it, v) + d * v.step * k);
     const less = holdBtn("−", "Less " + v.label, step(-1)), more = holdBtn("+", "More " + v.label, step(1));
@@ -73,7 +73,8 @@ function valueRow(it, v, now) {                    // now(): { h, st } the notes
     box.onchange = () => { const n = parseFloat(box.value.replace(",", ".").replace("−", "-")); if (Number.isFinite(n)) set(n); else refresh(); };
     box.onkeydown = e => { if (e.key === "Enter") box.blur(); };
     el.append(undo, less, box, more);
-    show = (cur, off) => { less.disabled = off || cur <= v.min; more.disabled = off || cur >= v.max; box.disabled = off; if (document.activeElement !== box || +box.value !== cur) box.value = cur; };
+    const past = (cur, d) => !tuneFits(it, v, tuneRound(cur + d * v.step));      // over the points
+    show = (cur, off) => { less.disabled = off || cur <= v.min || past(cur, -1); more.disabled = off || cur >= v.max || past(cur, 1); box.disabled = off; if (document.activeElement !== box || +box.value !== cur) box.value = cur; };
   }
   return { el, update() {
     const { h, st, o } = now(), cur = tuneGet(it, v), off = !tuneUsable(it, v), diff = !off && tuneChanged(it, v), was = v.base(it);
@@ -145,6 +146,17 @@ function statsCard(get) {
   } };
 }
 
+// the points of a ship or gun against its cap
+function pointsLine(it) {
+  const says = $new("b"), fill = $new("i"), el = $new("div", { className: "points" }, says, $new("div", { className: "bar" }, fill));
+  return { el, update() {
+    const p = tunePoints(it), cap = tuneCap(it), over = p > cap;
+    el.hidden = cap === Infinity;
+    says.textContent = tunePointsText(it) + (over ? ", OVER ITS CAP" : ""); el.classList.toggle("over", over);
+    fill.style.width = clamp(p / cap * 100, 0, 100) + "%";
+  } };
+}
+
 // ----- the pages -----
 let parts = [];                                    // what refresh() brings up to date
 function resetBtn(it) {
@@ -152,20 +164,20 @@ function resetBtn(it) {
   return { el: b, update() { b.disabled = !tuneIsTuned(it); } };
 }
 function shipPage(h) {
-  const now = () => dmgBuild(h, view.build), reset = resetBtn(h), opts = numberOpts(), sub = $new("div", { className: "dim" });
+  const now = () => dmgBuild(h, view.build), reset = resetBtn(h), points = pointsLine(h), opts = numberOpts(), sub = $new("div", { className: "dim" });
   const info = { update() {
     const g = now(), own = tuneGunOf(h);
     sub.textContent = h.cls + "  ·  rating " + shipRating(g.st, h, g.gun) + "  ·  " + g.gun.name + (WEAPONS[h.weapon] !== own && view.build !== "stock" ? " (fitted in the Shipyard, instead of " + WEAPONS[h.weapon].name + ")" : "");
   } };
   const cards = [damageCard(now), ...TUNE_PAGES.map(p => valueCard(p.name === "OTHER" ? "ABILITY, SALVAGE" : p.name, h, p.vals, now)), statsCard(now)];
-  parts = [reset, opts, info, ...cards];
-  return [$new("div", { className: "head" }, shipPic(h), $new("div", { className: "grow" }, $new("h2", { textContent: h.name }), sub), reset.el), opts.el, $new("div", { className: "cards" }, cards.map(c => c.el))];
+  parts = [reset, points, opts, info, ...cards];
+  return [$new("div", { className: "head" }, shipPic(h), $new("div", { className: "grow" }, $new("h2", { textContent: h.name }), sub, points.el), reset.el), opts.el, $new("div", { className: "cards" }, cards.map(c => c.el))];
 }
 function gunPage(w) {
   const h = () => shipBy(view.on), now = () => { const g = dmgBuild(h(), view.build); return { ...g, gun: w }; };
   const on = $new("select", { ariaLabel: "Ship the numbers are for", onchange: () => { view.on = on.value; keepView(); refresh(); } },
     SHIPS.map(x => $new("option", { value: x.id, textContent: "ON " + x.name })));
-  const reset = resetBtn(w), opts = numberOpts(), sub = $new("div", { className: "dim" });
+  const reset = resetBtn(w), points = pointsLine(w), opts = numberOpts(), sub = $new("div", { className: "dim" });
   opts.el.prepend(on);
   const info = { update() {
     const users = SHIPS.filter(x => tuneGunOf(x) === w).map(x => x.name);
@@ -173,8 +185,8 @@ function gunPage(w) {
   } };
   const cards = [damageCard(now), ...TUNE_GUN_PAGES.map(p => [p, tuneGunRows(w, p)]).filter(([, vals]) => vals.length)
     .map(([p, vals]) => valueCard({ BOLT: "SIGNATURE BOLT", "BOLT 2": "SIGNATURE BOLT, AIM AND EXTRAS" }[p.name] || p.name, w, vals, now))];
-  parts = [reset, opts, info, ...cards];
-  return [$new("div", { className: "head" }, shotPic(w.look), w.charged ? shotPic(w.charged.look) : null, $new("div", { className: "grow" }, $new("h2", { textContent: w.name }), sub), reset.el),
+  parts = [reset, points, opts, info, ...cards];
+  return [$new("div", { className: "head" }, shotPic(w.look), w.charged ? shotPic(w.charged.look) : null, $new("div", { className: "grow" }, $new("h2", { textContent: w.name }), sub, points.el), reset.el),
     opts.el, $new("div", { className: "cards" }, cards.map(c => c.el))];
 }
 // COMPARE: { id, name, get(row), dir: 1 more is better, -1 less is better, 0 neither }
@@ -194,6 +206,7 @@ const CMP = [
   { id: "fuel", name: "FUEL\nSECONDS", ship: true, get: r => r.st.fuel, dir: 1 },
   { id: "size", name: "HITBOX\nPX", ship: true, get: r => r.st.hitRadius, dir: -1 },
   { id: "mass", name: "MASS", ship: true, get: r => massOf(r.h, r.o.fit), dir: 0 },
+  { id: "points", name: "POINTS", get: r => tunePoints(r.it), dir: 0 },
   { id: "rating", name: "RATING", ship: true, get: r => shipRating(r.st, r.h, r.gun), dir: 1 },
 ];
 function comparePage() {

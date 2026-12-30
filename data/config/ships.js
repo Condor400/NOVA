@@ -53,6 +53,8 @@ Object.assign(NOVA_CONFIG, {
 	//                 gemluck, salvage, bounty, reserve (+1 spare ship), orbslot (+1 orbiter slot, for parts)
 	//   on or off:    pierce, shield (1 = has it)
 	// Exact numbers for each are in stats.js.
+	// Since balance 251 every ship starts from the plain base stats (boons: {}, growth 1), to be built up again in the tuner,
+	// each within its own point cap (points in stats.js).
 	// ===================================================================
 	ships: [
 		// SPARROW: the starter. Its parts add their own boons to these (data/config/parts.js)
@@ -65,13 +67,13 @@ Object.assign(NOVA_CONFIG, {
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }, { id: "wingPrime", part: ["hull_arrow", "beacon"] }],
-			boons: { barrel: 1, shield: 1, fuel: 30, refill: 30 },
+			boons: {},
 			sprite: "ship_sparrow9"
 		},
 
 		// CONDOR: the Sparrow's heavy counterpart, on the Aegis's design. Its mass (heavy, see physics) makes it slower to
-		// pick up speed and to stop or change direction; top speed and turning are the Sparrow's. It has its
-		// own shield from the start; its parts add the rest, with one orbiter slot more than the Sparrow's (data/config/parts.js)
+		// pick up speed and to stop or change direction; top speed and turning are the Sparrow's. Its
+		// parts add its stats, with one orbiter slot more than the Sparrow's (data/config/parts.js)
 		{
 			name: "CONDOR",
 			bolts: 2,
@@ -84,45 +86,43 @@ Object.assign(NOVA_CONFIG, {
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }, { id: "wingPrime", part: ["hull_arrow", "beacon"] }],
-			boons: { barrel: 2, shield: 1, fuel: 40, refill: 20 },
+			boons: {},
 			sprite: "ship_condor"
 		},
 
 		{
 			name: "COMET",
-			growth: 0.8,
+			growth: 1,
 			cls: "FLEET",
 			weapon: "rapid",
 			starter: "drive",
 			wingman: "wing",
-			boons: { engine: 40, velocity: 48, gyro: 20, glide: 24, brake: 30, rapid: 12, range: 40, barrel: 2, pierce: 1, shield: 1 },
-			speedShield: { at: 0.9, secs: 3, drain: 0.5 }, // no shield drone: flying fast brings its shield back
+			boons: {},
+			speedShield: { at: 0.9, secs: 3, drain: 0.5 }, // flying fast brings its shield back, once it has one (boon shield)
 			sprite: "ship_kestrel",
 			orbiters: ["attack2", "attack2"]
 		},
 
 		{
 			name: "WRAITH",
-			growth: 0.85,
+			growth: 1,
 			cls: "FLEET",
 			weapon: "accelerator",
 			starter: "overdrive",
 			wingman: "wingPrime",
-			glideDrag: 0.05, // very little drag: a long glide that slowly lets off
-			sail: { push: 0.38, turn: 1, blend: 30 }, // gathers speed slowly, but turns its drift and brakes at full thrust
-			boons: { engine: 20, velocity: 16, gyro: 20, glide: 48, range: 80, barrel: 2, shield: 1, gemluck: 2, bounty: 2 },
+			boons: {},
 			sprite: "ship_glider",
 			orbiters: ["shield1"]
 		},
 
 		{
 			name: "PULSE",
-			growth: 1.05,
+			growth: 1,
 			cls: "FLEET",
 			weapon: "twin",
 			starter: "warp",
 			wingman: "wingPrime",
-			boons: { engine: 32, velocity: 20, gyro: 30, brake: 30, compact: 12, rapid: 18, range: -15, barrel: 5, shield: 1, novac: 1, chain: 15 },
+			boons: {},
 			sprite: "ship_wisp2",
 			orbiters: ["shield1"]
 		},
@@ -131,12 +131,12 @@ Object.assign(NOVA_CONFIG, {
 			name: "AEGIS",
 			bolts: 2,
 			boltGap: 0.22,
-			growth: 0.9,
+			growth: 1,
 			cls: "FLEET",
 			weapon: "repeater",
 			starter: "arc",
 			wingman: "wing",
-			boons: { engine: 3, velocity: 4, barrel: 3, pierce: 1, shield: 1, recharge: -50, novac: 1, chain: 15 },
+			boons: {},
 			sprite: "ship_arrowLarge2",
 			orbiters: ["shield2", "attack2"]
 		},
@@ -146,12 +146,12 @@ Object.assign(NOVA_CONFIG, {
 			wings: [6, 2], // where its signature bolts hang (wingBolts below)
 			bolts: 2,
 			boltGap: 0.22,
-			growth: 0.85,
+			growth: 1,
 			cls: "FLEET",
 			weapon: "mining",
 			starter: "storm",
 			wingman: "gunship",
-			boons: { engine: -5, velocity: -12, barrel: 3, pierce: 1, shield: 1, novac: 1, gemluck: 6, salvage: 4 },
+			boons: {},
 			sprite: "ship_hauler",
 			orbiters: ["breaker2", "breaker2", "shield2"]
 		},
@@ -160,12 +160,12 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "HARBINGER",
 			wings: [5], // where its signature bolts hang (wingBolts below)
-			growth: 1.1,
+			growth: 1,
 			cls: "PROTOTYPE",
 			weapon: "hunter",
 			starter: "stasis",
 			wingman: "wingPulse",
-			boons: { engine: 6, velocity: 16, gyro: 20, glide: 24, rapid: 6, range: 20, barrel: 1, shield: 1, novac: 1, chain: 15 },
+			boons: {},
 			sprite: "ship_harbinger",
 			orbiters: ["attack2", "shield2"]
 		},
@@ -174,12 +174,12 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "NOVA PRIME",
 			bolts: 2,
-			growth: 1.35,
+			growth: 1,
 			cls: "FLAGSHIP",
 			weapon: "nova",
 			starter: "nova",
 			wingman: "wingPulse",
-			boons: { engine: 26, velocity: 28, gyro: 25, brake: 45, rapid: 12, range: 70, barrel: 3, shield: 1, novac: 2 },
+			boons: {},
 			sprite: "ship_arrow",
 			orbiters: ["shield2", "attack2"]
 		},

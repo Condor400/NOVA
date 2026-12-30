@@ -206,9 +206,33 @@ function tuneApplyGun(w) {
   }
 }
 function tuneSave() { try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuned)); } catch (e) {} }
+// ----- points (CFG.points): what a ship's or gun's values are worth next to a plain one, and the most they may be -----
+const tuneCap = it => { const c = CFG.points[tuneIsGun(it) ? "guns" : "ships"].caps[tuneId(it)]; return c == null ? Infinity : c; };
+// key and n: as if that value were n
+function tunePoints(it, key, n) {
+  const P = CFG.points[tuneIsGun(it) ? "guns" : "ships"], get = v => v.key === key ? n : tuneGet(it, v);
+  const on = v => { if (!v.needs) return true; const sw = tuneVal(it, v.needs.replace("!", "")); return sw && v.needs[0] !== "!" ? !!get(sw) && on(sw) : tuneUsable(it, v); };
+  let up = 0, back = 0;
+  for (const v of tuneVals(it)) {
+    const p = P.price[v.key];
+    if (p == null || !on(v)) continue;
+    const [a, from, b] = Array.isArray(p) ? p : [p, Infinity, p];
+    const x = get(v) - (v.key === "mass" ? CFG.physics.mass[it.hull] || 1 : v.key === "growth" ? 1 : (P.from || {})[v.key] || 0);
+    const at = (from < 0 ? x < from : x > from) ? from : x, c = a * at + b * (x - at);
+    if (c > 0) up += c; else if (!P.noBack.includes(v.key)) back -= c;
+  }
+  return Math.round((up - Math.min(CFG.points.back, back)) * 10) / 10;
+}
+// a value may not take its ship or gun past the cap. One already past it can still come down
+const tuneFits = (it, v, n) => { const p = tunePoints(it, v.key, n); return p <= tuneCap(it) || p <= tunePoints(it); };
+const tunePointsText = it => tuneCap(it) === Infinity ? "" : Math.round(tunePoints(it)) + " OF " + tuneCap(it) + " POINTS";
 function tuneSet(it, v, n) {
-  const all = tuneSec(it), id = tuneId(it), o = all[id] || (all[id] = {});
-  if (!v.pick) n = tuneRound(clamp(n, v.min, v.max));
+  const all = tuneSec(it), id = tuneId(it), o = all[id] || (all[id] = {}), was = tuneGet(it, v);
+  if (!v.pick) {
+    n = tuneRound(clamp(n, v.min, v.max));
+    // too dear: as near to it as the points go, and back to what it was if not even one step fits. RESET always works
+    for (let i = Math.floor(Math.abs(n - was) / v.step + 1e-6); n !== v.base(it) && !tuneFits(it, v, n); i--) n = i > 0 ? tuneRound(was + Math.sign(n - was) * (i - 1) * v.step) : was;
+  }
   if (n === v.base(it)) delete o[v.key]; else o[v.key] = n;
   if (!Object.keys(o).length) delete all[id];
   tuneApply(it); tuneSave();
