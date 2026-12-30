@@ -63,7 +63,7 @@ const tuneGravNote = key => w => { const n = tuneOf(key)(w); return n >= 1 ? "ST
 const tuneMul = (w, c, k) => (w[k] || 1) * (c ? w.charged[k] || 1 : 1);
 const tuneSpeedNote = c => (w, h, st) => Math.round(st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX/S" + (!c && st.shotSpeed * tuneMul(w, c, "speedMul") >= 224.5 ? ", FAST" : "");
 const tuneRangeWord = px => px < 120 ? ", TOO SHORT" : px >= 299.5 ? ", SNIPER" : px > 200 ? ", LONG" : "";
-const tuneRangeNote = c => (w, h, st) => { const px = Math.round(st.shotSpeed * tuneMul(w, c, "speedMul") * st.shotLife * tuneMul(w, c, "lifeMul")); return "RANGE " + px + " PX" + (c ? "" : tuneRangeWord(px)); };
+const tuneRangeNote = c => (w, h, st) => { const px = Math.round(st.shotSpeed * tuneMul(w, c, "speedMul") * st.shotLife * tuneMul(w, c, "lifeMul")); const word = c ? "" : tuneRangeWord(px); return (word ? "" : "RANGE ") + px + " PX" + word + ", " + devNum(st.shotLife * tuneMul(w, c, "lifeMul")) + " S"; };
 const TUNE_GUN_SETS = [
   ["ROUND", false, [
     tuneGunVal("gapMul", "fire gap x", 0.05, 0.1, 5, 1, (w, h, st) => devNum(st.fireGap * (w.gapMul || 1)) + " S BETWEEN SHOTS"),
@@ -230,6 +230,7 @@ function tunePoints(it, key, n) {
     const val = k => get(TUNE_GUN_VAL[k]), speed0 = STAT_DEFS.shotSpeed.base, range0 = speed0 * STAT_DEFS.shotLife.base;
     const speed = speed0 * val("speedMul"), range = range0 * val("speedMul") * val("lifeMul");
     add(tuneWalk(P.speed, speed) - tuneWalk(P.speed, speed0)); add(tuneWalk(P.range, range) - tuneWalk(P.range, range0));
+    add(tuneWalk(P.life, STAT_DEFS.shotLife.base * val("lifeMul")));
     if (val("seek")) {
       add(tuneWalk(P.homing, val("seek.turn") * 180 / Math.PI) * Math.min(1, val("seek.range") / range));
       add(tuneWalk(P.close, val("seek.near.turn") * 180 / Math.PI) * Math.min(1, val("seek.near.range") / P.closeFull));
