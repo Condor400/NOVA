@@ -567,9 +567,10 @@ function updateDrive(dt) {
 // b85 (Connor: "their own ships that fly independently, enter the screen when activated, exit when the
 // timer ends"): A.count escort Sparrows fly in from the screen edge nearest you, each hunts on its own
 // for A.secs, then flies out across the nearest edge. Each picks its own alien (near it and near you,
-// relays and pylons first, never the one its partner is on while another is free) and makes attack runs at
-// it (wingGoal); with no alien on screen it loops round a spot ahead of you. They fly like a light ship (accel px/s/s, top speed
-// A.speed + your top speed x A.follow). They fly in at a cruise (A.enterMul x speed, A.enterTurn x turn rate),
+// relays and pylons first, never the one its partner is on while another is free) and fights it like a good
+// pilot (wingFight): build up speed, turn the nose on it, glide past with the engine off, out of its guns' range but
+// inside its own. With no alien on screen it loops round a spot ahead of you (accel px/s/s, top
+// speed A.speed + your top speed x A.follow). They fly in at a cruise (A.enterMul x speed, A.enterTurn x turn rate),
 // open up to full over A.enterEase s once on the screen, and leave at A.leaveMul x speed. Steering keeps clear of
 // everything solid: meteors, aliens, comets, mines, the boss and alphas (by where each will be in up to
 // avoid.look s), and every sector event (the black hole's horizon, pulsar beams and core, wormhole
@@ -615,10 +616,8 @@ function wingHunt(w, A) {
 // an alpha abilities can hurt (alphaAb() in game/alphas.js: the Gyre), else null
 const wingAlpha = () => typeof alphaAb === "function" ? alphaAb() : null;
 const wingTgtLive = o => !!o && ((raiders.includes(o) && raiderSafe(o)) || (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost) || o === wingAlpha());
-// where it wants to fly now (field coordinates; flying in or out: not wrapped). b87 (Connor: "move more
-// fluidly, like a player"): it makes ATTACK RUNS like a pilot: it flies at where its alien will be, guns
-// lined up along its nose, and once inside A.breakAt px it breaks off to one side for A.breakSecs, swings
-// round and comes again. With nothing to hunt it flies loops ahead of and around you.
+// where it wants to fly now (field coordinates; flying in or out: not wrapped): with nothing to hunt it flies loops
+// ahead of and around you. In a fight wingFight() below flies it instead.
 function wingGoal(w, A, dt) {
   if (w.ph === "out") return w.exit;
   if (w.ph === "in") return { x: clamp(ship.x + Math.cos(w.orb) * A.escort, 30, FW - 30), y: clamp(ship.y + Math.sin(w.orb) * A.escort, 30, PH - 30) };
@@ -626,24 +625,43 @@ function wingGoal(w, A, dt) {
   if (w.look <= 0 || !wingTgtLive(w.tgt)) {
     const t0 = w.tgt; w.tgt = wingHunt(w, A);
     w.look = wingmen.some(q => q !== w && !q.gone && q.tgt === w.tgt) ? 0.15 : 0.6;   // sharing one: look again soon for a free one
-    if (w.tgt !== t0) w.brk = 0;
+    if (w.tgt !== t0) w.glide = w.past = 0;
   }
-  const t = w.tgt;
-  if (w.brk > 0) {                                 // breaking off: veer to its side, then swing back round
-    w.brk -= dt;
-    const h = w.a + w.side * 0.9;
-    return { x: wrapX(w.x + Math.sin(h) * 80), y: wrapY(w.y - Math.cos(h) * 80) };
-  }
-  if (t) {
-    const ty = t === boss ? t.y : wrapY(t.y), dx = wdx(t.x - w.x), dy = wdy(ty - w.y), d = Math.hypot(dx, dy);
-    const close = A.breakAt + (t === boss ? bossDef().h : 0);
-    if (d < close) { w.brk = A.breakSecs * rnd(0.8, 1.2); w.side = Math.random() < 0.7 ? w.side : -w.side; }   // pass it, break off
-    const lt = d / A.shotSpeed * (A.lead || 0);    // fly at where it will be
-    return { x: wrapX(t.x + (t.vx || 0) * lt), y: wrapY(ty + (t.vy || 0) * lt) };
-  }
+  if (w.tgt) return null;
   w.orb += w.side * 0.9 * dt;                      // nothing to hunt: loops round a spot ahead of you
   const ax = ship.x + Math.sin(ship.a) * A.escort, ay = ship.y - Math.cos(ship.a) * A.escort;
   return { x: wrapX(ax + Math.cos(w.orb) * A.escort), y: wrapY(ay + Math.sin(w.orb) * A.escort) };
+}
+// how close it lets an alien come: just outside its guns' range, but where its own still reach. A big one's reach is
+// counted from its hull.
+function wingKeep(t, A) {
+  const F = A.fight, D = t === boss ? null : t.D || ENEMIES[t.kind], reach = !D ? 0 : D.range || (D.fire && D.fire.range) || (D.lunge && D.lunge.range) || 0;
+  return clamp(reach + F.margin, A.range * F.near, A.range * F.far) + (t === boss ? bossDef().h / 2 : 0);
+}
+// the fight with its target, one frame: a RUN (engine on, on a line that passes the target at wingKeep px) until it has
+// some speed and its drift alone keeps the target in range, then a GLIDE (engine off, nose on the target, guns firing)
+// until it is slow, is about to drift out of range or too close, or has something to dodge (push: how hard wingAvoid
+// shoves). Returns the way its nose should point.
+function wingFight(w, A, dt, push) {
+  const F = A.fight, t = w.tgt, keep = wingKeep(t, A), dx = wdx(t.x - w.x), dy = wdy((t === boss ? t.y : wrapY(t.y)) - w.y);
+  const d = Math.hypot(dx, dy) || 1, v = Math.hypot(w.vx, w.vy), rx = (t.vx || 0) - w.vx, ry = (t.vy || 0) - w.vy;
+  const drift = secs => Math.hypot(dx + rx * secs, dy + ry * secs);   // how far off the target is after secs of drifting
+  if (w.glide > 0) {
+    const soon = drift(F.look);
+    w.glide -= dt;
+    if (push > F.dodge || v < F.slow || (soon > d && d > A.range) || (soon < d && soon < keep * F.tooNear)) w.glide = 0;
+    if (!(w.glide > 0)) w.past = 0;
+  } else if (push < F.dodge * 0.5 && v > F.speed * F.start && d < A.range * F.early && [F.look, F.look * 2].every(q => drift(q) < A.range && drift(q) > keep * F.tooNear)) w.glide = rnd(F.glide[0], F.glide[1]);
+  if (w.glide > 0) { const [ax, ay] = wingLead(w, t, dx, dy, A.shotSpeed, A); return Math.atan2(ax, -ay); }
+  const at = Math.atan2(dx, -dy);
+  if (!w.past) w.past = (v > 5 ? Math.sign(angTo(at, Math.atan2(w.vx, -w.vy))) : 0) || (Math.random() < 0.5 ? 1 : -1);   // past it on the side it already drifts to
+  return at + w.past * (d > keep ? Math.asin(keep / d) : Math.PI / 2 + (1 - d / keep) * F.away);
+}
+// where to aim from it to hit target t, dx, dy px away: its shots carry part of its own drift along
+const WING_CARRY = 0.3;
+function wingLead(w, t, dx, dy, spd, A) {
+  const lt = Math.hypot(dx, dy) / spd * (A.lead || 0);
+  return [dx + ((t.vx || 0) - w.vx * WING_CARRY) * lt, dy + ((t.vy || 0) - w.vy * WING_CARRY) * lt];
 }
 // time's up: head out across the nearest edge
 function wingLeave(w) {
@@ -760,8 +778,8 @@ function wingShoot(w, A, dt) {
   if (w.gun > 0 || w.ph !== "hunt") return;
   const t = wingTarget(w, A);
   if (!t) return;
-  const dx = wdx(t.x - w.x), dy = wdy((t === boss ? t.y : wrapY(t.y)) - w.y), lt = Math.hypot(dx, dy) / A.shotSpeed * (A.lead || 0);
-  const ax = dx + (t.vx || 0) * lt, ay = dy + (t.vy || 0) * lt, want = Math.atan2(ax, -ay);
+  const dx = wdx(t.x - w.x), dy = wdy((t === boss ? t.y : wrapY(t.y)) - w.y);
+  const [ax, ay] = wingLead(w, t, dx, dy, A.shotSpeed, A), want = Math.atan2(ax, -ay);
   if (Math.abs(angTo(w.a, want)) > A.cone) return;
   w.gun = A.gap * rnd(0.9, 1.1);
   // every sig.every-th shot is a signature bolt with the look, sound, trail and burst of the bolt it flies with (sigBolt), or
@@ -770,7 +788,7 @@ function wingShoot(w, A, dt) {
   const sig = C && (w.n = (w.n || 0) + 1) % A.sig.every === 0;
   const shoot = Math.atan2(ay, ax), nx = Math.sin(w.a), ny = -Math.cos(w.a), spd = A.shotSpeed * (sig ? A.sig.speedMul || 1 : 1);
   const side = A.guns && !sig ? A.guns[w.mz = ((w.mz | 0) + 1) % A.guns.length] : 0, out = A.r + 1;   // which muzzle, and how far ahead of its middle
-  const s0 = { x: wrapX(w.x + nx * out - ny * side), y: wrapY(w.y + ny * out + nx * side), vx: Math.cos(shoot) * spd + w.vx * 0.3, vy: Math.sin(shoot) * spd + w.vy * 0.3,
+  const s0 = { x: wrapX(w.x + nx * out - ny * side), y: wrapY(w.y + ny * out + nx * side), vx: Math.cos(shoot) * spd + w.vx * WING_CARRY, vy: Math.sin(shoot) * spd + w.vy * WING_CARRY,
     life: A.range / spd * (sig ? A.sig.lifeMul || 1 : 1) + 0.1, look: A.look, dmg: weaponPower() * (A.dmg || 1), pr: A.pierce | 0, o: 1, ab: 1, wm: 1, use: w.use };
   if (!sig && A.splash) Object.assign(s0, { w: { splash: A.splash, fx: A.fx, burst: A.burst }, fx: A.fx || null, burst: A.burst || null });   // a round that bursts, like the NOVA CANNON's
   if (sig) {
@@ -858,26 +876,38 @@ function updateWingmen(dt) {
       if (w.base === allyOut && w.ph !== "out") allyUsed = allyShare(w);   // sent home early: a shorter recharge
       wingLeave(w);
     }
-    // b87: it flies like your ship: a nose that turns at most A.turn rad/s toward where it wants to go (the
-    // push away from anything in its way bent in), thrust along the nose, and A.grip: how fast its drift
-    // lines up with the nose (lower = more slide). Sharp turns and close calls ease the throttle.
+    // it flies like your ship: a nose that turns at most A.turn rad/s toward where it wants to go (the push away from
+    // anything in its way bent in) and thrust along the nose. In a fight (wingFight) it keeps its drift: the engine adds
+    // speed along the nose, and A.fight.grip bleeds off the sideways part. Else A.grip lines the drift up with the
+    // nose, and sharp turns and close calls ease the throttle.
     const G = wingGoal(w, A, dt), wrapped = w.ph === "hunt";
     // how opened up it is: 0 flying in, up to 1 over A.enterEase s of hunting
     if (wrapped && w.ease < 1) w.ease = Math.min(1, w.ease + dt / A.enterEase);
     const open = w.ease * w.ease * (3 - 2 * w.ease);
     const top = (A.speed + S().topSpeed * A.follow) * (w.ph === "out" ? A.leaveMul : A.enterMul + (1 - A.enterMul) * open);
-    let gx = wrapped ? wdx(G.x - w.x) : G.x - w.x, gy = wrapped ? wdy(G.y - w.y) : G.y - w.y;
-    const gl = Math.hypot(gx, gy) || 1;
     const [ax0, ay0] = wingAvoid(w, A), av = Math.hypot(ax0, ay0) / A.avoid.push;
     const ax = ax0 / A.avoid.push, ay = ay0 / A.avoid.push, keep = 1 - Math.min(0.85, av);
-    const want = Math.atan2(gx / gl * keep + ax * 1.6, -(gy / gl * keep + ay * 1.6));
+    let gx, gy;
+    if (G) { gx = wrapped ? wdx(G.x - w.x) : G.x - w.x; gy = wrapped ? wdy(G.y - w.y) : G.y - w.y; }
+    else { const h = wingFight(w, A, dt, av); gx = Math.sin(h); gy = -Math.cos(h); }
+    const gl = Math.hypot(gx, gy) || 1, glide = !G && w.glide > 0;
+    const want = glide ? Math.atan2(gx, -gy) : Math.atan2(gx / gl * keep + ax * 1.6, -(gy / gl * keep + ay * 1.6));
     const turn = angTo(w.a, want);
     const rate = A.turn * (w.ph === "out" ? 1 : A.enterTurn + (1 - A.enterTurn) * Math.max(open, Math.min(1, av * 2)));   // it can always turn hard to dodge
     w.a += clamp(turn, -rate * dt, rate * dt);
-    const thr = clamp(1 - Math.max(0, Math.abs(turn) - 0.8) * 0.5 - Math.min(0.5, av * 0.4), 0.35, 1);
-    const sp0 = Math.hypot(w.vx, w.vy), sp = sp0 + clamp(top * thr - sp0, -A.accel * dt, A.accel * dt);
-    const k = Math.min(1, A.grip * dt), hx = Math.sin(w.a) * sp, hy = -Math.cos(w.a) * sp;
-    w.vx += (hx - w.vx) * k; w.vy += (hy - w.vy) * k;
+    let thr;
+    if (G) {
+      thr = clamp(1 - Math.max(0, Math.abs(turn) - 0.8) * 0.5 - Math.min(0.5, av * 0.4), 0.35, 1);
+      const sp0 = Math.hypot(w.vx, w.vy), sp = sp0 + clamp(top * thr - sp0, -A.accel * dt, A.accel * dt);
+      const k = Math.min(1, A.grip * dt), hx = Math.sin(w.a) * sp, hy = -Math.cos(w.a) * sp;
+      w.vx += (hx - w.vx) * k; w.vy += (hy - w.vy) * k;
+    } else {
+      const F = A.fight, nx = Math.sin(w.a), ny = -Math.cos(w.a), ahead = w.vx * nx + w.vy * ny;
+      const far = wdist(w.x, w.y, w.tgt.x, w.tgt === boss ? boss.y : wrapY(w.tgt.y)) > A.range * 1.2;   // a long way to go: it may fly faster
+      thr = glide || Math.abs(turn) > 1.2 || ahead > F.speed * (far ? F.chase : 1) ? 0 : 1;
+      const slip = glide ? 0 : 1 - Math.exp(-F.grip * dt), drag = Math.exp(-F.drag * dt), push = F.push * thr * dt;
+      w.vx = (w.vx - (w.vx - nx * ahead) * slip) * drag + nx * push; w.vy = (w.vy - (w.vy - ny * ahead) * slip) * drag + ny * push;
+    }
     w.x += w.vx * dt; w.y += w.vy * dt;
     if (wrapped) { w.x = wrapX(w.x); w.y = wrapY(w.y); }
     else if (w.ph === "in" && wingOnScreen(w, -2 - A.r)) w.ph = "hunt";            // fully on the screen: it wraps like you now
@@ -896,7 +926,7 @@ function updateWingmen(dt) {
 // through the wormhole with you (game/wormhole.js). wingBoard: the trip starts, only those still with you come along
 function wingBoard() {
   wingmen = wingmen.filter(w => !w.gone && w.ph !== "out");
-  for (const w of wingmen) { w.sx = w.x; w.sy = w.y; w.ph = "hunt"; w.tgt = null; w.brk = 0; }
+  for (const w of wingmen) { w.sx = w.x; w.sy = w.y; w.ph = "hunt"; w.tgt = null; w.glide = 0; }
 }
 // one frame of the trip: into the mouth behind you, then out of the far one at your side. done: the wave starts
 function wingTrip(done) {
