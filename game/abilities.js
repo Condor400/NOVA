@@ -439,7 +439,8 @@ function updateLance(dt) {
 // arc (b29): an ARC FIELD around the ship for secs. Every raider shot that enters radius is
 // zapped, and every gap seconds lightning leaps from the ship to the nearest target within
 // aimRadius, then on to the next within jumpRadius, up to `links` (relays, pylons and other
-// enemies before meteors). Raiders take weapon power, meteors break one size, a boss takes
+// enemies before meteors). Big meteors are left alone, so the cover from a superflare stays (the
+// Maw's meal is still pushed). Raiders take weapon power, medium meteors break, a boss takes
 // bossDamage (bossHits per field). shield: casting it raises the ship's shield if it is down.
 let arcField = null, arcFxs = [];                  // arcFxs: the bolts being drawn ({ pts: [[x, y]...], t, life, thin })
 function arcNext(x, y, R, hit, noBoss) {
@@ -451,7 +452,7 @@ function arcNext(x, y, R, hit, noBoss) {
   const al = alphaAb(); if (!noBoss && al) near(al, al.x, al.y, al.D.r, "alpha");
   if (!noBoss && boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y, bossDef().h, "boss");
   if (best) return best;
-  for (const r of rocks) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2, "rock", r.meal ? 40 : 0);
+  for (const r of rocks) if (r.meal || !isBigRock(r.size)) near(r, r.x, r.y, ROCK_SIZES[r.size] / 2, "rock", r.meal ? 40 : 0);
   return best;
 }
 function useArc(A) {
