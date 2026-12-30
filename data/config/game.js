@@ -93,7 +93,7 @@ Object.assign(NOVA_CONFIG, {
 		c: 500,
 		dragLin: 0.15,
 		dragQuad: 0.007,
-		mass: { light: 0.9, standard: 1.1, heavy: 1.3 }, // by hull class (shipIds); ships[].mass overrides
+		mass: { light: 1.1, standard: 1.25, heavy: 1.5 }, // by hull class (shipIds); ships[].mass overrides
 	},
 
 	player: {
