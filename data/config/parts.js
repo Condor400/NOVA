@@ -58,7 +58,7 @@ const SHIP_PARTS = {
 	// THE PARTS, by ship and slot, the standard one first. Ids are unique across ships. Every pilot owns the standard parts.
 	// Every part of a slot is worth the same, so any fit of the same levels adds up to the same total: 100 points at level 5.
 	//   a point   1% thrust, top speed or turning; 2% range, less drag, fuel, chain or recharge; half a compact step. novac or pierce: 10, gemluck: 2.5;
-	//             1% lighter (mass: -1). So a heavy part has less of a weakness, and a light one more
+	//             0.0125 lighter (mass: -0.05 is 4). So a heavy part has less of a weakness, and a light one more
 	//   level 1   0 points: a standard part adds nothing, the others take away as much as they add
 	//   a level   nose 3, core 3, wings 6, engine 6, guns 2. The mounts' extra shots (at) are the same on every mount, and not counted
 	//   level 2   a core adds 20 once (at): an orbiter slot is 10, and what is left goes into thrust and top speed. The Condor's cores
@@ -66,7 +66,7 @@ const SHIP_PARTS = {
 	//   legend    25 points more, with no weakness. The Nova Bolt (bolt) counts as those 25
 	//   shape     a part's pixels change the hitbox too: 0.1 px bigger = -2 points, which compact evens out
 	//   boons   what it adds at level 1, in boon levels (data/config/stats.js); a standard part adds nothing yet
-	//   mass    how much heavier (or lighter, below 0) it makes the ship, in % of its frame's mass (physics.mass, data/config/game.js).
+	//   mass    added to the ship's own mass (physics.mass, data/config/game.js); below 0 makes it lighter. A flat number, the same on any ship: 0.05 is 0.05.
 	//           A heavy ship picks up speed, brakes and changes direction slower, and coasts further; top speed and turning
 	//           stay the same. Left out: 0, as on every standard part and main gun. It doesn't change with the part's level
 	//   grow    boon levels added by each level after the first; without it the part has no levels
@@ -90,18 +90,18 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "nose_needle", slot: "nose", name: "NEEDLE",
-				mass: -2, boons: { range: 16, velocity: -10 }, grow: { range: 2, gyro: 2 },
+				mass: -0.03, boons: { range: 16, velocity: -10 }, grow: { range: 2, gyro: 2 },
 				guides: { noseStripe: [6, 3] }
 			},
 			{
 				id: "nose_hammer", slot: "nose", name: "HAMMER",
-				mass: 4, boons: { chain: 20, range: -12, compact: 3 }, grow: { engine: 2, velocity: 1 },
+				mass: 0.05, boons: { chain: 20, range: -12, compact: 3 }, grow: { engine: 2, velocity: 1 },
 				guides: { noseStripe: [1, 8] }
 			},
 			{
 				id: "nose_wraith", slot: "nose", name: "WRAITH", legend: "hull_glider",
 				about: "DEEP-FIELD SCANNER",
-				mass: -2, boons: { range: 20, gyro: 8, gemluck: 2, compact: 1 }, grow: { range: 2, gyro: 2 },
+				mass: -0.03, boons: { range: 20, gyro: 8, gemluck: 2, compact: 1 }, grow: { range: 2, gyro: 2 },
 				guides: { noseStripe: [7, 3] }
 			},
 			{
@@ -110,15 +110,15 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "core_reactor", slot: "core", name: "REACTOR",
-				mass: 1, boons: { engine: 10, range: -18 }, grow: { engine: 2, velocity: 1 }, at: { 2: { engine: 10, velocity: 10 } }
+				mass: 0.01, boons: { engine: 10, range: -18 }, grow: { engine: 2, velocity: 1 }, at: { 2: { engine: 10, velocity: 10 } }
 			},
 			{
 				id: "core_charged", slot: "core", name: "CHARGED",
-				mass: 2, boons: { novac: 1, velocity: -8 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 2 } }
+				mass: 0.03, boons: { novac: 1, velocity: -8 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 2 } }
 			},
 			{
 				id: "core_plated", slot: "core", name: "PLATED",
-				mass: 4, boons: { compact: 5, velocity: -6 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 2 } }
+				mass: 0.05, boons: { compact: 5, velocity: -6 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 2 } }
 			},
 			{
 				id: "core_pulse", slot: "core", name: "PULSE", legend: "hull_wisp",
@@ -138,26 +138,26 @@ const SHIP_PARTS = {
 			{
 				id: "wings_delta", slot: "wings", name: "DELTA",
 				bolts: 1,
-				mass: -4, boons: { velocity: 10, gyro: -14, compact: 1 }, grow: { velocity: 3, engine: 3 },
+				mass: -0.05, boons: { velocity: 10, gyro: -14, compact: 1 }, grow: { velocity: 3, engine: 3 },
 				guides: { edge: [[5, 9], [13, 19]], wing: [6, 13], tail: 19 }
 			},
 			{
 				id: "wings_strike", slot: "wings", name: "STRIKE",
 				bolts: 1,
-				mass: 3, boons: { gyro: 10, engine: 2, velocity: -9, compact: 3 }, grow: { engine: 4, velocity: 2 },
+				mass: 0.04, boons: { gyro: 10, engine: 2, velocity: -9, compact: 3 }, grow: { engine: 4, velocity: 2 },
 				guides: { edge: [[5, 9], [6, 9], [12, 14], [13, 15]], wing: [6, 13], tail: 19 }
 			},
 			{
 				id: "wings_stealth", slot: "wings", name: "STEALTH",
 				bolts: 2,
-				mass: -2, boons: { glide: 16, gyro: -10 }, grow: { gyro: 3, velocity: 3 },
+				mass: -0.03, boons: { glide: 16, gyro: -10 }, grow: { gyro: 3, velocity: 3 },
 				guides: { edge: [[5, 11], [12, 16], [13, 17]], wing: [6, 13], tail: 18 }
 			},
 			{
 				id: "wings_harbinger", slot: "wings", name: "HARBINGER", legend: "hull_harbinger",
 				bolts: 2,
 				about: "PHASE VANES",
-				mass: -2, boons: { gyro: 15, glide: 16, compact: -1 }, grow: { gyro: 4, velocity: 2 },
+				mass: -0.03, boons: { gyro: 15, glide: 16, compact: -1 }, grow: { gyro: 4, velocity: 2 },
 				guides: { edge: [[6, 14], [8, 13], [13, 9]], wing: [6, 13], tail: 19, wingStripes: [2, 5] }
 			},
 			{
@@ -166,18 +166,18 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "engine_twin", slot: "engine", name: "TWIN",
-				mass: 3, boons: { engine: 12, fuel: -18 }, grow: { engine: 3, velocity: 3 },
+				mass: 0.04, boons: { engine: 12, fuel: -18 }, grow: { engine: 3, velocity: 3 },
 				guides: { tailStripe: [19, 5] }
 			},
 			{
 				id: "engine_long", slot: "engine", name: "LONG TAIL",
-				mass: 2, boons: { fuel: 12, engine: -4 }, grow: { velocity: 4, engine: 2 },
+				mass: 0.03, boons: { fuel: 12, engine: -4 }, grow: { velocity: 4, engine: 2 },
 				guides: { tailStripe: [19, 5] }
 			},
 			{
 				id: "engine_comet", slot: "engine", name: "COMET", legend: "hull_dart",
 				about: "COMET DRIVE",
-				mass: -3, boons: { engine: 15, velocity: 7, compact: 1 }, grow: { engine: 3, velocity: 3 },
+				mass: -0.04, boons: { engine: 15, velocity: 7, compact: 1 }, grow: { engine: 3, velocity: 3 },
 				guides: { tailStripe: [19, 3] }
 			},
 			{
@@ -186,12 +186,12 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "guns_close", slot: "guns", name: "CLOSE TWIN",
-				mass: 1, boons: { gyro: 8, range: -14 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { gyro: 8, range: -14 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 2
 			},
 			{
 				id: "guns_wing", slot: "guns", name: "WING TWIN",
-				mass: 1, boons: { range: 16, gyro: -7 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { range: 16, gyro: -7 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 3
 			},
 			{
@@ -225,18 +225,18 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_nose_lance", slot: "nose", name: "LANCE",
-				mass: 1, boons: { range: 20, velocity: -9, compact: 1 }, grow: { range: 2, gyro: 2 },
+				mass: 0.01, boons: { range: 20, velocity: -9, compact: 1 }, grow: { range: 2, gyro: 2 },
 				guides: { noseStripe: [8, 4] }
 			},
 			{
 				id: "condor_nose_crusher", slot: "nose", name: "RAM",
-				mass: 4, boons: { chain: 20, range: -12, compact: 2 }, grow: { engine: 2, gyro: 1 },
+				mass: 0.05, boons: { chain: 20, range: -12, compact: 2 }, grow: { engine: 2, gyro: 1 },
 				guides: { noseStripe: [4, 8] }
 			},
 			{
 				id: "condor_nose_wraith", slot: "nose", name: "WRAITH", legend: "hull_glider",
 				about: "DEEP-FIELD SCANNER",
-				mass: -2, boons: { range: 20, gyro: 8, gemluck: 2, compact: 2 }, grow: { range: 2, gyro: 2 },
+				mass: -0.03, boons: { range: 20, gyro: 8, gemluck: 2, compact: 2 }, grow: { range: 2, gyro: 2 },
 				guides: { noseStripe: [8, 4] }
 			},
 			{
@@ -245,15 +245,15 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_core_reactor", slot: "core", name: "REACTOR",
-				mass: 1, boons: { engine: 10, range: -18 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 1, engine: 10, velocity: 10 } }
+				mass: 0.01, boons: { engine: 10, range: -18 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 1, engine: 10, velocity: 10 } }
 			},
 			{
 				id: "condor_core_magazine", slot: "core", name: "MAGAZINE",
-				mass: 2, boons: { novac: 1, velocity: -8 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 3 } }
+				mass: 0.03, boons: { novac: 1, velocity: -8 }, grow: { engine: 2, velocity: 1 }, at: { 2: { orbslot: 3 } }
 			},
 			{
 				id: "condor_core_citadel", slot: "core", name: "CITADEL",
-				mass: 4, boons: { compact: 5, velocity: -6 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 3 } }
+				mass: 0.05, boons: { compact: 5, velocity: -6 }, grow: { engine: 2, gyro: 1 }, at: { 2: { orbslot: 3 } }
 			},
 			{
 				id: "condor_core_pulse", slot: "core", name: "PULSE", legend: "hull_wisp",
@@ -273,26 +273,26 @@ const SHIP_PARTS = {
 			{
 				id: "condor_wings_delta", slot: "wings", name: "DELTA",
 				bolts: 2,
-				mass: -4, boons: { velocity: 10, gyro: -14, compact: 1 }, grow: { velocity: 3, engine: 3 },
+				mass: -0.05, boons: { velocity: 10, gyro: -14, compact: 1 }, grow: { velocity: 3, engine: 3 },
 				guides: { edge: [[6, 12], [19, 31]], wing: [6, 19], tail: 32 }
 			},
 			{
 				id: "condor_wings_talon", slot: "wings", name: "TALON",
 				bolts: 2,
-				mass: 3, boons: { gyro: 7, engine: 5, velocity: -9, compact: 1 }, grow: { engine: 4, velocity: 2 },
+				mass: 0.04, boons: { gyro: 7, engine: 5, velocity: -9, compact: 1 }, grow: { engine: 4, velocity: 2 },
 				guides: { edge: [[8, 18], [16, 24]], wing: [9, 16], tip: 17, tail: 29 }
 			},
 			{
 				id: "condor_wings_broad", slot: "wings", name: "BROAD",
 				bolts: 4,
-				mass: 2, boons: { glide: 16, velocity: -6, compact: -1 }, grow: { gyro: 3, engine: 2, velocity: 1 },
+				mass: 0.03, boons: { glide: 16, velocity: -6, compact: -1 }, grow: { gyro: 3, engine: 2, velocity: 1 },
 				guides: { edge: [[8, 15], [19, 18]], wing: [9, 17], tail: 27, wingStripes: [2, 6] }
 			},
 			{
 				id: "condor_wings_harbinger", slot: "wings", name: "HARBINGER", legend: "hull_harbinger",
 				bolts: 4,
 				about: "PHASE VANES",
-				mass: -2, boons: { gyro: 15, glide: 16, compact: -3 }, grow: { gyro: 4, velocity: 2 },
+				mass: -0.03, boons: { gyro: 15, glide: 16, compact: -3 }, grow: { gyro: 4, velocity: 2 },
 				guides: { edge: [[7, 21], [11, 18], [19, 10]], wing: [7, 19], tip: 15, tail: 29, wingStripes: [3, 7] }
 			},
 			{
@@ -301,18 +301,18 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_engine_twin", slot: "engine", name: "TWIN",
-				mass: 3, boons: { engine: 12, fuel: -18 }, grow: { engine: 3, velocity: 3 },
+				mass: 0.04, boons: { engine: 12, fuel: -18 }, grow: { engine: 3, velocity: 3 },
 				guides: { tailStripe: [27, 8] }
 			},
 			{
 				id: "condor_engine_haul", slot: "engine", name: "LONG HAUL",
-				mass: 2, boons: { fuel: 12, engine: -4, compact: 2 }, grow: { velocity: 4, engine: 2 },
+				mass: 0.03, boons: { fuel: 12, engine: -4, compact: 2 }, grow: { velocity: 4, engine: 2 },
 				guides: { tailStripe: [29, 9] }
 			},
 			{
 				id: "condor_engine_comet", slot: "engine", name: "COMET", legend: "hull_dart",
 				about: "COMET DRIVE",
-				mass: -3, boons: { engine: 15, velocity: 7, compact: 1 }, grow: { engine: 3, velocity: 3 },
+				mass: -0.04, boons: { engine: 15, velocity: 7, compact: 1 }, grow: { engine: 3, velocity: 3 },
 				guides: { tailStripe: [26, 4] }
 			},
 			{
@@ -321,12 +321,12 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_guns_close", slot: "guns", name: "CLOSE TWIN",
-				mass: 1, boons: { gyro: 8, range: -14 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { gyro: 8, range: -14 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 3
 			},
 			{
 				id: "condor_guns_wing", slot: "guns", name: "WING TWIN",
-				mass: 1, boons: { range: 16, gyro: -7 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { range: 16, gyro: -7 }, grow: { range: 2, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
 				gunAt: 5
 			},
 			{

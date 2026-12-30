@@ -81,8 +81,8 @@ function fitBoons(fit) {
 }
 
 // a ship's mass (CFG.physics): its frame's, and what its parts add to it or take away
-const fitMass = fit => 1 + Object.values(fit || {}).reduce((sum, [id]) => sum + (FIT_PART[id].mass || 0), 0) / 100;
-const massOf = (h, fit = shipFit(h)) => (h.mass || CFG.physics.mass[h.hull] || 1) * fitMass(fit);
+const fitMass = fit => Object.values(fit || {}).reduce((sum, [id]) => sum + (FIT_PART[id].mass || 0), 0);
+const massOf = (h, fit = shipFit(h)) => (h.mass || CFG.physics.mass[h.hull] || 1) + fitMass(fit);
 // how many signature bolts ship h saves up: what its wings hold, else its own number. 1: carried under the frame, not drawn
 const boltStack = (h, fit = shipFit(h)) => Math.max(1, fit && FIT_PART[fit.wings[0]].bolts || h.bolts || CFG.sigMeter.stack);
 // The main gun a ship flies with. A fitted gun reads everything from its entry in WEAPONS, but its signature bolt is the ship's own, or that of a part with `bolt`.
@@ -292,7 +292,8 @@ function partCompare() {
     if (a !== b || gun || most) rows.push([SHIP_PARTS.stats[s].name + (most ? " (MAX)" : ""), held ? null : a, b, a === b ? null : a === "YES" ? false : b === "YES" || parseFloat(b) > parseFloat(a) !== !!SHIP_PARTS.stats[s].low]);
   }
   const m0 = massOf(h, from0).toFixed(2), m1 = massOf(h, next).toFixed(2);
-  if (m0 !== m1) rows.push(["MASS", held ? null : m0, m1, +m1 < +m0]);
+  const own = FIT_PART[id].mass || 0;                         // what this part itself adds, after the name
+  if (m0 !== m1 || own) rows.push(["MASS" + (own ? " (" + (own > 0 ? "+" : "") + own.toFixed(2) + ")" : ""), held ? null : m0, m1, m0 === m1 ? null : +m1 < +m0]);
   if (partSlot === "wings") { const a = boltStack(h, from0), b = boltStack(h, next); rows.push(["BOLTS HELD", held ? null : String(a), String(b), a === b ? null : b > a]); }
   const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);
   return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !lv ? "COSTS " + partPrice(id) + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
