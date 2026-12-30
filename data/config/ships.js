@@ -32,6 +32,7 @@ Object.assign(NOVA_CONFIG, {
 	// Its one-line summary is in shipLines and its story in shipLore (text.js), by ship id.
 	//   bolts     signature bolts it can save up (left out: sigMeter.stack, weapons.js). With 1 it hangs under the frame and no
 	//             missiles show. The SPARROW and CONDOR have what their wings hold (data/config/parts.js); boltGap: least seconds between launching two
+	//   boltCut   how much shorter its wing missiles are drawn, in fine dots (3 to a game pixel), so less of them sticks out
 	//   boltHeavy false = its signature bolts leave out the gun's extra damage to bosses and elites (heavyDmg), whatever
 	//             gun it has; its rounds keep it
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
@@ -66,6 +67,7 @@ Object.assign(NOVA_CONFIG, {
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }, { id: "wingPrime", part: ["hull_arrow", "beacon"] }],
 			boons: { barrel: 1, shield: 1, fuel: 30, refill: 30 },
+			boltCut: 4,
 			sprite: "ship_sparrow9"
 		},
 

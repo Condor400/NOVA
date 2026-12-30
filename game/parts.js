@@ -146,7 +146,7 @@ function drawMounts(h, fit, x, y, k, under) {
   const w = shipGun(h, fit), racks = wingRacks(h, fit), hidden = boltStack(h, fit) < 2, rows = fitArt(fit).plain, half = (rows.length - 1) / 2;
   if (under) {
     if (w.charged) for (const m of hidden ? [{ x: half + 3, y: 0 }] : racks) {       // a single bolt is under the frame: shown beside the ship
-      const img = rackSprite(m, w.charged.look, 0), s = img.width / img.fine * k;
+      const img = rackSprite(m, w.charged.look, 0, h.boltCut), s = img.width / img.fine * k;
       ctx.drawImage(img, snap(x - s / 2), snap(y - s / 2), s, s);
     }
     return;
