@@ -78,8 +78,8 @@ const SHIP_PARTS = {
 	//   weapon  a main gun (an id in weapons, data/config/weapons.js) flown instead of the ship's own. The ship keeps its own
 	//           signature bolt, at its own speed and reach. NOVA LAUNCHER is left out: it fires nothing but signature bolts.
 	//   about   what the numbers don't show, for the page
-	//   bolts   on wings: the signature bolts the ship can save up, not counted in the points: they load at the same rate, more only
-	//           lets you launch more at once. With 1 it hangs under the frame, and no missiles show
+	//   bolts   on the CONDOR's wings: the signature bolts it can save up, not counted in the points: they load at the same rate, more only
+	//           lets you launch more at once. The SPARROW always holds 1 (its bolts in ships.js), whatever is fitted
 	//   gunAt   rounds leave from two guns on the wings' front edge, this many pixels out from the center line; [a, b]: four. No guns show
 	//   bolt    the ship fires this gun's signature bolt (an id in weapons, data/config/weapons.js) instead of its own, with any main gun
 	//   legend  a LEGENDARY part, made from this ship (its id): it can be bought once you have flown that ship from wave 1
@@ -135,30 +135,25 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "wings_standard", slot: "wings", name: "STANDARD", standard: true,
-				bolts: 2,
 				grow: { gyro: 4, velocity: 1 }
 			},
 			{
 				id: "wings_delta", slot: "wings", name: "DELTA",
-				bolts: 1,
 				mass: -0.05, boons: { velocity: 5, gyro: -15, compact: 1 }, grow: { velocity: 2, gyro: 1, engine: 1 },
 				guides: { edge: [[5, 9], [13, 19]], wing: [6, 13], tail: 19 }
 			},
 			{
 				id: "wings_strike", slot: "wings", name: "STRIKE",
-				bolts: 1,
 				mass: 0.04, boons: { gyro: 10, engine: 4, velocity: -5, compact: 3 }, grow: { engine: 4, velocity: 1 },
 				guides: { edge: [[5, 9], [6, 9], [12, 14], [13, 15]], wing: [6, 13], tail: 19 }
 			},
 			{
 				id: "wings_stealth", slot: "wings", name: "STEALTH",
-				bolts: 2,
 				mass: -0.03, boons: { glide: 9, gyro: -12 }, grow: { gyro: 2, velocity: 2 },
 				guides: { edge: [[5, 11], [12, 16], [13, 17]], wing: [6, 13], tail: 18 }
 			},
 			{
 				id: "wings_harbinger", slot: "wings", name: "HARBINGER", legend: "hull_harbinger",
-				bolts: 2,
 				about: "PHASE VANES",
 				mass: -0.03, boons: { gyro: 10, glide: 12, compact: -1 }, grow: { gyro: 4, velocity: 1 },
 				guides: { edge: [[6, 14], [8, 13], [13, 9]], wing: [6, 13], tail: 19, wingStripes: [2, 5] }
