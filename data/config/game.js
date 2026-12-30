@@ -20,8 +20,8 @@ Object.assign(NOVA_CONFIG, {
 
 	// Duo inner display: use this scale when the window's short side
 	// falls within duoScreen (screen points). Rechecked on resize.
-	// For crisp pixels on 3x displays, use multiples of 1/3.
-	pixelScaleDuo: 5 / 3,
+	// Lower = smaller ships and a bigger field.
+	pixelScaleDuo: 1.5,
 	duoScreen: { shortMin: 560, shortMax: 760 }, // window short side, points
 
 	// Phones and the Duo outer display: use this scale when the window's

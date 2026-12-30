@@ -370,7 +370,7 @@ const ENEMY_DATA = {
     // r is its body: what rams you and what a meteor stops. hitPad: px wider for your shots, so its mandibles and shoulders count.
     stalker: { name: "THE STALKER", arrive: "stalkerArrive", col: ["#ff6a2a", "#a83a12", "#ffc8a0"],
       // easy: numbers it uses instead on its first visit (before any dive) on a small field, under fieldMax phone fields
-      // (the Duo is about 1.4 to 1.7, an iPad about 4)
+      // (the Duo is about 1.8, an iPad about 2.7)
       easy: { fieldMax: 2, tell: 1, rageTell: 0.85, lunge: 240 },
       flee: { sound: "stalkerVanish", flicker: 0.8, secs: 1.5, drift: 55 },
       hp: 12, hpStep: 4, r: 6, hitPad: 1, enter: 150, points: 2000, gems: 1, xp: 15, barY: 0.6,
