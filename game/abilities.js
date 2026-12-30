@@ -974,16 +974,17 @@ function drawWingmen(p) {
 
 // ---------- HOLO DECOY (type decoy) ----------
 // A hologram of your ship stays where you were (drifting on A.carry x your speed, slowing by A.drag /s)
-// for A.secs. While it is out the aliens (updateEnemy), the alphas (updateAlpha) and the boss's aimed guns
+// until its hp is gone. While it is out the aliens (updateEnemy), the alphas (updateAlpha) and the boss's aimed guns
 // (bossAim) see it as your ship: main.js runs them inside asDecoy(), which puts your ship's position,
 // speed and heading where the decoy is, and puts them back after. Real hits still check your real ship.
-// It soaks up A.hp alien shots, then bursts (or when its time is up) as a mini nova.
+// It has no clock: every alien shot that hits it takes 1 of its A.hp, and every alien, alpha, boss or thrown meteor
+// touching it takes A.ramHits each A.ramGap s. With none left it bursts as a mini nova. It is also gone when the wave ends.
 let decoy = null, decoySave = null;
 const realShip = () => decoySave || ship;                 // your ship's real position, even inside asDecoy()
 const aimPt = () => decoy && ship && ship.alive ? decoy : ship;   // what alien guns aim at
 function useDecoy(A) {
   if (!ship) return false;
-  decoy = { A, x: ship.x, y: ship.y, vx: ship.vx * A.carry, vy: ship.vy * A.carry, a: ship.a, t: A.secs, hp: A.hp, flash: 0,
+  decoy = { A, x: ship.x, y: ship.y, vx: ship.vx * A.carry, vy: ship.vy * A.carry, a: ship.a, hp: A.hp, max: A.hp, flash: 0, rams: new Map(),
     blast: { id: A.id, radius: A.radius, secs: A.blastSecs, push: A.push, bossDamage: A.bossDamage, blastSound: A.blastSound } };
   explode(ship.x, ship.y, "#7fe0ff", 10, 35);
 }
@@ -1013,7 +1014,6 @@ function updateDecoy(dt) {
   const D = decoy;
   if (!D) return;
   if (!ship || !fieldLive() || paths || slide) { decoy = null; return; }
-  D.t -= dt;
   if (D.flash > 0) D.flash -= dt;
   const k = Math.exp(-D.A.drag * dt);
   D.vx *= k; D.vy *= k;
@@ -1021,12 +1021,32 @@ function updateDecoy(dt) {
   for (const q of eshots) if (q.life > 0 && wdist(q.x, q.y, D.x, D.y) < 5 + (q.big || 0) * 0.5) {
     q.life = 0; D.hp--; D.flash = 0.15; explode(q.x, q.y, "#7fe0ff", 5, 30); sfx.beamHit();
   }
-  if (D.t <= 0 || D.hp <= 0) decoyPop();
+  // what flies into it: each attacker counts again after ramGap s
+  const r = shipR(), ram = o => {
+    if ((D.rams.get(o) || 0) > time) return;
+    D.rams.set(o, time + D.A.ramGap);
+    D.hp -= D.A.ramHits; D.flash = 0.15; explode(D.x, D.y, "#7fe0ff", 6, 35); sfx.beamHit();
+  };
+  for (const e of raiders) if (raiderSafe(e) && !raiderDef(e.kind).harmless && wdist(e.x, e.y, D.x, D.y) < enemyRadius(e) + r - 1) ram(e);
+  for (const g of alphaList()) if (g.in && wdist(g.x, g.y, D.x, D.y) < g.D.r + r - 1) ram(g);
+  for (const o of rocks) if (o.spat > 0 && wdist(o.x, o.y, D.x, D.y) < ROCK_SIZES[o.size] / 2 + r - 1) ram(o);   // a meteor thrown at it
+  if (boss && boss.entered) {                      // its hull, and what its touch() adds (a roar, a dash, a wire), tried where the decoy is
+    const reach = (BOSS_AI[boss.kind] || {}).touch;
+    if (!(boss.grace > 0) && bossRect(D.x, D.y, r + CFG.hits.bossShip) || reach && asDecoy(() => reach(boss, r))) ram(boss);
+  }
+  if (D.hp <= 0) decoyPop();
+}
+// a small hp bar under a decoy, once it has been hit; red for its last quarter
+function decoyBar(D) {
+  if (D.hp >= D.max) return;
+  const f = clamp(D.hp / D.max, 0, 1), w = 14, x = Math.round(D.x - w / 2), y = Math.round(D.y + 11) + TOP;
+  ctx.fillStyle = "#333333"; ctx.fillRect(x, y, w, 1);
+  ctx.fillStyle = f <= 0.25 ? "#ff3048" : "#7fe0ff"; ctx.fillRect(x, y, Math.max(1, Math.round(w * f)), 1);
 }
 function drawDecoy(p) {
   const D = decoy;
   if (!D) return;
-  const end = D.t < 1.2, blink = Math.floor(time * (end ? 16 : 8)) % 2;
+  const end = D.hp <= D.max * 0.25, blink = Math.floor(time * (end ? 16 : 8)) % 2;
   ctx.globalAlpha = D.flash > 0 ? 0.9 : 0.35 + 0.2 * blink;
   const jx = Math.floor(time * 20) % 7 === 0 ? 1 : 0;      // a hologram's glitch now and then
   drawWrapped(shipSprite(p, D.a, null, null, true), D.x + jx, D.y);
@@ -1038,6 +1058,7 @@ function drawDecoy(p) {
     glowRing(D.x, D.y, 8 + 40 * f, "#7fe0ff", 0.8 * (1 - f), 5);
   }
   ctx.globalAlpha = 1;
+  decoyBar(D);
 }
 
 // ---------- STASIS FIELD (type stasis) ----------

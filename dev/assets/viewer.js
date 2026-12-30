@@ -290,7 +290,7 @@
     warp: ["doWarp", "warpBeside", "warpClear", "startMiniNova", "updateMiniNovas"],
     custom: ["addAbility", "useCustom", "updateCustomFx", "drawCustomFx"],
     wing: ["useWing", "wingHunt", "wingGoal", "wingKeep", "wingFight", "wingLead", "wingAvoid", "wingTarget", "wingShoot", "wingTouch", "wingHit", "wingLeave", "updateWingmen", "updateAlly", "drawWingmen"],
-    decoy: ["useDecoy", "asDecoy", "hurtReal", "decoyPop", "updateDecoy", "drawDecoy"],
+    decoy: ["useDecoy", "asDecoy", "hurtReal", "decoyPop", "updateDecoy", "decoyBar", "drawDecoy"],
     stasis: ["useStasis", "stasisCatch", "stasisRelease", "updateStasis", "drawStasis"],
     overdrive: ["useOverdrive", "updateOverdrive", "drawOverdrive"],
   };

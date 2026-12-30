@@ -985,7 +985,12 @@ function relayDown(e) {
 // a boss shot: aimed, never held back by the raiders' shot limit. b76: a Vetch barb in the boss's own color
 function bossShot(b, a, spd) {
   eshots.push({ x: b.x, y: b.y + 3, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: RAID.shotLife * ENEMY_DATA.bossShotLife, k: "boss", col: b.kind, barb: 1 });
-  return eshots[eshots.length - 1];
+  const q = eshots[eshots.length - 1];
+  if (decoy) {                                     // fired at a Holo Decoy: it flies far enough to reach it, so a far decoy wears down too
+    const dx = wdx(decoy.x - q.x), dy = wdy(decoy.y - q.y);
+    if (Math.abs(angTo(a, Math.atan2(dy, dx))) < 0.1) q.life = Math.max(q.life, Math.hypot(dx, dy) / Math.max(1, spd) + 0.2);
+  }
+  return q;
 }
 // ---------- b76 the shared boss kit: core, plates, tendrils, debris and the break-up ----------
 // where its core is (def.core: px from its center); the heartbeat glow and the deadly tell sit there

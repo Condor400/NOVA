@@ -20,7 +20,7 @@ Object.assign(NOVA_CONFIG, {
 	//   ram     COMET DRIVE: fly unhittable at speed, smashing what you touch (speed, secs, radius, dmg...)
 	//   warp    jump next to an enemy and release a mini nova on landing
 	//   wing    WINGMAN: allied fighters fly in and hunt for secs (count, recharge, speed, avoid, gap, range...)
-	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; it pops as a mini nova (secs, hp, radius...)
+	//   decoy   HOLO DECOY: a hologram the aliens aim at instead of you; out of hp, it pops as a mini nova (hp, radius...)
 	//   stasis  STASIS FIELD: everything inside a bubble freezes in place for secs (radius, grow...)
 	//   overdrive OVERDRIVE: signature bolts from both wings at once, no hits needed, and faster fire for secs (gapMul, boltRate...)
 	// A run flies with ONE ability, picked in the LAUNCH BAY: the ship's starter, or one of its others
@@ -415,23 +415,25 @@ Object.assign(NOVA_CONFIG, {
 		},
 
 		// HOLO DECOY: a hologram of your ship stays behind (drifting on your speed x carry, slowing by drag /s)
-		// for secs. Aliens, alphas and boss guns aim at it and chase it instead of you. It soaks up hp alien
-		// shots, then pops (or when secs run out) as a mini nova: radius/blastSecs/push/bossDamage.
+		// until its hp is gone; it has no clock. Aliens, alphas and boss guns aim at it and chase it instead of you.
+		// Each alien shot that hits it takes 1 hp, and anything ramming it takes ramHits every ramGap s. At 0 it pops
+		// as a mini nova: radius/blastSecs/push/bossDamage. It is also gone when the wave ends.
 		{
 			id: "decoy",
 			price: 3,
 			cores: 1,
-			surge: ["secs", "radius"],
+			surge: ["hp", "radius"],
 			type: "decoy",
 			name: "HOLO DECOY",
 			label: "DECOY",
 			icon: "eye",
 			sound: "holoDecoy",
 			stat: "holo decoy",
-			secs: 22,
 			carry: 0.5,
 			drag: 1.5,
-			hp: 24,
+			hp: 12,
+			ramHits: 2,
+			ramGap: 0.5,
 			radius: 135,
 			blastSecs: 0.45,
 			push: 80,
