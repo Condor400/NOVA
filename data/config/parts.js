@@ -144,7 +144,7 @@ const SHIP_PARTS = {
 			{
 				id: "wings_strike", slot: "wings", name: "STRIKE",
 				bolts: 1,
-				mass: 3, boons: { gyro: 12, velocity: -9, compact: 3 }, grow: { gyro: 2, engine: 2, velocity: 2 },
+				mass: 3, boons: { gyro: 10, engine: 2, velocity: -9, compact: 3 }, grow: { engine: 4, velocity: 2 },
 				guides: { edge: [[5, 9], [6, 9], [12, 14], [13, 15]], wing: [6, 13], tail: 19 }
 			},
 			{
@@ -279,7 +279,7 @@ const SHIP_PARTS = {
 			{
 				id: "condor_wings_talon", slot: "wings", name: "TALON",
 				bolts: 2,
-				mass: 3, boons: { gyro: 12, velocity: -9, compact: 1 }, grow: { gyro: 2, engine: 2, velocity: 2 },
+				mass: 3, boons: { gyro: 7, engine: 5, velocity: -9, compact: 1 }, grow: { engine: 4, velocity: 2 },
 				guides: { edge: [[8, 18], [16, 24]], wing: [9, 16], tip: 17, tail: 29 }
 			},
 			{
