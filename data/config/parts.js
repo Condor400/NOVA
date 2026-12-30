@@ -57,13 +57,13 @@ const SHIP_PARTS = {
 
 	// THE PARTS, by ship and slot, the standard one first. Ids are unique across ships. Every pilot owns the standard parts.
 	// Every part of a slot is worth the same, so any fit of the same levels adds up to the same total: 100 points at level 5.
-	//   a point   0.5% top speed; 1% thrust, turning, range or less drag; 2% fuel, chain or recharge; half a compact step. novac, pierce or orbslot: 10,
+	//   a point   0.5% top speed; 1% thrust, turning, range or less drag; 2% fuel, chain or recharge; half a compact step. novac, pierce or orbslot: 10, a shot on screen (barrel): 4,
 	//             gemluck: 2.5; 0.01 lighter (mass: -0.05 is 5). So a heavy part has less of a weakness, and a light one more
 	//             Range costs this much because the starting guns already reach 200 px, and reach past that is worth more.
 	//             Speed costs this much because the ships are close in speed (110 to 185 px/s): the parts should not add more than that spread
 	//             Keep the usual sets under about +60% thrust: past that every 1% is worth twice as much
 	//   level 1   0 points: a standard part adds nothing, the others take away as much as they add
-	//   a level   nose 3, core 3, wings 6, engine 6, guns 2. The mounts' extra shots (at) are the same on every mount, and not counted
+	//   a level   nose 3, core 3, wings 6, engine 6, guns 2: a mount with an extra shot (at, level 3) gets 1 a level instead, because the shot is 4
 	//   level 2   a core adds 20 once (at): an orbiter slot is 10, and what is left goes into thrust and top speed. The Condor's cores
 	//             all have one slot more, which its heavy frame gets for free
 	//   legend    25 points more, with no weakness. The Nova Bolt (bolt) counts as those 25
@@ -185,28 +185,28 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "guns_standard", slot: "guns", name: "STANDARD", standard: true,
-				grow: { range: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } }
+				grow: { range: 1 }, at: { 3: { barrel: 1 } }
 			},
 			{
 				id: "guns_close", slot: "guns", name: "CLOSE TWIN",
-				mass: 0.01, boons: { gyro: 8, range: -7 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { gyro: 8, range: -7 }, grow: { gyro: 1, engine: 1 },
 				gunAt: 2
 			},
 			{
 				id: "guns_wing", slot: "guns", name: "WING TWIN",
-				mass: 0.01, boons: { range: 9, gyro: -8 }, grow: { range: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { range: 9, gyro: -8 }, grow: { engine: 1 }, at: { 3: { barrel: 1 } },
 				gunAt: 3
 			},
 			{
 				id: "guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
 				about: "FOUR GUNS IN TURN, SHOTS PASS MEDIUM METEORS",
-				boons: { pierce: 1, chain: 30 }, grow: { range: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				boons: { pierce: 1, chain: 30 }, grow: { range: 1 }, at: { 3: { barrel: 1 } },
 				gunAt: [2, 4]
 			},
 			{
 				id: "guns_prime", slot: "guns", name: "PRIME", legend: "hull_arrow", bolt: "nova",
 				about: "ITS SIGNATURE SHOT IS THE NOVA BOLT, WITH ANY MAIN GUN",
-				grow: { range: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } }
+				grow: { range: 1 }, at: { 3: { barrel: 1 } }
 			},
 			{ id: "weapon_autocannon", slot: "weapon", name: "AUTOCANNON", standard: true, about: "+1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
 			{ id: "weapon_rapid", slot: "weapon", name: "RAPID BLASTER", weapon: "rapid", about: "FASTER THAN THE AUTOCANNON, LESS REACH, +1 DAMAGE TO BOSSES AND ELITES, SEEKS" },
@@ -320,28 +320,28 @@ const SHIP_PARTS = {
 			},
 			{
 				id: "condor_guns_standard", slot: "guns", name: "STANDARD", standard: true,
-				grow: { range: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } }
+				grow: { range: 1 }, at: { 3: { barrel: 1 } }
 			},
 			{
 				id: "condor_guns_close", slot: "guns", name: "CLOSE TWIN",
-				mass: 0.01, boons: { gyro: 7, range: -7 }, grow: { gyro: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { gyro: 7, range: -7 }, grow: { gyro: 1, engine: 1 },
 				gunAt: 3
 			},
 			{
 				id: "condor_guns_wing", slot: "guns", name: "WING TWIN",
-				mass: 0.01, boons: { range: 9, gyro: -8 }, grow: { range: 1, engine: 1 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				mass: 0.01, boons: { range: 9, gyro: -8 }, grow: { engine: 1 }, at: { 3: { barrel: 1 } },
 				gunAt: 5
 			},
 			{
 				id: "condor_guns_starforge", slot: "guns", name: "STARFORGE", legend: "hull_hauler",
 				about: "FOUR GUNS IN TURN, SHOTS PASS MEDIUM METEORS",
-				boons: { pierce: 1, chain: 30 }, grow: { range: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } },
+				boons: { pierce: 1, chain: 30 }, grow: { range: 1 }, at: { 3: { barrel: 1 } },
 				gunAt: [3, 5]
 			},
 			{
 				id: "condor_guns_prime", slot: "guns", name: "PRIME", legend: "hull_arrow", bolt: "nova",
 				about: "ITS SIGNATURE SHOT IS THE NOVA BOLT, WITH ANY MAIN GUN",
-				grow: { range: 2 }, at: { 3: { barrel: 1 }, 5: { barrel: 1 } }
+				grow: { range: 1 }, at: { 3: { barrel: 1 } }
 			},
 			{ id: "condor_weapon_siege", slot: "weapon", name: "SIEGE CANNON", standard: true, about: "ROUNDS +1 TO BOSSES AND ELITES, CRUMBLES METEORS, SEEKS" },
 			{ id: "condor_weapon_autocannon", slot: "weapon", name: "AUTOCANNON", weapon: "autocannon", about: "ROUNDS +1 TO BOSSES AND ELITES, SEEKS" },
