@@ -57,12 +57,20 @@ Object.assign(NOVA_CONFIG, {
 	testFlight: { secs: 60, wave: 6, aliens: 8, firstComet: 6, cometGap: 13 },
 	abilities: [
 		// wing: count fighters (default 1) fly in from the screen edge nearest you (spread px apart)
-		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and makes
-		// attack runs at it; with none on screen it loops round a spot escort px ahead of you.
+		// and hunt for secs, then fly out across the nearest edge. Each picks its own alien and fights it
+		// by building up speed, aiming and gliding past; with none on screen it loops round a spot escort px ahead of you.
 		//   recharge   s from when it leaves or is shot down until you can call it again
 		//   sprite / ship  the frame it is drawn as: a sprite, or a hull id (drawn in fleet colors)
 		//   flight     speed px/s top, plus your own top speed x follow; accel px/s/s; turn rad/s; grip (drift;
-		//              lower slides more); attack runs break off breakAt px from the target for breakSecs
+		//              lower slides more). These are for flying in, out and with no alien about
+		//   fight      with a target it takes turns between a run (engine on) and a glide (engine off, nose on the target).
+		//              Run: push px/s/s along the nose up to speed px/s (x chase when far off); grip: how fast it loses
+		//              its sideways drift (/s); drag: speed lost all the time (/s). Its line passes the target margin px
+		//              outside that alien's own fire range, but always between near and far x its own range; closer than
+		//              that it turns away (away: how sharply). Glide: glide [min, max] s, begun at start x speed within
+		//              early x range if its drift keeps the target in range. It ends early below slow px/s, when look s
+		//              on it would be out of range or inside tooNear x that distance, or with something to dodge
+		//              (dodge: how hard the push of avoid must be)
 		//   entrance   flies in at enterMul x speed and enterTurn x turn, then opens up to full over enterEase s
 		//              once on the screen; leaves at leaveMul x speed
 		//   avoid      keeps clear of meteors, aliens, comets, the boss and sector events (look s ahead, margin
@@ -99,18 +107,17 @@ Object.assign(NOVA_CONFIG, {
 			speed: 130,
 			follow: 0.8,
 			accel: 260,
-			turn: 4.2,
+			turn: 5.5,
 			grip: 5,
-			breakAt: 40,
-			breakSecs: 0.7,
 			cone: 0.22,
+			fight: { push: 240, speed: 105, chase: 1.9, grip: 2, drag: 0.3, glide: [1.2, 2.4], slow: 52, margin: 12, near: 0.55, far: 0.82, tooNear: 0.55, look: 0.5, start: 0.6, early: 1.2, dodge: 0.25, away: 1.2 },
 			escort: 45,
 			avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-			gap: 0.34,
-			range: 135,
-			shotSpeed: 270,
+			gap: 0.24,
+			range: 165,
+			shotSpeed: 400,
 			dmg: 1,
-			lead: 0.8,
+			lead: 0.9,
 			look: "wingLaser",
 			hp: 1,
 			shield: 1,
@@ -137,19 +144,18 @@ Object.assign(NOVA_CONFIG, {
 			speed: 120,
 			follow: 0.8,
 			accel: 220,
-			turn: 3.6,
+			turn: 4.8,
 			grip: 4.5,
-			breakAt: 46,
-			breakSecs: 0.8,
 			cone: 0.2,
+			fight: { push: 210, speed: 95, chase: 1.9, grip: 2, drag: 0.3, glide: [1.2, 2.4], slow: 47, margin: 12, near: 0.55, far: 0.82, tooNear: 0.55, look: 0.5, start: 0.6, early: 1.2, dodge: 0.25, away: 1.2 },
 			escort: 50,
 			avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
-			gap: 0.5,
-			range: 170,
-			shotSpeed: 330,
+			gap: 0.38,
+			range: 200,
+			shotSpeed: 440,
 			dmg: 1,
 			splash: 12,
-			lead: 0.8,
+			lead: 0.9,
 			look: "novaPlasma",
 			fx: "novaPlasma",
 			burst: "#b060ff",
@@ -181,18 +187,17 @@ Object.assign(NOVA_CONFIG, {
 			speed: 160,
 			follow: 0.8,
 			accel: 320,
-			turn: 5.2,
+			turn: 6.5,
 			grip: 6,
-			breakAt: 30,
-			breakSecs: 0.55,
 			cone: 0.25,
+			fight: { push: 290, speed: 120, chase: 1.9, grip: 2, drag: 0.3, glide: [1.2, 2.4], slow: 60, margin: 12, near: 0.55, far: 0.82, tooNear: 0.55, look: 0.5, start: 0.6, early: 1.2, dodge: 0.25, away: 1.2 },
 			escort: 40,
 			avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
-			gap: 0.28,
-			range: 100,
-			shotSpeed: 290,
+			gap: 0.2,
+			range: 150,
+			shotSpeed: 400,
 			dmg: 1,
-			lead: 0.8,
+			lead: 0.9,
 			look: "laser",
 			hp: 1,
 			shield: 1,
@@ -221,16 +226,15 @@ Object.assign(NOVA_CONFIG, {
 			speed: 90,
 			follow: 0.35,
 			accel: 120,
-			turn: 2.2,
+			turn: 2.8,
 			grip: 3.2,
-			breakAt: 65,
-			breakSecs: 1.1,
 			cone: 0.9, // its cannons swivel, so it aims wider than its nose
+			fight: { push: 100, speed: 65, chase: 1.4, grip: 2, drag: 0.3, glide: [1.2, 2.4], slow: 32, margin: 12, near: 0.55, far: 0.9, tooNear: 0.55, look: 0.5, start: 0.6, early: 1.2, dodge: 0.25, away: 1.2 },
 			escort: 55,
 			avoid: { look: 1, margin: 9, speedMargin: 0.04, push: 700, hole: 2.6, beam: 14 },
-			gap: 0.55,
+			gap: 0.44,
 			range: 210,
-			shotSpeed: 290,
+			shotSpeed: 330,
 			dmg: 2,
 			lead: 1,
 			look: "slug",
