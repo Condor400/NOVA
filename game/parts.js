@@ -83,8 +83,8 @@ function fitBoons(fit) {
 // a ship's mass (CFG.physics): its frame's, and what its parts add to it or take away
 const fitMass = fit => Object.values(fit || {}).reduce((sum, [id]) => sum + (FIT_PART[id].mass || 0), 0);
 const massOf = (h, fit = shipFit(h)) => (h.mass || CFG.physics.mass[h.hull] || 1) + fitMass(fit);
-// how many signature bolts ship h saves up: what its wings hold, else its own number. 1: carried under the frame, not drawn
-const boltStack = (h, fit = shipFit(h)) => Math.max(1, fit && FIT_PART[fit.wings[0]].bolts || h.bolts || CFG.sigMeter.stack);
+// how many signature bolts ship h saves up. 1: carried under the frame, not drawn
+const boltStack = h => Math.max(1, h.bolts || CFG.sigMeter.stack);
 // The main gun a ship flies with. A fitted gun reads everything from its entry in WEAPONS, but its signature bolt is the ship's own, or that of a part with `bolt`.
 const fitGuns = new Map();
 function shipGun(h, fit = shipFit(h)) {
@@ -143,10 +143,10 @@ const fitGuides = fit => Object.assign({}, SHIPYARD.ships[fitShip(fit)], ...FIT_
 // What the mounts do shows on the MOUNTS tab: a round leaving each gun, and the missiles they load. The ship's picture is drawn
 // between the two: under = the missiles beneath its wings. (x, y): the ship's center, k: canvas pixels to one of its pixels
 function drawMounts(h, fit, x, y, k, under) {
-  const w = shipGun(h, fit), racks = wingRacks(h, fit), hidden = boltStack(h, fit) < 2, rows = fitArt(fit).plain, half = (rows.length - 1) / 2;
+  const w = shipGun(h, fit), racks = wingRacks(h, fit), hidden = boltStack(h) < 2, rows = fitArt(fit).plain, half = (rows.length - 1) / 2;
   if (under) {
     if (w.charged) for (const m of hidden ? [{ x: half + 3, y: 0 }] : racks) {       // a single bolt is under the frame: shown beside the ship
-      const img = rackSprite(m, w.charged.look, 0, h.boltCut), s = img.width / img.fine * k;
+      const img = rackSprite(m, w.charged.look, 0), s = img.width / img.fine * k;
       ctx.drawImage(img, snap(x - s / 2), snap(y - s / 2), s, s);
     }
     return;
@@ -294,7 +294,6 @@ function partCompare() {
   const m0 = massOf(h, from0).toFixed(2), m1 = massOf(h, next).toFixed(2);
   const own = FIT_PART[id].mass || 0;                         // what this part itself adds, after the name
   if (m0 !== m1 || own) rows.push(["MASS" + (own ? " (" + (own > 0 ? "+" : "") + own.toFixed(2) + ")" : ""), held ? null : m0, m1, m0 === m1 ? null : +m1 < +m0]);
-  if (partSlot === "wings" && FIT_PART[next.wings[0]].bolts) { const a = boltStack(h, from0), b = boltStack(h, next); rows.push(["BOLTS HELD", held ? null : String(a), String(b), a === b ? null : b > a]); }
   const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);
   return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !lv ? "COSTS " + partPrice(id) + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
     rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [held ? null : shipRating(was, h, w0), shipRating(now, h, w1)] };
