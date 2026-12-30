@@ -6,8 +6,8 @@
      - a thumb STICK: it anchors where your thumb lands; drag a little
        to steer, farther to throttle up. While you drag it shows the
        anchor, your thumb, the direction and the throttle in real time.
-     - a round FIRE button: hold it to fire. A touch anywhere else on its
-       half of the screen fires too, so it never needs aiming.
+     - a round FIRE button: hold it to fire. Only a touch that starts on the button
+       fires (it may slide off and keep firing); the rest of its half does nothing.
      - small round ability BUTTONS (up to 3) around FIRE: two in an arc, the
        third farther out, between them. One can be set well apart from FIRE (far).
    Everything sits small and faint in the two bottom corners, to keep the
@@ -73,7 +73,7 @@ const touch = {
   stick: null,          // { id, cx, cy (finger, css px), x, y, ax, ay (game units) }
   fire: new Set(),      // pointer ids holding FIRE
   flicks: new Map(),    // pointer id -> { pts: [[time, x, y]] of the last moments, low (y it flicked at; null = ready) }
-  rects: null,          // { stick, fire (touch areas), home (where the stick is drawn), slots: [] (hit boxes),
+  rects: null,          // { stick, fire (the halves of the screen), home (where the stick is drawn), slots: [] (hit boxes),
                         //   fireBtn, slotBtns: [] ({ cx, cy, r } as drawn), flip } in css px
   overlay: null, L: null, u: 2, key: "",
   set: readJSON(PAD_SET_KEY, {}),
@@ -117,12 +117,12 @@ function touchInit(cfg) {
 const touchOn = () => !!touch.cfg && !window.arcadeMenuOpen && (!touch.cfg.active || !!touch.cfg.active());
 function touchReset() { touch.stick = null; touch.fire.clear(); touch.flicks.clear(); touch.key = ""; }
 const inRect = (r, x, y) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-// which control a pointer event is on: "slot0".."slot2", "fire", "move" or null
+// which control a pointer event is on: "slot0".."slot2", "fire", "move", "idle" (the empty part of FIRE's half) or null
 function touchRole(e) {
   if (!touchOn() || !touch.rects) return null;
   const R = touch.rects, x = e.clientX, y = e.clientY;
   for (let i = 0; i < R.slots.length; i++) if (inRect(R.slots[i], x, y)) return "slot" + i;
-  if (inRect(R.fire, x, y)) return "fire";
+  if (inRect(R.fire, x, y)) return Math.hypot(x - R.fireBtn.cx, y - R.fireBtn.cy) <= R.fireBtn.r + PAD_HIT ? "fire" : "idle";
   if (inRect(R.stick, x, y)) return "move";
   return null;
 }
@@ -130,6 +130,7 @@ function touchDown(e) {
   const role = touchRole(e);
   if (!role) return;
   e.stopImmediatePropagation(); e.preventDefault();      // controls never reach the game's own tap handling
+  if (role === "idle") return;
   if (role === "fire") { touch.fire.add(e.pointerId); touch.flicks.set(e.pointerId, { pts: [[e.timeStamp, e.clientX, e.clientY]], low: null }); }
   else if (role === "move") {
     if (touch.stick) return;                               // one stick finger at a time
@@ -186,11 +187,11 @@ function touchAbility(i) { try { const a = touch.cfg.ability(i); return a && typ
 //   - the stick rests in one corner, with its meters along the screen edge; the area
 //     that takes a stick thumb is that whole half of the screen (below the top band).
 //   - FIRE is a round button in the other corner, with the ability buttons in an arc
-//     around it. FIRE also takes a touch anywhere else on its half, so it is easy to
-//     hit without looking; the ability buttons are checked first, so they always win.
+//     around it. Only the button itself fires, not the rest of its half (Connor, Dec 2026);
+//     the ability buttons are checked first, so they always win.
 const PAD_FIRE_R = 68;                                      // css px: FIRE's drawn radius
 const PAD_SLOT_R = 32;                                      // css px: an ability button's drawn radius
-const PAD_SLOT_HIT = 8;                                     // css px of extra hit area around an ability button
+const PAD_HIT = 8;                                          // css px of extra hit area around FIRE and each ability button
 const PAD_FAR_GAP = 76;                                     // css px between FIRE and the button set apart from it (cfg.far); the others leave 12
 const PAD_BTN_ALPHA = 0.6;                                  // how solid FIRE and the ability buttons are drawn (1 = full, lower = more see-through)
 function touchLayout() {
@@ -221,7 +222,7 @@ function touchLayout() {
     else if (far >= 0) { a = Math.PI * [1, 1.3][i > far ? i - 1 : i]; d = dist; }     // the rest, close to FIRE: the first level with it
     const cx = Math.round(fcx + Math.cos(a) * d), cy = Math.round(fcy + Math.sin(a) * d);
     slotBtns.push({ cx, cy, r: sr });
-    const h = sr + PAD_SLOT_HIT;
+    const h = sr + PAD_HIT;
     slots.push({ x: cx - h, y: cy - h, w: h * 2, h: h * 2 });
   }
   const fire = { x: vw - half, y: topBand, w: half, h: vh - topBand };
@@ -340,7 +341,7 @@ function touchDraw() {
     }
   }
 
-  // ---- FIRE: a round button in the corner (a touch anywhere on its half also fires) ----
+  // ---- FIRE: a round button in the corner ----
   const C = b => ({ x: b.cx / u, y: b.cy / u, r: b.r / u });
   const fb = C(R.fireBtn), held = touch.fire.size > 0;
   g.globalAlpha = PAD_BTN_ALPHA * (held ? 0.16 : 0.06); touchDisc(g, fb.x, fb.y, fb.r, held ? hue : "#ffffff");
