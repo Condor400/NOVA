@@ -256,7 +256,7 @@ const ENEMY_DATA = {
   //   Pulse can't pull it and Stasis can't pin it. It steers clear of a black hole within holeAvoid x its pull radius and
   //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
-  // MINI BOSSES (the Stalker, the Gyre) and BIG ELITES (the Beetle, the Matron): one joins each sector in `schedule`.
+  // MINI BOSSES (the Stalker, the Gyre) and BIG ELITES (the Marauder, the Bombard): one joins each sector in `schedule`.
   //   schedule: { sector: which one }, counted from 1 again after every CFG.expedition.sectors sectors, so 12 also means
   //     sectors 27, 42 ... Boss sectors (5, 10, 15) are never theirs.
   //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
@@ -272,15 +272,15 @@ const ENEMY_DATA = {
   //   flee: how a mini boss leaves when driven off: sound (data/sounds.js) and times.
   //     Gyre: spools up for spool s, then a streak of light dist px long snaps away in jump s.
   //     Stalker: slinks off at drift px/s, its cloak flickering shut over flicker s; its shimmer is gone by secs s
-  alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "beetle", 8: "matron", 12: "gyre", 14: "gyre" },
+  alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "marauder", 8: "bombard", 12: "gyre", 14: "gyre" },
     delay: [6, 9], retreat: { at: 0.5, back: 0.75 }, order: ["stalker", "gyre"], visitMax: 3,
     starAvoid: 34, starPush: 70,
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
     // with its elite numbers on top (hp, hpStep every hpEvery waves, points, iridium, xp). It never retreats.
-    bigElites: { kinds: ["matron", "beetle"], delay: [7, 12], hpEvery: 15,
-      matron: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
-      beetle: { hp: 18, hpStep: 4, points: 1500, gems: 1, xp: 10 },
-      lore: "THE HIVE'S HEAVY CASTES, GROWN TOO BIG FOR A WING. THE SIEGE BEETLE AND THE BROOD MATRON EACH COME OUT ONCE, UNDER THE RED SUN. NEITHER ONE WAITS FOR YOU TO COME TO IT." },
+    bigElites: { kinds: ["marauder", "bombard"], delay: [7, 12], hpEvery: 15,
+      marauder: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
+      bombard: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
+      lore: "WARSHIPS THE RAIDERS LOST TO THE HIVE. THE CREWS ARE GONE, BUT THE GUNS STILL WORK AND THE VETCH HAVE LEARNED TO FLY THEM. THE MARAUDER AND THE BOMBARD EACH COME OUT ONCE, UNDER THE RED SUN. NEITHER ONE STEERS ROUND A BIG METEOR." },
     gyre: { name: "THE GYRE", arrive: "saucerArrive", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
@@ -300,54 +300,60 @@ const ENEMY_DATA = {
         "IT WANTS TO BE BEHIND YOU. KEEP TURNING TO FACE IT.",
         "YOUR ABILITIES HURT IT. NO OTHER MINI BOSS FEELS THEM.",
       ] },
-    // THE BROOD MATRON: hunts you. It swims at where you will be chaseLead s from now (top px/s, turn and faceTurn rad/s,
-    // accel), speeding up and slowing by lurch x at lurchRate. Its body hurts to touch; after that it backs off for reelSecs.
-    //   sacs egg sacs on its back (sacHp hits each, sacR px, sacPad px of slack, sacOut px from its middle, sacAng rad apart).
-    //   Bursting one does sacDmg on top of the shot, pays sacPoints and stuns it stunSecs. One comes back regrow s after it was
-    //   thrown or burst.
-    //   eggs: within range px, every gap [s] (firstThrow for the first): tell s (red ring, moving at tellSlow x), then it lobs a
-    //   sac to where you will be (lead x its flight time, 1 = exactly). It flies eggFly s, sits eggFuse s, then bursts into
-    //   globs shots all round (shotSpeed x a raider shot, globLife x a boss shot's life) and hatchN larvae (while fewer than
-    //   larvaCap fly). A shot within eggR px pops it for eggPoints.
-    //   below half hp: rageTop x speed, rageGap x gap, rageGrow x regrowing, rageEggs at once (eggSpread px apart)
-    matron: { name: "THE BROOD MATRON", col: ["#9dffb0", "#3aa858", "#e0ffe8"],
-      hp: 20, hpStep: 4, r: 8, enter: 80, points: 2500, gems: 1, xp: 15, barY: 0.7,
-      top: 62, turn: 1.7, faceTurn: 2.2, accel: 90, chaseLead: 0.4, lurch: 0.35, lurchRate: 3.5, enterSecs: 1.5, reelSecs: 2.5,
-      sacs: 3, sacHp: 2, sacR: 2, sacPad: 1, sacOut: 7, sacAng: 1.0, sacDmg: 1, sacPoints: 300, regrow: 7, stunSecs: 0.8,
-      range: 260, tell: 0.55, tellSlow: 0.5, gap: [1.8, 2.6], firstThrow: [1, 1.8], lead: 0.8,
-      eggFly: 0.9, eggFuse: 0.7, eggR: 4.5, eggPoints: 100, eggSpread: 55, globs: 6, shotSpeed: 0.7, globLife: 0.6, hatchN: 3, larvaCap: 12,
-      rageTop: 1.2, rageGap: 0.85, rageGrow: 1.5, rageEggs: 2,
+    // THE BIG ELITES are warships: top px/s, turn rad/s, accel / brake px/s/s, grip: how fast sideways drift bleeds off (/s).
+    // More than farOff px away they burn at farThrust x top. bells: their engines [px along, px across], bellW px wide,
+    // plume: the flame's length at full thrust. Stalled, they drift (stallDrag /s) turning at stallSpin rad/s, and touching
+    // them does no harm. A big meteor in the way does rockDmg and stalls them rockStall s, at most every rockCool s. Below half hp: rageTop x speed.
+    // THE MARAUDER: a run aims pass px to the side of where you will be (lead: how much of your drift it counts), for at
+    // most runMax s. Within range px, with you within gunArc rad of straight out from a battery: tell s, then shots rounds
+    // shotGap s apart (shotSpeed x a raider shot, fan rad between them), the guns swinging at most gunSwing rad (aimLead:
+    // how much they lead you), while it turns at fireTurn x. Then burnSecs at burnMul x top, then it comes about for
+    // aboutSecs at aboutThrust and aboutTurn x. All that time shots within sternArc rad of straight behind do sternMul x.
+    //   batteries: gunHp hits each, gunR px, gunU / gunV px along / across. Knocking one out does gunDmg on top, pays
+    //   gunPoints and lasts gunFix s; both out stalls it stallSecs (sternMul x from any side).
+    //   below half hp: rageShots more rounds, rageAbout x the time to come about
+    marauder: { name: "THE MARAUDER", arrive: "warshipArrive", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
+      hp: 20, hpStep: 4, r: 8, enter: 110, points: 2500, gems: 1, xp: 15, barY: 1,
+      top: 108, turn: 2.3, accel: 130, brake: 90, grip: 2.6, enterSecs: 1.3, farOff: 150, farThrust: 1.25,
+      bells: [[-9.3, -3.7], [-9.3, 3.7]], bellW: 2, plume: 9, stallDrag: 0.9, stallSpin: 0.7,
+      pass: 46, lead: 0.7, runMax: 6, range: 95, gunArc: 0.85, tell: 0.5, shots: 3, rageShots: 1, shotGap: 0.13, shotSpeed: 1.2, fan: 0.12, gunSwing: 0.6, aimLead: 0.6, fireTurn: 0.35,
+      burnSecs: 0.6, burnMul: 1.3, aboutSecs: 1.3, aboutThrust: 0.55, aboutTurn: 0.75, sternArc: 0.85, sternMul: 2,
+      gunHp: 3, gunR: 2.6, gunU: -2, gunV: 7, gunDmg: 1, gunPoints: 300, gunFix: 8, stallSecs: 2.6,
+      rockDmg: 2, rockStall: 2.2, rockCool: 5, rageTop: 1.12, rageAbout: 0.75,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "A MOTHER THAT HUNTS FOR HER YOUNG. A MATRON SWIMS STRAIGHT AT WHATEVER SMELLS OF FOOD AND THROWS HER EGGS AHEAD OF HER, SO THE BROOD HATCHES AROUND THE MEAL.",
+      lore: "A RAIDER GUNSHIP, TAKEN WHOLE. THE HIVE GREW THROUGH ITS HULL AND PUT A CORE WHERE THE PILOT SAT. IT STILL FIGHTS THE WAY RAIDERS DID: FLY PAST CLOSE, EMPTY A BROADSIDE, COME ROUND AND DO IT AGAIN.",
       weak: [
-        "SHE NEVER STOPS COMING, BUT YOU ARE FASTER. KEEP MOVING AND SHOOT HER AS SHE CHASES.",
-        "A RED RING MARKS WHERE HER EGG LANDS. LEAVE, OR SHOOT THE EGG BEFORE IT BURSTS.",
-        "BURST THE SACS ON HER BACK: IT HURTS HER MORE, STUNS HER, AND THAT EGG NEVER FLIES.",
-        "ABILITIES DON'T HURT HER, BUT THEIR SHOTS POP HER EGGS.",
+        "ITS GUNS ARE ON ITS SIDES. STAY AHEAD OF IT OR BEHIND IT AND THEY CAN'T REACH YOU.",
+        "AFTER EACH BROADSIDE IT SWINGS WIDE WITH ITS ENGINES GLOWING. HIT ITS STERN THEN FOR DOUBLE.",
+        "SHOOT OUT THE GUNS ON ONE SIDE AND THAT SIDE IS SAFE UNTIL IT REPAIRS THEM. LOSE BOTH AND IT STALLS.",
+        "IT DOESN'T STEER ROUND METEORS. A BIG ONE IN ITS WAY HURTS IT AND STALLS IT.",
+        "ABILITIES DON'T HURT IT.",
       ] },
-    // THE SIEGE BEETLE: marches at you (top px/s, walkTurn, accel; its face turns at turn rad/s) and sidles round you within
-    // near px. Its attacks take turns, when you are within range px and aimArc rad of its face:
-    //   heavy round: gap [s] after a charge (firstShot for the first), tell s, then shots rounds shotGap s apart (shotSpeed x a
-    //   raider shot, leading you by lead).
-    //   charge: chargeGap s after that. It braces for brace s, its lane drawn in red, turning at braceTurn, and holds its line
-    //   for the last lock s: move then. It charges at charge px/s to overshoot px past where you were (runMin..runMax px). It
-    //   bursts medium meteors; a big one does rockDmg to it and dazes it rockDaze s. Otherwise it skids for skidSecs
-    //   (skidDrag: how fast it stops). It can't turn or hurt you while it skids or is dazed.
-    // Shots on its face (shellArc rad) glance off only while it charges. The rear vent (ventArc rad of straight behind) takes
-    // ventMul x. Below half hp: rageTop x speed, rageGap x its waits, rageShots more rounds.
-    beetle: { name: "THE SIEGE BEETLE", col: ["#ffb03a", "#a8601a", "#ffe8c0"],
-      hp: 18, hpStep: 4, r: 8, enter: 80, points: 2500, gems: 1, xp: 15, barY: 1,
-      top: 46, turn: 1.8, walkTurn: 2, accel: 70, near: 70, enterSecs: 1.5,
-      range: 240, aimArc: 0.35, tell: 0.5, shots: 1, rageShots: 1, shotGap: 0.35, shotSpeed: 1, lead: 0.5, gap: [0.8, 1.4], firstShot: [0.8, 1.4],
-      chargeGap: 0.9, brace: 0.95, braceTurn: 2.4, lock: 0.4, charge: 230, overshoot: 70, runMin: 130, runMax: 300, skidSecs: 1.7, skidDrag: 3,
-      shellArc: 1.0, ventArc: 0.8, ventMul: 2, rockDmg: 2, rockDaze: 3, rageTop: 1.2, rageGap: 0.7,
+    // THE BOMBARD: flies straight at where you will be (lead). Within range px and aimArc rad of its bow, every gap [s]
+    // (firstRun for the first): tell s at tellThrust, then a pair of torpedoes, then it breaks away breakTurn rad to one side
+    // for burnSecs at burnMul x top. Closer than tooClose px and past you, it breaks away too.
+    //   tubes (tubeU / tubeV px along / across): cookHits damage from within tubeArc rad of the bow during the tell sets a
+    //   torpedo off inside: cookDmg on top, cookPoints, no launch, and it stalls stallSecs.
+    //   torpedoes leave splay rad to each side at torpSpeed[0] px/s, reach torpSpeed[1] (torpAccel), turn after you at
+    //   torpTurn rad/s once torpWake s old (slowing to torpSlow px/s while you are more than torpWide rad off their nose), and burn out after torpLife s. A shot within torpR px sets one off (torpPoints);
+    //   so does a meteor. One older than torpArm s that touches the Bombard does ownDmg to it, pays ownPoints and stalls it.
+    //   below half hp: rageSalvos pairs salvoGap s apart, rageGap x gap
+    bombard: { name: "THE BOMBARD", arrive: "warshipArrive", col: ["#7dffc0", "#2a9a72", "#e0fff2"],
+      hp: 20, hpStep: 4, r: 8, hitPad: 1, enter: 100, points: 2500, gems: 1, xp: 15, barY: 1,
+      top: 92, turn: 1.9, accel: 110, brake: 110, grip: 2.2, enterSecs: 1.4, farOff: 170, farThrust: 1.25,
+      bells: [[-9, -4.3], [-9, 0], [-9, 4.3]], bellW: 2, plume: 8, stallDrag: 0.9, stallSpin: 0.6,
+      lead: 0.5, range: 160, aimArc: 0.35, tooClose: 60, firstRun: [0.6, 1.2], gap: [2.4, 3.2], tell: 0.8, tellThrust: 0.55, salvoGap: 0.5, burnSecs: 1.1, burnMul: 1.3, breakTurn: 1.9,
+      tubeU: 7.8, tubeV: 4.8, tubeArc: 0.8, cookHits: 3, cookDmg: 2, cookPoints: 400, stallSecs: 1.8,
+      splay: 0.5, torpSpeed: [70, 132], torpAccel: 50, torpWide: 1.2, torpSlow: 35, torpTurn: 1.6, torpWake: 0.3, torpLife: 4.2, torpR: 4, torpPoints: 100, torpArm: 1.5, ownDmg: 3, ownPoints: 500,
+      rockDmg: 2, rockStall: 1.8, rockCool: 5, rageTop: 1.12, rageSalvos: 2, rageGap: 0.85,
       holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
-      lore: "A SHELLBACK THE HIVE KEPT FEEDING UNTIL IT COULD KNOCK HOLES IN STATIONS. IT LOWERS ITS FACE, PICKS A LINE AND RUNS, AND METEORS BREAK ON IT LIKE GLASS. THE GLOWING VENT ON ITS BACK IS WHERE IT BREATHES.",
+      lore: "A TORPEDO BOAT THAT ONCE HUNTED FLEET CONVOYS. ITS MAGAZINES RAN DRY YEARS AGO, SO THE HIVE GROWS NEW TORPEDOES IN ITS TUBES. EACH ONE HAS JUST ENOUGH MIND TO WANT YOU.",
       weak: [
-        "RED LINES SHOW THE LANE IT WILL CHARGE DOWN. ONCE THEY FLASH IT CAN'T CHANGE COURSE: STEP OUT.",
-        "AFTER A CHARGE IT SKIDS AND CAN'T TURN. HIT THE GLOWING VENT ON ITS BACK FOR DOUBLE.",
-        "PUT A BIG METEOR IN ITS LANE. IT HURTS ITSELF AND HANGS DAZED.",
-        "SHOTS BOUNCE OFF ITS FACE ONLY WHILE IT CHARGES. ABILITIES DON'T HURT IT.",
+        "ITS TORPEDOES CAN'T TURN AS TIGHT AS YOU. BREAK SIDEWAYS LATE, SHOOT THEM, OR LEAD THEM INTO A METEOR.",
+        "THEY DON'T KNOW FRIEND FROM FOE. LEAD ONE BACK INTO THE BOMBARD AND IT STALLS.",
+        "WHEN ITS TUBES GLOW RED, FIRE INTO ITS BOW. A TORPEDO GOES OFF INSIDE AND NONE COME OUT.",
+        "IT BREAKS AWAY AFTER EVERY LAUNCH. CHASE IT.",
+        "ABILITIES DON'T HURT IT, BUT THEIR SHOTS SET OFF ITS TORPEDOES.",
       ] },
     // b82 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
     // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,

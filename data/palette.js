@@ -30,8 +30,8 @@ const PALETTE = {
       maw:     ["#ff7a3a", "#a8401a", "#ffc8a0", "#561a08"],
       spindle: ["#ffb03a", "#a8601a", "#ffe0a8", "#4a2808"],   // b76: the bonded Spindle's amber pilot core (amber = hunter)
       gyre:    ["#ff9a3a", "#a8541a", "#ffd8b0", "#4a2208"],   // b65: the Gyre alpha (its rim cores and shots)
-      matron:  ["#9dffb0", "#3aa858", "#e0ffe8", "#14441e"],   // b70: the Brood Matron alpha (its core and spit)
-      beetle:  ["#ffb03a", "#a8601a", "#ffe8c0", "#4a2808"],   // b70: the Siege Beetle alpha (its vent and heavy rounds)
+      bombard: ["#7dffc0", "#2a9a72", "#e0fff2", "#0e4030"],   // the Bombard (its bridge core, torpedoes and exhaust)
+      marauder: ["#ffb03a", "#a8601a", "#ffe8c0", "#4a2808"],  // the Marauder (its core, guns and exhaust)
       stalker: ["#ff6a2a", "#a83a12", "#ffc8a0", "#4a1808"],   // b82: the Stalker alpha (amber-red hunter core, its lunge trail)
       mender:  ["#5ff0e0", "#228a84", "#d8fffa", "#0c3a38"],   // b71: the Mender caste (cyan core, its tendrils)
       courier: ["#ff8ae6", "#a83a90", "#ffd4f5", "#4a0e44"],   // the courier: lit by the iridium in its sacs

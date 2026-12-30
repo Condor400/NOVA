@@ -468,7 +468,7 @@ Object.assign(NOVA_CONFIG, {
 	// A shot fired from farther away than its own range has none left and ends at the edge. Only toEdge shots.
 	edgeWrapKeep: 0.7,
 
-	// SEEKING SHOTS vs mini bosses and big elites (Gyre, Stalker, Matron, Beetle; never a cloaked Stalker)
+	// SEEKING SHOTS vs mini bosses and big elites (Gyre, Stalker, Marauder, Bombard; never a cloaked Stalker)
 	//   turn  x the gun's own seek turn. 1 = tracks them as hard as other enemies, 0 = not at all
 	//   hold  radians: a shot flying within this angle of one (0.35 = 20 degrees) isn't pulled away to
 	//         an enemy farther off its line
