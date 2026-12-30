@@ -125,7 +125,8 @@ const runAbility = () => { const h = hullNow(); return state !== "title" && abil
 let allyTry = false;               // developer menu: every ally a ship can have is unlocked, at its top rank and with every bolt (never saved)
 const wingById = id => ABILITIES.find(a => a.id === id && a.type === "wing") || null;
 const allyChoices = h => [h.wingman, ...(h.allies || []).map(q => q.id)].filter(wingById);
-const allyOpen = (id, h) => id === h.wingman || allyTry || Object.values(prShop.al).some(a => a.includes(id));      // unlocked once, for every ship that can have it
+// unlocked once, for every ship that can have it: with iridium, or by winning a ship part (still counts once that ship is built)
+const allyOpen = (id, h) => id === h.wingman || allyTry || Object.values(prShop.al).some(a => a.includes(id)) || (h.allies || []).some(q => q.id === id && q.part && (hasPart(...q.part) || shipOwned(q.part[0])));
 const allyPick = h => { const id = prShop.ally[h.id]; return allyChoices(h).includes(id) && allyOpen(id, h) ? id : h.wingman; };
 const shipWingman = h => h ? wingById(allyPick(h)) : null;
 // a ship you unlock with iridium once another is built (ships[].unlock): why it can't be done now ("" if it can), and doing it
@@ -150,6 +151,7 @@ const runAlly = () => { const h = hullNow(); return state !== "title" && allyCho
 function allyBlock(h, id) {
   const q = (h.allies || []).find(q => q.id === id);
   if (allyOpen(id, h) || !q) return "";
+  if (q.part) return "WIN THE " + salvPart(...q.part).name;
   if (!shipOwned(q.ship)) return "BUILD " + SHIPS.find(s => s.id === q.ship).name;
   return canPay({ gems: q.price, from: "vault" }) ? "" : "NEEDS " + q.price + " " + CURRENCY;
 }

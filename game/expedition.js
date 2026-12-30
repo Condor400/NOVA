@@ -72,9 +72,11 @@ function missionBoss() {
     missionParts.push(salvPart(ship, part).name);
   }
   salvSave();
+  const allies = new Set(SHIPS.flatMap(h => h.allies || []).filter(q => q.part && q.part[0] === ship && won.includes(q.part[1])).map(q => q.id));     // the allies these parts unlock
   const n = partsOf(ship).length, all = blueprint(ship).length;
   winText2 = "MISSION COMPLETE: " + M.name;
   if (won.length) pilotToast({ kind: "win", text: won.map(p => salvPart(ship, p).name).join(" + "), sub: n >= all ? "ALL PARTS IN: ASSEMBLE IT IN THE HANGAR" : SHIPS.find(h => h.id === ship).name + " " + n + "/" + all + " PARTS", col: "#ffd23a" });
+  for (const id of allies) pilotToast({ kind: "unlock", text: wingById(id).name + " UNLOCKED", sub: "FOR " + SHIPS.filter(h => (h.allies || []).some(q => q.id === id)).map(h => h.name).join(" AND "), col: "#5dff8a" });
 }
 
 const clockText = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
