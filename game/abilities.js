@@ -610,12 +610,12 @@ function wingHunt(w, A) {
   for (const e of raiders) if (raiderSafe(e) && e.x >= 0 && e.x <= FW) score(e, e.x, wrapY(e.y), bossPart(e) ? 0.5 : 1);
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) score(f, f.x, f.y, 1.3);
   if (boss && boss.entered && !boss.ghost) score(boss, boss.x, boss.y, 1.2);
-  const g = wingAlpha(); if (g) score(g, g.x, g.y, 1.1);
+  for (const g of wingAlphas()) score(g, g.x, g.y, 1.1);
   return best;
 }
-// an alpha abilities can hurt (alphaAb() in game/alphas.js: the Gyre), else null
-const wingAlpha = () => typeof alphaAb === "function" ? alphaAb() : null;
-const wingTgtLive = o => !!o && ((raiders.includes(o) && raiderSafe(o)) || (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost) || o === wingAlpha());
+// the mini bosses and big elites a shot can hit right now (so not a cloaked Stalker): allies fight them all
+const wingAlphas = () => typeof alphaList === "function" ? alphaList().filter(alphaSolid) : [];
+const wingTgtLive = o => !!o && ((raiders.includes(o) && raiderSafe(o)) || (flitters.includes(o) && !o.dead) || (o === boss && boss.entered && !boss.ghost) || wingAlphas().includes(o));
 // where it wants to fly now (field coordinates; flying in or out: not wrapped): with nothing to hunt it flies loops
 // ahead of and around you. In a fight wingFight() below flies it instead.
 function wingGoal(w, A, dt) {
@@ -766,7 +766,7 @@ function wingTarget(w, A) {
   for (const e of raiders) if (raiderSafe(e)) near(e, e.x, wrapY(e.y), bossPart(e) ? 0.6 : 1);
   for (const f of flitters) if (!f.dead && f.age > FLIT_SAFE) near(f, f.x, f.y);
   if (boss && boss.entered && !boss.ghost) near(boss, boss.x, boss.y);
-  const g = wingAlpha(); if (g) near(g, g.x, g.y);
+  for (const g of wingAlphas()) near(g, g.x, g.y);
   if (best) return best;
   bd = A.range * 0.8;
   for (const r of rocks) near(r, r.x, r.y);

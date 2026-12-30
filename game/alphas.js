@@ -174,12 +174,12 @@ function alphaFire(g, a, spd, big, life = 1) {
 }
 // b87: the alpha your abilities can hurt right now (its entry has abilities: true), or null
 const alphaAb = () => alphaList().find(g => g.in && g.D.abilities) || null;
-// a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities. true if it was used up.
+// a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities, an ally's don't. true if it was used up.
 const alphaShot = (s, W, T) => alphaList().some(g => alphaShotAt(g, s, W, T));
 function alphaShotAt(g, s, W, T) {
   const block = ALPHA_TYPES[g.kind].block;           // something of its own in the way (the Bombard's torpedoes, the Mirage's holograms; ability bolts pop them too)
   if (block && block(g, g.D, s)) { s.life = 0; return true; }
-  if (!g.in || (s.ab && !g.D.abilities)) return false;
+  if (!g.in || (s.ab && !s.wm && !g.D.abilities)) return false;   // s.wm: an ally's shot hurts them all
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; a number: that many x damage; { part }: a part of it, its type's part() says what that does
   const mine = statBy === "gun" || statBy === "sig";    // run stats: your own rounds that came close, and that hit
   if (mine && !(s.near && s.near.has(g)) && wdist(s.x, s.y, g.x, g.y) < alphaShotR(g.D) + (s.pad || 0) + STAT_NEAR && !(g.kind === "stalker" && !stalkerSolid(g))) {
