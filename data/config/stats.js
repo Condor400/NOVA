@@ -20,7 +20,7 @@
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 250,
+	balance: 251,
 
 	// ===================================================================
 	// STATS: what every ship starts from
@@ -134,4 +134,48 @@ Object.assign(NOVA_CONFIG, {
 		{ id: "salvage", mods: { gemLife: { add: 5 }, gemPickup: { add: 0.5 } }, max: 6, name: "SALVAGE BAY", icon: "gem", rar: 0, lines: ["LOOT LASTS LONGER", "WIDER PICKUP"] },
 		{ id: "bounty", mods: { raiderPoints: { pct: 0.25 } }, max: 6, name: "BOUNTY CONTRACT", icon: "coin", rar: 1, rank: 6, lines: ["ALIENS PAY", "+25% POINTS"] },
 	],
+
+	// ===================================================================
+	// POINTS: how much of a ship or gun may be built up in the tuner (tuner.html and the developer menu's TUNE tab)
+	// A plain ship or gun is worth 0. caps: the most each may be worth; the NOVA PRIME and its gun have the highest. Leave one
+	// out for no cap. The game itself never checks this: it only stops the tuner's + button.
+	//   price  points for each 1 more of a value (a boon level; a gun value). [price, from, price past it]: dearer or cheaper past `from` (below 0: past that much less).
+	//          Values with no price here are free
+	//   back   the most points that weaknesses give back, all together
+	//   noBack weaknesses in these give nothing back
+	// Parts, orbiters, abilities, bolts held and hull weight are not counted.
+	// ===================================================================
+	points: {
+		back: 25,
+		ships: {
+			caps: { // about 80% of what each was worth in balance 250. The SPARROW's and CONDOR's parts come on top
+				hull_sparrow: 35, hull_condor: 40, hull_dart: 200, hull_glider: 175, hull_wisp: 155, hull_bulwark: 30, hull_hauler: 35, hull_harbinger: 115, hull_arrow: 215
+			},
+			price: {
+				"boons.engine": [1, 60, 2], "boons.velocity": [2, 36, 1], "boons.gyro": 1, "boons.glide": 1, "boons.brake": 0.5, "boons.fuel": 0.5, "boons.refill": 0.5,
+				"boons.rapid": 1, "boons.range": 1, "boons.barrel": 4, "boons.pierce": 10, "boons.chain": 0.5,
+				"boons.shield": 10, "boons.compact": 2, "boons.reserve": 20, "boons.recharge": 0.5, "boons.novac": 10, "boons.surge": 1, "boons.orbslot": 10,
+				"boons.gemluck": 2.5, "boons.salvage": 2.5, "boons.bounty": 2.5,
+				mass: -100, growth: 50 // 0.01 lighter than its hull class = 1 point; 0.02 growth = 1 point
+			},
+			noBack: ["boons.rapid", "boons.novac", "boons.surge"]
+		},
+		guns: {
+			caps: { // the same for the guns; what a bolt's own effect is worth counts from the start
+				rapid: 90, accelerator: 100, twin: 120, repeater: 105, nova: 150, autocannon: 85, siege: 95, hunter: 95, mining: 140
+			},
+			price: {
+				// 1% is 0.014 of gapMul and 0.01 of speed or life, at the same price as on a ship
+				gapMul: [-70, -0.15, -200], speedMul: 100, lifeMul: 100, count: 40, pierceHits: 15, splash: 1, heavyDmg: 20, closeDmg: 10, closeSecs: 25, crumble: 20, gemBonus: 20, gravResist: 10,
+				"seek.range": 0.1, "seek.turn": 8, "seek.near.range": 0.1, "seek.near.turn": 0.5,
+				// a signature bolt is one shot in several, so its values cost less
+				"charged.rearm": [-20, -0.7, -60], "charged.speedMul": 20, "charged.lifeMul": 10, "charged.dmg": 15, "charged.pierceHits": 5, "charged.pad": 5, "charged.splash": 0.5,
+				"charged.well.reach": 0.2, "charged.well.secs": 10, "charged.crumble": 10, "charged.gemBonus": 10, "charged.push": 0.3, "charged.pushReach": 0.1, "charged.gravResist": 5,
+				"charged.seek.range": 0.05, "charged.seek.turn": 3, "charged.seek.near.range": 0.05, "charged.seek.near.turn": 0.5, "charged.kinetic.splash": 0.2
+			},
+			// what a plain gun has, where that isn't 0
+			from: { gapMul: 1.4, speedMul: 1, lifeMul: 1, count: 1, "charged.rearm": 2, "charged.speedMul": 1, "charged.lifeMul": 1, "charged.dmg": 1, "charged.pad": 1 },
+			noBack: []
+		}
+	},
 });

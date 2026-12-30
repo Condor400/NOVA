@@ -52,8 +52,8 @@ function tuneButtons(B) {
       if (v.pick === "weapon") B.push({ x: 122, y, w: 36, h: 15, label: "TUNE", act: () => { tuneInGun = true; tuneSure = ""; } });
       else B.push({ x: 122, y, w: 36, h: 15, label: "PLAY", quiet: true, off: !cur, act: () => playSound(cur) });
       B.push({ x: 162, y, w: 36, h: 15, label: "CHOOSE", act: () => tuneListOpen(it, v) });
-    } else if (v.on) B.push({ x: 122, y, w: 76, h: 15, label: cur ? "ON" : "OFF", act: () => tuneSet(it, v, cur ? 0 : 1), on: !!cur });
-    else for (const d of [-1, 1]) B.push({ x: d < 0 ? 122 : 174, y, w: 24, h: 15, label: d < 0 ? "-" : "+", off: off || (d < 0 ? cur <= v.min : cur >= v.max),
+    } else if (v.on) B.push({ x: 122, y, w: 76, h: 15, label: cur ? "ON" : "OFF", off: !cur && !tuneFits(it, v, 1), act: () => tuneSet(it, v, cur ? 0 : 1), on: !!cur });
+    else for (const d of [-1, 1]) B.push({ x: d < 0 ? 122 : 174, y, w: 24, h: 15, label: d < 0 ? "-" : "+", off: off || (d < 0 ? cur <= v.min : cur >= v.max) || !tuneFits(it, v, tuneRound(cur + d * v.step)),
       act: () => tuneSet(it, v, tuneGet(it, v) + d * v.step), hold: k => tuneSet(it, v, tuneGet(it, v) + d * v.step * k) });
     if (tuneChanged(it, v) && !off) B.push({ x: 202, y, w: 26, h: 15, label: "RESET", act: () => tuneSet(it, v, v.base(it)) });
   });
@@ -81,8 +81,9 @@ function tuneDraw(col) {
   if (tuneSure && performance.now() - tuneSureT > 3000) tuneSure = "";
   const lit = tuneIsTuned(it), on = tuneInGun ? SHIPS.filter(x => tuneGunOf(x) === it).map(x => x.name) : [];
   mText(it.name + (lit ? " (TUNED)" : ""), W / 2, 45, lit ? TUNE_ORANGE : "#ffffff", 1, "center");
-  mText(on.length > 1 ? (on.length > 2 ? "SHARED BY " + on.length + " SHIPS" : "ON " + on.join(", ")) : tuneInGun ? "NUMBERS ARE ON " + h.name
-    : h !== hullNow() ? "NOT THE SHIP YOU FLY" : devInRun() ? "YOU ARE FLYING IT" : "YOUR HANGAR PICK", W / 2, 53, "#888888", 1, "center");
+  const cap = tuneCap(it), pts = cap === Infinity ? "" : "  " + Math.round(tunePoints(it)) + "/" + cap + " PTS";
+  mText((on.length > 1 ? (on.length > 2 ? "SHARED BY " + on.length + " SHIPS" : "ON " + on.join(", ")) : tuneInGun ? "NUMBERS ARE ON " + h.name
+    : h !== hullNow() ? "NOT THE SHIP YOU FLY" : devInRun() ? "YOU ARE FLYING IT" : "YOUR HANGAR PICK") + pts, W / 2, 53, tunePoints(it) > cap ? TUNE_ORANGE : "#888888", 1, "center");
   const rows = tuneRows(it);
   if (!rows.length) mText("THIS GUN HAS NO SIGNATURE BOLT", W / 2, 100, "#888888", 1, "center");
   rows.forEach((v, i) => {
