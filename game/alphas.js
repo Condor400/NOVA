@@ -14,9 +14,12 @@
    fires a broadside as it goes by; then it must come about, its hot engines to you. Each battery can be shot out.
    THE BOMBARD: a torpedo boat. It comes at you bow on, fires a pair of homing torpedoes and breaks away. They can be
    shot, led into meteors, or led back into the ship that fired them; a hit on its tubes as they glow sets one off inside.
+   THE HAULER: a tug. It hooks a meteor, tows it past you, whirls it round on the cable and lets go. Break the meteor.
+   THE MIRAGE: a spy ship with two holograms that dive at you with it. Pop them, or find the one that doesn't flicker.
+   THE FIREBRAND: a fuel tanker that circles you and leaves a wall of burning fuel. Its tanks go up while it burns.
    b82 (Connor): the mini bosses are the fast hunters, the Gyre and THE STALKER (a cloaked Ravager alpha: it circles you
    as a shimmer your shots pass through, then decloaks, flares red and lunges; after each lunge it hangs dazed and solid,
-   and a lunge into a meteor hurts it). The Marauder and the Bombard are BIG ELITES (ENEMY_DATA.alphas.bigElites): they
+   and a lunge into a meteor hurts it). These five warships are BIG ELITES (ENEMY_DATA.alphas.bigElites): they
    share the same slot and come in the sectors ENEMY_DATA.alphas.schedule gives them, a little weaker.
    A mini boss is one fight over two sectors: at half its hull it gets away (alphaPart, startFlee), and it comes back
    later in the schedule, partly healed, to fight to the end.
@@ -86,7 +89,7 @@ function alphaEscort(n) {
     if (raiders[at] && !raiders[at].elite) makeElite(raiders[at]);
   }
 }
-const ALPHA_RUNS = ["fire", "ram", "lunge"];   // the states that are an attack run (run stats)
+const ALPHA_RUNS = ["fire", "ram", "lunge", "swing"];   // the states that are an attack run (run stats)
 function updateAlpha(dt) {
   if (alphaT > 0 && state === "play" && !clearing) { alphaT -= dt; if (alphaT <= 0 && !alphaMate) spawnAlpha(); }
   for (const a of alphaList()) flyAlpha(a, dt);
@@ -174,7 +177,7 @@ const alphaAb = () => alphaList().find(g => g.in && g.D.abilities) || null;
 // a player shot (or orbiter shot) vs the alpha; ability bolts pass by one that shrugs off abilities. true if it was used up.
 const alphaShot = (s, W, T) => alphaList().some(g => alphaShotAt(g, s, W, T));
 function alphaShotAt(g, s, W, T) {
-  const block = ALPHA_TYPES[g.kind].block;           // something of its own in the way (the Bombard's torpedoes; ability bolts pop them too)
+  const block = ALPHA_TYPES[g.kind].block;           // something of its own in the way (the Bombard's torpedoes, the Mirage's holograms; ability bolts pop them too)
   if (block && block(g, g.D, s)) { s.life = 0; return true; }
   if (!g.in || (s.ab && !g.D.abilities)) return false;
   const res = ALPHA_TYPES[g.kind].hit(g, g.D, s);    // 0: missed; a number: that many x damage; { part }: a part of it, its type's part() says what that does
@@ -243,7 +246,7 @@ function alphaHurt() { for (const g of alphaList()) if (!ALPHA_TYPES[g.kind].own
 function drawAlpha() { alphaList().forEach(drawOneAlpha); }
 function drawOneAlpha(g) {
   const G = g.D, T = ALPHA_TYPES[g.kind], m = G.r * 2 + 4;
-  if (T.under) T.under(g, G);                        // what it has on the field: the Bombard's torpedoes
+  if (T.under) T.under(g, G);                        // what it has on the field: torpedoes, a cable, holograms, fire
   if (g.jump) { gyreStreak(g, G, G.flee); return; }
   for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {
     const x = g.x + ox, y = g.y + oy;
@@ -417,7 +420,7 @@ function warshipIdle(g, G, dt, live) {
   g.st = "run"; g.runT = 0; warshipFly(g, G, alphaSteer(g, G, g.a + 0.5), G.top, 0.5, dt);
   return true;
 }
-// neither steers round meteors: it shoulders smaller meteors aside; a big one wrecks its engines for a while
+// it doesn't steer round meteors: it shoulders smaller meteors aside; a big one wrecks its engines for a while
 function warshipRocks(g, G) {
   if (!g.in) return;
   const i = hitRock(wrapX(g.x), wrapY(g.y), G.r - 2);
@@ -658,6 +661,305 @@ function bombardBody(g, G, x, y) {
       const P = bodyAt(x, y, g.a, G.tubeU, G.tubeV * k);
       if (g.tell) coreFlare(P, 1.7, on ? "#ffffff" : "#ff3048"); else fineDisc(P.x, P.y, 1.2, "#0d0720");
     }
+  }
+  if (g.st === "stall") fineStars(x, y, G);
+}
+
+// ======================= THE HAULER =======================
+// A tug that fights with meteors. states: in -> run (to the nearest big or medium meteor, which its cable reels in, then
+// at you with it in tow) -> swing (the red tell: it whirls the meteor round on the cable) -> fire (let go) -> burn -> run ...
+// stall: the meteor on its cable broke. g.rock: the meteor in tow, a real one: it hurts to touch and stops your shots.
+const haulerHook = (g, G) => bodyAt(g.x, g.y, g.a, G.hookU);
+function haulerFind(g, G) {
+  let best = null, bd = 1e9;
+  for (const r of rocks) {
+    if (r.size > MID || r.meal || r.spat > 0 || r.hurl > 0) continue;
+    const d = wdist(g.x, g.y, r.x, r.y) + r.size * G.midWorse;
+    if (d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+// the meteor trails on its cable: free inside the cable's length, then dragged along; while it reels in the cable shortens
+function haulerTow(g, G, dt) {
+  const r = g.rock;
+  if (!r) return false;
+  if (!rocks.includes(r)) {                          // it broke: the cable whips back
+    g.rock = null; g.cool = G.gap;
+    if (g.st !== "in" && g.st !== "stall") {
+      popup(g.x, g.y - 10, addScore(G.snapPoints, "alpha")); sfx.chip();
+      warshipStall(g, G, G.stallSecs); statBy = "lure"; alphaDamage(g, G.snapDmg); statBy = "";
+    }
+    return !alphaList().includes(g);
+  }
+  r.spat = 0.3; r.spatKeep = 1;                      // held: nothing else pushes it, and it doesn't slow to a drift
+  g.cable = Math.max(ROCK_SIZES[r.size] / 2 + G.cable, g.cable - G.reel * dt);
+  if (g.st === "swing") return false;                // haulerSwing carries it round
+  const H = haulerHook(g, G), dx = wdx(r.x - H.x), dy = wdy(r.y - H.y), d = Math.hypot(dx, dy) || 0.01;
+  if (d > g.cable) {
+    const ux = dx / d, uy = dy / d, out = (r.vx - g.vx) * ux + (r.vy - g.vy) * uy;
+    if (out > 0) { r.vx -= ux * out; r.vy -= uy * out; }
+    r.x = wrapX(H.x + ux * g.cable); r.y = wrapY(H.y + uy * g.cable);
+  }
+  const k = Math.exp(-G.towDrag * dt); r.vx = g.vx + (r.vx - g.vx) * k; r.vy = g.vy + (r.vy - g.vy) * k;
+  return false;
+}
+// round and round, faster and faster, until it can let go at you; true: it is away
+function haulerSwing(g, G, dt) {
+  const r = g.rock, k = clamp(1 - g.stT / G.tell, 0, 1);
+  g.w = G.spinFrom + (G.spinTo - G.spinFrom) * k; g.ang += g.side * g.w * dt;
+  const R = g.cable, nx = g.x + Math.cos(g.ang) * R, ny = g.y + Math.sin(g.ang) * R;
+  r.x = wrapX(nx); r.y = wrapY(ny); r.vx = g.vx; r.vy = g.vy;
+  const aim = bossAim(r, G.throwSpeed, G.throwLead), out = g.ang + g.side * Math.PI / 2;
+  if (g.stT > 0 || Math.abs(angTo(out, aim)) > Math.max(0.12, g.w * dt) && g.stT > -G.maxWait) return false;
+  const v = G.throwSpeed * (g.rage ? G.rageThrow : 1);
+  r.vx = Math.cos(aim) * v; r.vy = Math.sin(aim) * v; r.spat = G.throwSecs; r.spatKeep = G.throwKeep;
+  g.rock = null; explode(r.x, r.y, G.col[0], 8, 35); playSound("haulerThrow");
+  return true;
+}
+ALPHA_TYPES.hauler = {
+  spawn(g, G) {
+    Object.assign(g, { a: Math.atan2(g.vy, g.vx), burn: 1, spinOut: 0, runT: 0, rockT: 0, rock: null, cable: G.reach, cool: 0, none: 0, side: 1, ang: 0, w: 0 });
+  },
+  hit: (g, G, s) => wdist(s.x, s.y, g.x, g.y) < alphaShotR(G) + (s.pad || 0) ? (g.st === "stall" ? G.stallMul : 1) : 0,
+  body: (g, G, x, y) => haulerBody(g, G, x, y),
+  under: haulerCableDraw,
+  update(g, G, dt, live) {
+    g.tell = false;
+    if (g.cool > 0) g.cool -= dt;
+    if (g.rock && !live && g.st === "swing") g.st = "run";
+    if (haulerTow(g, G, dt) || warshipIdle(g, G, dt, live)) return;
+    const T = aimPt(), dx = wdx(T.x - g.x), dy = wdy(T.y - g.y), d = Math.hypot(dx, dy), toShip = Math.atan2(dy, dx), top = G.top * (g.rage ? G.rageTop : 1);
+    let want = g.a, thrust = 1, turn = 1;
+    if (g.st === "run" && !g.rock) {
+      const r = haulerFind(g, G);
+      if (r) {                                       // a meteor to hook
+        const ex = wdx(r.x - g.x), ey = wdy(r.y - g.y); g.none = 0;
+        want = Math.atan2(ey, ex);
+        if (g.cool <= 0 && Math.hypot(ex, ey) < ROCK_SIZES[r.size] / 2 + G.reach) { g.rock = r; g.cable = Math.hypot(ex, ey); g.runT = 0; playSound("haulerHook"); }
+      } else {                                       // an empty field: it runs at you until one drifts in
+        want = toShip; thrust = 0.8;
+        if ((g.none += dt) > G.wait) { g.none = 0; edgeRock(0); }
+      }
+    } else if (g.st === "run") {                     // past you with it in tow
+      const t = Math.min(1, d / top) * G.lead, ex = dx + T.vx * t, ey = dy + T.vy * t, b = Math.atan2(ey, ex);
+      want = Math.atan2(ey - Math.cos(b) * G.pass * g.side, ex + Math.sin(b) * G.pass * g.side);
+      thrust = d > G.farOff ? G.farThrust : 1; g.runT += dt;
+      if (g.runT > G.towMin && d < G.range) {
+        g.st = "swing"; g.stT = G.tell; tellSound();
+        g.ang = Math.atan2(wdy(g.rock.y - g.y), wdx(g.rock.x - g.x)); g.side = angTo(g.a, g.ang) > 0 ? -1 : 1;
+        g.cable = clamp(wdist(g.x, g.y, g.rock.x, g.rock.y), ROCK_SIZES[g.rock.size] / 2 + G.cable, ROCK_SIZES[g.rock.size] / 2 + G.cable + 10);
+      }
+    } else if (g.st === "swing") {
+      g.tell = true; g.tellK = clamp(1 - g.stT / G.tell, 0, 1); want = toShip; thrust = G.swingThrust;
+      if (haulerSwing(g, G, dt)) { g.st = "fire"; g.stT = 0.15; }
+    } else if (g.st === "fire") { if (g.stT <= 0) { g.st = "burn"; g.stT = G.burnSecs; g.out = toShip + g.side * G.breakTurn; } }
+    else if (g.st === "burn") {
+      want = g.out; thrust = G.burnMul; warshipSparks(g, G, dt);
+      if (g.stT <= 0) { g.st = "run"; g.cool = G.gap * (g.rage ? G.rageGap : 1); g.side = Math.random() < 0.5 ? -1 : 1; }
+    }
+    warshipFly(g, G, alphaSteer(g, G, want), top, thrust, dt, turn);
+    if (alphaTouch(g, G)) { g.st = "burn"; g.stT = G.burnSecs; g.tell = false; g.out = toShip + Math.PI; hurtReal("hauler"); }
+  },
+  die(g) { if (g.rock) { g.rock.spat = 0; g.rock = null; } },
+};
+function haulerCableDraw(g, G) {
+  const r = g.rock;
+  if (!r) return;
+  const H = g.st === "swing" ? g : haulerHook(g, G), dx = wdx(r.x - H.x), dy = wdy(r.y - H.y), d = Math.hypot(dx, dy) || 1, n = Math.max(0, d - ROCK_SIZES[r.size] / 2 + 2);
+  const red = g.st === "swing" && Math.floor(time * 14) % 2;
+  for (let q = 0; q < n; q += 1.5) {                 // links, light and dark by turns
+    ctx.fillStyle = red ? "#ff3048" : Math.floor(q / 1.5) % 2 ? G.col[1] : G.col[0];
+    pip(wrapX(H.x + dx / d * q), wrapY(H.y + dy / d * q) + TOP, 1);
+  }
+  pixRing(r.x, r.y, ROCK_SIZES[r.size] / 2 + 1.5, red ? "#ff3048" : G.col[0], 26, 1, time * (g.st === "swing" ? 6 : 1.5));   // the clamp round it
+}
+function haulerBody(g, G, x, y) {
+  warshipFlames(g, G, x, y);
+  warshipHull("alpha_hauler", g, x, y);
+  if (g.flash <= 0) {
+    const E = bodyAt(x, y, g.a, 1.7), on = Math.floor(time * 14) % 2;
+    if (g.st === "stall") fineDisc(E.x, E.y, 1.4, on ? G.col[1] : "#0d0720"); else if (g.tell) coreFlare(E, 1.6, on ? "#ffffff" : "#ff3048"); else if (hivePulse > 0.3) fineDisc(E.x, E.y, 1.4, "#ffffff");
+  }
+  if (g.st === "stall") fineStars(x, y, G);
+}
+
+// ======================= THE MIRAGE =======================
+// A spy ship that flies with two holograms of itself. states: in -> run (all three circle you) -> tell (all noses on you,
+// red) -> fire (all three dive past you; only the real one shoots) -> run, which starts with a flash: the real one may now
+// be any of the three. A shot pops a hologram; with both gone it stalls. The holograms flicker, the real one never does.
+// g.im: the holograms, flown by the same warshipFly. slot 0..2: each one's place on the ring.
+const mirageAll = g => [g, ...g.im.filter(m => m.on)];
+function mirageImages(g, G) {
+  g.im = [1, 2].map(slot => ({ slot, on: true, x: g.x, y: g.y, vx: g.vx, vy: g.vy, a: g.a, burn: 1, flash: 0, nz: rnd(0, 9) }));
+  g.slot = 0;
+}
+function mirageShuffle(g) {                          // the real one trades places with one of them, or stays where it is
+  const L = g.im.filter(m => m.on), m = L[Math.floor(Math.random() * (L.length + 1))];
+  for (const q of mirageAll(g)) { particles.push({ x: q.x, y: q.y, vx: 0, vy: 0, life: 0.22, max: 0.22, color: "#ffffff", flash: g.D.r + 4 }); explode(q.x, q.y, g.D.col[0], 6, 40); }
+  if (m) for (const k of ["x", "y", "vx", "vy", "a", "burn", "slot"]) [g[k], m[k]] = [m[k], g[k]];
+  playSound("mirageShift");
+}
+ALPHA_TYPES.mirage = {
+  hideBar: g => g.im.some(m => m.on),                // its hull bar would give it away
+  spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), burn: 1, spinOut: 0, runT: 0, rockT: 0, n: 0, ft: 0, th: 0, dir: 1, im: [], slot: 0 }); },
+  block(g, G, s) {
+    const m = g.im.find(m => m.on && wdist(s.x, s.y, m.x, m.y) < alphaShotR(G) + (s.pad || 0));
+    if (!m) return false;
+    m.on = false; explode(m.x, m.y, G.col[0], 16, 50); explode(m.x, m.y, "#ffffff", 8, 30); playSound("miragePop");
+    popup(m.x, m.y - 6, addScore(G.imagePoints, "alpha"));
+    if (!g.im.some(m => m.on) && g.st !== "in") warshipStall(g, G, G.stallSecs);
+    return true;
+  },
+  hit: (g, G, s) => wdist(s.x, s.y, g.x, g.y) < alphaShotR(G) + (s.pad || 0) ? (g.st === "stall" ? G.stallMul : 1) : 0,
+  under(g, G) {
+    for (const m of g.im) if (m.on) for (const ox of [0, -FW, FW]) for (const oy of [0, -PH, PH]) {
+      const x = m.x + ox, y = m.y + oy;
+      if (x < -20 || x > FW + 20 || y < -20 || y > PH + 20) continue;
+      if ((time * 0.8 + m.nz) % 1 < G.flicker) { ctx.globalAlpha = 0.35; }
+      mirageBody(Object.assign(m, { D: G, st: g.st }), G, x, y);
+      ctx.globalAlpha = 1;
+      if (g.tell && !ox && !oy) drawTell(m.x, m.y, G.r, g.tellK || 0);
+    }
+  },
+  body: (g, G, x, y) => mirageBody(g, G, x, y),
+  update(g, G, dt, live) {
+    g.tell = false;
+    const was = g.st;
+    if (warshipIdle(g, G, dt, live)) {
+      if (g.st === "run" && was !== "run") { mirageImages(g, G); g.runT = -1; mirageShuffle(g); }   // its projectors come (back) on
+      for (const m of g.im) if (m.on) mirageFly(m, g, G, m.a + 0.5, G.top, 0.5, dt);
+      return;
+    }
+    const T = aimPt(), top = G.top * (g.rage ? G.rageTop : 1), all = mirageAll(g);
+    if (g.st === "run") {                            // three places on a turning ring round you
+      if (g.runT === 0) mirageShuffle(g);
+      g.runT = Math.max(0, g.runT) + dt;
+      if (g.runT <= dt * 1.5) { g.dir = Math.random() < 0.5 ? -1 : 1; g.th = Math.atan2(wdy(g.y - T.y), wdx(g.x - T.x)) - g.slot * Math.PI * 2 / 3; }
+      g.th += g.dir * top / G.ring * dt;
+      for (const q of all) {
+        const a = g.th + q.slot * Math.PI * 2 / 3 + g.dir * 0.5, ex = wdx(T.x + Math.cos(a) * G.ring - q.x), ey = wdy(T.y + Math.sin(a) * G.ring - q.y);
+        mirageFly(q, g, G, Math.atan2(ey, ex), top, Math.hypot(ex, ey) > 80 ? G.farThrust : 1, dt);
+      }
+      if (g.runT > G.circle * (g.rage ? G.rageCircle : 1) && wdist(g.x, g.y, T.x, T.y) < G.range) { g.st = "tell"; g.stT = G.tell; tellSound(); }
+    } else if (g.st === "tell") {
+      g.tell = true; g.tellK = 1 - g.stT / G.tell;
+      for (const q of all) mirageFly(q, g, G, Math.atan2(wdy(T.y - q.y), wdx(T.x - q.x)), top, G.tellThrust, dt, G.tellTurn);
+      if (g.stT <= 0) {
+        g.st = "fire"; g.stT = G.diveSecs; g.n = G.shots + (g.rage ? G.rageShots : 0); g.ft = 0;
+        for (const q of all) q.line = Math.atan2(wdy(T.y - q.y), wdx(T.x - q.x)) + G.miss * (q.slot % 2 ? 1 : -1);   // a little to one side of you
+      }
+    } else if (g.st === "fire") {
+      const spd = RAID.shotSpeed * G.shotSpeed * SEC().shotSpeed;
+      if (g.n > 0 && (g.ft -= dt) <= 0) { g.n--; g.ft = G.shotGap; alphaFire(g, bossAim(g, spd, G.aimLead), spd, 0); }
+      for (const q of all) mirageFly(q, g, G, q.line, top, G.diveMul, dt);
+      if (g.stT <= 0) { g.st = "run"; g.runT = 0; }
+    }
+    if (live && alphaTouch(g, G)) { hurtReal("mirage"); if (g.st !== "stall") { g.st = "run"; g.runT = 0; } }
+  },
+  die(g, G) { for (const m of g.im) if (m.on) explode(m.x, m.y, G.col[0], 14, 45); },
+};
+function mirageFly(q, g, G, want, top, thrust, dt, turn = 1) {
+  warshipFly(q, G, q === g ? alphaSteer(g, G, want) : want, top, thrust, dt, turn);
+  q.x = wrapX(q.x); q.y = wrapY(q.y);
+}
+function mirageBody(g, G, x, y) {
+  warshipFlames(g, G, x, y);
+  warshipHull("alpha_mirage", g, x, y);
+  if (g.flash <= 0) {
+    const on = Math.floor(time * 14) % 2, E = bodyAt(x, y, g.a, 1.3), red = g.st === "tell";
+    if (g.st === "stall") fineDisc(E.x, E.y, 1.2, on ? G.col[1] : "#0d0720"); else if (red) coreFlare(E, 1.4, on ? "#ffffff" : "#ff3048");
+    for (const k of [-1, 1]) { const P = bodyAt(x, y, g.a, G.tipU, G.tipV * k); if (g.st === "stall") fineDisc(P.x, P.y, 1, "#0d0720"); else if (hivePulse > 0.3) fineDisc(P.x, P.y, 1.2, "#ffffff"); }
+  }
+  if (g.st === "stall") fineStars(x, y, G);
+}
+
+// ======================= THE FIREBRAND =======================
+// A fuel tanker that lights its fuel. states: in -> run (for a spot across your way) -> tell (its burner glows red) -> fire
+// (a hard curve round you, leaving a wall of burning fuel) -> about (dry: it drifts round while it pumps more) -> run ...
+// stall: a tank blew while it was burning, and all its fire went out. g.fire: the burning fuel, { x, y, t: s it has burnt }.
+const firebrandTank = (g, G, k) => bodyAt(g.x, g.y, g.a, G.tankU, G.tankV * k);
+const firebrandHot = g => g.st === "tell" || g.st === "fire";
+// the fire: it burns whatever touches it for fireLife s, thinner at the end
+function firebrandBurn(g, G, dt, live) {
+  for (const f of g.fire) f.t += dt;
+  g.fire = g.fire.filter(f => f.t < G.fireLife);
+  if (!live || ship.inv > 0 || paths || novaShield() || ship.warping > 0) return;
+  const S0 = realShip(), hit = g.fire.find(f => f.t > G.fireArm && f.t < G.fireLife * 0.85 && wdist(f.x, f.y, S0.x, S0.y) < G.fireR + shipR() - 1);
+  if (!hit) return;
+  g.fire = g.fire.filter(f => wdist(f.x, f.y, hit.x, hit.y) > G.fireGap);   // you punched a hole in it
+  hurtReal("firebrand fire");
+}
+ALPHA_TYPES.firebrand = {
+  spawn(g, G) { Object.assign(g, { a: Math.atan2(g.vy, g.vx), burn: 1, spinOut: 0, runT: 0, rockT: 0, fire: [], side: 1, tank: 0, lx: g.x, ly: g.y }); },
+  hit(g, G, s) {
+    const pad = s.pad || 0;
+    if (firebrandHot(g)) for (const k of [-1, 1]) { const P = firebrandTank(g, G, k); if (wdist(s.x, s.y, P.x, P.y) < G.tankR + 1 + pad) return { part: g, k }; }
+    return wdist(s.x, s.y, g.x, g.y) < alphaShotR(G) + pad ? (g.st === "stall" ? G.stallMul : 1) : 0;
+  },
+  // a tank full of lit fuel: enough hits and it goes up
+  part(g, G, res, dmg) {
+    g.tank += dmg;
+    if (g.tank < G.tankHits) return dmg;
+    const P = firebrandTank(g, G, res.k);
+    blast(P.x, P.y, 14, [G.col[0], "#ffffff", G.col[1]], 2); explode(P.x, P.y, G.col[0], 22, 60); sfx.big();
+    popup(g.x, g.y - 10, addScore(G.tankPoints, "alpha"));
+    for (const f of g.fire) f.t = Math.max(f.t, G.fireLife * 0.86);   // the fire dies down at once
+    warshipStall(g, G, G.stallSecs);
+    return dmg + G.tankDmg;
+  },
+  under: firebrandFireDraw,
+  body: (g, G, x, y) => firebrandBody(g, G, x, y),
+  update(g, G, dt, live) {
+    g.tell = false;
+    firebrandBurn(g, G, dt, live);
+    if (warshipIdle(g, G, dt, live)) return;
+    const T = aimPt(), dx = wdx(T.x - g.x), dy = wdy(T.y - g.y), d = Math.hypot(dx, dy), toShip = Math.atan2(dy, dx), top = G.top * (g.rage ? G.rageTop : 1);
+    let want = g.a, thrust = 1, turn = 1;
+    if (g.st === "run") {                            // for where you are going, to cut across it
+      const t = Math.min(1.2, d / top) * G.lead, ex = dx + T.vx * t, ey = dy + T.vy * t, b = Math.atan2(ey, ex);
+      want = Math.atan2(ey - Math.cos(b) * G.circle * g.side, ex + Math.sin(b) * G.circle * g.side);
+      thrust = d > G.farOff ? G.farThrust : 1; g.runT += dt;
+      if (d < G.range && g.runT > G.gap) { g.st = "tell"; g.stT = G.tell; g.tank = 0; g.side = angTo(g.a, toShip) > 0 ? 1 : -1; tellSound(); }
+    } else if (g.st === "tell" || g.st === "fire") { // round you: along the circle, a bit in or out to stay on it
+      const out = clamp((d - G.circle) / G.circle, -0.9, 0.9);
+      want = toShip - g.side * (Math.PI / 2 - out * 1.2);
+      if (g.st === "tell") {
+        g.tell = true; g.tellK = 1 - g.stT / G.tell; thrust = G.tellThrust;
+        if (g.stT <= 0) { g.st = "fire"; g.stT = G.laySecs * (g.rage ? G.rageLay : 1); g.lx = g.x; g.ly = g.y; playSound("firebrandLight"); }
+      } else {
+        thrust = G.layMul; turn = G.layTurn;
+        const P = bodyAt(g.x, g.y, g.a, -G.r - 1);
+        if (wdist(P.x, P.y, g.lx, g.ly) > G.fireStep) { g.lx = wrapX(P.x); g.ly = wrapY(P.y); g.fire.push({ x: g.lx, y: g.ly, t: 0, s: Math.random() }); }
+        if (g.stT <= 0) { g.st = "about"; g.stT = G.aboutSecs * (g.rage ? G.rageAbout : 1); }
+      }
+    } else if (g.st === "about") {                   // dry: slow and wide, away from its own fire
+      want = toShip + Math.PI * 0.6 * g.side; thrust = G.aboutThrust; turn = 0.6;
+      if (g.stT <= 0) { g.st = "run"; g.runT = 0; g.side = Math.random() < 0.5 ? -1 : 1; }
+    }
+    warshipFly(g, G, alphaSteer(g, G, want), top, thrust, dt, turn);
+    warshipRocks(g, G);
+    if (alphaList().includes(g) && g.st !== "stall" && alphaTouch(g, G)) { g.st = "about"; g.stT = G.aboutSecs; g.tell = false; hurtReal("firebrand"); }
+  },
+};
+function firebrandFireDraw(g, G) {
+  const C = G.col, tick = Math.floor(time * 14);
+  for (const f of g.fire) {
+    const k = f.t / G.fireLife, w = G.fireR * (k < 0.08 ? k / 0.08 : k > 0.85 ? (1 - k) / 0.15 * 0.6 : 1) * (0.85 + 0.3 * ((f.s * 7 + tick * 0.37) % 1));
+    if (w < 0.4) continue;
+    fineDisc(f.x, f.y, w, k > 0.7 ? C[1] : C[0]);
+    if (k < 0.85) fineDisc(f.x, f.y, w * 0.5, k < 0.4 ? "#ffffff" : C[2]);
+    if (Math.random() < 0.03) particles.push({ x: f.x, y: f.y, vx: rnd(-8, 8), vy: rnd(-14, 4), life: 0.4, max: 0.4, color: C[Math.random() < 0.5 ? 0 : 2] });
+  }
+}
+function firebrandBody(g, G, x, y) {
+  const C = G.col, on = Math.floor(time * 14) % 2;
+  warshipFlames(g, G, x, y);
+  warshipHull("alpha_firebrand", g, x, y);
+  if (g.flash <= 0) {
+    const E = bodyAt(x, y, g.a, 3.4);
+    if (g.st === "stall") fineDisc(E.x, E.y, 1.4, on ? C[1] : "#0d0720"); else if (hivePulse > 0.3) fineDisc(E.x, E.y, 1.4, "#ffffff");
+    if (g.tell) coreFlare(bodyAt(x, y, g.a, -9), 2.2, on ? "#ffffff" : "#ff3048");
+    if (firebrandHot(g)) for (const k of [-1, 1]) { const P = bodyAt(x, y, g.a, G.tankU, G.tankV * k); fineDisc(P.x, P.y, g.tank > 0 ? 2 : 1.4, on ? C[2] : C[0]); }   // lit fuel in the tanks: shoot here
   }
   if (g.st === "stall") fineStars(x, y, G);
 }

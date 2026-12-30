@@ -158,7 +158,7 @@ function drawPrepIntel() {
   });
   const also = {};
   for (let w = prepFrom(); w <= prepDepot(); w++) for (const k of alphaKinds(w)) (also[k] = also[k] || []).push(w);
-  text("ALSO: " + Object.keys(also).map(k => (ALPHA[k].short || ALPHA[k].name.replace(/^THE /, "")) + " " + also[k].join(" AND ")).join(", "), 9, 130, "#ff9a3a");
+  wrapText(["ALSO: " + Object.keys(also).map(k => (ALPHA[k].short || ALPHA[k].name.replace(/^THE /, "")) + " " + also[k].join(" AND ")).join(", ")], 55).forEach((l, j) => text(l, 9, 129 + j * 7, "#ff9a3a"));
   text("CONTRACTS", 9, 144, "#ffd23a"); text("PAID AT THE DEPOT AFTER WAVE " + prepDepot(), 231, 144, "#8a7a50", 1, "right");
   prepJobs.forEach((J, k) => {
     const b = LB_JOB(k), on = prep.job === J.id;

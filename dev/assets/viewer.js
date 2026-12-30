@@ -174,6 +174,9 @@
     (D, h, ph) => ({ a: h, burn: ph === "open" ? 0 : 1, st: ph === "open" ? "stall" : "run" }),
     D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  top " + D.top + " px/s  ·  pairs of torpedoes at " + D.torpSpeed.join("-") + " px/s, turning " + D.torpTurn + " rad/s",
           "ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, stalled"]);
+  for (const [k, body] of [["hauler", haulerBody], ["mirage", mirageBody], ["firebrand", firebrandBody]]) alphaView(k, body,
+    (D, h, ph) => ({ a: h, burn: ph === "open" ? 0 : 1, st: ph === "open" ? "stall" : ph === "tell" ? "tell" : "run", tank: 0 }),
+    D => ["hp " + D.hp + " (+" + D.hpStep + " a return)  ·  top " + D.top + " px/s", "ANIMATE turns it, red tell every 4 s  ·  SHEET: headings, tell, hit, stalled"]);
   // b82: the Stalker (stalkerBody); SHEET's last frame shows it cloaked (only its shimmer)
   if (typeof stalkerBody === "function") alphaView("stalker", stalkerBody,
     (D, h, ph) => ({ a: h, nz: 0, cloak: ph === "open" ? 1 : 0, st: ph === "open" ? "stalk" : "in" }),

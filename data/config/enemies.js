@@ -256,7 +256,7 @@ const ENEMY_DATA = {
   //   Pulse can't pull it and Stasis can't pin it. It steers clear of a black hole within holeAvoid x its pull radius and
   //   of pulsar beams (beamAvoid px of room); a live beam that catches an alpha does pulsarDmg once per pulsarCool s (0: none)
   // ===================================================================
-  // MINI BOSSES (the Stalker, the Gyre) and BIG ELITES (the Marauder, the Bombard): one joins each sector in `schedule`.
+  // MINI BOSSES (the Stalker, the Gyre) and BIG ELITES (the warships): one joins each sector in `schedule`.
   //   schedule: { sector: which one }, counted from 1 again after every CFG.expedition.sectors sectors, so 12 also means
   //     sectors 27, 42 ... Boss sectors (5, 10, 15) are never theirs.
   //   delay: a mini boss flies in [min, max] s into the fight (big elites have their own)
@@ -272,15 +272,18 @@ const ENEMY_DATA = {
   //   flee: how a mini boss leaves when driven off: sound (data/sounds.js) and times.
   //     Gyre: spools up for spool s, then a streak of light dist px long snaps away in jump s.
   //     Stalker: slinks off at drift px/s, its cloak flickering shut over flicker s; its shimmer is gone by secs s
-  alphas: { schedule: { 2: "stalker", 4: "stalker", 7: "marauder", 8: "bombard", 12: "gyre", 14: "gyre" },
+  alphas: { schedule: { 2: "stalker", 3: "hauler", 4: "stalker", 7: "marauder", 8: "bombard", 9: "mirage", 11: "firebrand", 12: "gyre", 14: "gyre" },
     delay: [6, 9], retreat: { at: 0.5, back: 0.75 }, order: ["stalker", "gyre"], visitMax: 3,
     starAvoid: 34, starPush: 70,
     // BIG ELITES: kinds lists who counts as one. It joins its scheduled sector delay [s] in, and uses its own entry below
     // with its elite numbers on top (hp, hpStep every hpEvery waves, points, iridium, xp). It never retreats.
-    bigElites: { kinds: ["marauder", "bombard"], delay: [7, 12], hpEvery: 15,
+    bigElites: { kinds: ["hauler", "marauder", "bombard", "mirage", "firebrand"], delay: [7, 12], hpEvery: 15,
+      hauler: { hp: 12, hpStep: 8, points: 1000, gems: 1, xp: 10 },
       marauder: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
       bombard: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
-      lore: "WARSHIPS THE RAIDERS LOST TO THE HIVE. THE CREWS ARE GONE, BUT THE GUNS STILL WORK AND THE VETCH HAVE LEARNED TO FLY THEM. THE MARAUDER AND THE BOMBARD EACH COME OUT ONCE, UNDER THE RED SUN. NEITHER ONE STEERS ROUND A BIG METEOR." },
+      mirage: { hp: 16, hpStep: 4, points: 1500, gems: 1, xp: 10 },
+      firebrand: { hp: 20, hpStep: 4, points: 1500, gems: 1, xp: 10 },
+      lore: "WARSHIPS THE RAIDERS LOST TO THE HIVE. THE CREWS ARE GONE, BUT THE GUNS STILL WORK AND THE VETCH HAVE LEARNED TO FLY THEM. EVERY ONE FIGHTS IN ITS OWN WAY, AND NONE OF THEM CAN FLY WITH ITS ENGINES STALLED." },
     gyre: { name: "THE GYRE", arrive: "saucerArrive", col: ["#ff9a3a", "#a8541a", "#ffd8b0"], hp: 10, hpStep: 2, r: 7, enter: 132, points: 5000, gems: 2, xp: 15,
       top: 155, accel: 180, brake: 120, turn: 2.2, enterSecs: 1.2, behind: 70, leadSecs: 0.3, closeIn: 45,
       lineUp: 0.3, range: 170, gap: [2.2, 3.4], firstRun: [1.5, 2.5], tell: 0.5, tellThrust: 0.75,
@@ -354,6 +357,76 @@ const ENEMY_DATA = {
         "WHEN ITS TUBES GLOW RED, FIRE INTO ITS BOW. A TORPEDO GOES OFF INSIDE AND NONE COME OUT.",
         "IT BREAKS AWAY AFTER EVERY LAUNCH. CHASE IT.",
         "ABILITIES DON'T HURT IT, BUT THEIR SHOTS SET OFF ITS TORPEDOES.",
+      ] },
+    // THE HAULER: hooks the nearest big or medium meteor within reach px of its rock face (a medium one counts as midWorse px
+    // farther) and reels it in at reel px/s until cable px are left. With nothing to hook for wait s, one drifts in.
+    // Then it tows it (towDrag: how fast its swing dies, /s) for a spot pass px beside you. After towMin s and within range
+    // px: tell s of whirling it (spinFrom to spinTo rad/s, flying at swingThrust), then it lets go once it points at you, at
+    // most maxWait s later: throwSpeed px/s, leading you by throwLead, for throwSecs, then it keeps throwKeep of its speed.
+    // It breaks away (breakTurn, burnSecs, burnMul) and hooks again gap s later. Breaking its meteor does snapDmg, pays
+    // snapPoints and stalls it stallSecs, taking stallMul x. Meteors don't hurt it.
+    //   below half hp: rageThrow x as fast a throw, rageGap x gap
+    hauler: { name: "THE HAULER", arrive: "warshipArrive", col: ["#ffe45a", "#a88a1e", "#fffad0"],
+      hp: 20, hpStep: 4, r: 8, hitPad: 1, enter: 100, points: 2500, gems: 1, xp: 15, barY: 1,
+      top: 96, turn: 2, accel: 120, brake: 100, grip: 2.4, enterSecs: 1.3, farOff: 170, farThrust: 1.2,
+      bells: [[-8.5, -7.3], [-8.5, 7.3]], bellW: 2.6, plume: 7, stallDrag: 0.9, stallSpin: 0.6,
+      hookU: -7, reach: 46, midWorse: 60, reel: 45, cable: 13, wait: 1.5, towDrag: 0.8, towMin: 0.8, lead: 0.6, pass: 60, range: 135,
+      tell: 1, spinFrom: 2.5, spinTo: 7.5, maxWait: 1, swingThrust: 0.35, throwSpeed: 165, throwLead: 0.5, throwSecs: 1.5, throwKeep: 0.3, breakTurn: 1.9,
+      burnSecs: 0.9, burnMul: 1.3, gap: 0.8, snapDmg: 2, snapPoints: 300, stallSecs: 2.2, stallMul: 2, rageTop: 1.12, rageThrow: 1.2, rageGap: 0.4,
+      holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      lore: "A SALVAGE TUG WITH NO GUNS AT ALL. IT NEVER NEEDED ANY. THE RAIDERS USED IT TO DRAG WRECKS HOME, AND THE HIVE USES IT TO THROW ROCKS AT WHATEVER STILL MOVES.",
+      weak: [
+        "BREAK THE METEOR ON ITS CABLE. THE CABLE WHIPS BACK, AND THE HAULER STALLS AND TAKES DOUBLE.",
+        "WHEN THE CABLE GLOWS RED IT IS ABOUT TO LET GO. BREAK SIDEWAYS, OR SHOOT THE METEOR IN THE AIR.",
+        "THE METEOR SHIELDS IT. HIT IT FROM THE SIDE THE ROCK ISN'T ON.",
+        "IT HAS NO GUNS. WITH NOTHING ON THE CABLE IT CAN ONLY RAM YOU.",
+        "ABILITIES DON'T HURT IT.",
+      ] },
+    // THE MIRAGE: it and its two holograms circle you ring px out for circle s, then, within range px: tell s (tellThrust,
+    // tellTurn x turn), then all three dive for diveSecs at diveMul x top, miss rad to one side of you. The real one fires
+    // shots rounds shotGap s apart (shotSpeed x a raider shot, leading by aimLead). Then a flash, and the real one may have
+    // traded places. flicker: share of the time a hologram shows faint. One hit pops a hologram (imagePoints). With both
+    // gone it stalls stallSecs, taking stallMul x, and then has both again. tipU / tipV: its projectors.
+    //   below half hp: rageShots more rounds, rageCircle x circle
+    mirage: { name: "THE MIRAGE", arrive: "warshipArrive", col: ["#a8a0ff", "#5a50c0", "#eceaff"],
+      hp: 20, hpStep: 4, r: 7, hitPad: 1, enter: 120, points: 2500, gems: 1, xp: 15, barY: 1,
+      top: 112, turn: 2.8, accel: 170, brake: 140, grip: 3, enterSecs: 1.2, farThrust: 1.3,
+      bells: [[-8.3, 0]], bellW: 2.4, plume: 10, stallDrag: 0.9, stallSpin: 0.8,
+      ring: 105, circle: 2.4, range: 190, tell: 0.7, tellThrust: 0.35, tellTurn: 1.8, diveSecs: 1.2, diveMul: 1.45, miss: 0.22,
+      shots: 2, rageShots: 1, shotGap: 0.18, shotSpeed: 1.1, aimLead: 0.5, flicker: 0.14, imagePoints: 150, stallSecs: 2.6, stallMul: 2, tipU: 6.3, tipV: 8.7,
+      rageTop: 1.1, rageCircle: 0.65,
+      holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      lore: "A RAIDER SPY SHIP. IT USED TO SLIP PAST FLEET PATROLS BEHIND PICTURES OF ITSELF. THE HIVE LIKED THE PICTURES. NOW THREE OF THEM COME FOR YOU AND ONLY ONE IS THERE.",
+      weak: [
+        "THE HOLOGRAMS FLICKER. THE REAL ONE NEVER DOES.",
+        "ONE SHOT POPS A HOLOGRAM. POP BOTH AND IT STALLS AND TAKES DOUBLE.",
+        "ONLY THE REAL ONE SHOOTS, AND ONLY THE REAL ONE CAN RAM YOU.",
+        "AFTER EVERY FLASH THEY MAY HAVE TRADED PLACES. LOOK AGAIN.",
+        "SEEKING SHOTS ALWAYS GO FOR THE REAL ONE. ABILITIES DON'T HURT IT, BUT THEIR SHOTS POP HOLOGRAMS.",
+      ] },
+    // THE FIREBRAND: heads for where you will be (lead), circle px to one side. Within range px and gap s into the run: tell
+    // s at tellThrust, then for laySecs it flies round you circle px out (layMul x top, layTurn x turn), dropping burning
+    // fuel every fireStep px. The fire is fireR px wide each way, burns after fireArm s and for fireLife s; it hurts you once
+    // and leaves a hole fireGap px wide. Then it is dry: aboutSecs at aboutThrust.
+    //   tanks (tankU / tankV px along / across, tankR px): tankHits damage to them during the tell and the burn blows one:
+    //   tankDmg on top, tankPoints, its fire goes out and it stalls stallSecs, taking stallMul x.
+    //   below half hp: rageLay x laySecs, rageAbout x aboutSecs
+    firebrand: { name: "THE FIREBRAND", arrive: "warshipArrive", col: ["#ff7a2a", "#b03a10", "#ffe0a0"],
+      hp: 20, hpStep: 4, r: 8, hitPad: 1, enter: 100, points: 2500, gems: 1, xp: 15, barY: 1,
+      top: 98, turn: 2.2, accel: 130, brake: 100, grip: 3, enterSecs: 1.3, farOff: 170, farThrust: 1.25,
+      bells: [[-9.3, -1.8], [-9.3, 1.8]], bellW: 2.8, plume: 9, stallDrag: 0.9, stallSpin: 0.6,
+      lead: 0.7, circle: 68, range: 125, gap: 0.5, tell: 0.6, tellThrust: 0.8, laySecs: 1.9, layMul: 1.4, layTurn: 1.35,
+      fireStep: 4, fireR: 3, fireArm: 0.15, fireLife: 2.8, fireGap: 16, aboutSecs: 1.7, aboutThrust: 0.5,
+      tankU: -0.7, tankV: 6, tankR: 3, tankHits: 4, tankDmg: 2, tankPoints: 400, stallSecs: 2.4, stallMul: 2,
+      rockDmg: 2, rockStall: 2, rockCool: 5, rageTop: 1.1, rageLay: 1.35, rageAbout: 0.75,
+      holeAvoid: 0.9, beamAvoid: 14, pulsarDmg: 1, pulsarCool: 0.6,
+      lore: "A FUEL TANKER, THE LAST ONE THE RAIDERS HAD. THE HIVE HAS NO USE FOR FUEL, SO IT OPENS THE VALVES, LIGHTS WHAT COMES OUT AND DRAWS A RING AROUND YOU WITH IT.",
+      weak: [
+        "THE RING NEVER QUITE CLOSES. WHEN ITS BURNER GLOWS RED, HEAD OUT BEFORE THE FIRE GOES ROUND.",
+        "WHILE IT BURNS ITS TANKS GLOW. SHOOT THEM: ONE GOES UP, THE FIRE DIES AND IT STALLS.",
+        "YOUR SHOTS FLY THROUGH THE FIRE. YOU DON'T.",
+        "AFTER A RING IT IS DRY AND SLOW. THAT IS YOUR TURN.",
+        "A BIG METEOR IN ITS WAY STALLS IT. ABILITIES DON'T HURT IT.",
       ] },
     // b82 THE STALKER (doc: Stalker alpha, a Ravager the hive kept feeding): the second fast mini boss. It circles you
     // CLOAKED (a shimmer; your shots pass through it and it can't touch you) at band [px], top px/s, turn rad/s, accel,
