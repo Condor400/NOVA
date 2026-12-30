@@ -16,7 +16,7 @@ const tuneCopy = o => JSON.parse(JSON.stringify(o));
 const TUNE_BASE = Object.fromEntries(SHIPS.map(h => [h.id, tuneCopy(Object.fromEntries(TUNE_SHIP_KEYS.filter(k => h[k] != null).map(k => [k, h[k]])))]));
 const TUNE_GUN_BASE = tuneCopy(WEAPONS), TUNE_GUN_ID = new Map(Object.entries(WEAPONS).map(([id, w]) => [w, id]));
 const TUNE_SAIL = { push: 0.5, turn: 1, blend: 30 }, TUNE_GLIDE = 0.1;   // what a ship starts from when its sail or long glide is switched on
-const TUNE_SEEK = { range: 120, turn: 1.5, near: 6 };                    // the same for a gun's homing (near: its close turn)
+const TUNE_SEEK = { range: 100, turn: 1, near: 6 };                      // the same for a gun's homing (near: its close turn)
 
 // ----- the values: { key, label, step, min, max, on (an ON/OFF switch), pick ("weapon" or "sound": chosen from a list),
 // none (a sound that can be left out), base(it), needs (the switch that must be ON; "!key": OFF), note(it, ship, its stats, its build) }
@@ -58,11 +58,12 @@ const tuneSeekOff = w => (tuneOwn(w, "charged.seek") || {}).range === 0;
 const tuneBoltSeek = k => ({ needs: "charged.seek", base: w => tuneOwn(w, "charged.seek." + k) || tuneOf("seek." + k)(w) });
 const tuneAfterNote = c => (w, h, st) => { const t = tuneOf((c ? "charged." : "") + "seek.after")(w); return t ? "S STRAIGHT FIRST, " + Math.round(t * st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX" : "0 = STEERS AT ONCE"; };
 const tuneNearNote = at => w => tuneOf(at + ".near.range")(w) ? "PX FROM THE TARGET'S EDGE" : "0 = NO CLOSE TURN";
-const tuneTurnNote = key => w => Math.round(tuneOf(key)(w) * 180 / Math.PI) + " DEGREES A SECOND";
+const tuneTurnNote = key => w => { const d = Math.round(tuneOf(key)(w) * 180 / Math.PI); return key === "seek.turn" && d >= 85 ? d + " DEG/S, NEAR AUTO-AIM" : d + " DEGREES A SECOND"; };
 const tuneGravNote = key => w => { const n = tuneOf(key)(w); return n >= 1 ? "STARS DON'T BEND IT" : n ? "STARS BEND IT " + Math.round(Math.abs(n) * 100) + (n < 0 ? "% MORE" : "% LESS") : "STARS BEND IT AS USUAL"; };
 const tuneMul = (w, c, k) => (w[k] || 1) * (c ? w.charged[k] || 1 : 1);
-const tuneSpeedNote = c => (w, h, st) => Math.round(st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX/S";
-const tuneRangeNote = c => (w, h, st) => "RANGE " + Math.round(st.shotSpeed * tuneMul(w, c, "speedMul") * st.shotLife * tuneMul(w, c, "lifeMul")) + " PX";
+const tuneSpeedNote = c => (w, h, st) => Math.round(st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX/S" + (!c && st.shotSpeed * tuneMul(w, c, "speedMul") >= 224.5 ? ", FAST" : "");
+const tuneRangeWord = px => px < 120 ? ", TOO SHORT" : px >= 299.5 ? ", SNIPER" : px > 200 ? ", LONG" : "";
+const tuneRangeNote = c => (w, h, st) => { const px = Math.round(st.shotSpeed * tuneMul(w, c, "speedMul") * st.shotLife * tuneMul(w, c, "lifeMul")); return "RANGE " + px + " PX" + (c ? "" : tuneRangeWord(px)); };
 const TUNE_GUN_SETS = [
   ["ROUND", false, [
     tuneGunVal("gapMul", "fire gap x", 0.05, 0.1, 5, 1, (w, h, st) => devNum(st.fireGap * (w.gapMul || 1)) + " S BETWEEN SHOTS"),
@@ -84,7 +85,7 @@ const TUNE_GUN_SETS = [
   ]],
   ["HOMING", false, [
     tuneGunOn("seek", "homing", 0, "SHOTS TURN TO ENEMIES"),
-    tuneGunVal("seek.range", "homing range", 10, 10, 600, TUNE_SEEK.range, "PX FROM THE SHOT", { needs: "seek" }),
+    tuneGunVal("seek.range", "homing range", 10, 10, 600, TUNE_SEEK.range, (w, h, st) => "OVER " + Math.min(100, Math.round(100 * tuneOf("seek.range")(w) / (st.shotSpeed * tuneMul(w, false, "speedMul") * st.shotLife * tuneMul(w, false, "lifeMul")))) + "% OF ITS RANGE", { needs: "seek" }),
     tuneGunVal("seek.turn", "homing turn", 0.1, 0.1, 10, TUNE_SEEK.turn, tuneTurnNote("seek.turn"), { needs: "seek" }),
     tuneGunVal("seek.after", "homing after", 0.02, 0, 3, 0, tuneAfterNote(false), { needs: "seek" }),
     tuneGunVal("seek.near.range", "close range", 5, 0, 200, 0, tuneNearNote("seek"), { needs: "seek" }),
@@ -208,18 +209,30 @@ function tuneApplyGun(w) {
 function tuneSave() { try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuned)); } catch (e) {} }
 // ----- points (CFG.points): what a ship's or gun's values are worth next to a plain one, and the most they may be -----
 const tuneCap = it => { const c = CFG.points[tuneIsGun(it) ? "guns" : "ships"].caps[tuneId(it)]; return c == null ? Infinity : c; };
+// steps [[from, points for each 1 more], ...]: what x is worth
+const tuneWalk = (steps, x) => steps.reduce((sum, [from, p], i) => sum + p * Math.max(0, Math.min(x, i + 1 < steps.length ? steps[i + 1][0] : Infinity) - from), 0);
 // key and n: as if that value were n
 function tunePoints(it, key, n) {
   const P = CFG.points[tuneIsGun(it) ? "guns" : "ships"], get = v => v.key === key ? n : tuneGet(it, v);
   const on = v => { if (!v.needs) return true; const sw = tuneVal(it, v.needs.replace("!", "")); return sw && v.needs[0] !== "!" ? !!get(sw) && on(sw) : tuneUsable(it, v); };
   let up = 0, back = 0;
+  const add = (c, key) => { if (c > 0) up += c; else if (!P.noBack.includes(key)) back -= c; };
   for (const v of tuneVals(it)) {
     const p = P.price[v.key];
     if (p == null || !on(v)) continue;
     const [a, from, b] = Array.isArray(p) ? p : [p, Infinity, p];
     const x = get(v) - (v.key === "mass" ? CFG.physics.mass[it.hull] || 1 : v.key === "growth" ? 1 : (P.from || {})[v.key] || 0);
     const at = (from < 0 ? x < from : x > from) ? from : x, c = a * at + b * (x - at);
-    if (c > 0) up += c; else if (!P.noBack.includes(v.key)) back -= c;
+    add(c, v.key);
+  }
+  if (tuneIsGun(it) && !(it.charged && it.charged.only)) {      // what its rounds do on a plain ship
+    const val = k => get(TUNE_GUN_VAL[k]), speed0 = STAT_DEFS.shotSpeed.base, range0 = speed0 * STAT_DEFS.shotLife.base;
+    const speed = speed0 * val("speedMul"), range = range0 * val("speedMul") * val("lifeMul");
+    add(tuneWalk(P.speed, speed) - tuneWalk(P.speed, speed0)); add(tuneWalk(P.range, range) - tuneWalk(P.range, range0));
+    if (val("seek")) {
+      add(tuneWalk(P.homing, val("seek.turn") * 180 / Math.PI) * Math.min(1, val("seek.range") / range));
+      add(tuneWalk(P.close, val("seek.near.turn") * 180 / Math.PI) * Math.min(1, val("seek.near.range") / P.closeFull));
+    }
   }
   return Math.round((up - Math.min(CFG.points.back, back)) * 10) / 10;
 }
