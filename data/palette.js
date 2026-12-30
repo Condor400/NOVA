@@ -32,6 +32,9 @@ const PALETTE = {
       gyre:    ["#ff9a3a", "#a8541a", "#ffd8b0", "#4a2208"],   // b65: the Gyre alpha (its rim cores and shots)
       bombard: ["#7dffc0", "#2a9a72", "#e0fff2", "#0e4030"],   // the Bombard (its bridge core, torpedoes and exhaust)
       marauder: ["#ffb03a", "#a8601a", "#ffe8c0", "#4a2808"],  // the Marauder (its core, guns and exhaust)
+      hauler: ["#ffe45a", "#a88a1e", "#fffad0", "#4a3c08"],    // the Hauler (its core, engines and cable)
+      mirage: ["#a8a0ff", "#5a50c0", "#eceaff", "#1e1a50"],    // the Mirage (its core and projectors)
+      firebrand: ["#ff7a2a", "#b03a10", "#ffe0a0", "#4a1606"], // the Firebrand (its core and the fire it leaves)
       stalker: ["#ff6a2a", "#a83a12", "#ffc8a0", "#4a1808"],   // b82: the Stalker alpha (amber-red hunter core, its lunge trail)
       mender:  ["#5ff0e0", "#228a84", "#d8fffa", "#0c3a38"],   // b71: the Mender caste (cyan core, its tendrils)
       courier: ["#ff8ae6", "#a83a90", "#ffd4f5", "#4a0e44"],   // the courier: lit by the iridium in its sacs

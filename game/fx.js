@@ -98,6 +98,7 @@ function drawGlows(p) {
   }
   for (const f of flitters) if (f.age >= FLIT_SAFE) glowAt(f.x, f.y, 6, ENEMY_COL.flitter[0], G * 0.5);
   for (const g of alphaList()) if (!(g.cloak > 0.1) && !g.jump) glowAt(g.x, g.y, g.D.r * 2, ENEMY_COL[g.kind][0], G * (0.4 + hivePulse * 0.3));
+  for (const g of alphaList()) if (g.im) for (const m of g.im) if (m.on) glowAt(m.x, m.y, g.D.r * 2, ENEMY_COL[g.kind][0], G * (0.4 + hivePulse * 0.3));   // holograms glow like the real one
   if (boss && !boss.ghost && !(boss.warp > 0)) glowAt(boss.x, boss.y, 34, (ENEMY_COL[boss.kind] || ENEMY_COL.boss)[0], G * (0.35 + hivePulse * 0.35));
   for (const c of comets) if (!(c.warn > 0)) {
     const f = c.look === "sun" ? cometTail(c.x, c.y).flare : 0;   // a comet flaring near a sun

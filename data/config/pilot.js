@@ -69,6 +69,9 @@ const PILOT = {
     { id: "gyre", name: "SAUCER ACE", tier: 2, desc: "DOWN THE GYRE WITHOUT TAKING A HIT" },   // b65: the alpha (game/alphas.js)
     { id: "marauder", name: "SILENT GUNS", tier: 2, desc: "DOWN THE MARAUDER WITHOUT TAKING A HIT" },
     { id: "bombard", name: "RETURN TO SENDER", tier: 2, desc: "HIT THE BOMBARD WITH ITS OWN TORPEDO, THEN DOWN IT" },
+    { id: "hauler", name: "CUT LOOSE", tier: 2, desc: "DOWN THE HAULER WITHOUT TAKING A HIT" },
+    { id: "mirage", name: "SEEING CLEARLY", tier: 2, desc: "DOWN THE MIRAGE WITHOUT TAKING A HIT" },
+    { id: "firebrand", name: "FIREPROOF", tier: 2, desc: "DOWN THE FIREBRAND WITHOUT TAKING A HIT" },
     { id: "stalker", name: "MATADOR", tier: 2, desc: "DOWN THE STALKER WITHOUT TAKING A HIT" },   // b82: the second fast alpha
     { id: "commander", name: "COMMANDER DOWN", tier: 1, desc: "DOWN A FORMATION COMMANDER WHILE ITS WING STILL FLIES" },
     { id: "phase", name: "PHASE STRIKE", tier: 0, desc: "DOWN AN ALIEN WITHIN 2 SECONDS OF A PHASE WARP" },

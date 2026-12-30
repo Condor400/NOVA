@@ -166,7 +166,14 @@ function devAlphaHitbox(g) {
     devRing(g.x, g.y, R, red);
     if (g.st === "tell") devRing(g.x, g.y, R, dbl, g.a - G.tubeArc, g.a + G.tubeArc);
     for (const t of bombardTorps(g)) devRing(t.x, t.y, G.torpR, red);
-  } else devRing(g.x, g.y, R, red);
+  } else {
+    devRing(g.x, g.y, R, g.st === "stall" ? dbl : red);
+    if (g.im) for (const m of g.im) if (m.on) devRing(m.x, m.y, R, dim);
+    if (g.kind === "firebrand") {
+      if (firebrandHot(g)) for (const k of [-1, 1]) { const P = firebrandTank(g, G, k); devRing(P.x, P.y, G.tankR + 1, dbl); }
+      for (const f of g.fire) devRing(f.x, f.y, G.fireR, "#c060ff");
+    }
+  }
   if (g.kind === "gyre" && g.in || isBigElite(g.kind) && g.st !== "stall" || g.kind === "stalker" && g.st === "lunge") devRing(g.x, g.y, G.r, "#c060ff");
 }
 function devDrawInfo() {
