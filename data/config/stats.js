@@ -179,6 +179,8 @@ Object.assign(NOVA_CONFIG, {
 			range: [[0, 0.2], [200, 0.5], [300, 1]], // px
 			// degrees a second, x the share of its range that a round homes over
 			homing: [[0, 0.2], [60, 0.5], [90, 1]],
+			// on a gun that reaches past `range` px, firing slower hardly costs you anything, so it gives points back only past this gapMul (1.8 = 0.45 s)
+			slowFree: { range: 200, gapMul: 1.8 },
 			// the close turn: degrees a second, x its range (40 px or more = all of it)
 			close: [[0, 0.1]], closeFull: 40,
 			noBack: []

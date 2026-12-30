@@ -221,7 +221,8 @@ function tunePoints(it, key, n) {
     const p = P.price[v.key];
     if (p == null || !on(v)) continue;
     const [a, from, b] = Array.isArray(p) ? p : [p, Infinity, p];
-    const x = get(v) - (v.key === "mass" ? CFG.physics.mass[it.hull] || 1 : v.key === "growth" ? 1 : (P.from || {})[v.key] || 0);
+    let x = get(v) - (v.key === "mass" ? CFG.physics.mass[it.hull] || 1 : v.key === "growth" ? 1 : (P.from || {})[v.key] || 0);
+    if (v.key === "gapMul" && x > 0 && STAT_DEFS.shotSpeed.base * STAT_DEFS.shotLife.base * get(TUNE_GUN_VAL.speedMul) * get(TUNE_GUN_VAL.lifeMul) > P.slowFree.range) x = Math.max(0, x - (P.slowFree.gapMul - P.from.gapMul));
     const at = (from < 0 ? x < from : x > from) ? from : x, c = a * at + b * (x - at);
     add(c, v.key);
   }
