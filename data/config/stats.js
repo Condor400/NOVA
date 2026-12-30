@@ -20,7 +20,7 @@
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 254,
+	balance: 255,
 
 	// ===================================================================
 	// STATS: what every ship starts from
@@ -160,21 +160,29 @@ Object.assign(NOVA_CONFIG, {
 			},
 			noBack: ["boons.rapid", "boons.novac", "boons.surge"]
 		},
+		// Connor's scale for normal guns (Dec 30 2026): 225 px/s is fast, past 200 px is long range, 300 px is sniper range, under 120 px is too
+		// short, and homing at 90 degrees a second that covers the whole range is nearly auto-aim. So a gun is priced by what its rounds do on a
+		// plain ship (speed, range, homing, below), and boss damage, splash and piercing are cheap.
+		// Signature bolts are meant to be strong: only how often they load (charged.rearm) counts
 		guns: {
-			caps: { // the same for the guns; what a bolt's own effect is worth counts from the start
-				rapid: 90, accelerator: 100, twin: 120, repeater: 105, nova: 150, autocannon: 85, siege: 95, hunter: 95, mining: 140
+			caps: { // below what each was worth in balance 250; 40 is the least, room for a good normal gun
+				rapid: 55, accelerator: 85, twin: 45, repeater: 85, nova: 100, autocannon: 50, siege: 45, hunter: 40, mining: 40
 			},
 			price: {
-				// 1% is 0.014 of gapMul and 0.01 of speed or life, at the same price as on a ship
-				gapMul: [-70, -0.15, -200], speedMul: 100, lifeMul: 100, count: 40, pierceHits: 15, splash: 1, heavyDmg: 20, closeDmg: 10, closeSecs: 25, crumble: 20, gemBonus: 20, gravResist: 10,
-				"seek.range": 0.1, "seek.turn": 8, "seek.near.range": 0.1, "seek.near.turn": 0.5,
-				// a signature bolt is one shot in several, so its values cost less
-				"charged.rearm": [-20, -0.7, -60], "charged.speedMul": 20, "charged.lifeMul": 10, "charged.dmg": 15, "charged.pierceHits": 5, "charged.pad": 5, "charged.splash": 0.5,
-				"charged.well.reach": 0.2, "charged.well.secs": 10, "charged.crumble": 10, "charged.gemBonus": 10, "charged.push": 0.3, "charged.pushReach": 0.1, "charged.gravResist": 5,
-				"charged.seek.range": 0.05, "charged.seek.turn": 3, "charged.seek.near.range": 0.05, "charged.seek.near.turn": 0.5, "charged.kinetic.splash": 0.2
+				gapMul: [-70, -0.15, -200], count: 40, pierceHits: 8, splash: 0.5, heavyDmg: 10, closeDmg: 5, closeSecs: 10, crumble: 10, gemBonus: 10, gravResist: 5,
+				"charged.rearm": [-20, -0.7, -60], "charged.only": 200
 			},
 			// what a plain gun has, where that isn't 0
-			from: { gapMul: 1.4, speedMul: 1, lifeMul: 1, count: 1, "charged.rearm": 2, "charged.speedMul": 1, "charged.lifeMul": 1, "charged.dmg": 1, "charged.pad": 1 },
+			from: { gapMul: 1.4, count: 1, "charged.rearm": 2 },
+			// [from this much on, points for each 1 more], worked out from a plain gun; less than a plain gun gives points back
+			speed: [[0, 0.2], [225, 1]], // px/s
+			range: [[0, 0.2], [200, 0.5], [300, 1]], // px
+			// degrees a second, x the share of its range that a round homes over
+			homing: [[0, 0.2], [60, 0.5], [90, 1]],
+			// on a gun that reaches past `range` px, firing slower hardly costs you anything, so it gives points back only past this gapMul (1.8 = 0.45 s)
+			slowFree: { range: 200, gapMul: 1.8 },
+			// the close turn: degrees a second, x its range (40 px or more = all of it)
+			close: [[0, 0.1]], closeFull: 40,
 			noBack: []
 		}
 	},
