@@ -28,7 +28,7 @@ Object.assign(NOVA_CONFIG, {
 	//   wingman   its ally, on its own button with its own timer: the id of a type wing entry in abilities.js.
 	//   allies    more allies it can fly with instead, picked in the LAUNCH BAY: { id, ship: the ship you must have built,
 	//             price: vault iridium that unlocks it, once for all
-	//             ships that list it, in the SHIPYARD }
+	//             ships that list it, in the SHIPYARD }, or { id, part: [ship, its blueprint part (salvage.js) that unlocks it, free] }
 	// Its one-line summary is in shipLines and its story in shipLore (text.js), by ship id.
 	//   bolts     signature bolts it can save up (left out: sigMeter.stack, weapons.js). With 1 it hangs under the frame and no
 	//             missiles show. The SPARROW and CONDOR have what their wings hold (data/config/parts.js); boltGap: least seconds between launching two
@@ -64,7 +64,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "autocannon",
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
-			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
+			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }, { id: "wingPrime", part: ["hull_arrow", "beacon"] }],
 			boons: { barrel: 1, shield: 1, fuel: 30, refill: 30 },
 			sprite: "ship_sparrow9"
 		},
@@ -82,7 +82,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "siege",
 			abilities: ["storm", "overdrive", "stasis", "arc"],
 			wingman: "wing",
-			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }],
+			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }, { id: "wingPrime", part: ["hull_arrow", "beacon"] }],
 			boons: { barrel: 2, shield: 1, fuel: 40, refill: 20 },
 			sprite: "ship_condor"
 		},

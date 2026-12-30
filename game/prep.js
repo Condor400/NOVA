@@ -77,9 +77,9 @@ function prepPick(id) {
   prep.take = prepCost(); beep(1180);
 }
 
-// the next ally this ship can have
+// the next ally this ship can have that is unlocked; with none, how to unlock one
 function prepAlly() {
-  const h = prepShip(), ids = allyChoices(h), id = ids[(ids.indexOf(allyPick(h)) + 1) % ids.length];
+  const h = prepShip(), ids = allyChoices(h), k = ids.indexOf(allyPick(h)), rest = [...ids.slice(k + 1), ...ids.slice(0, k)], id = rest.find(q => allyOpen(q, h)) || rest[0];
   if (!allyOpen(id, h)) { prSay(allyBlock(h, id).startsWith("BUILD") ? "THE " + wingById(id).name + ": " + allyBlock(h, id) + " FIRST" : "UNLOCK THE " + wingById(id).name + " IN THE SHIPYARD"); beep(160, 0.1); return; }
   allyTake(h, id); prMsgT = 0; beep(1180);
 }

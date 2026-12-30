@@ -138,16 +138,18 @@ function yardFindFamily() {                          // show the shades of the c
 }
 const yardName = id => SHIPYARD.ships[id].name || SHIPS.find(h => h.id === id).name;
 const yardJobs = id => SHIPYARD.jobs.map(j => j.name === SHIPYARD.ships[id].stockJob ? { ...j, paint: yardStock(id) } : j);
+// the ally on the pad beside a ship: the one it flies with, or the first if that one can't be painted (the PRIME WINGMAN)
+const yardAllyOf = id => { const s = shipWingman(SHIPS.find(h => h.id === id)).sprite; return YARD_ALLIES.includes(s) ? s : YARD_ALLIES[0]; };
 function yardSelect(id) {
   yardSel = id;
   if (SHIPYARD.ships[id].ally) yardAlly = id;
-  else if (id !== yardShip) { yardShip = id; partPick = ""; partPage = 0; yardAlly = shipWingman(SHIPS.find(h => h.id === id)).sprite; }
+  else if (id !== yardShip) { yardShip = id; partPick = ""; partPage = 0; yardAlly = yardAllyOf(id); }
   boltSel = "";
   if (!yardTabs(id).includes(yardTab)) yardTab = SHIPYARD.ships[id].ally ? "BOLTS" : "PAINT";
   yardFindFamily();
 }
 // opens on the ship you fly, or on the one last seen here
-function openYard() { yardOpen = true; if (YARD_SHIPS.includes(prShop.s2)) yardShip = prShop.s2; yardSel = yardShip; yardAlly = shipWingman(SHIPS.find(h => h.id === yardShip)).sprite; yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; partPage = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
+function openYard() { yardOpen = true; if (YARD_SHIPS.includes(prShop.s2)) yardShip = prShop.s2; yardSel = yardShip; yardAlly = yardAllyOf(yardShip); yardTab = "PARTS"; partSlot = FIT_SLOTS[0]; partPick = ""; partPage = 0; yardSlot = 0; yardUndo.length = 0; yardFindFamily(); beep(880); }
 function yardChange(fn) {
   const d = yard[yardSel], was = yardCopy(d);
   fn(d);
