@@ -133,6 +133,7 @@ const AREAS = {
       { id: "bigOverdrive", ability: "overdrive", max: 99, gear: true, give: "heavy" },
       { id: "bigArc", ability: "arc", max: 99, gear: true, give: "heavy" },
       { id: "bigStasis", ability: "stasis", max: 99, gear: true, give: "heavy" },
+	  
       { id: "blankPart1", name: "BLANK SHIP PART 1", desc: "NO EFFECT YET. A PART", cost: 8, max: 1, gear: true, part: true, wave: 10 },
       { id: "blankPart2", name: "BLANK SHIP PART 2", desc: "NO EFFECT YET. BETTER PART", cost: 14, max: 1, gear: true, part: true, wave: 10 },
       { id: "blankWeapon1", name: "BLANK WEAPON 1", desc: "NO EFFECT YET. A GUN FOR THIS RUN", cost: 10, max: 1, gear: true, wave: 10 },
@@ -422,7 +423,7 @@ const AREAS = {
       boost: 1.3, burstInv: 0.5, shipCool: 0.8, burstCool: 2.5,
       // b55 (Connor: no camping one side to feed the portal bolts): the pair stays open open s, flickers for
       // the last warn s, shrinks shut over shut s, is gone gone s, then opens again somewhere new
-      open: [5, 8], warn: 1.2, shut: 0.5, gone: [1.5, 2.5],
+      open: [9, 11], warn: 1.2, shut: 0.5, gone: [1.5, 2.5],
       burst: { id: "portal", radius: 44, secs: 0.3, push: 40, bossDamage: 0, blastSound: "evPortal" },
       lore: "TWO MOUTHS OF ONE TUNNEL THROUGH SPACE. FLY INTO ONE, LEAVE BY THE OTHER, ON THE SAME HEADING. SO DO SHOTS. THE BEST PILOTS FIRE INTO THE NEAR MOUTH AND HIT WHAT HIDES AT THE FAR ONE." },
     // THE DYING STARS. In act I a star in a top corner, and from the second sector a second one circling with it. Both throw flares, and in

@@ -31,7 +31,7 @@ Object.assign(NOVA_CONFIG, {
 	stats: {
 		// flight
 		thrust: { base: 150, min: 20, label: "THRUST" }, // px/s² at full thrust
-		topSpeed: { base: 110, min: 30, label: "SPEED" }, // px/s
+		topSpeed: { base: 120, min: 30, label: "SPEED" }, // px/s
 		fuel: { base: 4, min: 0.5, label: "FUEL" }, // the tank: seconds of full throttle (see fuel below)
 		fuelRegen: { base: 4, min: 0.1 }, // tank refilled per second while coasting (in seconds of full throttle)
 		turnRate: { base: 2.8, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
