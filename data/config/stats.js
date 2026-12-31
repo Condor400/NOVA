@@ -167,7 +167,7 @@ Object.assign(NOVA_CONFIG, {
 		// Signature bolts are meant to be strong: only how often they load (charged.rearm) counts
 		guns: {
 			caps: { // below what each was worth in balance 250; 40 is the least, room for a good normal gun
-				rapid: 70, accelerator: 75, twin: 60, repeater: 60, nova: 100, autocannon: =60, siege: 60, hunter: 85, mining: 55
+				rapid: 70, accelerator: 75, twin: 60, repeater: 60, nova: 100, autocannon: 60, siege: 60, hunter: 85, mining: 55
 			},
 			price: {
 				gapMul: [-70, -0.15, -200], count: 40, pierceHits: 8, splash: 0.5, heavyDmg: 10, closeDmg: 5, closeSecs: 10, crumble: 10, gemBonus: 10, gravResist: 5,
