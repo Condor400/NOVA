@@ -58,7 +58,13 @@ const tuneSeekOff = w => (tuneOwn(w, "charged.seek") || {}).range === 0;
 const tuneBoltSeek = k => ({ needs: "charged.seek", base: w => tuneOwn(w, "charged.seek." + k) || tuneOf("seek." + k)(w) });
 const tuneAfterNote = c => (w, h, st) => { const t = tuneOf((c ? "charged." : "") + "seek.after")(w); return t ? "S STRAIGHT FIRST, " + Math.round(t * st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX" : "0 = STEERS AT ONCE"; };
 const tuneNearNote = at => w => tuneOf(at + ".near.range")(w) ? "PX FROM THE TARGET'S EDGE" : "0 = NO CLOSE TURN";
-const tuneTurnNote = key => w => { const d = Math.round(tuneOf(key)(w) * 180 / Math.PI); return key === "seek.turn" && d >= 85 ? d + " DEG/S, NEAR AUTO-AIM" : d + " DEGREES A SECOND"; };
+// Compare steering by distance at the selected ship's nominal muzzle speed (before drift or gravity).
+// Keep the stored rad/s value and point cost unchanged until the new units are adopted.
+const tuneTurnNote = key => (w, h, st) => {
+  const deg = tuneOf(key)(w) * 180 / Math.PI, spd = st.shotSpeed * tuneMul(w, key.startsWith("charged."), "speedMul");
+  const per100 = spd > 0 ? Math.round(deg * 1000 / spd) / 10 : 0;
+  return per100 + " DEG/100 PX, " + Math.round(deg) + " DEG/S";
+};
 const tuneGravNote = key => w => { const n = tuneOf(key)(w); return n >= 1 ? "STARS DON'T BEND IT" : n ? "STARS BEND IT " + Math.round(Math.abs(n) * 100) + (n < 0 ? "% MORE" : "% LESS") : "STARS BEND IT AS USUAL"; };
 const tuneMul = (w, c, k) => (w[k] || 1) * (c ? w.charged[k] || 1 : 1);
 const tuneSpeedNote = c => (w, h, st) => Math.round(st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX/S" + (!c && st.shotSpeed * tuneMul(w, c, "speedMul") >= 224.5 ? ", FAST" : "");
