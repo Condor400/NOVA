@@ -114,3 +114,21 @@ tr.big td:first-child { font-size: 15px; }
 .points .bar i { display: block; height: 100%; background: #56d3d8; }
 .points.over { color: #ffb43a; }
 .points.over .bar i { background: #ffb43a; }
+
+/* PARTS: preview fits, and a horizontally scrollable editor for upgrade milestones. */
+.part-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.part-cards > .card { min-width: 0; margin: 0; }
+.part-fit { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-top: 6px; }
+.part-fit button, .part-fit select { padding: 0 8px; }
+.part-fit select { min-width: 0; }
+.part-value { display: flex; gap: 3px; align-items: center; }
+.part-value input { width: 58px; min-height: 44px; text-align: center; font-size: 16px; color: var(--text); background: #03060c; border: 1px solid #2a3b5c; border-radius: 8px; -webkit-user-select: text; user-select: text; }
+.part-value .undo { min-width: 30px; padding: 0; color: var(--orange); background: none; border-color: transparent; }
+.part-value .undo.no { visibility: hidden; }
+.part-edit th { white-space: nowrap; }
+.part-edit th:first-child, .part-edit td:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); padding-left: 8px; border-right: 1px solid var(--line); }
+.part-cards .scroll { margin: 8px 0; }
+@media (min-width: 1050px) {
+  .part-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .part-cards > .card:nth-child(2), .part-cards > .card:nth-child(3) { grid-column: 1 / -1; }
+}
