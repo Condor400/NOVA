@@ -109,9 +109,9 @@ Object.assign(NOVA_CONFIG, {
 		{ id: "refill", mods: { fuelRegen: { pct: 0.025 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
 
 		// main gun
-		{ id: "rapid", mods: { fireGap: { pct: -0.025 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
-		{ id: "range", mods: { shotLife: { pct: 0.01 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
-		{ id: "barrel", mods: { shots: { add: 1 } }, max: 3, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
+		{ id: "rapid", mods: { fireGap: { pct: -0.05 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
+		{ id: "range", mods: { shotLife: { pct: 0.008 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
+		{ id: "barrel", mods: { shots: { add: 1 } }, max: 2, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
 		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "MEDIUM METEORS"] },
 		{ id: "chain", mods: { chainChance: { add: 0.1 } }, max: 5, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
 
@@ -167,10 +167,10 @@ Object.assign(NOVA_CONFIG, {
 		// Signature bolts are meant to be strong: only how often they load (charged.rearm) counts
 		guns: {
 			caps: { // below what each was worth in balance 250; 40 is the least, room for a good normal gun
-				rapid: 70, accelerator: 75, twin: 60, repeater: 60, nova: 100, autocannon: 60, siege: 60, hunter: 85, mining: 55
+				rapid: 100, accelerator: 100, twin: 100, repeater: 100, nova: 100, autocannon: 100, siege: 100, hunter: 100, mining: 100
 			},
 			price: {
-				gapMul: [-70, -0.15, -200], count: 40, pierceHits: 8, splash: 0.5, heavyDmg: 10, closeDmg: 5, closeSecs: 10, crumble: 10, gemBonus: 10, gravResist: 5,
+				gapMul: [-70, -0.15, -200], count: 40, pierceHits: 8, splash: 5, heavyDmg: 10, closeDmg: 5, closeSecs: 10, crumble: 10, gemBonus: 10, gravResist: 5,
 				"charged.rearm": [-20, -0.7, -60], "charged.only": 200
 			},
 			// what a plain gun has, where that isn't 0
@@ -180,9 +180,9 @@ Object.assign(NOVA_CONFIG, {
 			range: [[0, 0.2], [200, 0.5], [300, 1]], // px
 			life: [[0, 0], [1, 100]], // seconds a round flies, on top of the range it gives
 			// degrees a second, x the share of its range that a round homes over
-			homing: [[0, 0.2], [30, 1], [60, 2]],
+			homing: [[0, 0.2], [13, 1], [20, 2]],
 			// on a gun that reaches past `range` px, firing slower hardly costs you anything, so it gives points back only past this gapMul (1.8 = 0.45 s)
-			slowFree: { range: 200, gapMul: 1.8 },
+			slowFree: { range: 230, gapMul: 1.8 },
 			// the close turn: degrees a second, x its range (40 px or more = all of it)
 			close: [[0, 0.1]], closeFull: 40,
 			noBack: []
