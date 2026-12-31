@@ -10,12 +10,14 @@ const n1 = v => !Number.isFinite(v) ? "-" : v >= 100 ? String(Math.round(v)) : v
 
 // ----- what is on the page (kept for the next visit) -----
 const VIEW_KEY = "nova.tuner";
-const view = { tab: "ships", ship: hullNow().id, gun: Object.keys(WEAPONS)[0], on: SHIPS[0].id, build: "yours", heavy: true, px: 80, cmp: "ships", sort: "overBolt" };
+const view = { tab: "ships", ship: hullNow().id, partShip: "hull_sparrow", gun: Object.keys(WEAPONS)[0], on: SHIPS[0].id, build: "yours", heavy: true, px: 80, cmp: "ships", sort: "overBolt" };
 try { const v = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}"); for (const k in view) if (typeof v[k] === typeof view[k]) view[k] = v[k]; } catch (e) {}
 const shipBy = id => SHIPS.find(h => h.id === id);
 for (const k of ["ship", "on"]) if (!shipBy(view[k])) view[k] = SHIPS[0].id;
 if (!WEAPONS[view.gun]) view.gun = Object.keys(WEAPONS)[0];
-if (!["ships", "guns", "compare"].includes(view.tab)) view.tab = "ships";
+if (!FIT_SHIPS.includes(view.partShip)) view.partShip = FIT_SHIPS[0];
+if (typeof TUNER_LINK !== "undefined" && TUNER_LINK[2]) { view.tab = "parts"; view.partShip = TUNER_LINK[2]; }
+if (!["ships", "guns", "parts", "compare"].includes(view.tab)) view.tab = "ships";
 if (!["stock", "yours", "max"].includes(view.build)) view.build = "yours";
 view.px = clamp(view.px, 10, 400);
 const keepView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch (e) {} };
@@ -158,6 +160,113 @@ function pointsLine(it) {
 }
 
 // ----- the pages -----
+// ----- PARTS: balance any fitted part, without buying it or changing the player's builds -----
+const previewFits = {};
+let editSlot = "nose";
+function previewFit(h) { return previewFits[h.id] || (previewFits[h.id] = tuneCopy(yardFit(h.id) || fitClean({}, h.id))); }
+function partPreview(h, fit) {
+  const base = view.build === "yours" ? shipBuild(h) : view.build === "max" ? fullBuild(h) : {};
+  const o = { ...base, ship: h, fit, orbs: [] };
+  return { h, o, st: computeStats(o), gun: shipGun(h, fit) };
+}
+function partNumber(p, v) {
+  const box = $new("input", { type: "number", min: v.min, max: v.max, step: v.step, ariaLabel: v.key });
+  const set = n => { if (Number.isFinite(n)) tuneSet(p, v, n); refresh(); };
+  box.onchange = () => set(box.value === "" ? tuneGet(p, v) : +box.value);
+  const undo = btn("↺", () => set(v.base(p)), { className: "undo", title: "Restore " + v.key });
+  const el = $new("div", { className: "part-value" }, box, undo);
+  return { el, update() {
+    const cur = tuneGet(p, v), diff = tuneChanged(p, v);
+    if (document.activeElement !== box || +box.value !== cur) box.value = cur;
+    box.classList.toggle("tuned", diff); undo.classList.toggle("no", !diff);
+    box.title = diff ? "Shipped: " + v.base(p) : v.key;
+  } };
+}
+// Signed point estimate from the current ship pricing. Not a part cap; no refund cap, art or signature-bolt price.
+function partEstimate(boons, mass) {
+  const prices = CFG.points.ships.price;
+  const cost = (price, x) => {
+    if (price == null) return 0;
+    const [a, from, b] = Array.isArray(price) ? price : [price, Infinity, price];
+    const at = (from < 0 ? x < from : x > from) ? from : x;
+    return a * at + b * (x - at);
+  };
+  return Object.entries(boons).reduce((n, [k, v]) => n + cost(prices["boons." + k], v), cost(prices.mass, mass));
+}
+function partReopen() { const scroll = main.scrollTop; open(); main.scrollTop = scroll; }
+function partsPage(h) {
+  const fit = previewFit(h), slot = editSlot, p = FIT_PART[fit[slot][0]], lvl = fit[slot][1], editable = tunePartIs(p);
+  const now = () => partPreview(h, fit), choose = (s, id, lv) => {
+    if (legendFull(fit, id)) return;
+    fit[s] = [id, clamp(lv, 1, partMax(id))]; editSlot = s; partReopen();
+  };
+  const setLevels = n => { for (const [s, [id]] of Object.entries(fit)) fit[s] = [id, Math.min(n, partMax(id))]; partReopen(); };
+  const loadFit = () => { previewFits[h.id] = tuneCopy(yardFit(h.id) || fitClean({}, h.id)); partReopen(); };
+  const picker = $new("section", { className: "card" }, $new("h3", { textContent: "PREVIEW BUILD" }),
+    $new("div", { className: "seg" }, btn("ALL L1", () => setLevels(1)), btn("ALL MAX", () => setLevels(FIT_MAX)), btn("YOUR FIT", loadFit)),
+    $new("p", { className: "note", textContent: "Pick any part and level, including unowned parts. This preview never changes your saved fit; the two-legendary limit still applies." }));
+  for (const [s, [id, lv]] of Object.entries(fit)) {
+    const select = $new("select", { ariaLabel: s + " part" }, fitChoices(h.id, s).map(q =>
+      $new("option", { value: q.id, textContent: q.name + (q.legend ? " ★" : ""), disabled: legendFull(fit, q.id) })));
+    select.value = id; select.onchange = () => choose(s, select.value, lv);
+    const level = $new("select", { ariaLabel: s + " level" }, Array.from({ length: partMax(id) }, (_, i) =>
+      $new("option", { value: String(i + 1), textContent: "L" + (i + 1) })));
+    level.value = String(lv); level.onchange = () => choose(s, id, +level.value);
+    picker.append($new("div", { className: "part-fit" }, btn(SHIP_PARTS.slots.find(q => q.id === s).name, () => { editSlot = s; partReopen(); }, { className: s === slot ? "on" : "" }), select, level));
+  }
+  const editor = $new("section", { className: "card" }, $new("h3", { textContent: fitName(p) + (p.legend ? " ★" : "") + " · LEVEL " + lvl }));
+  const fields = [], editRows = new Set();
+  if (editable) {
+    const mass = partNumber(p, TUNE_PART_VAL.mass); fields.push(mass);
+    const reset = btn("RESET PART", () => { tuneReset([p]); partReopen(); }, { className: "warn" });
+    editor.append($new("p", { className: "note", textContent: "Edit the base boon levels, growth per upgrade, and one-time bonuses at each milestone. Zero removes that contribution. Edits apply to the part definition, not just this preview." }),
+      $new("div", { className: "part-fit" }, $new("span", { textContent: "Mass change" }), mass.el, reset));
+    const prefixes = ["boons", "grow", ...Array.from({ length: FIT_MAX - 1 }, (_, i) => "at." + (i + 2))];
+    const table = $new("table", { className: "part-edit" }, $new("tr", {}, ["BOON", "L1", "PER LEVEL", ...prefixes.slice(2).map(k => "AT L" + k.slice(3))].map(k => $new("th", { textContent: k }))));
+    const addRow = b => {
+      if (editRows.has(b.id)) return;
+      editRows.add(b.id);
+      const row = prefixes.map(k => partNumber(p, TUNE_PART_VAL[k + "." + b.id]));
+      fields.push(...row);
+      table.append($new("tr", {}, $new("td", { textContent: b.id }), ...row.map(f => $new("td", {}, f.el))));
+    };
+    BOONS.forEach(b => { if (prefixes.some(k => { const v = TUNE_PART_VAL[k + "." + b.id]; return tuneGet(p, v) !== 0 || tuneChanged(p, v); })) addRow(b); });
+    const add = $new("select", { ariaLabel: "Add a boon" }, $new("option", { value: "", textContent: "ADD BOON…" }), BOONS.map(b => $new("option", { value: b.id, textContent: b.id })));
+    add.onchange = () => { if (BOON[add.value]) addRow(BOON[add.value]); add.value = ""; refresh(); };
+    editor.append($new("div", { className: "scroll" }, table), add);
+  } else {
+    editor.append($new("p", { className: "note", textContent: "Main guns are not leveled. Tune this weapon on the GUNS page; this ship keeps its own signature bolt." }),
+      btn("TUNE GUN", () => { const w = now().gun; openGun(tuneId(tuneIsGun(w) ? w : Object.getPrototypeOf(w)), h.id); }));
+  }
+  const levels = $new("section", { className: "card" }), totals = $new("section", { className: "card" });
+  const opts = numberOpts(), stats = statsCard(now), damage = damageCard(now);
+  parts = [opts, { update() {
+    fields.forEach(f => f.update());
+    const lvls = Array.from({ length: partMax(p.id) }, (_, i) => i + 1);
+    const sums = lvls.map(n => fitBoons({ [slot]: [p.id, n] }));
+    const builds = lvls.map(n => partPreview(h, { ...fit, [slot]: [p.id, n] }));
+    const tr = (name, values) => $new("tr", {}, $new("td", { textContent: name }), values.map((v, i) => $new("td", { className: lvls[i] === lvl ? "tuned" : "", textContent: typeof v === "number" ? devNum(v) : String(v) })));
+    const changed = STAT_IDS.filter(id => builds.some(g => g.st[id] !== builds[0].st[id]));
+    levels.replaceChildren($new("h3", { textContent: "UPGRADE LEVELS" }),
+      $new("div", { className: "scroll" }, $new("table", {},
+        $new("tr", {}, $new("th", { textContent: "CUMULATIVE BOONS" }), lvls.map(n => $new("th", { textContent: "L" + n }))),
+        BOONS.filter(b => sums.some(a => a[b.id])).map(b => tr(b.id, sums.map(a => a[b.id] || 0))),
+        tr("Est. points", sums.map(a => partEstimate(a, p.mass || 0))),
+        $new("tr", {}, $new("th", { textContent: "RESULTING SHIP STATS" }), lvls.map(n => $new("th", { textContent: "L" + n }))),
+        changed.map(id => tr(tuneStatName(id), builds.map(g => g.st[id]))),
+        tr("Fire gap (s)", builds.map(g => g.st.fireGap * (g.gun.gapMul || 1))),
+        tr("Range (px)", builds.map(g => g.st.shotSpeed * g.st.shotLife * (g.gun.speedMul || 1) * (g.gun.lifeMul || 1))))),
+      $new("p", { className: "note", textContent: "Points are signed estimates using current ship-boon prices, without the refund cap, silhouette or signature-bolt value. No cap is enforced." }));
+    const g = now(), mass = massOf(h, fit), boons = fitBoons(fit);
+    totals.replaceChildren($new("h3", { textContent: "FULL BUILD" }),
+      $new("p", { textContent: "Mass " + devNum(mass) + " · Launch " + devNum(g.st.thrust * (h.sail ? h.sail.push : 1) / mass) + " px/s² · Part points ≈ " + devNum(Object.values(fit).reduce((a, [id, n]) => a + partEstimate(fitBoons({ [FIT_PART[id].slot]: [id, n] }), FIT_PART[id].mass || 0), 0)) }),
+      $new("p", { className: "note", textContent: "All fitted part boons: " + Object.entries(boons).filter(([, n]) => n).map(([k, n]) => k + " " + (n > 0 ? "+" : "") + n).join(", ") }),
+      $new("p", { className: "note", textContent: "Preview excludes orbiters and in-run buffs. STOCK / YOUR SAVE / MAXED sets mastery and permanent upgrades; the chosen part levels stay as selected." }));
+  } }, stats, damage];
+  return [$new("div", { className: "head" }, $new("div", { className: "grow" }, $new("h2", { textContent: h.name + " PARTS" }))), opts.el,
+    $new("div", { className: "part-cards" }, picker, editor, levels, totals, stats.el, damage.el)];
+}
+
 let parts = [];                                    // what refresh() brings up to date
 function resetBtn(it) {
   const b = btn("RESET", () => { tuneReset([it]); refresh(); }, { className: "warn" });
@@ -233,32 +342,32 @@ function comparePage() {
 const main = $new("main", { id: "main" }), list = $new("nav", { id: "list" }), bar = $new("header", { id: "bar" });
 const openShip = id => { view.tab = "ships"; view.ship = id; open(); };
 const openGun = (id, on) => { view.tab = "guns"; view.gun = id; if (on) view.on = on; open(); };
-const tabs = [["ships", "SHIPS"], ["guns", "GUNS"], ["compare", "COMPARE"]].map(([id, label]) => [id, btn(label, () => { view.tab = id; open(); })]);
+const tabs = [["ships", "SHIPS"], ["guns", "GUNS"], ["parts", "PARTS"], ["compare", "COMPARE"]].map(([id, label]) => [id, btn(label, () => { view.tab = id; open(); })]);
 const changesBtn = btn("", changesOpen);
 let listed = "", listBtns = [];
 function drawList() {
   list.hidden = view.tab === "compare"; list.style.display = list.hidden ? "none" : "";
   if (listed === view.tab) return;
   listed = view.tab;
-  listBtns = (view.tab === "guns" ? TUNE_GUNS : view.tab === "ships" ? SHIPS : []).map(it => {
+  listBtns = (view.tab === "guns" ? TUNE_GUNS : view.tab === "ships" ? SHIPS : view.tab === "parts" ? SHIPS.filter(h => FIT_SHIPS.includes(h.id)) : []).map(it => {
     const gun = tuneIsGun(it), name = $new("span", { textContent: it.name });
-    return [it, name, btn("", () => gun ? openGun(tuneId(it), (SHIPS.find(h => tuneGunOf(h) === it) || shipBy(view.on)).id) : openShip(it.id))];
+    return [it, name, btn("", () => gun ? openGun(tuneId(it), (SHIPS.find(h => tuneGunOf(h) === it) || shipBy(view.on)).id) : view.tab === "parts" ? (view.partShip = it.id, open()) : openShip(it.id))];
   });
   list.replaceChildren(...listBtns.map(([it, name, b]) => { b.append(tuneIsGun(it) ? shotPic(it.look) : shipPic(it), $new("div", {}, name, $new("small", { textContent: tuneIsGun(it) ? (it.charged || {}).name || "NO SIGNATURE BOLT" : it.cls }))); return b; }));
 }
 function open() {                                  // build the page picked
   keepView(); drawList();
-  main.replaceChildren(...(view.tab === "ships" ? shipPage(shipBy(view.ship)) : view.tab === "guns" ? gunPage(WEAPONS[view.gun]) : comparePage()).filter(Boolean));
+  main.replaceChildren(...(view.tab === "ships" ? shipPage(shipBy(view.ship)) : view.tab === "guns" ? gunPage(WEAPONS[view.gun]) : view.tab === "parts" ? partsPage(shipBy(view.partShip)) : comparePage()).filter(Boolean));
   main.scrollTop = 0;
   refresh();
-  const cur = listBtns.find(([it]) => tuneId(it) === (view.tab === "guns" ? view.gun : view.ship));
+  const cur = listBtns.find(([it]) => tuneId(it) === (view.tab === "guns" ? view.gun : view.tab === "parts" ? view.partShip : view.ship));
   if (cur && !list.hidden) cur[2].scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-const changeCount = () => [...SHIPS, ...TUNE_GUNS].reduce((n, it) => n + Object.keys(tuneDiff(it)).length, 0);
+const changeCount = () => tuneAll().reduce((n, it) => n + Object.keys(tuneDiff(it)).length, 0);
 function refresh() {                               // bring its numbers up to date
   parts.forEach(p => p.update());
   for (const [id, b] of tabs) b.classList.toggle("on", view.tab === id);
-  for (const [it, name, b] of listBtns) { name.className = tuneIsTuned(it) ? "tuned" : ""; b.classList.toggle("on", tuneId(it) === (tuneIsGun(it) ? view.gun : view.ship)); }
+  for (const [it, name, b] of listBtns) { name.className = (view.tab === "parts" ? SHIP_PARTS.parts[it.id].some(p => tuned.parts[p.id]) : tuneIsTuned(it)) ? "tuned" : ""; b.classList.toggle("on", tuneId(it) === (tuneIsGun(it) ? view.gun : view.tab === "parts" ? view.partShip : view.ship)); }
   const n = changeCount();
   changesBtn.textContent = "CHANGES (" + n + ")"; changesBtn.classList.toggle("warn", n > 0);
 }
@@ -298,7 +407,7 @@ function changesOpen() {
     const old = () => { text.focus(); text.select(); text.setSelectionRange(0, text.value.length); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} copy.textContent = ok ? "COPIED" : "SELECT AND COPY IT"; };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text.value).then(() => { copy.textContent = "COPIED"; }, old); else old();
   }, { className: "on", disabled: !n });
-  const reset = btn("RESET ALL", () => { if (reset.textContent !== "SURE?") { reset.textContent = "SURE?"; return; } tuneReset([...SHIPS, ...TUNE_GUNS]); refresh(); overClose(); }, { className: "warn", disabled: !n });
+  const reset = btn("RESET ALL", () => { if (reset.textContent !== "SURE?") { reset.textContent = "SURE?"; return; } tuneReset(tuneAll()); refresh(); overClose(); }, { className: "warn", disabled: !n });
   mark();
   overOpen("CHANGES", says, text, $new("div", { className: "foot" }, copy, reset, dev));
 }
@@ -307,5 +416,5 @@ bar.append($new("h1", { textContent: "NOVA TUNER" }), ...tabs.map(t => t[1]), $n
 if (TUNER_FROM) bar.append(btn("BACK TO GAME", () => { location.href = TUNER_FROM; }));
 document.getElementById("app").append(bar, $new("div", { id: "body" }, list, main));
 for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, ev => { if (!(ev.target.closest && ev.target.closest("input, textarea"))) ev.preventDefault(); });
-tuneOnReload = refresh;
+tuneOnReload = () => view.tab === "parts" ? open() : refresh();
 open();

@@ -61,8 +61,8 @@ function dmgAll(w, st, at) {
 }
 // fn() with every value as data/config/ has it
 function dmgShipped(fn) {
-  const keep = { ships: tuned.ships, weapons: tuned.weapons }, all = [...SHIPS.filter(h => keep.ships[h.id]), ...TUNE_GUNS.filter(w => keep.weapons[tuneId(w)])];
+  const keep = { ships: tuned.ships, weapons: tuned.weapons, parts: tuned.parts }, all = tuneAll().filter(it => tuneSec(it)[tuneId(it)]);
   if (!all.length) return fn();
-  tuned.ships = {}; tuned.weapons = {}; all.forEach(tuneApply);
+  tuned.ships = {}; tuned.weapons = {}; tuned.parts = {}; all.forEach(tuneApply);
   try { return fn(); } finally { Object.assign(tuned, keep); all.forEach(tuneApply); }
 }

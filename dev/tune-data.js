@@ -1,6 +1,6 @@
 "use strict";
 /* NOVA dev: tuning, the values and the changes
-   Every value of a ship and a weapon that can be tuned, and the changes made to them. Two pages show it: the developer
+   Values and changes for ships, weapons and customizable ship parts. Two pages show it: the developer
    menu's TUNE tab (dev/tune.js) and the tuner page (tuner.html). The game reads CFG.ships and CFG.weapons as it plays,
    so most changes are felt at once.
    Only what differs from data/config/ is kept, on this device (localStorage "nova.tune"), and put back at the
@@ -14,6 +14,10 @@ const TUNE_SHIP_KEYS = ["boons", "mass", "growth", "glideDrag", "sail", "weapon"
 const tuneCopy = o => JSON.parse(JSON.stringify(o));
 // every ship and weapon as data/config/ has it
 const TUNE_BASE = Object.fromEntries(SHIPS.map(h => [h.id, tuneCopy(Object.fromEntries(TUNE_SHIP_KEYS.filter(k => h[k] != null).map(k => [k, h[k]])))]));
+// Keep the original part definitions separate from the live objects used by fitBoons and fitMass.
+const TUNE_PART_KEYS = ["mass", "boons", "grow", "at"];
+const TUNE_PARTS = FIT_ALL.filter(p => p.grow);     // fitted weapons are tuned on the GUNS page, not leveled
+const TUNE_PART_BASE = Object.fromEntries(TUNE_PARTS.map(p => [p.id, tuneCopy(Object.fromEntries(TUNE_PART_KEYS.filter(k => p[k] != null).map(k => [k, p[k]])))]));
 const TUNE_GUN_BASE = tuneCopy(WEAPONS), TUNE_GUN_ID = new Map(Object.entries(WEAPONS).map(([id, w]) => [w, id]));
 const TUNE_SAIL = { push: 0.5, turn: 1, blend: 30 }, TUNE_GLIDE = 0.1;   // what a ship starts from when its sail or long glide is switched on
 const TUNE_SEEK = { range: 100, turn: 1, near: 6 };                      // the same for a gun's homing (near: its close turn)
@@ -194,13 +198,25 @@ for (const b of BOONS) {
 }
 const TUNE_VALS = TUNE_PAGES.flatMap(p => p.vals), TUNE_VAL = Object.fromEntries(TUNE_VALS.map(v => [v.key, v]));
 
-// ----- the changes: { ships: { shipId: { key: value } }, weapons: { weaponId: { key: value } } }; only values that differ from data/config/ -----
-const tuned = { ships: {}, weapons: {} };
+// ----- the changes: ships, weapons and parts, keyed by ID; only values that differ from data/config/ -----
+// Part definitions: any boon may be added at level 1, per level, or once at an upgrade milestone.
+const tunePartIs = it => Object.prototype.hasOwnProperty.call(TUNE_PART_BASE, it.id) && FIT_PART[it.id] === it;
+const tunePartBase = (p, key) => key.split(".").reduce((o, k) => o && o[k], TUNE_PART_BASE[p.id]) ?? 0;
+const TUNE_PART_VALS = [
+  { key: "mass", label: "mass", min: -0.05, max: 0.5, step: 0.01, base: p => tunePartBase(p, "mass"), note: () => "FLAT MASS CHANGE" },
+  ...["boons", "grow", ...Array.from({ length: FIT_MAX - 1 }, (_, i) => "at." + (i + 2))].flatMap(prefix => BOONS.map(b => {
+    const key = prefix + "." + b.id;
+    return { key, label: b.id, min: -b.max, max: b.max, step: 1, base: p => tunePartBase(p, key), note: () => "" };
+  }))
+];
+const TUNE_PART_VAL = Object.fromEntries(TUNE_PART_VALS.map(v => [v.key, v]));
+const tuned = { ships: {}, weapons: {}, parts: {} };
 const TUNE_GUNS = Object.values(WEAPONS);
 const tuneIsGun = it => TUNE_GUN_ID.has(it);
-const tuneId = it => TUNE_GUN_ID.get(it) || it.id, tuneSec = it => tuned[tuneIsGun(it) ? "weapons" : "ships"];
-const tuneVals = it => tuneIsGun(it) ? TUNE_GUN_PAGES.flatMap(p => tuneGunAllRows(it, p)) : TUNE_VALS;
-const tuneVal = (it, key) => (tuneIsGun(it) ? TUNE_GUN_VAL : TUNE_VAL)[key];
+const tuneId = it => TUNE_GUN_ID.get(it) || it.id, tuneSection = it => tunePartIs(it) ? "parts" : tuneIsGun(it) ? "weapons" : "ships", tuneSec = it => tuned[tuneSection(it)];
+const tuneAll = () => [...SHIPS, ...TUNE_GUNS, ...TUNE_PARTS];
+const tuneVals = it => tuneIsGun(it) ? TUNE_GUN_PAGES.flatMap(p => tuneGunAllRows(it, p)) : tunePartIs(it) ? TUNE_PART_VALS : TUNE_VALS;
+const tuneVal = (it, key) => (tuneIsGun(it) ? TUNE_GUN_VAL : tunePartIs(it) ? TUNE_PART_VAL : TUNE_VAL)[key];
 const tuneRound = v => Math.round(v * 1000) / 1000;
 const tuneGet = (it, v) => { const o = tuneSec(it)[tuneId(it)]; return o && o[v.key] != null ? o[v.key] : v.base(it); };
 const tuneChanged = (it, v) => tuneGet(it, v) !== v.base(it);
@@ -211,13 +227,22 @@ function tuneUsable(it, v) {
   if (sw && !not && !tuneUsable(it, sw)) return false;                             // that switch is itself behind one that is OFF
   return !!(sw ? tuneGet(it, sw) : tuneOwn(it, key)) !== not;                      // no such switch: a part the gun has or hasn't in data/config/ (charged.well)
 }
-const tuneIsTuned = it => tuneVals(it).some(v => tuneChanged(it, v));
+const tuneIsTuned = it => tunePartIs(it) ? !!tuned.parts[it.id] : tuneVals(it).some(v => tuneChanged(it, v));
 // what a value may be set to: a number in its range, or a name on its list
 const tuneOk = (v, n) => v.pick === "weapon" ? !!WEAPONS[n] : v.pick ? !!SOUNDS[n] || n === "" && !!v.none : Number.isFinite(n);
 // put a ship's or weapon's values in CFG: the shipped ones, then its changes
 function tuneApply(it) {
-  if (tuneIsGun(it)) tuneApplyGun(it); else tuneApplyShip(it);
+  if (tunePartIs(it)) tuneApplyPart(it); else if (tuneIsGun(it)) tuneApplyGun(it); else tuneApplyShip(it);
   statsDirty();
+}
+function tuneApplyPart(p) {
+  const base = tuneCopy(TUNE_PART_BASE[p.id]);
+  for (const k of TUNE_PART_KEYS) { if (k in base) p[k] = base[k]; else delete p[k]; }
+  for (const [key, n] of Object.entries(tuned.parts[p.id] || {})) {
+    const path = key.split("."), leaf = path.pop();
+    const obj = path.reduce((o, k) => o[k] || (o[k] = {}), p);
+    obj[leaf] = n;
+  }
 }
 function tuneApplyShip(h) {
   for (const k of TUNE_SHIP_KEYS) delete h[k];
@@ -263,11 +288,12 @@ function tuneApplyGun(w) {
 }
 function tuneSave() { try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuned)); } catch (e) {} }
 // ----- points (CFG.points): what a ship's or gun's values are worth next to a plain one, and the most they may be -----
-const tuneCap = it => { const c = CFG.points[tuneIsGun(it) ? "guns" : "ships"].caps[tuneId(it)]; return c == null ? Infinity : c; };
+const tuneCap = it => { if (tunePartIs(it)) return Infinity; const c = CFG.points[tuneIsGun(it) ? "guns" : "ships"].caps[tuneId(it)]; return c == null ? Infinity : c; };
 // steps [[from, points for each 1 more], ...]: what x is worth
 const tuneWalk = (steps, x) => steps.reduce((sum, [from, p], i) => sum + p * Math.max(0, Math.min(x, i + 1 < steps.length ? steps[i + 1][0] : Infinity) - from), 0);
 // key and n: as if that value were n
 function tunePoints(it, key, n) {
+  if (tunePartIs(it)) return 0; // part definitions have no enforced point cap
   const P = CFG.points[tuneIsGun(it) ? "guns" : "ships"], get = v => v.key === key ? n : tuneGet(it, v);
   const on = v => { if (!v.needs) return true; const sw = tuneVal(it, v.needs.replace("!", "")); return sw && v.needs[0] !== "!" ? !!get(sw) && on(sw) : tuneUsable(it, v); };
   let up = 0, back = 0;
@@ -298,7 +324,7 @@ function tunePoints(it, key, n) {
 // a value may not take its ship or gun past the cap. One already past it can still come down
 const tuneIsDistanceSwitch = v => /^(charged\.)?seek\.distance$/.test(v.key);
 // The mode switch seeds a cost-equivalent conversion; the existing point cap still applies to subsequent edits.
-const tuneFits = (it, v, n) => { if (tuneIsDistanceSwitch(v)) return true; const p = tunePoints(it, v.key, n); return p <= tuneCap(it) || p <= tunePoints(it); };
+const tuneFits = (it, v, n) => { if (tunePartIs(it) || tuneIsDistanceSwitch(v)) return true; const p = tunePoints(it, v.key, n); return p <= tuneCap(it) || p <= tunePoints(it); };
 const tunePointsText = it => tuneCap(it) === Infinity ? "" : Math.round(tunePoints(it)) + " OF " + tuneCap(it) + " POINTS";
 function tuneSet(it, v, n) {
   const all = tuneSec(it), id = tuneId(it), o = all[id] || (all[id] = {}), was = tuneGet(it, v);
@@ -314,6 +340,7 @@ function tuneSet(it, v, n) {
   }
   if (!v.pick) {
     n = tuneRound(clamp(n, v.min, v.max));
+    if (tunePartIs(it) && v.key !== "mass") n = Math.round(n);
     // too dear: as near to it as the points go, and back to what it was if not even one step fits. RESET always works
     for (let i = Math.floor(Math.abs(n - was) / v.step + 1e-6); n !== v.base(it) && !tuneFits(it, v, n); i--) n = i > 0 ? tuneRound(was + Math.sign(n - was) * (i - 1) * v.step) : was;
   }
@@ -329,11 +356,11 @@ function tuneReset(its) {
 function tuneLoad() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(TUNE_KEY) || "null"); } catch (e) {}
-  for (const it of [...SHIPS, ...TUNE_GUNS]) {
-    const all = tuneSec(it), id = tuneId(it), from = ((d || {})[tuneIsGun(it) ? "weapons" : "ships"] || {})[id];
+  for (const it of tuneAll()) {
+    const all = tuneSec(it), id = tuneId(it), from = ((d || {})[tuneSection(it)] || {})[id];
     if (!from) continue;
     const o = all[id] = {}, vals = tuneVals(it);
-    for (const v of vals) if (tuneOk(v, from[v.key])) o[v.key] = v.pick ? from[v.key] : clamp(from[v.key], v.min, v.max);
+    for (const v of vals) if (tuneOk(v, from[v.key])) o[v.key] = v.pick ? from[v.key] : tunePartIs(it) && v.key !== "mass" ? Math.round(clamp(from[v.key], v.min, v.max)) : clamp(from[v.key], v.min, v.max);
     for (const v of vals) if (!tuneChanged(it, v)) delete o[v.key];
     if (Object.keys(o).length) tuneApply(it); else delete all[id];
   }
@@ -342,8 +369,8 @@ tuneLoad();
 // the changes were made on another page (the game and the tuner open side by side), or this page comes back from the browser's cache
 let tuneOnReload = null;                           // called after it
 function tuneReload() {
-  tuned.ships = {}; tuned.weapons = {};
-  for (const it of [...SHIPS, ...TUNE_GUNS]) tuneApply(it);
+  tuned.ships = {}; tuned.weapons = {}; tuned.parts = {};
+  for (const it of tuneAll()) tuneApply(it);
   tuneLoad();
   if (tuneOnReload) tuneOnReload();
 }
@@ -353,6 +380,7 @@ window.addEventListener("pageshow", e => { if (e.persisted) tuneReload(); });
 // the changes of a ship or weapon as { key: [shipped value, tuned value] }: values behind a switch that is OFF are left
 // out, and switching one ON lists all of its values
 function tuneDiff(it) {
+  if (tunePartIs(it)) return Object.fromEntries(Object.entries(tuned.parts[it.id] || {}).map(([k, n]) => [k, [tunePartBase(it, k), n]]));
   const out = {};
   for (const v of tuneVals(it)) {
     if (!tuneUsable(it, v)) continue;
@@ -365,9 +393,9 @@ function tuneDiff(it) {
 function tuneText() {
   const show = (v, n) => n == null || n === "" ? "none" : v.on && !v.key.startsWith("boons.") ? (n ? "on" : "off") : String(n);
   const out = ["NOVA tuning, balance " + CFG.balance];
-  for (const it of [...SHIPS, ...TUNE_GUNS]) {
+  for (const it of tuneAll()) {
     const d = Object.entries(tuneDiff(it));
-    if (d.length) out.push("", tuneIsGun(it) ? "WEAPON " + tuneId(it) + " (" + it.name + ")" : it.name,
+    if (d.length) out.push("", tuneIsGun(it) ? "WEAPON " + tuneId(it) + " (" + it.name + ")" : tunePartIs(it) ? "PART " + PART_SHIP[it.id] + "." + it.id + " (" + fitName(it) + ")" : it.name,
       ...d.map(([k, [a, b]]) => "  " + k + ": " + show(tuneVal(it, k), a) + " -> " + show(tuneVal(it, k), b)));
   }
   return out.join("\n");
