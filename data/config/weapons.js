@@ -21,7 +21,10 @@ Object.assign(NOVA_CONFIG, {
 		//               (a little weaker, see alphaSeek below) or boss in range. On the gun it covers every shot; inside charged it covers (or overrides)
 		//               only the signature shot.
 		//               range = how near the BOLT an enemy must be before it steers (not how far it flies)
-		//               turn  = how fast it steers: 1 = 57 degrees a second
+		//               turnPer100 = degrees of turn per 100 px traveled (optional; overrides turn).
+		//               turn = legacy radians per second; 1 = 57 degrees a second.
+		//               afterPx = distance traveled before steering (optional; overrides after).
+		//               near may use turnPer100 instead of turn: a replacement, not added to the normal turn.
 		//               after = seconds it flies straight before it steers at all, so it doesn't curve into what is right beside the
 		//                       ship. Leave it out (0) to steer at once. The signature bolts' are about 40 px of flight
 		//               near  = { range px, turn rad/s }: optional. Once the bolt is this close it steers at this turn instead.
