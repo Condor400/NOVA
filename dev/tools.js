@@ -19,11 +19,37 @@ const DEV_SPEEDS = [0.25, 0.5, 1, 2, 4];
 const devInRun = () => state === "play" || state === "dying";
 const devAlive = () => state === "play" && ship && ship.alive;
 
+// Endless Wave 1 belongs to this run only, not the device's saved settings.
+// Keep the ordinary Wave 1 spawn timers, enemy mix and on-screen limits.
+let devEndlessRun = null;
+const devEndlessReady = () => !testFly && !!runSt && devInRun() && wave === 1 &&
+  !clearing && !bonus && !paths && !slide && !depot && !arrival;
+const devEndlessOn = () => devEndlessReady() && devEndlessRun === runSt;
+const devEndlessCanToggle = () => !testFly && (!devInRun() || devEndlessReady());
+function devToggleEndless() {
+  if (!devEndlessCanToggle()) return;
+  if (devEndlessOn()) { devEndlessRun = null; return; }
+  if (!devInRun()) {
+    prResuming = true;                         // start at Wave 1 even if the hangar has a warp selected
+    startGame();
+  }
+  if (!devEndlessReady()) return;
+  devEndlessRun = runSt;
+  statFlag("endless1");
+  devEndlessRefill();
+  menuClose();
+}
+function devEndlessRefill() {
+  if (devEndlessRun && devEndlessRun !== runSt) devEndlessRun = null;
+  if (devEndlessOn() && state === "play")
+    raidersLeft = Math.max(raidersLeft, waveRaiders(1), 1);
+}
+
 // ----- hooks into the game -----
 const devGameUpdate = update;
 update = function (dt) {
-  if (DEV.speed >= 1) { for (let i = 0; i < DEV.speed; i++) devGameUpdate(dt); }   // faster: whole steps, so nothing skips through
-  else devGameUpdate(dt * DEV.speed);
+  if (DEV.speed >= 1) { for (let i = 0; i < DEV.speed; i++) { devEndlessRefill(); devGameUpdate(dt); } }   // faster: whole steps, so nothing skips through
+  else { devEndlessRefill(); devGameUpdate(dt * DEV.speed); }
   if (state !== "play") return;
   if (DEV.god) statFlag("god");                    // the run history marks runs played with cheats on
   if (DEV.inf) statFlag("inf");
@@ -39,6 +65,13 @@ update = function (dt) {
     for (const e of raiders) if (e.hp > 1) e.hp = 1;
     for (const r of rocks) if (r.iron && r.hp > 1) r.hp = 1;
   }
+};
+// Refill after collision/ability damage, before main.js checks for a clear.
+// Even killing every remaining raider in a single frame cannot open a gate.
+const devGameSubStepShots = subStepShots;
+subStepShots = function (dt) {
+  devGameSubStepShots(dt);
+  devEndlessRefill();
 };
 const devGameHurt = hurt;
 hurt = function (cause) {
@@ -182,6 +215,7 @@ function devDrawInfo() {
   if (DEV.god) on.push("GOD");
   if (DEV.inf) on.push("INF");
   if (DEV.oneHit) on.push("1HIT");
+  if (devEndlessOn()) on.push("ENDLESS W1");
   if (DEV.speed !== 1) on.push(DEV.speed + "X");
   const lines = [];
   if (on.length) lines.push("DEV " + on.join(" "));
@@ -206,6 +240,7 @@ function devDrawInfo() {
 // start a game (from the title or game over) or jump to wave n in this one
 function devGoWave(n) {
   n = Math.max(1, n | 0);
+  if (n !== 1) devEndlessRun = null;
   if (!devInRun()) startGame();
   if (state === "dying" || !ship || !ship.alive) { ship = newShip(); state = "play"; }
   raiders = []; eshots = []; flitters = []; comets = []; mines = []; boss = null; bossT = 0;
@@ -221,12 +256,13 @@ function devGoWave(n) {
 // end this wave now (no points for what's removed): the next one starts after the usual pause
 function devFinishWave() {
   if (state !== "play") return;
+  devEndlessRun = null;                            // FINISH THIS WAVE exits the endless test
   for (const e of raiders) explode(e.x, e.y, "#ffffff", 8, 30);
   raiders = []; eshots = []; flitters = []; flitQ = 0; boss = null; bossT = 0; raidersLeft = 0;
 }
 // fly a bonus wave now, the derelict and the convoy in turn; this wave's gate comes after it
 let devBonusN = 0;
-function devBonus() { if (devAlive()) { clearing = true; startBonus(AREAS.bonus.order[devBonusN++ % AREAS.bonus.order.length]); } }
+function devBonus() { if (devAlive()) { devEndlessRun = null; clearing = true; startBonus(AREAS.bonus.order[devBonusN++ % AREAS.bonus.order.length]); } }
 function devSpawnRaider(kind) {
   if (state !== "play") return;
   const n = raiders.length;
@@ -248,6 +284,7 @@ function devSpawnElite() {
 // stop at a Supply Depot right now (the wave in progress is dropped)
 function devDepot() {
   if (state !== "play") return;
+  devEndlessRun = null;
   paths = null; slide = null; comets = []; flitters = []; eshots = []; shots = [];
   openDepotSector(); depot.cool = 0.6;
 }

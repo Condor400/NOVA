@@ -72,17 +72,18 @@ function devButtons() {
     half(113, 0, "NEXT BOSS (" + (Math.ceil((run ? wave + 1 : DEV.wave) / BOSS.every) * BOSS.every) + ")", () => {
       DEV.wave = Math.ceil((run ? wave + 1 : DEV.wave) / BOSS.every) * BOSS.every; devSave(); devGoWave(DEV.wave); menuClose();
     });
-    row(146, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
-    row(167, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
-    half(209, 0, "SUPPLY DEPOT", () => { devDepot(); menuClose(); }, { off: !play });
-    half(209, 1, "+10 " + CURRENCY, () => { gemPurse += 10; }, { off: !run });
-    half(188, 0, "AREA: " + (area.short || area.name), () => {             // try each area (no heat); restarts the wave in it
+    row(134, "ENDLESS WAVE 1: " + devOnOff(devEndlessOn()), devToggleEndless, { on: devEndlessOn(), off: !devEndlessCanToggle() });
+    row(155, "FINISH THIS WAVE", () => { devFinishWave(); menuClose(); }, { off: !play || clearing });
+    row(176, "RESTART THIS WAVE", () => { devGoWave(wave); menuClose(); }, { off: !run });
+    half(218, 0, "SUPPLY DEPOT", () => { devDepot(); menuClose(); }, { off: !play });
+    half(218, 1, "+10 " + CURRENCY, () => { gemPurse += 10; }, { off: !run });
+    half(197, 0, "AREA: " + (area.short || area.name), () => {             // try each area (no heat); restarts the wave in it
       const i = AREAS.types.indexOf(area); setArea(AREAS.types[(i + 1) % AREAS.types.length].id, []);
       if (run) devGoWave(wave);
     }, { off: !run });
     // b38: try each sector event (tap for the next; restarts the wave with it; NONE clears it)
     const evs = AREAS.heat.filter(h => h.event && !h.bonusWave), cur = areaHeat.find(h => h.event);
-    half(188, 1, "EVENT: " + (cur ? cur.short || cur.name : "NONE"), () => {
+    half(197, 1, "EVENT: " + (cur ? cur.short || cur.name : "NONE"), () => {
       const i = cur ? evs.indexOf(cur) : -1, nx = evs[i + 1];
       setArea(area.id, areaHeat.filter(h => !h.event).map(h => h.id).concat(nx ? [nx.id] : []));
       evSkipRoll = !nx;                            // b70: NONE means none (waves roll their own event now)
@@ -163,12 +164,10 @@ function devDrawTab(col) {
   if (tab === "SPAWN") {
     mText(state === "play" ? "RAIDERS (THE WAVE WAITS FOR THEM)" : "START A GAME TO SPAWN", W / 2, 47, state === "play" ? col : "#888888", 1, "center");
   } else if (tab === "WAVE") {
-    mText("PICK A WAVE", W / 2, 50, col, 1, "center");
+    mText(devInRun() ? "NOW: WAVE " + wave + "   RAIDERS LEFT " + raidersLeft : "PICK A WAVE", W / 2, 45, col, 1, "center");
+    mText(!devEndlessCanToggle() ? (wave === 1 ? "RESTART WAVE 1 FIRST" : "JUMP TO WAVE 1 FIRST") : "DEV RUNS STILL SAVE " + CURRENCY + ", XP AND BEST WAVE.", W / 2, 55, "#888888", 1, "center");
     mText(String(DEV.wave), W / 2, 69, "#ffffff", 2, "center");
     mText((DEV.wave % BOSS.every === 0 ? "HARROW WAVE" : "") , W / 2, 84, "#ff9060", 1, "center");
-    if (devInRun()) mText("NOW: WAVE " + wave + "   RAIDERS LEFT " + raidersLeft, W / 2, 136, "#888888", 1, "center");
-    if (devInRun()) mText("A JUMP KEEPS YOUR SCORE AND SHIPS.", W / 2, 192, "#888888", 1, "center");
-    mText("DEV RUNS STILL SAVE " + CURRENCY + ", XP AND BEST WAVE.", W / 2, 202, "#888888", 1, "center");
   } else if (tab === "VIEW") {
     mText("HITBOXES: WHITE SHIP, ORANGE METEORS,", 18, 136, "#888888", 1);
     mText("RED RAIDERS AND SHOTS, PINK FLITTERS,", 18, 144, "#888888", 1);
