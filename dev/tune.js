@@ -12,9 +12,11 @@ update = function (dt) {
   tuneGameUpdate(dt);
   if (state !== "play" || !runSt) return;
   const h = hullNow(), w = tuneGunOf(h), id = tuneId(w);
-  if (!tuned.ships[h.id] && !tuned.weapons[id]) return;
+  const fitted = Object.values(shipFit(h) || {}).map(([id]) => FIT_PART[id]).filter(p => tuned.parts[p.id]);
+  if (!tuned.ships[h.id] && !tuned.weapons[id] && !fitted.length) return;
   statFlag("tune");
-  runSt.m.tune = Object.assign(tuneDiff(h), Object.fromEntries(Object.entries(tuneDiff(w)).map(([k, d]) => ["weapons." + id + "." + k, d])));
+  runSt.m.tune = Object.assign(tuneDiff(h), Object.fromEntries(Object.entries(tuneDiff(w)).map(([k, d]) => ["weapons." + id + "." + k, d])),
+    ...fitted.map(p => Object.fromEntries(Object.entries(tuneDiff(p)).map(([k, d]) => ["parts." + p.id + "." + k, d]))));
 };
 
 // ----- the tab: a ship's pages, its weapon's pages (tuneInGun), or a list to choose from (tuneList) -----
@@ -57,11 +59,16 @@ function tuneButtons(B) {
       act: () => tuneSet(it, v, tuneGet(it, v) + d * v.step), hold: k => tuneSet(it, v, tuneGet(it, v) + d * v.step * k) });
     if (tuneChanged(it, v) && !off) B.push({ x: 202, y, w: 26, h: 15, label: "RESET", act: () => tuneSet(it, v, v.base(it)) });
   });
+  if (!tuneInGun && pages[at].name === "FLIGHT" && tuneRows(it).length < 8 && FIT_SHIPS.includes(h.id)) B.push({
+    x: 14, y: 195, w: 214, h: 15, label: "EDIT PARTS (BIG PAGE)", act: () => {
+      location.href = "tuner.html#" + (location.pathname.split("/").pop() || "NOVA.html") + ":parts:" + h.id;
+    }
+  });
   // the two big resets ask for a second tap
   const sure = (id, label, act) => ({ label: tuneSure === id ? "SURE?" : label, on: tuneSure === id, act: () => {
     if (tuneSure === id) { tuneSure = ""; act(); } else { tuneSure = id; tuneSureT = performance.now(); }
   } });
-  const all = [...SHIPS, ...TUNE_GUNS], any = all.some(tuneIsTuned);
+  const all = tuneAll(), any = all.some(tuneIsTuned);
   B.push(Object.assign({ x: 14, y: 216, w: 48, h: 16, off: !tuneIsTuned(it) }, sure("one", tuneInGun ? "RESET GUN" : "RESET SHIP", () => tuneReset([it]))));
   B.push(Object.assign({ x: 65, y: 216, w: 46, h: 16, off: !any }, sure("all", "RESET ALL", () => tuneReset(all))));
   B.push({ x: 114, y: 216, w: 64, h: 16, label: "COPY CHANGES", off: !any, act: () => profIO("backup", { title: "TUNING", text: tuneText(),
