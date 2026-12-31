@@ -65,6 +65,37 @@ const tuneTurnNote = key => (w, h, st) => {
   const per100 = spd > 0 ? Math.round(deg * 1000 / spd) / 10 : 0;
   return per100 + " DEG/100 PX, " + Math.round(deg) + " DEG/S";
 };
+const tuneSeekPrefix = c => c ? "charged.seek." : "seek.";
+const tuneSeekBase = (w, c) => {
+  const b = TUNE_GUN_BASE[TUNE_GUN_ID.get(w)];
+  return (c && b.charged && b.charged.seek != null ? b.charged.seek : b.seek) || {};
+};
+const tuneSeekMode = c => w => {
+  if (c && !tuneOwn(w, "charged.seek")) return tuneOf("seek.distance")(w);
+  const k = tuneSeekBase(w, c);
+  return +(k.turnPer100 != null || k.afterPx != null);
+};
+const tuneSeekMuzzle = (w, c) => STAT_DEFS.shotSpeed.base * tuneOf("speedMul")(w) * (c ? tuneOf("charged.speedMul")(w) : 1);
+const tuneDistanceBase = (c, key) => w => {
+  if (c && !tuneOwn(w, "charged.seek") && tuneOf("seek.distance")(w)) return tuneOf("seek." + key)(w);
+  const b = TUNE_GUN_BASE[TUNE_GUN_ID.get(w)], k = tuneSeekBase(w, c);
+  const speed = STAT_DEFS.shotSpeed.base * (b.speedMul || 1) * (c ? b.charged.speedMul || 1 : 1);
+  if (key === "afterPx") return k.afterPx ?? tuneRound((k.after || 0) * speed);
+  const K = key === "near.turnPer100" ? k.near || {} : k;
+  return K.turnPer100 ?? tuneRound((K.turn ?? (key === "near.turnPer100" ? TUNE_SEEK.near : TUNE_SEEK.turn)) * 180 / Math.PI * 100 / speed);
+};
+const tuneDistanceSwitch = c => {
+  const at = tuneSeekPrefix(c);
+  return tuneGunVal(at + "distance", "distance homing", 1, 0, 1, 0, "DEG/100 PX INSTEAD OF DEG/S", { on: true, base: tuneSeekMode(c) });
+};
+const tuneDistanceRows = c => {
+  const at = tuneSeekPrefix(c), note = key => (w, h, st) => Math.round(tuneOf(at + key)(w) * st.shotSpeed * tuneMul(w, c, "speedMul") / 100) + " DEG/S AT MUZZLE SPEED";
+  return [
+    tuneGunVal(at + "turnPer100", "turn / 100 px", 1, 0, 36000, 0, note("turnPer100"), { needs: at.slice(0, -1), base: tuneDistanceBase(c, "turnPer100"), distanceMode: true }),
+    tuneGunVal(at + "afterPx", "homing after px", 5, 0, 10000, 0, "PX BEFORE STEERING", { needs: at.slice(0, -1), base: tuneDistanceBase(c, "afterPx"), distanceMode: true }),
+    tuneGunVal(at + "near.turnPer100", "close / 100 px", 5, 0, 120000, 0, note("near.turnPer100"), { needs: at + "near.range", base: tuneDistanceBase(c, "near.turnPer100"), distanceMode: true })
+  ];
+};
 const tuneGravNote = key => w => { const n = tuneOf(key)(w); return n >= 1 ? "STARS DON'T BEND IT" : n ? "STARS BEND IT " + Math.round(Math.abs(n) * 100) + (n < 0 ? "% MORE" : "% LESS") : "STARS BEND IT AS USUAL"; };
 const tuneMul = (w, c, k) => (w[k] || 1) * (c ? w.charged[k] || 1 : 1);
 const tuneSpeedNote = c => (w, h, st) => Math.round(st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX/S" + (!c && st.shotSpeed * tuneMul(w, c, "speedMul") >= 224.5 ? ", FAST" : "");
@@ -91,11 +122,13 @@ const TUNE_GUN_SETS = [
   ]],
   ["HOMING", false, [
     tuneGunOn("seek", "homing", 0, "SHOTS TURN TO ENEMIES"),
+    tuneDistanceSwitch(false),
     tuneGunVal("seek.range", "homing range", 10, 10, 600, TUNE_SEEK.range, (w, h, st) => "OVER " + Math.min(100, Math.round(100 * tuneOf("seek.range")(w) / (st.shotSpeed * tuneMul(w, false, "speedMul") * st.shotLife * tuneMul(w, false, "lifeMul")))) + "% OF ITS RANGE", { needs: "seek" }),
     tuneGunVal("seek.turn", "homing turn", 0.1, 0.1, 10, TUNE_SEEK.turn, tuneTurnNote("seek.turn"), { needs: "seek" }),
     tuneGunVal("seek.after", "homing after", 0.02, 0, 3, 0, tuneAfterNote(false), { needs: "seek" }),
     tuneGunVal("seek.near.range", "close range", 5, 0, 200, 0, tuneNearNote("seek"), { needs: "seek" }),
     tuneGunVal("seek.near.turn", "close turn", 0.5, 0.5, 30, TUNE_SEEK.near, tuneTurnNote("seek.near.turn"), { needs: "seek.near.range" }),
+    ...tuneDistanceRows(false),
   ]],
   ["BOLT", true, [
     tuneGunOn("charged.only", "bolts only", 0, "NO NORMAL ROUNDS"),
@@ -119,11 +152,15 @@ const TUNE_GUN_SETS = [
   ]],
   ["BOLT 3", true, [
     Object.assign(tuneGunOn("charged.seek", "homing", 0, "BOLTS TURN TO ENEMIES"), { base: w => tuneSeekOff(w) ? 0 : tuneOwn(w, "charged.seek") ? 1 : tuneOf("seek")(w) }),
+    tuneDistanceSwitch(true),
     tuneGunVal("charged.seek.range", "homing range", 10, 10, 600, 0, "PX FROM THE BOLT", tuneBoltSeek("range")),
     tuneGunVal("charged.seek.turn", "homing turn", 0.1, 0.1, 10, 0, tuneTurnNote("charged.seek.turn"), tuneBoltSeek("turn")),
     tuneGunVal("charged.seek.after", "homing after", 0.02, 0, 3, tuneOfSeek("after", 0), tuneAfterNote(true), { needs: "charged.seek" }),
     tuneGunVal("charged.seek.near.range", "close range", 5, 0, 200, tuneOfSeek("near.range", 0), tuneNearNote("charged.seek"), { needs: "charged.seek" }),
     tuneGunVal("charged.seek.near.turn", "close turn", 0.5, 0.5, 30, tuneOfSeek("near.turn", TUNE_SEEK.near), tuneTurnNote("charged.seek.near.turn"), { needs: "charged.seek.near.range" }),
+    ...tuneDistanceRows(true),
+  ]],
+  ["BOLT 4", true, [
     tuneGunVal("charged.kinetic.speed", "kinetic from", 5, 0, 400, 0, "PX/S YOU FLY FOR THE BIG BLAST", { needs: "charged.kinetic" }),
     tuneGunVal("charged.kinetic.splash", "kinetic blast", 2, 0, 150, 0, "PX BLAST RADIUS", { needs: "charged.kinetic" }),
   ]],
@@ -135,7 +172,12 @@ const TUNE_GUN_SETS = [
 ];
 // the weapon's pages: rows about a signature bolt only on a gun that has one
 const TUNE_GUN_PAGES = TUNE_GUN_SETS.map(([name, bolt, vals]) => ({ name, bolt, vals }));
-const tuneGunRows = (w, p) => w.charged ? p.vals : p.bolt ? [] : p.vals.filter(v => !v.bolt);
+const tuneGunAllRows = (w, p) => w.charged ? p.vals : p.bolt ? [] : p.vals.filter(v => !v.bolt);
+const tuneModeVisible = (w, v) => {
+  if (!/^(charged\.)?seek\.(turn|after|near\.turn|turnPer100|afterPx|near\.turnPer100)$/.test(v.key)) return true;
+  return !!tuneOf(tuneSeekPrefix(v.key.startsWith("charged.")) + "distance")(w) === !!v.distanceMode;
+};
+const tuneGunRows = (w, p) => tuneGunAllRows(w, p).filter(v => tuneModeVisible(w, v));
 const TUNE_GUN_VALS = TUNE_GUN_PAGES.flatMap(p => p.vals), TUNE_GUN_VAL = Object.fromEntries(TUNE_GUN_VALS.map(v => [v.key, v]));
 const TUNE_ROWS = 8;                               // rows that fit on a page
 const TUNE_PAGES = [["FLIGHT", ["engine", "velocity", "gyro", "glide", "brake", "fuel", "refill"]], ["BODY", null],
@@ -157,12 +199,13 @@ const tuned = { ships: {}, weapons: {} };
 const TUNE_GUNS = Object.values(WEAPONS);
 const tuneIsGun = it => TUNE_GUN_ID.has(it);
 const tuneId = it => TUNE_GUN_ID.get(it) || it.id, tuneSec = it => tuned[tuneIsGun(it) ? "weapons" : "ships"];
-const tuneVals = it => tuneIsGun(it) ? TUNE_GUN_PAGES.flatMap(p => tuneGunRows(it, p)) : TUNE_VALS;
+const tuneVals = it => tuneIsGun(it) ? TUNE_GUN_PAGES.flatMap(p => tuneGunAllRows(it, p)) : TUNE_VALS;
 const tuneVal = (it, key) => (tuneIsGun(it) ? TUNE_GUN_VAL : TUNE_VAL)[key];
 const tuneRound = v => Math.round(v * 1000) / 1000;
 const tuneGet = (it, v) => { const o = tuneSec(it)[tuneId(it)]; return o && o[v.key] != null ? o[v.key] : v.base(it); };
 const tuneChanged = (it, v) => tuneGet(it, v) !== v.base(it);
 function tuneUsable(it, v) {
+  if (tuneIsGun(it) && !tuneModeVisible(it, v)) return false;
   if (!v.needs) return true;
   const not = v.needs[0] === "!", key = not ? v.needs.slice(1) : v.needs, sw = tuneVal(it, key);
   if (sw && !not && !tuneUsable(it, sw)) return false;                             // that switch is itself behind one that is OFF
@@ -202,11 +245,17 @@ function tuneApplyGun(w) {
   }
   for (const at of seeks) {
     const o = at ? w.charged : w;
-    if (!["seek", "seek.range", "seek.turn", "seek.after", "seek.near.range", "seek.near.turn"].some(k => tuneChanged(w, TUNE_GUN_VAL[at + k]))) continue;
+    if (!["seek", "seek.range", "seek.turn", "seek.after", "seek.near.range", "seek.near.turn", "seek.distance", "seek.turnPer100", "seek.afterPx", "seek.near.turnPer100"].some(k => tuneChanged(w, TUNE_GUN_VAL[at + k]))) continue;
     if (get(at + "seek")) {
+      const distance = get(at + "seek.distance");
       o.seek = { range: get(at + "seek.range"), turn: get(at + "seek.turn") };
       if (get(at + "seek.near.range")) o.seek.near = { range: get(at + "seek.near.range"), turn: get(at + "seek.near.turn") };
       if (get(at + "seek.after")) o.seek.after = get(at + "seek.after");
+      if (distance) {
+        o.seek.turnPer100 = get(at + "seek.turnPer100");
+        o.seek.afterPx = get(at + "seek.afterPx");
+        if (o.seek.near) o.seek.near.turnPer100 = get(at + "seek.near.turnPer100");
+      }
     }
     else if (at) o.seek = { range: 0, turn: 0 };   // OFF on the bolt alone: without this it would take the gun's
     else delete o.seek;
@@ -238,17 +287,31 @@ function tunePoints(it, key, n) {
     add(tuneWalk(P.speed, speed) - tuneWalk(P.speed, speed0)); add(tuneWalk(P.range, range) - tuneWalk(P.range, range0));
     add(tuneWalk(P.life, STAT_DEFS.shotLife.base * val("lifeMul")));
     if (val("seek")) {
-      add(tuneWalk(P.homing, val("seek.turn") * 180 / Math.PI) * Math.min(1, val("seek.range") / range));
-      add(tuneWalk(P.close, val("seek.near.turn") * 180 / Math.PI) * Math.min(1, val("seek.near.range") / P.closeFull));
+      const distance = val("seek.distance"), turn = distance ? val("seek.turnPer100") * speed / 100 : val("seek.turn") * 180 / Math.PI;
+      const close = distance ? val("seek.near.turnPer100") * speed / 100 : val("seek.near.turn") * 180 / Math.PI;
+      add(tuneWalk(P.homing, turn) * Math.min(1, val("seek.range") / range));
+      add(tuneWalk(P.close, close) * Math.min(1, val("seek.near.range") / P.closeFull));
     }
   }
   return Math.round((up - Math.min(CFG.points.back, back)) * 10) / 10;
 }
 // a value may not take its ship or gun past the cap. One already past it can still come down
-const tuneFits = (it, v, n) => { const p = tunePoints(it, v.key, n); return p <= tuneCap(it) || p <= tunePoints(it); };
+const tuneIsDistanceSwitch = v => /^(charged\.)?seek\.distance$/.test(v.key);
+// The mode switch seeds a cost-equivalent conversion; the existing point cap still applies to subsequent edits.
+const tuneFits = (it, v, n) => { if (tuneIsDistanceSwitch(v)) return true; const p = tunePoints(it, v.key, n); return p <= tuneCap(it) || p <= tunePoints(it); };
 const tunePointsText = it => tuneCap(it) === Infinity ? "" : Math.round(tunePoints(it)) + " OF " + tuneCap(it) + " POINTS";
 function tuneSet(it, v, n) {
   const all = tuneSec(it), id = tuneId(it), o = all[id] || (all[id] = {}), was = tuneGet(it, v);
+  if (tuneIsDistanceSwitch(v)) {
+    const c = v.key.startsWith("charged."), at = tuneSeekPrefix(c), speed = tuneSeekMuzzle(it, c);
+    const entries = [["turnPer100", tuneOf(at + "turn")(it) * 180 / Math.PI * 100 / speed],
+      ["afterPx", tuneOf(at + "after")(it) * speed], ["near.turnPer100", tuneOf(at + "near.turn")(it) * 180 / Math.PI * 100 / speed]];
+    if (!!n !== !!was) for (const [k, x] of entries) {
+      const V = TUNE_GUN_VAL[at + k], val = tuneRound(clamp(x, V.min, V.max));
+      if (n && val !== V.base(it)) o[V.key] = val;
+      else delete o[V.key];
+    }
+  }
   if (!v.pick) {
     n = tuneRound(clamp(n, v.min, v.max));
     // too dear: as near to it as the points go, and back to what it was if not even one step fits. RESET always works
@@ -294,7 +357,8 @@ function tuneDiff(it) {
   for (const v of tuneVals(it)) {
     if (!tuneUsable(it, v)) continue;
     const sw = v.needs && v.needs[0] !== "!" ? tuneVal(it, v.needs) : null, fresh = sw && !sw.base(it);
-    if (fresh || tuneChanged(it, v)) out[v.key] = [fresh ? null : v.base(it), tuneGet(it, v)];
+    const newDistance = v.distanceMode && tuneChanged(it, TUNE_GUN_VAL[tuneSeekPrefix(v.key.startsWith("charged.")) + "distance"]);
+    if (fresh || newDistance || tuneChanged(it, v)) out[v.key] = [fresh || newDistance ? null : v.base(it), tuneGet(it, v)];
   }
   return out;
 }
