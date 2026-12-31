@@ -6,7 +6,10 @@
 function moveShots(list, dt) {
   for (const s of list) {
     const sk = (s.c && s.c.seek) || (s.w && s.w.seek);   // b53: a gun's own seek (slow guns) covers its normal shots, and its signature shot unless that has one
-    if (sk) seekShot(s, sk, dt);
+    if (sk) {
+      seekShot(s, sk, dt);
+      if (sk.afterPx != null) s.seekTravel = (s.seekTravel || 0) + Math.hypot(s.vx, s.vy) * dt;
+    }
     const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
     s.x = wrapX(nx); s.y = wrapY(ny);
     s.life -= dt;
@@ -55,13 +58,22 @@ function seekTarget(s, range, bossToo) {
   }
   return best;
 }
-// turns a shot toward its target at up to k.turn rad/s, or k.near.turn once it is within k.near.range px of the
-// target's edge (weapons[].seek and charged.seek, portal bolts). It flies straight for its first k.after seconds
+// turnPer100: degrees per 100 px of actual travel. Legacy turn is rad/s.
+// afterPx: path length before steering; legacy after is seconds. Close turn replaces the normal turn.
 function seekShot(s, k, dt, bossToo = true) {
-  if (k.after && s.l0 && s.l0 - s.life < k.after) return;
+  if (k.afterPx == null && k.after && s.l0 && s.l0 - s.life < k.after) return;
+  let sp, steerDt = dt;
+  if (k.afterPx != null) {
+    sp = Math.hypot(s.vx, s.vy);
+    steerDt = sp > 0 ? Math.min(dt, Math.max(0, ((s.seekTravel || 0) + sp * dt - k.afterPx) / sp)) : 0;
+    if (!(steerDt > 0)) return;
+  }
   const T = seekTarget(s, k.range, bossToo);
   if (!T) return;
-  const cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy), rate = k.near && T.edge < k.near.range ? k.near.turn : k.turn, most = rate * T.turn * dt;
+  if (sp == null) sp = Math.hypot(s.vx, s.vy);
+  const cur = Math.atan2(s.vy, s.vx), K = k.near && T.edge < k.near.range ? k.near : k;
+  const rate = K.turnPer100 != null ? K.turnPer100 * Math.PI / 180 * sp / 100 : K.turn;
+  const most = rate * T.turn * steerDt;
   const a = cur + clamp(angTo(cur, Math.atan2(wdy(T.y - s.y), wdx(T.x - s.x))), -most, most);
   s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
 }
