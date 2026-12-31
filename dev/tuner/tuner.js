@@ -80,6 +80,7 @@ function valueRow(it, v, now) {                    // now(): { h, st } the notes
     const { h, st, o } = now(), cur = tuneGet(it, v), off = !tuneUsable(it, v), diff = !off && tuneChanged(it, v), was = v.base(it);
     label.textContent = v.label; label.className = diff ? "tuned" : "";
     note.textContent = (v.pick ? tuneName(v, cur) : v.note(it, h, st, o).toLowerCase()) + (diff ? "  (changed from " + (v.pick ? tuneName(v, was) : v.on ? (was ? "on" : "off") : was) + ")" : "");
+    el.style.display = tuneIsGun(it) && !tuneModeVisible(it, v) ? "none" : "";
     el.classList.toggle("off", off); undo.classList.toggle("no", !diff); show(cur, off);
   } };
 }
@@ -182,7 +183,7 @@ function gunPage(w) {
     const users = SHIPS.filter(x => tuneGunOf(x) === w).map(x => x.name);
     on.value = view.on; sub.textContent = (w.charged ? "Signature bolt: " + w.charged.name + "  ·  " : "") + (users.length ? "flown by " + users.join(", ") : "on no ship right now");
   } };
-  const cards = [damageCard(now), ...TUNE_GUN_PAGES.map(p => [p, tuneGunRows(w, p)]).filter(([, vals]) => vals.length)
+  const cards = [damageCard(now), ...TUNE_GUN_PAGES.map(p => [p, tuneGunAllRows(w, p)]).filter(([, vals]) => vals.length)
     .map(([p, vals]) => valueCard({ BOLT: "SIGNATURE BOLT", "BOLT 2": "SIGNATURE BOLT, AIM AND EXTRAS" }[p.name] || p.name, w, vals, now))];
   parts = [reset, points, opts, info, ...cards];
   return [$new("div", { className: "head" }, shotPic(w.look), w.charged ? shotPic(w.charged.look) : null, $new("div", { className: "grow" }, $new("h2", { textContent: w.name }), sub, points.el), reset.el),
