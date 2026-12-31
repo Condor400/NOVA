@@ -279,7 +279,6 @@ Object.assign(NOVA_CONFIG, {
 			spread: 0,
 			speedMul: 1,
 			lifeMul: 1,
-			gapMul: 1.4,
 			charged: {
 				name: "SKYLARK",
 				look: "skylark",
