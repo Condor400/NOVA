@@ -36,16 +36,16 @@ Object.assign(NOVA_CONFIG, {
 		fuelRegen: { base: 4, min: 0.1 }, // tank refilled per second while coasting (in seconds of full throttle)
 		turnRate: { base: 2.8, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
 		drag: { base: 0.45, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
-		coastBrake: { base: 0, min: 0 }, // extra drag while not thrusting (0.3 = +30%)
+		coastBrake: { base: -0.25, min: -1 }, // extra drag while not thrusting (0.3 = +30%)
 		hitRadius: { base: 4, fromSprite: 1, min: 2, label: "SIZE" }, // px; smaller is harder to hit. fromSprite: the ship's art sets its base: a circle with the same area as its drawn pixels, x this (0 = every ship uses base)
 		// main gun
-		fireGap: { base: 0.35, min: 0.125, label: "FIRE GAP" }, // seconds between shots
+		fireGap: { base: 0.5, min: 0.125, label: "FIRE GAP" }, // seconds between shots
 		shots: { base: 3, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
-		shotSpeed: { base: 160, min: 60 }, // px/s
+		shotSpeed: { base: 150, min: 60 }, // px/s
 		shotLife: { base: 1, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through medium meteors
-		boltRearm: { base: 2, min: 0.2 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm) and the hits it takes (sigMeter)
+		boltRearm: { base: 1, min: 0.5 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm) and the hits it takes (sigMeter)
 		boltDamage: { base: 1, min: 0, round: "floor" }, // extra damage per signature bolt hit
 		// ability slot
 		useMax: { base: 3, min: 1, round: "round", label: "USES HELD" }, // ability uses held at once
@@ -85,7 +85,7 @@ Object.assign(NOVA_CONFIG, {
 	// tank is `restart` full. Below `low` the meter turns orange.
 	// Braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
 	// only 1 - brakeSave as much at a dead-on 180, less saving at an angle.
-	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.2, restart: 0.4, low: 0.25, brakeSave: 0.5, brakeMinSpeed: 10 },
+	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.1, restart: 0.35, low: 0.25, brakeSave: 0.5, brakeMinSpeed: 10 },
 
 	// ===================================================================
 	// BOONS: the building blocks of every ship
@@ -100,32 +100,32 @@ Object.assign(NOVA_CONFIG, {
 	// ===================================================================
 	boons: [
 		// flight, 1% a level
-		{ id: "engine", mods: { thrust: { pct: 0.01 } }, max: 100, name: "ION ENGINE", icon: "speed", rar: 0, card: 4, lines: ["+4% THRUST"] },
-		{ id: "velocity", mods: { topSpeed: { pct: 0.01 } }, max: 100, name: "VELOCITY CORE", icon: "speed", rar: 0, card: 4, lines: ["+4% TOP SPEED"] },
-		{ id: "gyro", mods: { turnRate: { pct: 0.01 } }, max: 100, name: "VECTOR GYRO", icon: "orbit", rar: 0, card: 5, lines: ["TURN 5%", "FASTER"] },
-		{ id: "glide", mods: { drag: { pct: -0.01 } }, max: 80, name: "LOW-DRAG HULL", icon: "wing", rar: 0, card: 6, lines: ["6% LESS DRAG:", "LONGER DRIFT"] },
-		{ id: "brake", mods: { coastBrake: { add: 0.01 } }, max: 100, name: "INERTIA BRAKE", icon: "anchor", rar: 0, card: 15, lines: ["COAST TO A STOP", "15% SOONER"] }, // starts at 0, so a penalty does nothing
-		{ id: "fuel", mods: { fuel: { pct: 0.02 } }, max: 100, name: "AUX TANK", icon: "plus", rar: 0, card: 4, lines: ["+4% FUEL TANK"] },
-		{ id: "refill", mods: { fuelRegen: { pct: 0.02 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
+		{ id: "engine", mods: { thrust: { pct: 0.015 } }, max: 100, name: "ION ENGINE", icon: "speed", rar: 0, card: 4, lines: ["+4% THRUST"] },
+		{ id: "velocity", mods: { topSpeed: { pct: 0.015 } }, max: 100, name: "VELOCITY CORE", icon: "speed", rar: 0, card: 4, lines: ["+4% TOP SPEED"] },
+		{ id: "gyro", mods: { turnRate: { pct: 0.02 } }, max: 100, name: "VECTOR GYRO", icon: "orbit", rar: 0, card: 5, lines: ["TURN 5%", "FASTER"] },
+		{ id: "glide", mods: { drag: { pct: -0.02 } }, max: 80, name: "LOW-DRAG HULL", icon: "wing", rar: 0, card: 6, lines: ["6% LESS DRAG:", "LONGER DRIFT"] },
+		{ id: "brake", mods: { coastBrake: { add: 0.02 } }, max: 100, name: "INERTIA BRAKE", icon: "anchor", rar: 0, card: 15, lines: ["COAST TO A STOP", "15% SOONER"] }, // starts at 0, so a penalty does nothing
+		{ id: "fuel", mods: { fuel: { pct: 0.025 } }, max: 100, name: "AUX TANK", icon: "plus", rar: 0, card: 4, lines: ["+4% FUEL TANK"] },
+		{ id: "refill", mods: { fuelRegen: { pct: 0.025 } }, max: 100, name: "FUEL SCOOP", icon: "plus", rar: 0, card: 4, lines: ["FUEL REFILLS", "4% FASTER"] },
 
 		// main gun
-		{ id: "rapid", mods: { fireGap: { pct: -0.02 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
-		{ id: "range", mods: { shotLife: { pct: 0.02 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
+		{ id: "rapid", mods: { fireGap: { pct: -0.025 } }, max: 50, name: "OVERDRIVE COIL", icon: "gap", rar: 0, card: 3, lines: ["FIRE 3%", "FASTER"] }, // 1% less time between shots a level
+		{ id: "range", mods: { shotLife: { pct: 0.01 } }, max: 120, name: "LONG BARREL", icon: "beam", rar: 0, card: 10, lines: ["+10% SHOT", "RANGE"] },
 		{ id: "barrel", mods: { shots: { add: 1 } }, max: 3, name: "MULTI-BARREL", icon: "plus", rar: 0, lines: ["+1 SHOT", "ON SCREEN"] },
 		{ id: "pierce", mods: { pierce: { add: 1 } }, max: 1, name: "PIERCING ROUNDS", icon: "pierce", rar: 1, lines: ["SHOTS PASS", "MEDIUM METEORS"] },
-		{ id: "chain", mods: { chainChance: { add: 0.1 } }, max: 10, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
+		{ id: "chain", mods: { chainChance: { add: 0.1 } }, max: 5, name: "FRACTURE CHAIN", icon: "pierce", rar: 1, rank: 6, card: 8, lines: ["BIG METEORS MAY", "BREAK TWICE"] }, // chance a big meteor's piece crumbles too
 
 		// defense
 		{ id: "shield", mods: { shield: { add: 1 } }, max: 1, name: "AEGIS SHIELD", icon: "shield", rar: 1, lines: ["BLOCKS THE FIRST", "HIT EACH WAVE"] },
-		{ id: "compact", mods: { hitRadius: { add: -0.1 } }, max: 20, name: "COMPACT FRAME", icon: "ship", rar: 1, card: 2, lines: ["SMALLER HITBOX"] }, // px off the hitbox radius; a penalty makes it bigger
+		{ id: "compact", mods: { hitRadius: { add: -0.05 } }, max: 20, name: "COMPACT FRAME", icon: "ship", rar: 1, card: 2, lines: ["SMALLER HITBOX"] }, // px off the hitbox radius; a penalty makes it bigger
 		{ id: "reserve", mods: { extraLives: { add: 1 } }, max: 3, name: "EMERGENCY FRAME", icon: "heart", rar: 2, lines: ["+1 SPARE SHIP"] },
 
 		// abilities
-		{ id: "novac", mods: { useMax: { add: 1 } }, max: 4, name: "REACTOR BANK", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE USE"] },
-		{ id: "surge", mods: { surge: { pct: 0.01 } }, max: 50, name: "SURGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITY 3% BIGGER", "AND LONGER"] },
+		{ id: "novac", mods: { useMax: { add: 1 } }, max: 3, name: "REACTOR BANK", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE USE"] },
+		{ id: "surge", mods: { surge: { pct: 0.05 } }, max: 50, name: "SURGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITY 3% BIGGER", "AND LONGER"] },
 
 		// orbiters
-		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.01 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
+		{ id: "recharge", mods: { orbiterCooldown: { pct: -0.1 } }, max: 50, name: "SHIELD COUPLER", icon: "shield", rar: 1, card: 5, lines: ["ORBITER SHIELDS", "BACK 5% SOONER"] }, // 1% less wait a level (-50 = 50% longer)
 
 		{ id: "orbslot", mods: { orbiterSlots: { add: 1 } }, max: 4, name: "ORBITER BAY", icon: "orbit", rar: 1, lines: ["+1 ORBITER", "SLOT"] }, // only for parts: other ships have no slots
 
@@ -149,7 +149,7 @@ Object.assign(NOVA_CONFIG, {
 		back: 25,
 		ships: {
 			caps: { // about 80% of what each was worth in balance 250. The SPARROW's and CONDOR's parts come on top
-				hull_sparrow: 35, hull_condor: 40, hull_dart: 200, hull_glider: 175, hull_wisp: 155, hull_bulwark: 30, hull_hauler: 35, hull_harbinger: 115, hull_arrow: 215
+				hull_sparrow: 67, hull_condor: 80, hull_dart: 170, hull_glider: 150, hull_wisp: 170, hull_bulwark: 80, hull_hauler: 50, hull_harbinger: 175, hull_arrow: 185
 			},
 			price: {
 				"boons.engine": [1, 60, 2], "boons.velocity": [2, 36, 1], "boons.gyro": 1, "boons.glide": 1, "boons.brake": 0.5, "boons.fuel": 0.5, "boons.refill": 0.5,
@@ -167,7 +167,7 @@ Object.assign(NOVA_CONFIG, {
 		// Signature bolts are meant to be strong: only how often they load (charged.rearm) counts
 		guns: {
 			caps: { // below what each was worth in balance 250; 40 is the least, room for a good normal gun
-				rapid: 55, accelerator: 85, twin: 45, repeater: 85, nova: 100, autocannon: 50, siege: 45, hunter: 40, mining: 40
+				rapid: 70, accelerator: 75, twin: 60, repeater: 60, nova: 100, autocannon: =60, siege: 60, hunter: 85, mining: 55
 			},
 			price: {
 				gapMul: [-70, -0.15, -200], count: 40, pierceHits: 8, splash: 0.5, heavyDmg: 10, closeDmg: 5, closeSecs: 10, crumble: 10, gemBonus: 10, gravResist: 5,
@@ -180,7 +180,7 @@ Object.assign(NOVA_CONFIG, {
 			range: [[0, 0.2], [200, 0.5], [300, 1]], // px
 			life: [[0, 0], [1, 100]], // seconds a round flies, on top of the range it gives
 			// degrees a second, x the share of its range that a round homes over
-			homing: [[0, 0.2], [30, 0.5], [60, 1]],
+			homing: [[0, 0.2], [30, 1], [60, 2]],
 			// on a gun that reaches past `range` px, firing slower hardly costs you anything, so it gives points back only past this gapMul (1.8 = 0.45 s)
 			slowFree: { range: 200, gapMul: 1.8 },
 			// the close turn: degrees a second, x its range (40 px or more = all of it)
