@@ -170,7 +170,7 @@ const PILOT = {
       { lv: 6, text: "+5% RANGE", mods: { shotLife: { pct: 0.05 } } },
       { lv: 7, text: "+5% ABILITY SIZE", mods: { surge: { pct: 0.05 } } },
       { lv: 8, text: "+1 PICKUP REACH", mods: { gemPickup: { add: 1 } } },
-      { lv: 9, text: "-4% BOLT LOAD TIME", mods: { boltRearm: { pct: -0.04 } } },
+      { lv: 9, text: "-4% BOLT HITS NEEDED", mods: { boltRearm: { pct: -0.04 } } },
       { lv: 10, text: "+5% ALIEN POINTS", mods: { raiderPoints: { pct: 0.05 } } },
     ],
   },
