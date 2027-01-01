@@ -188,7 +188,11 @@ function steer(dt) {
     s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
     return;
   }
-  thrust = fuelThrottle(s, thrust, dt, st);    // the fuel tank may hold the throttle back
+  // Only a reverse burn can reclaim the excess speed granted by a stellar launch.
+  const braking = s.starEnergy > 0 && s.over > 0 && thrust > 0;
+  const startSpeed = braking ? Math.hypot(s.vx, s.vy) : 0;
+  const against = braking ? -(Math.sin(s.a) * s.vx - Math.cos(s.a) * s.vy) / (startSpeed || 1) : 0;
+  thrust = fuelThrottle(s, thrust, dt, st);
   s.thrust = thrust;
   if (thrust > 0) achStat.thrust = 1;
   if (PHYS.on) physicsMove(s, st, thrust, dt);   // b57: mass, engine power and c (CFG.physics)
@@ -216,6 +220,15 @@ function steer(dt) {
   if (s.over > 0) {                            // it shrinks as you slow, and wears off once out of the pull
     if (s.overHold > 0) s.overHold -= dt;
     s.over = Math.max(0, Math.min(s.over, Math.hypot(s.vx, s.vy) - st.topSpeed) - (s.overHold > 0 ? 0 : s.overDecay * dt));
+  }
+  if (s.starEnergy > 0) {
+    if (against > 0 && thrust > 0) {
+      const lost = startSpeed - Math.max(st.topSpeed, Math.hypot(s.vx, s.vy));
+      const recovered = Math.min(s.starEnergy, Math.max(0, lost), st.thrust * thrust * against * dt);
+      s.fuel = Math.min(st.fuel, s.fuel + st.fuel * 0.0025 * recovered);
+      s.starEnergy -= recovered;
+    }
+    s.starEnergy = Math.min(s.starEnergy, s.over || 0);
   }
   if (!(s.over > 0)) s.slung = 0;
   const hyper = hyperRam();

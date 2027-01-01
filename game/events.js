@@ -53,7 +53,8 @@ let evSkipRoll = false;                 // the dev EVENT button's NONE (one wave
 function rollWaveEvent() {
   if (evSkipRoll) { evSkipRoll = false; return null; }
   const a = starAct(wave);
-  return a ? AREAS.heat.find(x => x.event === a.event) : null;
+  const id = a ? a.event : wave === 6 || wave === 11 ? "supernova" : null;
+  return id ? AREAS.heat.find(x => x.event === id) : null;
 }
 
 // the first of two superflares (or shockwaves) has gone off: the wave stays open until the second one has too, even with every alien down
@@ -1207,8 +1208,8 @@ const EV_TYPES = {
   // ------------------------------------------------------------------
   // THE DYING STARS (id supernova): v is the first one, in its top corner. With stage.twin v.twin is a second star, and the two
   // circle the whole field, always on opposite sides of it (stage.orbit, spin()). Both throw flares. With stage.blast the first blows a
-  // SUPERFLARE, with stage.pair the second one after it: hide in a big meteor's shadow, then get round it (stage.soft: a SHOCKWAVE, which
-  // only costs a shield). The red giant (stage.giant) is alone and throws embers (stage.attack, game/corner.js). At the end the two collide in the
+  // SUPERFLARE, with stage.pair the second one after it. Both are momentum pulses.
+  // The red giant throws embers (game/corner.js). At the end the two collide in the
   // arrival scene (game/star.js) and are one star (stage.merged). Everything below but start, update, clear and the draw hooks works on one star at a time
   // ------------------------------------------------------------------
   supernova: {
@@ -1219,7 +1220,14 @@ const EV_TYPES = {
       giant: { core: ["#ff8a5a", "#ff5a3a", "#e83a2a"], glow: "#ff4a2a", deep: "#a01020", spot: "#ff7a3a", wedge: "#ff3a2a", edge: "#ff8a5a", fire: ["#5a0a2a", "#d0201a", "#ff6a3a"] },
     },
     start(v, E) {
-      v.stage = starStage("supernova", E);
+      const opener = wave === 6 || wave === 11;
+      v.stage = opener ? { grow: 0.15, giant: wave === 6 } : starStage("supernova", E);
+      // Keep the original major countdowns and paired fronts. Other sectors get one lighter pulse.
+      if (wave >= 1 && wave <= 15 && !v.stage.blast) {
+        const fight = isBossWave(wave);
+        v.stage = { ...v.stage, blast: true, soft: true, fuse: fight ? 16 : opener || wave === 1 ? 9 : 14,
+          flares: fight ? null : v.stage.flares };
+      }
       const F = E.fuse, m = v.stage.merged;
       v.side = star.side;                            // the first star's corner (game/star.js)
       const G = v.stage.giant;
@@ -1241,8 +1249,7 @@ const EV_TYPES = {
       v.ang = v.stage.blast ? -Math.PI * 2 / v.stage.orbit[1] * (run - O.ease / 2) : O.from;
       this.place(v, E);
     },
-    // move the two round their orbit for dt s. For the superflares they rise to the top and stop there, one on each side (so the shadows
-    // hold still), then they go round the field again. Once the sector before the collision is won they gather at the top to collide
+    // The orbit pauses for the blast and resumes once the last front passes.
     spin(v, E, dt, live) {
       const O = E.orbit, S2 = this.suns(v), up = S2.some(s => s.ph === "blast" || s === v.twin && s.stage.blast);
       if (live && up) v.turn = 0;
@@ -1272,8 +1279,8 @@ const EV_TYPES = {
     arm(v, secs) { v.stage = { ...v.stage, blast: true }; v.fuse = v.left = secs; },
     setup(v, E, x, y, flT) {
       v.x = x; v.y = y; v.fl = null; v.flT = flT; v.fuse = 1; v.left = Infinity;
-      v.ph = "fuse"; v.R = 0; v.flash = 0; v.outside = false;
-      v.thump = 0; v.lastBeat = 0; v.locked = [];
+      v.ph = "fuse"; v.R = 0; v.flash = 0;
+      v.thump = 0; v.lastBeat = 0;
       v.near = 1; v.far = this.farFrom(x, y);
     },
     // how swollen it is, 0..1: its stage's size, up to full while the countdown runs and back again as the superflare runs out
@@ -1285,27 +1292,18 @@ const EV_TYPES = {
     flares(v, E, dt, hold) {
       const F = E.flare, f = v.fl, live = ship && ship.alive;
       if (!f) {
-        if (!hold && (v.flT -= dt) <= 0 && live) { v.fl = { x: v.x, y: v.y, far: this.farFrom(v.x, v.y), locked: [], th: Math.atan2(ship.y - v.y, ship.x - v.x), warn: F.warn, R: 0 }; v.thump = 1; sfx.novaTick(); }
+        if (!hold && (v.flT -= dt) <= 0 && live) { v.fl = { x: v.x, y: v.y, far: this.farFrom(v.x, v.y), th: Math.atan2(ship.y - v.y, ship.x - v.x), warn: F.warn, R: 0 }; v.thump = 1; sfx.novaTick(); }
         return;
       }
       if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.R = this.starR(v, E); v.thump = 1; sfx.cometBlast(); codexSee("flare"); } return; }
-      const R0 = f.R; f.R += F.speed * dt;
-      const caught = (x, y, rad) => {
-        const d = Math.hypot(x - f.x, y - f.y), a = Math.atan2(y - f.y, x - f.x) - f.th;
-        return d > R0 && d <= f.R && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < F.arc / 2 && !this.shadowed(f, x, y, rad);
-      };
-      if (shipFree() && ship.inv <= 0 && !novaShield() && caught(ship.x, ship.y, shipR())) {
-        this.singe(f.th, "star flare", F);
+      f.R += F.speed * dt;
+      if (!f.hit && shipFree() && Math.hypot(ship.x - f.x, ship.y - f.y) <= f.R) {
+        f.hit = true;
+        const a = Math.atan2(ship.y - f.y, ship.x - f.x) - f.th;
+        if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < F.arc / 2)
+          this.launch(f, E, F.push, f.th);
       }
-      for (const s of eshots) if (caught(s.x, s.y, 0)) s.life = 0;
-      for (const l of flitters.slice()) if (caught(l.x, l.y, 1)) killFlitter(l, true);
       if (f.R > f.far) { v.fl = null; v.flT = rnd(v.stage.flares[0], v.stage.flares[1]); }
-    },
-    // it takes your shield, or with none up shoves you along th and burns off fuel. Never a ship
-    singe(th, cause, F) {
-      if (guardUp) { hurt(cause); return; }
-      ship.vx += Math.cos(th) * F.push; ship.vy += Math.sin(th) * F.push; ship.fuel = Math.max(0, ship.fuel - S().fuel * F.fuel);
-      spark(ship.x, ship.y, "#ffb347", 14, 60); popup(ship.x, ship.y - 10, "FUEL LOST"); shipSfx("hit"); statPower(cause);
     },
     drawFlare(v, E, front) {
       const f = v.fl, F = E.flare;
@@ -1318,7 +1316,6 @@ const EV_TYPES = {
         const r0 = f.warn > 0 ? 0 : Math.max(0, f.R - 28);   // behind the front the wedge is spent
         ctx.beginPath(); ctx.arc(x, y, f.far, f.th - h, f.th + h); ctx.arc(x, y, r0, f.th + h, f.th - h, true); ctx.closePath(); ctx.fill();
         for (const s of [-h, h]) evLine(x + Math.cos(f.th + s) * r0, y + Math.sin(f.th + s) * r0, x + Math.cos(f.th + s) * f.far, y + Math.sin(f.th + s) * f.far, 1, v.hue.edge, a * (0.25 + 0.45 * k));
-        this.shadows(f, a * 0.5 * k, null, f.th);
       } else if (f.warn <= 0) {
         ctx.globalCompositeOperation = "lighter";
         for (const [d, w, col, al] of [[18, 20, v.hue.fire[1], 0.35], [7, 10, v.hue.fire[2], 0.6], [1, 3, "#ffffff", 0.95]]) {
@@ -1328,28 +1325,38 @@ const EV_TYPES = {
       }
       ctx.restore();
     },
-    // is (x, y) in the shadow of a big or XL meteor, seen from the star? b64: or in a shadow locked when it blew
-    shadowed(v, x, y, rad) {
-      const dx = x - v.x, dy = y - v.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-      for (const r of rocks) {
-        if (!isBigRock(r.size)) continue;
-        const q = onRay(v.x, v.y, ux, uy, r.x, r.y);
-        if (q.t > 0 && q.t < L && q.d < ROCK_SIZES[r.size] / 2 - rad * 0.5) return true;
-      }
-      const th = Math.atan2(dy, dx);
-      for (const w of v.locked) {                    // the same test, against where each rock was at the blast
-        let d = Math.abs(th - w.th); if (d > Math.PI) d = Math.PI * 2 - d;
-        if (d < Math.PI / 2 && L * Math.cos(d) > w.D && w.D * Math.sin(d) < w.r - rad * 0.5) return true;
-      }
-      return false;
+    scale(E) {
+      if (isBossWave(wave)) return E.pulse.boss;
+      if (alphaBusy() || raiders.some(e => e.elite)) return E.pulse.hunter;
+      return wave === 1 || wave === 6 || wave === 11 ? 0.55 : 1;
     },
-    // b64: lock every big/XL meteor's shadow where it is now (angle from the star, distance, radius)
-    lock(v) {
-      v.locked = [];
-      for (const r of rocks) if (isBigRock(r.size)) {
-        const dx = r.x - v.x, dy = r.y - v.y;
-        v.locked.push({ th: Math.atan2(dy, dx), D: Math.hypot(dx, dy), r: ROCK_SIZES[r.size] / 2, x: r.x, y: r.y });
+    pull(v, E, dt) {
+      const P = E.pulse;
+      if (v.left > P.seconds || !shipFree() || drive || paths || slide || ship.inv > 0) return;
+      const x = v.x - ship.x, y = v.y - ship.y, d = Math.hypot(x, y);
+      const dv = P.pull * this.scale(E) * (v.soft ? 0.6 : 1) * clamp(1 - v.left / P.seconds, 0, 1)
+        * dt / (1 + d / 250) / Math.max(40, d);
+      tugShip(x * dv, y * dv);
+      for (const g of gems) { g.vx += (v.x - g.x) * dt * 0.018; g.vy += (v.y - g.y) * dt * 0.018; }
+    },
+    launch(v, E, peak, angle) {
+      if (drive || paths || slide || ship.inv > 0) return;
+      const P = E.pulse, dx = ship.x - v.x, dy = ship.y - v.y;
+      const th = angle == null ? Math.atan2(dy, dx) : angle;
+      const falloff = Math.pow(clamp(1 - Math.hypot(dx, dy) / v.far, 0, 1), 1.6);
+      const dv = this.scale(E) * peak * (0.08 + 0.92 * falloff);
+      const top = S().topSpeed, before = shipSpeed();
+      ship.vx += Math.cos(th) * dv; ship.vy += Math.sin(th) * dv;
+      const speed = shipSpeed(), cap = PHYS.c * 0.95;
+      if (speed > cap) { ship.vx *= cap / speed; ship.vy *= cap / speed; }
+      const gain = Math.min(cap, speed) - Math.max(top, before);
+      if (gain > 0) {
+        ship.over = Math.min(cap, speed) - top;
+        ship.overHold = 0.3; ship.overDecay = ship.over / 1.7; ship.overDrag = 0.09;
+        ship.starEnergy = Math.min(ship.over, (ship.starEnergy || 0) + gain);
+        if (angle == null && gain >= 10) medal("eclipse", ship.x, ship.y - 8);
       }
+      ship.inv = Math.max(ship.inv, angle == null ? 0.4 : 0.15);
     },
     // b64: bigger (E.size), throbs on the heartbeat, and in its quiet last moment it shrinks
     starR(v, E) {
@@ -1374,34 +1381,18 @@ const EV_TYPES = {
       for (const s of S2) this.step(s, E, dt, live, hold);
       if (v.pair && live && v.ph === "blast" && v.R > v.far) this.arm(w, E.twinFuse);   // the first front has left the field: the second star is next
       if (v.atk) {                                   // the giant's embers (game/corner.js)
+        if (live && v.atk.ph === "off" && (v.left <= E.warn || v.ph === "blast")) v.atk.t = Math.max(v.atk.t, 1);
         v.coreR = this.starR(v, E); CORNER.update(v, dt, live);
         if (v.shards.length && !v.seen) { v.seen = true; codexSee("ember"); }
       }
-      if (live && v.last) this.cover(v, E, dt);
-      if (w && v.last) {                             // a ship launched since the first star's countdown gets time to find cover (twinWait)
+      if (w && v.last) {
         if (!ship || !ship.alive) v.flown = 0; else if (v.flown != null) v.flown += dt;
         const wait = v.flown == null ? 0 : E.twinWait - v.flown;
         if (live && w.stage.blast && w.ph === "fuse" && w.left < wait) { w.left = wait; w.fuse = Math.max(w.fuse, wait); }
       }
-      for (const s of S2) if (s.ph === "blast" && s.R > s.far) { s.ph = "fuse"; s.left = Infinity; s.stage = { grow: s.stage.grow, orbit: s.stage.orbit }; s.locked = []; }   // spent: it burns on, without flares
-    },
-    // LATE METEORS (E.cover): from the last seconds before the first superflare until the last one blows, big and XL meteors keep
-    // drifting in from the top and bottom, headed for the middle of the field, so there is a shadow left to hide in
-    cover(v, E, dt) {
-      const C = E.cover, w = v.twin;
-      const secs = v.ph === "blast" ? v.pair ? (v.far - v.R) / E.speed + E.twinFuse : 0 : v.stage.blast ? v.left : w.ph === "fuse" && w.stage.blast ? w.left : 0;   // s to the next superflare
-      if (secs < C.stop || secs > C.from) return;
-      v.coverT = (v.coverT || 0) - dt;
-      if (v.coverT > 0 || bigsOnField() >= Math.round(rockTarget() * C.keep) || rocks.length >= rockTarget() * MET.maxPieces) return;
-      v.coverT = C.every;
-      const lane = MET.spawn.laneClear;
-      let x, y, tries = 0;
-      do { x = rnd(lane, FW - lane); y = Math.random() < 0.5 ? 0 : PH; }
-      while (tries++ < 30 && (ship && wdist(x, y, ship.x, ship.y) < MET.shipClear + ROCK_SIZES[XL] / 2 || this.suns(v).some(s => Math.hypot(x - s.x, y - s.y) < this.starR(s, E) + ROCK_SIZES[XL] / 2)));
-      const dx = FW * rnd(0.3, 0.7) - x, dy = PH * rnd(0.35, 0.6) - y, d = Math.hypot(dx, dy) || 1, sp = clamp(d / secs, C.speed[0], C.speed[1]);
-      const r = makeRock(Math.random() < C.xl ? XL : 0, x, y);
-      r.vx = dx / d * sp; r.vy = dy / d * sp; r.free = secs;                 // it has to be there in time
-      rocks.push(r);
+      for (const s of S2) if (s.ph === "blast" && s.R > s.far) {
+        s.ph = "fuse"; s.left = Infinity; s.stage = { ...s.stage, blast: false, flares: null };
+      }
     },
     step(v, E, dt, live, hold) {
       if (v.ph === "fuse") {
@@ -1413,12 +1404,13 @@ const EV_TYPES = {
         if (!live) { v.fl = null; return; }
         if (v.stage.flares) this.flares(v, E, dt, hold);
         if (!v.stage.blast) return;
+        this.pull(v, E, Math.min(dt, v.left));
         v.left -= dt;
         // the ticks ride the heartbeat (beat above); with no heartbeat for a second it ticks on the clock
         if (v.left <= E.warn && !this.quiet(v, E) && time - v.lastBeat > 1) { v.lastBeat = time; v.thump = 1; sfx.novaTick(); }
         if (v.left <= 0) {
-          if (E.lockShadows) this.lock(v);
-          v.ph = "blast"; v.flash = 0.7; v.R = 0; v.outside = true; v.far = this.farFrom(v.x, v.y); sfx.supernova(); statPower("supernova");
+          v.ph = "blast"; v.flash = v.soft ? 0.08 : 0.18; v.R = 0; v.hit = false;
+          v.far = this.farFrom(v.x, v.y); sfx.supernova(); statPower("supernova");
           spark(clamp(v.x, 0, FW), clamp(v.y, 0, PH), "#ffffff", 40, 160, 0.8);
         }
         return;
@@ -1426,36 +1418,22 @@ const EV_TYPES = {
       if (v.ph === "blast") {
         const R0 = v.R; v.R += E.speed * dt; if (v.flash > 0) v.flash -= dt;
         const crossing = (x, y) => { const d = Math.hypot(x - v.x, y - v.y); return d > R0 && d <= v.R; };
-        for (let i = 0; i < 6; i++) {                // embers thrown off the front
+        for (let i = 0; i < (v.soft ? 1 : 3); i++) {
           const a = rnd(0, Math.PI * 2), x = v.x + Math.cos(a) * v.R, y = v.y + Math.sin(a) * v.R;
           if (x > 0 && x < FW && y > 0 && y < PH) particles.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: rnd(0.3, 0.7), color: pickN(["#ffffff", "#ffe08a", "#ff8a3a", "#ff4a6a"]) });
         }
         if (live) {
-          // the front reaches the ship, or the ship flies off an edge and comes out behind the front: it burns either way.
-          // (A ship that is safe right now, warping or just launched, may end up behind it.)
-          const was = v.outside;
-          v.outside = !!ship && Math.hypot(ship.x - v.x, ship.y - v.y) > v.R;
-          if (shipFree() && was && !v.outside) {
-            if (this.shadowed(v, ship.x, ship.y, shipR())) { if (!v.soft) medal("eclipse", ship.x, ship.y - 8); }
-            else if (v.soft) { if (ship.inv <= 0 && !novaShield()) this.singe(Math.atan2(ship.y - v.y, ship.x - v.x), "shockwave", E.flare); }
-            else evKill("supernova");                // b39 (Connor): no shield or Last Light saves you from it
+          if (!v.hit && shipFree() && Math.hypot(ship.x - v.x, ship.y - v.y) <= v.R) {
+            v.hit = true;
+            this.launch(v, E, v.soft ? E.pulse.light : E.pulse.strong);
           }
-          const pay = !!E.payKills;                  // b64: its kills are yours (points, charge)
-          for (const e of raiders.slice()) if (raiderSafe(e) && !e.boss && crossing(e.x, wrapY(e.y)) && !this.shadowed(v, e.x, wrapY(e.y), 2)) { spark(e.x, wrapY(e.y), "#ffb347", 14, 60); killEnemy(e, pay); }
-          for (const f of flitters) if (crossing(f.x, f.y) && !this.shadowed(v, f.x, f.y, 1)) killFlitter(f, pay);
-          for (const s of eshots) if (crossing(s.x, s.y)) s.life = 0;
-          for (let i = rocks.length - 1; i >= 0; i--) {
-            const r = rocks[i];
-            if (!crossing(r.x, r.y)) continue;
-            const d = Math.hypot(r.x - v.x, r.y - v.y) || 1;
-            if (!isBigRock(r.size) && E.burnRocks && !this.shadowed(v, r.x, r.y, 2)) {
-              // b64: medium meteors in the open burn to dust (no pieces to fly at you), and pay
-              spark(r.x, r.y, "#ffb347", 10, 50); explode(r.x, r.y, pal().rockHi, 4, 20);
-              if (pay) { const pts = ROCK_POINTS[r.size]; addScore(pts, "meteor"); statKill(ROCK_NAMES[r.size] + " meteor"); }
-              rocks.splice(i, 1); continue;
+          // Leave enemy movement, rounds and towed rocks alone. Only open fields get a small rock impulse.
+          if (!v.soft && !isBossWave(wave) && !alphaBusy() && !raiders.some(e => e.elite)) {
+            for (const r of rocks) {
+              if (!crossing(r.x, r.y)) continue;
+              const k = (r.size === XL ? 1 : isBigRock(r.size) ? 3 : 8) / (Math.hypot(r.x - v.x, r.y - v.y) || 1);
+              r.vx += (r.x - v.x) * k; r.vy += (r.y - v.y) * k;
             }
-            if (!isBigRock(r.size)) continue;
-            r.vx += (r.x - v.x) / d * 30; r.vy += (r.y - v.y) / d * 30;
           }
           for (const g of gems) if (crossing(g.x, g.y)) { const d = Math.hypot(g.x - v.x, g.y - v.y) || 1; g.vx += (g.x - v.x) / d * 40; g.vy += (g.y - v.y) / d * 40; }
         }
@@ -1484,16 +1462,12 @@ const EV_TYPES = {
       const k = this.grown(v);                       // its light across the field, warming as it swells (it dims in its quiet last moment)
       evGlow(x, y, Math.max(FW, PH) * (0.5 + 0.6 * k), [[0, rgba(v.hue.glow, 0.16 + 0.14 * k)], [0.5, rgba(v.hue.deep, 0.04 + 0.06 * k)], [1, "rgba(255,80,20,0)"]], a * (this.quiet(v, E) ? 0.4 : 1));
       // everything behind the front burns
-      if (v.ph === "blast") evGlow(x, y, Math.max(1, v.R), [[0, rgba(v.hue.fire[2], 0.12)], [0.6, rgba(v.hue.fire[1], 0.22)], [0.98, rgba(v.hue.fire[1], 0.4)], [1, rgba(v.hue.fire[1], 0)]], a * clamp((v.far + 60 - v.R) / 120, 0, 1));
+      if (v.ph === "blast" && !v.soft) evGlow(x, y, Math.max(1, v.R), [[0, rgba(v.hue.fire[2], 0.12)], [0.6, rgba(v.hue.fire[1], 0.22)], [0.98, rgba(v.hue.fire[1], 0.4)], [1, rgba(v.hue.fire[1], 0)]], a * clamp((v.far + 60 - v.R) / 120, 0, 1));
     },
     backSun(v, E) {
       const a = v.fade, x = v.x, y = v.y + TOP;
       const k = this.grown(v), R = this.starR(v, E), late = v.ph === "fuse" && v.left <= E.warn, hush = this.quiet(v, E);
-      // every big meteor throws a shadow. That's where you hide. b64: faint all through the countdown, full at the end
       this.drawFlare(v, E, false);
-      // while the front crosses, the shadows locked at the blast stay drawn: that's where it's still safe
-      if (v.ph === "blast") this.shadows(v, a * 0.9, v.locked);
-      else if (v.stage.blast) this.shadows(v, a * (late ? Math.min(1, (E.warn - v.left) / 1.2 + 0.3) : (E.shadowEarly != null ? E.shadowEarly : 0) * Math.min(1, v.t / 2)));
       // the star: corona, then a swelling disc of fire
       const strobe = late && !hush && Math.floor(time * (6 + (E.warn - v.left) * 4)) % 2;
       evGlow(x, y, R * 2.3, [[0, rgba("#fff3c4", 0.6)], [0.4, rgba(v.hue.glow, 0.25)], [1, rgba(v.hue.deep, 0)]], a, true);
@@ -1516,37 +1490,6 @@ const EV_TYPES = {
       }
       ctx.globalAlpha = 1;
     },
-    // shadow wedges behind every big and XL meteor, with a cold rim on the lit side
-    // th: only the ones reaching into the flare's wedge toward th (the rest hide nobody, and each is a big soft fill)
-    // b64: list = the shadows locked at the blast ({x, y, r}) instead of the meteors as they are now
-    shadows(v, a, list, wedge) {
-      if (!(a > 0.005)) return;
-      for (const r of list || rocks) {
-        if (!list && !isBigRock(r.size)) continue;
-        const dx = r.x - v.x, dy = r.y - v.y, D = Math.hypot(dx, dy) || 1, rad = (list ? r.r : ROCK_SIZES[r.size] / 2) - 1;
-        const th = Math.atan2(dy, dx), al = Math.asin(Math.min(0.95, rad / D));
-        if (wedge != null && Math.abs(Math.atan2(Math.sin(th - wedge), Math.cos(th - wedge))) > AREAS.events.supernova.flare.arc / 2 + al) continue;
-        const px = -Math.sin(th) * rad, py = Math.cos(th) * rad, far = 2000;
-        const x1 = r.x + px, y1 = r.y + py + TOP, x2 = r.x - px, y2 = r.y - py + TOP;
-        const g = ctx.createLinearGradient(r.x, r.y + TOP, r.x + Math.cos(th) * 260, r.y + Math.sin(th) * 260 + TOP);
-        g.addColorStop(0, "rgba(40,90,200,0.55)"); g.addColorStop(1, "rgba(20,40,120,0.12)");
-        ctx.globalAlpha = a; ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + Math.cos(th + al) * far, y1 + Math.sin(th + al) * far);
-        ctx.lineTo(x2 + Math.cos(th - al) * far, y2 + Math.sin(th - al) * far); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fill();
-        ctx.globalAlpha = a * 0.7;
-        if (FINE > 1) {                              // the wedge's edges, dotted
-          ctx.strokeStyle = "#8fc8ff"; ctx.lineWidth = 1; ctx.lineCap = "butt"; ctx.setLineDash([1, 2]); ctx.beginPath();
-          ctx.moveTo(x1, y1); ctx.lineTo(x1 + Math.cos(th + al) * 200, y1 + Math.sin(th + al) * 200);
-          ctx.moveTo(x2, y2); ctx.lineTo(x2 + Math.cos(th - al) * 200, y2 + Math.sin(th - al) * 200);
-          ctx.stroke(); ctx.setLineDash([]);
-        } else for (let t = 0; t < 200; t += 3) {
-          ctx.fillStyle = "#8fc8ff";
-          pip(x1 + Math.cos(th + al) * t, y1 + Math.sin(th + al) * t, 1);
-          pip(x2 + Math.cos(th - al) * t, y2 + Math.sin(th - al) * t, 1);
-        }
-        ctx.globalAlpha = 1;
-      }
-    },
     frontSun(v) {
       const a = v.fade, x = v.x, y = v.y + TOP;
       if (v.ph !== "blast") { if (v.ph === "fuse") this.drawFlare(v, AREAS.events.supernova, true); return; }
@@ -1560,23 +1503,17 @@ const EV_TYPES = {
       ring(v.R - 1, 3, "#ffffff", 0.95);
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
       ctx.restore();
-      if (v.flash > 0) { ctx.globalAlpha = Math.min(0.6, v.flash) * a; ctx.fillStyle = "#fff2d0"; ctx.fillRect(0, TOP, FW, PH); ctx.globalAlpha = 1; }
+      if (v.flash > 0 && !isBossWave(wave)) { ctx.globalAlpha = Math.min(0.6, v.flash) * a; ctx.fillStyle = "#fff2d0"; ctx.fillRect(0, TOP, FW, PH); ctx.globalAlpha = 1; }
     },
     hudSun(v, E) {
       if (v.won || !v.stage.blast) return;
-      // covered: a cold ring round your ship while it sits in a shadow, through the last seconds and the blast
-      if ((v.ph === "fuse" && v.left <= E.warn) || v.ph === "blast") {
-        if (ship && ship.alive && state === "play" && this.shadowed(v, ship.x, ship.y, shipR())) {
-          pixRing(ship.x, ship.y, 9, Math.floor(time * 10) % 2 ? "#8fc8ff" : "#ffffff", 14, 1, time * 3);
-        }
-      }
       if (v.ph !== "fuse") return;
       const s = Math.ceil(v.left), late = v.left <= E.warn, hush = this.quiet(v, E);
       const col = hush ? "#ffffff" : late ? (Math.floor(time * 8) % 2 ? "#ffffff" : "#ff5a3a") : "#ffcf7a";
       // beside the star, on the side toward the middle, out of its glare
       const dx = FW / 2 - v.x, dy = PH / 2 - v.y, D = Math.hypot(dx, dy) || 1, off = (v.size[0] + v.size[1]) * v.near + 20;
       const lx = Math.round(clamp(v.x + dx / D * off, 40, FW - 40)), ty = Math.round(clamp(v.y + dy / D * off, 24, PH - 24));
-      text(v.soft ? "SHOCKWAVE" : "SUPERFLARE", lx, ty - 6 + TOP, col, 1, "center");
+      text(v.left <= E.pulse.seconds ? "PULL" : v.soft ? "SHOCKWAVE" : "SUPERFLARE", lx, ty - 6 + TOP, col, 1, "center");
       text(hush ? "..." : String(s), lx, ty + 2 + TOP, col, late ? 2 : 1, "center");
     },
   },
