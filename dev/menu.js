@@ -8,9 +8,9 @@
    PROFILE page (game/profile.js). Only buttons act. Loaded by NOVA-dev.js, or by NOVA.html (SETTINGS). */
 
 if (!FONT[":"]) FONT[":"] = "000010000010000";   // a colon, for "GOD MODE: ON"
-const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "RUNS", "LOG", "UNLOCK", "TUNE", "REC"];
+const DEV_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS", "VIEW", "STATS", "RUNS", "LOG", "UNLOCK", "TUNE", "PHYS", "REC"];
 const DEV_TAB_SHORT = { CHEATS: "CHT", SPAWN: "SPWN", MEDALS: "MEDL", STATS: "STAT", UNLOCK: "UNLK" };   // 11 tabs: 4 letters fit
-const DEV_TAB_X = i => 10 + i * 20, DEV_TAB_W = 19;
+const DEV_TAB_X = i => 10 + i * 18, DEV_TAB_W = 17;
 const DEV_CHEAT_TABS = ["CHEATS", "SPAWN", "WAVE", "MEDALS"];   // a run that used these is marked as a dev run
 let devTab = 0, devPage = 0;
 const devOnOff = v => v ? "ON" : "OFF";
@@ -134,6 +134,8 @@ function devButtons() {
     devRunsButtons(B, half);
   } else if (tab === "TUNE") {
     tuneButtons(B);
+  } else if (tab === "PHYS") {
+    physButtons(B);
   } else if (tab === "REC") {
     recButtons(B, half);
   } else if (tab === "LOG") {
@@ -195,6 +197,8 @@ function devDrawTab(col) {
     devRunsDraw(col);
   } else if (tab === "TUNE") {
     tuneDraw(col);
+  } else if (tab === "PHYS") {
+    physDraw();
   } else if (tab === "REC") {
     recDraw(col);
   } else if (tab === "LOG") {
@@ -241,3 +245,4 @@ function devGivePart() {
   if (!P) return;
   (salv.parts[h.id] = salv.parts[h.id] || []).push(P.id); salvSave(); statFlag("parts");
 }
+

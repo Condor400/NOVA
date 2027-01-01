@@ -16,7 +16,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 @media(max-width:420px){.phase{grid-template-columns:16px minmax(85px,1fr) 64px repeat(3,35px);gap:3px}.phase button{padding:2px}.phase select,.phase input{padding:4px;font-size:13px}}
 @media(max-width:780px){main{grid-template-columns:1fr}body{padding:8px}section,aside{padding:10px}nav{gap:5px}select{max-width:100%}#params{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}}
 </style>
-<header><h1><b>NOVA</b> / Physics Lab</h1><small>2.0 · Energy analyzer</small></header>
+<header><h1><b>NOVA</b> / Physics Lab</h1><small>2.0 · Flight, energy & projectiles</small></header>
 <nav><select id="hull" aria-label="Hull"></select>
 <select id="mode" aria-label="Maneuver"><option value="reverse">Flip and burn</option><option value="launch">Launch</option><option value="coast">Coast</option><option value="turn">Lateral burn</option><option value="well">Gravity flyby</option><option value="custom">Custom sequence</option></select>
 <button class="primary" id="play">Pause</button><button id="restart">Replay</button></nav>
@@ -48,6 +48,15 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 <div id="params"></div>
 <p id="note"></p><p>Standard parts · No mastery or run bonuses. Changes stay in this tab. The flyby uses a single test field without event boosts or hazards.</p>
 </aside></main>
+<section style="margin-top:14px">
+<div class="bar"><strong>Projectile Lab</strong><button id="shotReset">Reset</button></div>
+<small>Unwrapped path · cyan: tuned projectile · gray: stationary muzzle reference · violet: gravity well</small>
+<canvas id="shotSky" width="1200" height="440" aria-label="Projectile trajectories"></canvas>
+<div id="shotControls" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px 20px"></div>
+<div class="bar"><label>Fixed range <input type="checkbox" id="shotFixed" checked style="width:24px"></label><label>Relativistic <input type="checkbox" id="shotRel" checked style="width:24px"></label></div>
+<div id="shotRead" class="energy-panel"></div>
+<p>Uses the engine's launch, drag and gravity-bend calculations. The well is an illustrative test field, not a recreation of a specific stellar event. No edge extension, wrapping, homing or collisions.</p>
+</section>
 <section style="margin-top:14px;overflow:auto">
 <details open><summary><strong>Stock fleet comparison</strong></summary>
 <table><thead><tr><th>Ship / archetype</th><th>Mass</th><th>Cruise</th><th>0–100</th><th>Stop</th><th>Coast 1s</th></tr></thead><tbody id="fleet"></tbody></table>

@@ -5,12 +5,16 @@
 // ---------- shots, iridium & collisions ----------
 function moveShots(list, dt) {
   for (const s of list) {
+    if(s.life<=0)continue;
+    const elapsed=Math.min(dt,s.life);
     const sk = (s.c && s.c.seek) || (s.w && s.w.seek);   // b53: a gun's own seek (slow guns) covers its normal shots, and its signature shot unless that has one
     if (sk) {
-      seekShot(s, sk, dt);
-      if (sk.afterPx != null) s.seekTravel = (s.seekTravel || 0) + Math.hypot(s.vx, s.vy) * dt;
+      seekShot(s, sk, elapsed);
     }
-    const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+    const travel=projectileTravel(s,elapsed);
+    if(sk?.afterPx!=null)s.seekTravel=(s.seekTravel||0)+Math.hypot(s.vx,s.vy)*travel;
+    const nx = s.x + s.vx * travel, ny = s.y + s.vy * travel;
+    if(s.g && PHYS.projectiles.drag>0){const decay=Math.exp(-PHYS.projectiles.drag*(s.dragMul??1)*elapsed);s.vx*=decay;s.vy*=decay;}
     s.x = wrapX(nx); s.y = wrapY(ny);
     s.life -= dt;
     if (s.c && s.c.toEdge && !s.edged && !s.home) toEdgeShot(s, dt, nx < 0 || nx >= FW || ny < 0 || ny >= PH);
@@ -412,16 +416,23 @@ function collide() {
     }
   }
 }
-const maxShotSpeed = () => { const st = S(), w = gunWeapon();
-  return Math.max(st.shotSpeed * (w.speedMul || 1) * (w.charged ? Math.max(1, w.charged.speedMul || 1) : 1), CFG.shatterShot.speed, ...ABILITIES.map(a => a.speed || 0)) + st.topSpeed; };
+// Actual velocities include gravity, inheritance, enemy rounds and abilities.
+function maxShotSpeed() {
+  let v2=0;
+  for(const list of [shots,eshots])for(const s of list)
+    if(s.life>0)v2=Math.max(v2,s.vx*s.vx+s.vy*s.vy);
+  return Math.sqrt(v2);
+}
 function subStepShots(dt) {
-  // split movement so the fastest shots move at most 3 px between checks
-  const steps = Math.max(1, Math.ceil(maxShotSpeed() * dt / 3)), st0 = state;
-  for (let k = 0; k < steps; k++) {
-    shots = moveShots(shots, dt / steps);
-    eshots = moveShots(eshots, dt / steps);
-    collide(); statBy = "";
-    if (state !== st0) break;
+  const st0=state, distance=Math.max(1,PHYS.projectiles.collisionStep);
+  let remaining=dt;
+  while(remaining>1e-9) {
+    const speed=maxShotSpeed(), step=speed>0?Math.min(remaining,distance/speed):remaining;
+    if(!(step>0))break;
+    shots=moveShots(shots,step); eshots=moveShots(eshots,step);
+    collide(); statBy="";
+    if(state!==st0)break;
+    remaining-=step;
   }
   updateMagRings(dt); updateWells(dt); updatePushes(dt);
 }

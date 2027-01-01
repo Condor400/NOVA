@@ -10,7 +10,7 @@
 const devNum = v => typeof v !== "number" ? String(v) : Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 10 ? 2 : 1);
 statVer();                                         // the run stats' version fingerprint is the config as shipped, not the tuned values
 const TUNE_KEY = "nova.tune";
-const TUNE_SHIP_KEYS = ["boons", "mass", "growth", "glideDrag", "sail", "weapon", "sounds"];
+const TUNE_SHIP_KEYS = ["boons", "flight", "mass", "growth", "glideDrag", "sail", "weapon", "sounds"];
 const tuneCopy = o => JSON.parse(JSON.stringify(o));
 // every ship and weapon as data/config/ has it
 const TUNE_BASE = Object.fromEntries(SHIPS.map(h => [h.id, tuneCopy(Object.fromEntries(TUNE_SHIP_KEYS.filter(k => h[k] != null).map(k => [k, h[k]])))]));
@@ -19,7 +19,7 @@ const TUNE_PART_KEYS = ["mass", "boons", "grow", "at"];
 const TUNE_PARTS = FIT_ALL.filter(p => p.grow);     // fitted weapons are tuned on the GUNS page, not leveled
 const TUNE_PART_BASE = Object.fromEntries(TUNE_PARTS.map(p => [p.id, tuneCopy(Object.fromEntries(TUNE_PART_KEYS.filter(k => p[k] != null).map(k => [k, p[k]])))]));
 const TUNE_GUN_BASE = tuneCopy(WEAPONS), TUNE_GUN_ID = new Map(Object.entries(WEAPONS).map(([id, w]) => [w, id]));
-const TUNE_SAIL = { push: 0.5, turn: 1, blend: 30 }, TUNE_GLIDE = 0.1;   // what a ship starts from when its sail or long glide is switched on
+const TUNE_SAIL = { push: 0.5, turn: 1, reverse: 1, blend: 30 }, TUNE_GLIDE = 0.1;   // what a ship starts from when its sail or long glide is switched on
 const TUNE_SEEK = { range: 100, turn: 1, near: 6 };                      // the same for a gun's homing (near: its close turn)
 
 // ----- the values: { key, label, step, min, max, on (an ON/OFF switch), pick ("weapon" or "sound": chosen from a list),
@@ -104,7 +104,7 @@ const tuneGravNote = key => w => { const n = tuneOf(key)(w); return n >= 1 ? "ST
 const tuneMul = (w, c, k) => (w[k] || 1) * (c ? w.charged[k] || 1 : 1);
 const tuneSpeedNote = c => (w, h, st) => Math.round(st.shotSpeed * tuneMul(w, c, "speedMul")) + " PX/S" + (!c && st.shotSpeed * tuneMul(w, c, "speedMul") >= 224.5 ? ", FAST" : "");
 const tuneRangeWord = px => px < 120 ? ", TOO SHORT" : px >= 299.5 ? ", SNIPER" : px > 200 ? ", LONG" : "";
-const tuneRangeNote = c => (w, h, st) => { const px = Math.round(st.shotSpeed * tuneMul(w, c, "speedMul") * st.shotLife * tuneMul(w, c, "lifeMul")); const word = c ? "" : tuneRangeWord(px); return (word ? "" : "RANGE ") + px + " PX" + word + ", " + devNum(st.shotLife * tuneMul(w, c, "lifeMul")) + " S"; };
+const tuneRangeNote = c => (w,h,st) => {const speed=projectileMuzzle(st,w,c?w.charged:null), life=projectileLife(st,w,c?w.charged:null,speed); return Math.round(speed*life)+" PX NOMINAL, "+devNum(life)+" S";};
 const TUNE_GUN_SETS = [
   ["ROUND", false, [
     tuneGunVal("gapMul", "fire gap x", 0.05, 0.1, 5, 1, (w, h, st) => devNum(st.fireGap * (w.gapMul || 1)) + " S BETWEEN SHOTS"),
@@ -176,6 +176,15 @@ const TUNE_GUN_SETS = [
   ]],
 ];
 // the weapon's pages: rows about a signature bolt only on a gun that has one
+TUNE_GUN_SETS.push(["MOT",false,[
+  tuneGunVal("inherit","inheritance",.05,0,1,1,"SHARE OF SHIP VELOCITY"),
+  tuneGunVal("dragMul","drag x",.1,0,5,1,"MULTIPLIES GLOBAL SHOT DRAG"),
+  tuneGunVal("maxLife","life cap",.1,.1,12,CFG.physics.maxShotLife,"MAX SECONDS BEFORE EDGE RULE")
+]],["BMOT",true,[
+  tuneGunVal("charged.inherit","inheritance",.05,0,1,tuneOf("inherit"),"SHARE OF SHIP VELOCITY"),
+  tuneGunVal("charged.dragMul","drag x",.1,0,5,tuneOf("dragMul"),"MULTIPLIES GLOBAL SHOT DRAG"),
+  tuneGunVal("charged.maxLife","life cap",.1,.1,12,tuneOf("maxLife"),"MAX SECONDS BEFORE EDGE RULE")
+]]);
 const TUNE_GUN_PAGES = TUNE_GUN_SETS.map(([name, bolt, vals]) => ({ name, bolt, vals }));
 const tuneGunAllRows = (w, p) => w.charged ? p.vals : p.bolt ? [] : p.vals.filter(v => !v.bolt);
 const tuneModeVisible = (w, v) => {
@@ -197,7 +206,29 @@ for (const b of BOONS) {
   if (p.vals.length >= TUNE_ROWS) TUNE_PAGES.push(p = { name: "MORE", vals: [] });
   p.vals.push(tuneBoon(b));
 }
-const TUNE_VALS = TUNE_PAGES.flatMap(p => p.vals), TUNE_VAL = Object.fromEntries(TUNE_VALS.map(v => [v.key, v]));
+// The PHYS tab edits raw hull bases and global engine settings independently
+// of the boon point budget. Overrides still mark/export tuned runs.
+const PHYS_TUNE = {id:"engine",name:"GLOBAL PHYSICS"};
+const PHYS_TUNE_BASE = tuneCopy(PHYS);
+const physPath=(o,key)=>key.split(".").reduce((v,k)=>v?.[k],o);
+const physRow=(key,label,step,min,max,note)=>({key,label,step,min,max,note:()=>note,
+  on:typeof physPath(PHYS_TUNE_BASE,key)==="boolean",base:()=>typeof physPath(PHYS_TUNE_BASE,key)==="boolean"?+physPath(PHYS_TUNE_BASE,key):physPath(PHYS_TUNE_BASE,key)});
+const hullRow=(key,label,step,min,max,note)=>({key:"flight."+key,label,step,min,max,note:()=>note,
+  base:h=>TUNE_BASE[h.id].flight?.[key]??(key==="power"?h.power??STAT_DEFS[key].base:STAT_DEFS[key].base)});
+const reverseRow={key:"sail.reverse",label:"sail reverse",step:.05,min:.05,max:3,needs:"sail",base:h=>TUNE_BASE[h.id].sail?.reverse??TUNE_BASE[h.id].sail?.turn??1,note:()=>"THRUST AGAINST DRIFT"};
+const PHYS_PAGES=[
+  {name:"DRIVE",hull:true,vals:[hullRow("thrust","thrust",5,20,1000,"FORCE AT FULL THROTTLE"),hullRow("power","power",500,1000,100000,"SUSTAINED MECHANICAL POWER"),hullRow("topSpeed","cruise",5,30,450,"RATED PX/S"),hullRow("drag","drag",.01,.1,3,"PASSIVE RESISTANCE"),hullRow("coastBrake","coast drag",.05,-1,3,"EXTRA COAST RESISTANCE"),TUNE_BODY[0],hullRow("turnRate","rotation",.05,1,3.8,"RAD/S")]},
+  {name:"SAIL",hull:true,vals:[...TUNE_BODY.filter(v=>v.key==="glide"||v.key==="glideDrag"||v.key==="sail"||v.key.startsWith("sail.")),reverseRow]},
+  {name:"TANK",hull:true,vals:[hullRow("fuel","capacity",.25,.5,20,"RESERVE UNITS"),hullRow("fuelRegen","reactor",.25,.1,20,"BASE RESERVE UNITS/S"),hullRow("fuelEfficiency","efficiency",.05,.25,3,"CONVERSION MULTIPLIER"),hullRow("brakeSave","brake save",.05,0,.9,"IMPULSE OVERHEAD SAVING"),hullRow("regen","brake regen",.025,0,1,"RECOVERABLE WORK"),hullRow("shotSpeed","muzzle speed",5,60,1000,"PX/S BEFORE GUN MULTIPLIERS"),hullRow("shotLife","shot life",.05,.15,5,"BASE RANGE / LIFE")]},
+  {name:"WORLD",vals:[physRow("c","speed of light",25,250,1500,"PX/S SIMULATION LIMIT"),physRow("hz","physics hz",30,30,240,"FLIGHT SUBSTEP RATE"),physRow("taper","speed taper",.025,.025,.9,"FRACTION OF CRUISE"),physRow("dragLin","linear drag",.01,0,2,"LINEAR RESISTANCE"),physRow("dragQuad","quad drag",.001,0,.05,"QUADRATIC RESISTANCE"),physRow("overDrag","overspeed drag",.1,0,5,"ASSISTED SPEED LOSS"),physRow("blend","sail blend",5,1,200,"DEFAULT BLEND PX/S")]},
+  {name:"POWER",vals:[physRow("energy.on","energy model",1,0,1,"WORK-BASED PROPULSION"),physRow("energy.forceCost","force cost",5,0,300,"OVERHEAD PER IMPULSE"),physRow("energy.driveEfficiency","drive eff",.025,.05,.95,"BASE CONVERSION"),physRow("energy.maxEfficiency","max eff",.025,.05,.99,"EFFICIENCY LIMIT"),physRow("energy.reactorIdle","idle reactor",.025,0,1,"SHARE OF RATING"),physRow("energy.reactorLoaded","loaded reactor",.025,0,1,"SHARE AT FULL LOAD"),physRow("regenRef","reserve scale",1000,1000,60000,"ENERGY PER RESERVE UNIT")]},
+  {name:"FIELD",vals:Object.keys(PHYS.gravity).map(k=>physRow("gravity."+k,k,.05,0,2,"FIELD STRENGTH MULTIPLIER"))},
+  {name:"SHOTS",vals:[physRow("projectiles.relativistic","relativistic",1,0,1,"VELOCITY COMPOSITION"),physRow("projectiles.inherit","inheritance",.05,0,1,"DEFAULT SHIP VELOCITY SHARE"),physRow("projectiles.fixedRange","fixed range",1,0,1,"OFF = FIXED LIFETIME"),physRow("projectiles.drag","shot drag",.05,0,3,"LINEAR DRAG PER SECOND"),physRow("projectiles.gravity","shot gravity",.05,0,3,"GLOBAL BENDING SCALE"),physRow("maxShotLife","life cap",.25,.25,12,"GLOBAL SECONDS LIMIT"),physRow("projectiles.collisionStep","collision step",.25,1,3,"MAX PX BETWEEN CHECKS")]}
+];
+const PHYS_GLOBAL_VALS=PHYS_PAGES.filter(p=>!p.hull).flatMap(p=>p.vals);
+const PHYS_GLOBAL_MAP=Object.fromEntries(PHYS_GLOBAL_VALS.map(v=>[v.key,v]));
+const PHYS_HULL_VALS=PHYS_PAGES.filter(p=>p.hull).flatMap(p=>p.vals).filter(v=>v.key.startsWith("flight.")||v===reverseRow);
+const TUNE_VALS = [...TUNE_PAGES.flatMap(p => p.vals),...PHYS_HULL_VALS], TUNE_VAL = Object.fromEntries(TUNE_VALS.map(v => [v.key, v]));
 
 // ----- the changes: ships, weapons and parts, keyed by ID; only values that differ from data/config/ -----
 // Part definitions: any boon may be added at level 1, per level, or once at an upgrade milestone.
@@ -211,14 +242,15 @@ const TUNE_PART_VALS = [
   }))
 ];
 const TUNE_PART_VAL = Object.fromEntries(TUNE_PART_VALS.map(v => [v.key, v]));
-const tuned = { ships: {}, weapons: {}, parts: {}, boltHits: 1 };
+const tuned = { ships: {}, weapons: {}, parts: {}, physics: {}, boltHits: 1 };
 const TUNE_GUNS = Object.values(WEAPONS);
 const tuneIsGun = it => TUNE_GUN_ID.has(it);
-const tuneId = it => TUNE_GUN_ID.get(it) || it.id, tuneSection = it => tunePartIs(it) ? "parts" : tuneIsGun(it) ? "weapons" : "ships", tuneSec = it => tuned[tuneSection(it)];
-const tuneAll = () => [...SHIPS, ...TUNE_GUNS, ...TUNE_PARTS];
-const tuneVals = it => tuneIsGun(it) ? TUNE_GUN_PAGES.flatMap(p => tuneGunAllRows(it, p)) : tunePartIs(it) ? TUNE_PART_VALS : TUNE_VALS;
-const tuneVal = (it, key) => (tuneIsGun(it) ? TUNE_GUN_VAL : tunePartIs(it) ? TUNE_PART_VAL : TUNE_VAL)[key];
-const tuneRound = v => Math.round(v * 1000) / 1000;
+const tuneIsPhysics = it => it===PHYS_TUNE;
+const tuneId = it => TUNE_GUN_ID.get(it) || it.id, tuneSection = it => tuneIsPhysics(it) ? "physics" : tunePartIs(it) ? "parts" : tuneIsGun(it) ? "weapons" : "ships", tuneSec = it => tuned[tuneSection(it)];
+const tuneAll = () => [...SHIPS, ...TUNE_GUNS, ...TUNE_PARTS, PHYS_TUNE];
+const tuneVals = it => tuneIsPhysics(it) ? PHYS_GLOBAL_VALS : tuneIsGun(it) ? TUNE_GUN_PAGES.flatMap(p => tuneGunAllRows(it, p)) : tunePartIs(it) ? TUNE_PART_VALS : TUNE_VALS;
+const tuneVal = (it, key) => (tuneIsPhysics(it) ? PHYS_GLOBAL_MAP : tuneIsGun(it) ? TUNE_GUN_VAL : tunePartIs(it) ? TUNE_PART_VAL : TUNE_VAL)[key];
+const tuneRound = v => Math.round(v * 100000) / 100000;
 const tuneGet = (it, v) => { const o = tuneSec(it)[tuneId(it)]; return o && o[v.key] != null ? o[v.key] : v.base(it); };
 const tuneChanged = (it, v) => tuneGet(it, v) !== v.base(it);
 function tuneUsable(it, v) {
@@ -233,7 +265,8 @@ const tuneIsTuned = it => tunePartIs(it) ? !!tuned.parts[it.id] : tuneVals(it).s
 const tuneOk = (v, n) => v.pick === "weapon" ? !!WEAPONS[n] : v.pick ? !!SOUNDS[n] || n === "" && !!v.none : Number.isFinite(n);
 // put a ship's or weapon's values in CFG: the shipped ones, then its changes
 function tuneApply(it) {
-  if (tunePartIs(it)) tuneApplyPart(it); else if (tuneIsGun(it)) tuneApplyGun(it); else tuneApplyShip(it);
+  if(tuneIsPhysics(it)){for(const v of PHYS_GLOBAL_VALS){const path=v.key.split("."),k=path.pop(),o=path.reduce((a,b)=>a[b],PHYS); o[k]=v.on?!!tuneGet(it,v):tuneGet(it,v);}}
+  else if (tunePartIs(it)) tuneApplyPart(it); else if (tuneIsGun(it)) tuneApplyGun(it); else tuneApplyShip(it);
   statsDirty();
 }
 function tuneApplyPart(p) {
@@ -252,12 +285,13 @@ function tuneApplyShip(h) {
   const get = key => tuneGet(h, TUNE_VAL[key]);
   for (const v of TUNE_VALS) {
     if (!tuneChanged(h, v)) continue;
+    if(v.key.startsWith("flight."))(h.flight ||= {})[v.key.slice(7)]=tuneGet(h,v);
     if (v.key.startsWith("boons.")) h.boons[v.key.slice(6)] = tuneGet(h, v);
     if (v.key.startsWith("sounds.")) (h.sounds = h.sounds || {})[v.key.slice(7)] = tuneGet(h, v);
   }
   for (const k of ["mass", "growth", "weapon"]) if (tuneChanged(h, TUNE_VAL[k])) h[k] = get(k);
   if (get("glide")) h.glideDrag = get("glideDrag"); else delete h.glideDrag;
-  if (get("sail")) h.sail = { push: get("sail.push"), turn: get("sail.turn"), blend: get("sail.blend") }; else delete h.sail;
+  if (get("sail")) h.sail = { ...h.sail, push: get("sail.push"), turn: get("sail.turn"), reverse: get("sail.reverse"), blend: get("sail.blend") }; else delete h.sail;
 }
 function tuneApplyGun(w) {
   for (const k in w) delete w[k];
@@ -289,12 +323,12 @@ function tuneApplyGun(w) {
 }
 function tuneSave() { try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuned)); } catch (e) {} }
 // ----- points (CFG.points): what a ship's or gun's values are worth next to a plain one, and the most they may be -----
-const tuneCap = it => { if (tunePartIs(it)) return Infinity; const c = CFG.points[tuneIsGun(it) ? "guns" : "ships"].caps[tuneId(it)]; return c == null ? Infinity : c; };
+const tuneCap = it => { if (tuneIsPhysics(it)||tunePartIs(it)) return Infinity; const c = CFG.points[tuneIsGun(it) ? "guns" : "ships"].caps[tuneId(it)]; return c == null ? Infinity : c; };
 // steps [[from, points for each 1 more], ...]: what x is worth
 const tuneWalk = (steps, x) => steps.reduce((sum, [from, p], i) => sum + p * Math.max(0, Math.min(x, i + 1 < steps.length ? steps[i + 1][0] : Infinity) - from), 0);
 // key and n: as if that value were n
 function tunePoints(it, key, n) {
-  if (tunePartIs(it)) return 0; // part definitions have no enforced point cap
+  if (tuneIsPhysics(it)||tunePartIs(it)) return 0; // part definitions have no enforced point cap
   const P = CFG.points[tuneIsGun(it) ? "guns" : "ships"], get = v => v.key === key ? n : tuneGet(it, v);
   const on = v => { if (!v.needs) return true; const sw = tuneVal(it, v.needs.replace("!", "")); return sw && v.needs[0] !== "!" ? !!get(sw) && on(sw) : tuneUsable(it, v); };
   let up = 0, back = 0;
@@ -325,9 +359,9 @@ function tunePoints(it, key, n) {
 // a value may not take its ship or gun past the cap. One already past it can still come down
 const tuneIsDistanceSwitch = v => /^(charged\.)?seek\.distance$/.test(v.key);
 // The mode switch seeds a cost-equivalent conversion; the existing point cap still applies to subsequent edits.
-const tuneFits = (it, v, n) => { if (tunePartIs(it) || tuneIsDistanceSwitch(v)) return true; const p = tunePoints(it, v.key, n); return p <= tuneCap(it) || p <= tunePoints(it); };
+const tuneFits = (it, v, n) => { if (tuneIsPhysics(it)||v.key.startsWith("flight.")||v===reverseRow||tunePartIs(it) || tuneIsDistanceSwitch(v)) return true; const p = tunePoints(it, v.key, n); return p <= tuneCap(it) || p <= tunePoints(it); };
 const tunePointsText = it => tuneCap(it) === Infinity ? "" : Math.round(tunePoints(it)) + " OF " + tuneCap(it) + " POINTS";
-function tuneSet(it, v, n) {
+function tuneSet(it, v, n, direct=false) {
   const all = tuneSec(it), id = tuneId(it), o = all[id] || (all[id] = {}), was = tuneGet(it, v);
   if (tuneIsDistanceSwitch(v)) {
     const c = v.key.startsWith("charged."), at = tuneSeekPrefix(c), speed = tuneSeekMuzzle(it, c);
@@ -343,7 +377,7 @@ function tuneSet(it, v, n) {
     n = tuneRound(clamp(n, v.min, v.max));
     if (v.whole || tunePartIs(it) && v.key !== "mass") n = Math.round(n);
     // too dear: as near to it as the points go, and back to what it was if not even one step fits. RESET always works
-    for (let i = Math.floor(Math.abs(n - was) / v.step + 1e-6); n !== v.base(it) && !tuneFits(it, v, n); i--) n = i > 0 ? tuneRound(was + Math.sign(n - was) * (i - 1) * v.step) : was;
+    for (let i = Math.floor(Math.abs(n - was) / v.step + 1e-6); !direct && n !== v.base(it) && !tuneFits(it, v, n); i--) n = i > 0 ? tuneRound(was + Math.sign(n - was) * (i - 1) * v.step) : was;
   }
   if (n === v.base(it)) delete o[v.key]; else o[v.key] = n;
   if (!Object.keys(o).length) delete all[id];
@@ -389,7 +423,7 @@ tuneLoad();
 // the changes were made on another page (the game and the tuner open side by side), or this page comes back from the browser's cache
 let tuneOnReload = null;                           // called after it
 function tuneReload() {
-  tuned.ships = {}; tuned.weapons = {}; tuned.parts = {};
+  tuned.ships = {}; tuned.weapons = {}; tuned.parts = {}; tuned.physics = {};
   for (const it of tuneAll()) tuneApply(it);
   tuneLoad();
   if (tuneOnReload) tuneOnReload();
@@ -423,3 +457,4 @@ function tuneText() {
 
 const tuneGunOf = h => { const w = shipGun(h); return tuneIsGun(w) ? w : Object.getPrototypeOf(w); };        // a fitted gun (game/parts.js): its own entry
 const tuneName = (v, n) => n === "" ? "NONE" : v.pick === "weapon" ? (WEAPONS[n] || {}).name || n : n.replace(/([A-Z]|\d+)/g, " $1").toUpperCase();
+

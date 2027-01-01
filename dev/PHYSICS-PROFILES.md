@@ -1,4 +1,4 @@
-# NOVA Physics 2.0 fleet profiles (balance 258)
+# NOVA Physics 2.0 fleet profiles (balance 259)
 
 Each existing ship has an archetype, base mass, propulsion stats and directional sail profile in data/config/ships.js. IDs, weapons, rotation stats, slots, unlocks and progression classes remain unchanged.
 
@@ -17,3 +17,11 @@ Tests from the repository root:
 - node tests/lab.cjs
 
 These are headless checks; balance and actual rendering performance require device playtests.
+
+## Projectile motion and tuning (259)
+
+Normal guns and signature bolts share the same moving-muzzle launch calculation. Relativistic velocity addition is enabled by default and uses the simulation c. Gun shots do not exceed 0.995c at launch. Existing enemy and ability launches retain their authored speeds. Both sides retain the existing speed-preserving gravity bend, with a global bend multiplier; optional linear drag applies only to gun projectiles. Default drag is zero. The default fixed-range mode preserves the old range budget based on base muzzle speed; turning off fixed range lets shotLife set seconds directly. Signature edge extension remains a separate legacy rule. Collision substeps use measured in-flight velocity rather than the equipped gun's estimated maximum.
+
+Enable Settings > Developer Menu, then Developer > PHYS. DRIVE, SAIL and TANK edit selected hull raw flight bases; WORLD, POWER, FIELD and SHOTS edit global simulation settings. Existing TUNE > gun pages expose speed/life scaling, homing, gravity resistance and the MOT/BMOT pages for normal and charged shot inheritance, drag multiplier and lifetime cap. Edits use existing localStorage tuning diffs, are marked on run records, and can be copied or reset. Global physics changes take effect at the next simulation step; launch-only gun settings affect newly fired projectiles. The standalone Lab also includes an independent projectile preview. Per-event field shapes and authored enemy and ability speed values remain in their config files.
+
+Additional headless checks: node tests/tune-physics.cjs.

@@ -130,7 +130,7 @@ function computeStats(o) {
     if (d.round === "floor") v = Math.floor(v + 1e-9); else if (d.round === "round") v = Math.round(v);
     out[id] = v;
   }
-  out.shotRange = STAT_DEFS.shotSpeed.base * out.shotLife;
+  out.shotRange = (PHYS.projectiles.fixedRange ? STAT_DEFS.shotSpeed.base : out.shotSpeed) * out.shotLife;
   return out;
 }
 // is this value of a stat at the most the stat can be (STAT_DEFS max)?

@@ -86,6 +86,7 @@ Object.assign(NOVA_CONFIG, {
 		hz: 120,
 		gravity: { boss: .35, hunter: .6, enemy: .55, elite: .2, enemyShot: .5, binary: .65 },
 		maxShotLife: 4,
+		projectiles: { relativistic: true, inherit: 1, fixedRange: true, drag: 0, gravity: 1, collisionStep: 3 },
 		powerSpeed: 90,
 		taper: 0.15,
 		dragLin: 0.09,

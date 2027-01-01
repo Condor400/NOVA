@@ -177,3 +177,36 @@
   }).join('');
   preset($('mode').value==='custom'?'reverse':$('mode').value);setup();wake();
 })();
+
+(()=>{
+  const $=id=>document.getElementById(id), cv=$("shotSky"), ctx=cv.getContext("2d");
+  const defs=[["speed","Muzzle · px/s",60,600,5,150],["life","Base life · s",.15,4,.05,1],
+    ["drift","Ship drift · px/s",-400,400,5,120],["angle","Fire angle · °",-180,180,5,0],
+    ["inherit","Inheritance",0,1,.05,1],["drag","Shot drag / s",0,3,.05,0],
+    ["gravity","Well bend",0,800,10,180],["c","c · px/s",250,1000,25,500]];
+  let p={};
+  function draw(){
+    const v={...p,fixedRange:$("shotFixed").checked!==false,relativistic:$("shotRel").checked!==false};
+    const r=labProjectile(v), ref=labProjectile({...v,drift:0,gravity:0,drag:0});
+    const all=[...r.points,...ref.points,r.well], xs=all.map(q=>q.x),ys=all.map(q=>q.y);
+    const x0=Math.min(...xs,-30),x1=Math.max(...xs,30),y0=Math.min(...ys,-100),y1=Math.max(...ys,100);
+    const scale=Math.min(1080/(x1-x0),350/(y1-y0)), X=x=>60+(x-x0)*scale,Y=y=>45+(y-y0)*scale;
+    ctx.clearRect(0,0,1200,440);
+    ctx.strokeStyle="#46356c";ctx.beginPath();ctx.arc(X(r.well.x),Y(r.well.y),150*scale,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#bb98ff";ctx.beginPath();ctx.arc(X(r.well.x),Y(r.well.y),6,0,Math.PI*2);ctx.fill();
+    for(const [data,color] of [[ref,"#9fb2cb"],[r,"#61ead6"]]){
+      ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();data.points.forEach((q,i)=>i?ctx.lineTo(X(q.x),Y(q.y)):ctx.moveTo(X(q.x),Y(q.y)));ctx.stroke();
+      const end=data.points.at(-1);ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(end.x),Y(end.y),5,0,Math.PI*2);ctx.fill();
+    }
+    $("shotRead").textContent="Muzzle "+r.muzzle.toFixed(1)+" px/s  ·  World launch "+r.launch.toFixed(1)+" px/s  ·  Life "+r.life.toFixed(2)+" s  ·  Travel "+r.distance.toFixed(1)+" px  ·  Displacement "+r.range.toFixed(1)+" px  ·  Final "+r.finalSpeed.toFixed(1)+" px/s";
+  }
+  function setup(){
+    $("shotControls").replaceChildren();
+    for(const [key,label,min,max,step,value] of defs){
+      p[key]=value;const box=document.createElement("div");box.innerHTML='<label>'+label+'<output>'+value+'</output></label><input aria-label="'+label+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'">';
+      const slider=box.querySelector("input");slider.oninput=()=>{p[key]=+slider.value;box.querySelector("output").value=slider.value;draw();};$("shotControls").append(box);
+    }
+    $("shotFixed").checked=true;$("shotRel").checked=true;draw();
+  }
+  $("shotReset").onclick=setup;$("shotFixed").onchange=$("shotRel").onchange=draw;setup();
+})();

@@ -23,6 +23,16 @@ vm.runInContext(`{
    assert.deepEqual(p,flightLab.stock(h));
  }
  const h=SHIPS[0], p=flightLab.stock(h);
+ const proj={speed:150,life:1,drift:120,angle:0,inherit:1,drag:0,gravity:0,c:500,relativistic:true,fixedRange:true};
+ const baseShot=labProjectile(proj);
+ assert(baseShot.launch>150 && baseShot.launch<270);
+ assert(Math.abs(baseShot.distance-baseShot.launch*baseShot.life)<1e-6);
+ const bent=labProjectile({...proj,gravity:300});
+ assert(bent.points.at(-1).y>0);
+ const slowed=labProjectile({...proj,drag:1});
+ assert(slowed.finalSpeed<baseShot.finalSpeed);
+ assert.equal(PHYS.projectiles.drag,0);
+
  const byName=Object.fromEntries(SHIPS.map(ship=>[ship.name,flightLab.stock(ship)]));
  assert.equal(new Set(SHIPS.map(ship=>ship.archetype)).size,SHIPS.length);
  assert(byName.COMET.topSpeed>byName.SPARROW.topSpeed);
@@ -123,4 +133,5 @@ assert(nodes.results.innerHTML.includes('0.750 s'));
 assert(nodes.fleet.innerHTML.includes('DRIFTER'));
 assert(nodes.energyRead.innerHTML.includes('Reactor'));
 assert(nodes.energyTotals.innerHTML.includes('Brake recovered'));
+assert(nodes.shotRead.textContent.includes('World launch'));
 console.log('Lab checks passed');

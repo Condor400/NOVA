@@ -13,10 +13,11 @@ update = function (dt) {
   if (state !== "play" || !runSt) return;
   const h = hullNow(), w = tuneGunOf(h), id = tuneId(w);
   const fitted = Object.values(shipFit(h) || {}).map(([id]) => FIT_PART[id]).filter(p => tuned.parts[p.id]);
-  if (!tuned.ships[h.id] && !tuned.weapons[id] && !fitted.length) return;
+  if (!tuned.ships[h.id] && !tuned.weapons[id] && !fitted.length && !tuneIsTuned(PHYS_TUNE)) return;
   statFlag("tune");
   runSt.m.tune = Object.assign(tuneDiff(h), Object.fromEntries(Object.entries(tuneDiff(w)).map(([k, d]) => ["weapons." + id + "." + k, d])),
-    ...fitted.map(p => Object.fromEntries(Object.entries(tuneDiff(p)).map(([k, d]) => ["parts." + p.id + "." + k, d]))));
+    ...fitted.map(p => Object.fromEntries(Object.entries(tuneDiff(p)).map(([k, d]) => ["parts." + p.id + "." + k, d]))),
+    Object.fromEntries(Object.entries(tuneDiff(PHYS_TUNE)).map(([k,d])=>["physics."+k,d])));
 };
 
 // ----- the tab: a ship's pages, its weapon's pages (tuneInGun), or a list to choose from (tuneList) -----
@@ -47,7 +48,7 @@ function tuneButtons(B) {
   const ship = d => () => { tuneShipId = SHIPS[(n + d + SHIPS.length) % SHIPS.length].id; tuneSure = ""; };
   if (tuneInGun) B.push({ x: 14, y: 44, w: 34, h: 14, label: "< SHIP", act: () => { tuneInGun = false; tuneSure = ""; } });
   else B.push({ x: 14, y: 44, w: 34, h: 14, label: "<", act: ship(-1) }, { x: 194, y: 44, w: 34, h: 14, label: ">", act: ship(1) });
-  pages.forEach((p, i) => B.push({ x: 14 + i * (pw + 1), y: 60, w: pw, h: 13, label: p.name, act: () => { if (tuneInGun) tuneGunPage = i; else tunePage = i; }, on: i === at }));
+  pages.forEach((p, i) => B.push({ x: 14 + i * (pw + 1), y: 60, w: pw, h: 13, label: p.name.slice(0,4), act: () => { if (tuneInGun) tuneGunPage = i; else tunePage = i; }, on: i === at }));
   tuneRows(it).forEach((v, i) => {
     const y = TUNE_ROW_Y(i), cur = tuneGet(it, v), off = !tuneUsable(it, v);
     if (v.pick) {
@@ -112,3 +113,36 @@ function tuneRepeat() {
   b.hold(++H.n > TUNE_HOLD.fast ? TUNE_HOLD.jump : 1);
 }
 for (const e of ["pointerup", "pointercancel", "blur"]) window.addEventListener(e, () => { tuneHold = null; }, true);
+
+
+// Direct engine tuning: no boon point cap. The current hull is preselected;
+// global pages use the same persisted TUNE diff and copy/reset workflow.
+let physPage=0, physHullId="";
+const physHull=()=>SHIPS.find(h=>h.id===physHullId)||hullNow();
+const physIt=()=>PHYS_PAGES[physPage].hull?physHull():PHYS_TUNE;
+function physButtons(B){
+  const page=PHYS_PAGES[physPage], it=physIt(), h=physHull(), n=SHIPS.indexOf(h);
+  PHYS_PAGES.forEach((p,i)=>B.push({x:14+i*30,y:60,w:29,h:13,label:p.name,on:i===physPage,act:()=>physPage=i}));
+  if(page.hull)for(const d of [-1,1])B.push({x:d<0?14:194,y:44,w:34,h:14,label:d<0?"<":">",act:()=>physHullId=SHIPS[(n+d+SHIPS.length)%SHIPS.length].id});
+  page.vals.forEach((v,i)=>{
+    const y=TUNE_ROW_Y(i), cur=tuneGet(it,v), off=!tuneUsable(it,v);
+    if(v.on)B.push({x:122,y,w:76,h:15,label:cur?"ON":"OFF",on:!!cur,off,act:()=>tuneSet(it,v,cur?0:1,true)});
+    else for(const d of [-1,1])B.push({x:d<0?122:174,y,w:24,h:15,label:d<0?"-":"+",off:off||(d<0?cur<=v.min:cur>=v.max),act:()=>tuneSet(it,v,cur+d*v.step,true),hold:k=>tuneSet(it,v,tuneGet(it,v)+d*k*v.step,true)});
+    if(tuneChanged(it,v))B.push({x:202,y,w:26,h:15,label:"RESET",act:()=>tuneSet(it,v,v.base(it),true)});
+  });
+  B.push({x:14,y:216,w:90,h:16,label:"RESET PAGE",off:!page.vals.some(v=>tuneChanged(it,v)),act:()=>{for(const v of page.vals)tuneSet(it,v,v.base(it),true);}});
+  B.push({x:114,y:216,w:114,h:16,label:"COPY CHANGES",act:()=>profIO("backup",{title:"PHYSICS TUNING",text:tuneText(),note:"All tuning changes from shipped configuration."})});
+}
+function physDraw(){
+  const page=PHYS_PAGES[physPage], it=physIt(), h=physHull(), st=computeStats(shipBuild(h));
+  mText(it.name+(tuneIsTuned(it)?" (TUNED)":""),W/2,45,"#ffffff",1,"center");
+  mText(page.hull?"HULL BASES BEFORE UPGRADES":"GLOBAL ENGINE SETTINGS",W/2,53,"#888888",1,"center");
+  page.vals.forEach((v,i)=>{
+    const y=TUNE_ROW_Y(i)+2, off=!tuneUsable(it,v), diff=tuneChanged(it,v);
+    mText(v.label,14,y,off?"#555555":diff?TUNE_ORANGE:"#ffffff",1);
+    const key=v.key.startsWith("flight.")?v.key.slice(7):null;
+    mText(key?"LIVE "+devNum(st[key])+" / "+v.note(it,h,st):v.note(it,h,st),14,y+7,off?"#444444":"#888888",1);
+    if(!v.on)mText(String(tuneGet(it,v)),160,y+3,off?"#555555":diff?TUNE_ORANGE:"#ffffff",1,"center");
+  });
+  tuneRepeat();
+}

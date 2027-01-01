@@ -367,18 +367,14 @@ function shotLifeFor(C, life, x, y, vx, vy) {
   return Math.max(life, edgeSecs(x, y, vx, vy));
 }
 // how much of a star's or black hole's bend a shot takes: 1 = the usual, 0 = it flies straight, 2 = twice as much (gravResist, data/config/weapons.js)
-const shotPull = s => 1 - clamp(s.gravResist || 0, -1, 1);
+const shotPull = s => PHYS.projectiles.gravity * (1 - clamp(s.gravResist || 0, -1, 1));
 // one shot of gun w from (x, y); C: its signature bolt (w.charged), else a normal round
 function gunShot(w, C, x, y, a) {
-  const s = ship, st = S(), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1);
-  const hx = Math.sin(a), hy = -Math.cos(a);
-  const share = shotInheritance(w, C, hx*s.vx + hy*s.vy, spd);
-  const vx = share*s.vx + hx*spd, vy = share*s.vy + hy*spd, nv = C && C.name === "NOVA BOLT";
-  // Legacy RANGE levels still scale nominal distance. Signature shots keep edge extension.
-  const range = st.shotRange * (w.speedMul || 1) * (C?.speedMul || 1) * (w.lifeMul || 1) * (C?.lifeMul || 1);
-  const life = shotLifeFor(C, Math.min(C?.maxLife ?? w.maxLife ?? PHYS.maxShotLife, range/spd), x, y, vx, vy);
+  const s = ship, st = S(), spd = projectileMuzzle(st,w,C);
+  const {vx,vy}=projectileVelocity(s,Math.sin(a),-Math.cos(a),spd,w,C), nv=C&&C.name==="NOVA BOLT";
+  const life=shotLifeFor(C,projectileLife(st,w,C,spd),x,y,vx,vy);
   shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
-    dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), g: 1,
+    dragMul: C?.dragMul ?? w.dragMul ?? 1, dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), g: 1,
     pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, gravResist: (C || w).gravResist || 0, burst: (C || w).burst || null, vol: gunVolley,
     nvFx: nv ? 1 : 0, nvPhase: nv ? rnd(0, Math.PI * 2) : 0, nvEmit: 0.025, fx: (C || w).fx || null, c: C, w, plain: !!C && hullNow().boltHeavy === false });   // w: the gun, for its traits in collide() (game/combat.js)
 }

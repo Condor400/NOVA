@@ -32,6 +32,35 @@ vm.runInContext(`{
   assert(s.vx>st.topSpeed && s.vx<300);
   assert.equal(shotInheritance({inherit:.25},null,400,100),.8125);
   assert.equal(shotLifeFor({toEdge:true},1,1,1,0,0),1);
+  const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+" != "+b);
+  const c=PHYS.c, speed=150, shipV={vx:300,vy:0}, w0={};
+  const forward=projectileVelocity(shipV,1,0,speed,w0,null);
+  close(forward.vx,(300+speed)/(1+300*speed/(c*c)));
+  const back=projectileVelocity(shipV,-1,0,speed,w0,null);
+  close(back.vx,(300-speed)/(1-300*speed/(c*c)));
+  const side=projectileVelocity(shipV,0,1,speed,w0,null);
+  close(side.vx,300);close(side.vy,speed*Math.sqrt(1-(300/c)**2));
+  const fast=projectileVelocity({vx:490,vy:0},1,0,490,w0,null);
+  assert(Math.hypot(fast.vx,fast.vy)<=c*.995+1e-7);
+  close(projectileVelocity({vx:0,vy:0},1,0,speed,w0,null).vx,speed);
+  const base={shotLife:1,shotRange:150,shotSpeed:300};
+  close(projectileLife(base,w0,null,300),.5);
+  PHYS.projectiles.fixedRange=false;
+  close(projectileLife(base,w0,null,300),1);
+  PHYS.projectiles.fixedRange=true;
+  close(projectileLife(base,{maxLife:.25},null,300),.25);
+  PHYS.projectiles.drag=.5;
+  for(const hz of [30,60,120]){
+    let q={x:5,y:5,vx:100,vy:0,life:3,g:1};
+    for(let i=0;i<hz;i++)moveShots([q],1/hz);
+    close(q.vx,100*Math.exp(-.5));
+    close(q.x,5+100*(1-Math.exp(-.5))/.5);
+  }
+  PHYS.projectiles.drag=0;
+  shots=[{life:1,vx:300,vy:400}];eshots=[{life:1,vx:800,vy:0}];
+  close(maxShotSpeed(),800);
+  shots=[];eshots=[];
+
   for(const hull of SHIPS){
     startTestFlight(hull);
     const w=gunWeapon();

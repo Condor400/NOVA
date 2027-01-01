@@ -96,3 +96,28 @@ const flightLab = (() => {
   }
   return {stock,run,compare,sequence,labels,modes,phaseMetrics};
 })();
+
+// The gun physics helpers are shared with gameplay; temporarily isolate the
+// preview parameters, then restore all global flight configuration.
+function labProjectile(p) {
+  const old=PHYS.projectiles, oldC=PHYS.c;
+  PHYS.projectiles={...old,relativistic:p.relativistic,fixedRange:p.fixedRange,inherit:p.inherit,drag:p.drag};
+  PHYS.c=p.c;
+  try{
+    const st={shotSpeed:p.speed,shotLife:p.life,shotRange:(p.fixedRange?STAT_DEFS.shotSpeed.base:p.speed)*p.life};
+    const w={}, angle=p.angle*Math.PI/180, muzzle=projectileMuzzle(st,w,null);
+    const q={x:0,y:0,g:1,...projectileVelocity({vx:p.drift,vy:0},Math.cos(angle),Math.sin(angle),muzzle,w,null)};
+    const launch=Math.hypot(q.vx,q.vy), life=projectileLife(st,w,null,muzzle);
+    const points=[{x:0,y:0}], dt=1/120, well={x:160,y:65};
+    let distance=0;
+    for(let t=0;t<life-1e-9;){
+      const step=Math.min(dt,life-t), g=gravitySample(well,q.x,q.y,150,1,8);
+      gravityBend(q,g.ux,g.uy,g.f*p.gravity*step);
+      const travel=projectileTravel(q,step);
+      q.x+=q.vx*travel;q.y+=q.vy*travel;distance+=Math.hypot(q.vx,q.vy)*travel;
+      const decay=Math.exp(-p.drag*step);q.vx*=decay;q.vy*=decay;t+=step;
+      points.push({x:q.x,y:q.y});
+    }
+    return {points,launch,muzzle,life,distance,finalSpeed:Math.hypot(q.vx,q.vy),range:Math.hypot(q.x,q.y),well};
+  }finally{PHYS.projectiles=old;PHYS.c=oldC;}
+}

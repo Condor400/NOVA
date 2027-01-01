@@ -258,6 +258,40 @@ function gravityBend(q, ux, uy, impulse) {
 // Keep at least a quarter of muzzle speed as separation along the nose.
 // Reverse shots can still drift forward in world space on a fast flyby.
 function shotInheritance(w, C, along, speed) {
-  const share = clamp(C?.inherit ?? w.inherit ?? 1, 0, 1);
+  const share = clamp(C?.inherit ?? w.inherit ?? PHYS.projectiles.inherit, 0, 1);
   return along > 0 ? Math.max(share, 1 - 0.75*speed/along) : share;
+}
+
+// Gun projectiles use a moving muzzle frame, with an optional relativistic
+// velocity composition. Ability and enemy launch scripts keep their own speeds.
+function projectileMuzzle(st, w, C) {
+  const speed = st.shotSpeed * (w.speedMul || 1) * (C?.speedMul || 1);
+  return PHYS.projectiles.relativistic ? Math.min(speed, PHYS.c * .995) : speed;
+}
+function projectileVelocity(s, hx, hy, speed, w, C) {
+  const share = shotInheritance(w,C,hx*s.vx+hy*s.vy,speed);
+  let x=s.vx*share, y=s.vy*share;
+  const c=PHYS.c, cap=c*.995, u=Math.hypot(x,y);
+  if (!PHYS.projectiles.relativistic) return {vx:x+hx*speed,vy:y+hy*speed};
+  if(u>cap){x*=cap/u;y*=cap/u;}
+  const u2=x*x+y*y, dot=speed*(hx*x+hy*y), invGamma=Math.sqrt(1-u2/(c*c));
+  const den=1+dot/(c*c), k=1+dot/(c*c*(1+invGamma));
+  let vx=(k*x+invGamma*hx*speed)/den, vy=(k*y+invGamma*hy*speed)/den;
+  const v=Math.hypot(vx,vy);
+  if(v>cap){vx*=cap/v;vy*=cap/v;}
+  return {vx,vy};
+}
+function projectileLife(st,w,C,speed) {
+  const lifeMul=(w.lifeMul||1)*(C?.lifeMul||1);
+  const nominal=PHYS.projectiles.fixedRange
+    ? st.shotRange*(w.speedMul||1)*(C?.speedMul||1)*lifeMul/speed
+    : st.shotLife*lifeMul;
+  return Math.min(PHYS.maxShotLife,C?.maxLife??w.maxLife??PHYS.maxShotLife,nominal);
+}
+// Exact linear resistance integration. No drag by default (vacuum).
+// The gun's drag multiplier is a launch snapshot; global settings affect live shots.
+function projectileTravel(s,dt) {
+  const drag=s.g ? Math.max(0,PHYS.projectiles.drag*(s.dragMul??1)) : 0;
+  if(!drag)return dt;
+  return -Math.expm1(-drag*dt)/drag;
 }
