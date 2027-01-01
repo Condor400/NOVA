@@ -101,7 +101,7 @@ const PILOT = {
     // SECTOR EVENTS (b38, game/events.js)
     { id: "beamdancer", name: "BEAM DANCER", tier: 1, desc: "CLEAR A NEUTRON STAR SECTOR WITHOUT LOSING A SHIP" },
     { id: "portal", name: "WORMHOLE SHOT", tier: 1, desc: "DOWN AN ALIEN WITH A SHOT THROUGH A WORMHOLE" },
-    { id: "eclipse", name: "ECLIPSE", tier: 1, desc: "RIDE OUT A SUPERFLARE IN A METEOR'S SHADOW" },
+    { id: "eclipse", name: "STAR SURFER", tier: 1, desc: "GAIN 10 PX/S OF OVERSPEED FROM A STELLAR WAVE" },
     { id: "outrun", name: "OUTRUN THE STAR", tier: 1, desc: "CLEAR A SUPERFLARE OR KILONOVA SECTOR BEFORE IT BLOWS" },
     { id: "salvage", name: "SALVAGE KING", tier: 2, desc: "OPEN EVERY CONTAINER ON A DERELICT FREIGHTER" },
     { id: "convoy", name: "CONVOY GUARD", tier: 1, desc: "GET A CONVOY HAULER ACROSS" },
