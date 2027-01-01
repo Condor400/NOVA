@@ -136,7 +136,7 @@ const TUNE_GUN_SETS = [
   ]],
   ["BOLT", true, [
     tuneGunOn("charged.only", "bolts only", 0, "NO NORMAL ROUNDS"),
-    tuneGunVal("charged.rearm", "rearm", 0.05, 0, 20, 0, (w, h, st) => devNum(sigNeed(w)) + " HITS, AT MOST EVERY " + devNum((w.charged.rearm || 0) * st.fireGap / STAT_DEFS.fireGap.base) + " S", { needs: "!charged.only" }),
+    tuneGunVal("charged.rearmHits", "rearm hits", 1, 1, 100, 1, (w, h, st) => devNum(boltHitsNeeded(w, st)) + " HITS ON THIS BUILD", { needs: "!charged.only", whole: true }),
     tuneGunVal("charged.speedMul", "speed x", 0.05, 0.1, 4, 1, tuneSpeedNote(true)),
     tuneGunVal("charged.lifeMul", "life x", 0.05, 0.1, 5, 1, tuneRangeNote(true)),
     tuneGunVal("charged.dmg", "damage", 1, 0, 20, 0, (w, h, st) => "HITS FOR " + (st.damage + (w.charged.dmg | 0))),
@@ -165,6 +165,7 @@ const TUNE_GUN_SETS = [
     ...tuneDistanceRows(true),
   ]],
   ["BOLT 4", true, [
+    tuneGunVal("charged.overdriveGap", "overdrive gap", 0.05, 0, 20, 0, (w, h, st) => devNum(overdriveBoltGap(w.charged, st) / (ABILITIES.find(A => A.type === "overdrive")?.boltRate || 1)) + " S, FREE VOLLEYS ONLY", { needs: "!charged.only" }),
     tuneGunVal("charged.kinetic.speed", "kinetic from", 5, 0, 400, 0, "PX/S YOU FLY FOR THE BIG BLAST", { needs: "charged.kinetic" }),
     tuneGunVal("charged.kinetic.splash", "kinetic blast", 2, 0, 150, 0, "PX BLAST RADIUS", { needs: "charged.kinetic" }),
   ]],
@@ -210,7 +211,7 @@ const TUNE_PART_VALS = [
   }))
 ];
 const TUNE_PART_VAL = Object.fromEntries(TUNE_PART_VALS.map(v => [v.key, v]));
-const tuned = { ships: {}, weapons: {}, parts: {} };
+const tuned = { ships: {}, weapons: {}, parts: {}, boltHits: 1 };
 const TUNE_GUNS = Object.values(WEAPONS);
 const tuneIsGun = it => TUNE_GUN_ID.has(it);
 const tuneId = it => TUNE_GUN_ID.get(it) || it.id, tuneSection = it => tunePartIs(it) ? "parts" : tuneIsGun(it) ? "weapons" : "ships", tuneSec = it => tuned[tuneSection(it)];
@@ -340,7 +341,7 @@ function tuneSet(it, v, n) {
   }
   if (!v.pick) {
     n = tuneRound(clamp(n, v.min, v.max));
-    if (tunePartIs(it) && v.key !== "mass") n = Math.round(n);
+    if (v.whole || tunePartIs(it) && v.key !== "mass") n = Math.round(n);
     // too dear: as near to it as the points go, and back to what it was if not even one step fits. RESET always works
     for (let i = Math.floor(Math.abs(n - was) / v.step + 1e-6); n !== v.base(it) && !tuneFits(it, v, n); i--) n = i > 0 ? tuneRound(was + Math.sign(n - was) * (i - 1) * v.step) : was;
   }
@@ -352,18 +353,37 @@ function tuneReset(its) {
   for (const it of its) { delete tuneSec(it)[tuneId(it)]; tuneApply(it); }
   tuneSave();
 }
+// Convert old saved seconds and gap overrides once. The old base gap and share are frozen at migration.
+function tuneMigrateBoltHits(d) {
+  if (!d || typeof d !== "object" || d.boltHits === 1) return false;
+  for (const [id, o] of Object.entries(d.weapons || {})) {
+    const w = TUNE_GUN_BASE[id], C = w && w.charged;
+    if (!C || !o || typeof o !== "object") continue;
+    const old = o["charged.rearm"], gap = o.gapMul ?? w.gapMul ?? 1;
+    if (Number.isFinite(old) || Number.isFinite(o.gapMul)) {
+      const secs = Number.isFinite(old) ? old : C.overdriveGap || 0;
+      if (!Number.isFinite(o["charged.rearmHits"])) o["charged.rearmHits"] = Math.max(1, Math.round(secs / (0.5 * (gap || 1))));
+      if (Number.isFinite(old) && !Number.isFinite(o["charged.overdriveGap"])) o["charged.overdriveGap"] = old;
+    }
+    delete o["charged.rearm"];
+  }
+  d.boltHits = 1;
+  return true;
+}
 // read the saved changes; anything the config no longer has, or now has as its own value, is dropped
 function tuneLoad() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(TUNE_KEY) || "null"); } catch (e) {}
+  const migrated = tuneMigrateBoltHits(d);
   for (const it of tuneAll()) {
     const all = tuneSec(it), id = tuneId(it), from = ((d || {})[tuneSection(it)] || {})[id];
     if (!from) continue;
     const o = all[id] = {}, vals = tuneVals(it);
-    for (const v of vals) if (tuneOk(v, from[v.key])) o[v.key] = v.pick ? from[v.key] : tunePartIs(it) && v.key !== "mass" ? Math.round(clamp(from[v.key], v.min, v.max)) : clamp(from[v.key], v.min, v.max);
+    for (const v of vals) if (tuneOk(v, from[v.key])) o[v.key] = v.pick ? from[v.key] : (v.whole || tunePartIs(it) && v.key !== "mass") ? Math.round(clamp(from[v.key], v.min, v.max)) : clamp(from[v.key], v.min, v.max);
     for (const v of vals) if (!tuneChanged(it, v)) delete o[v.key];
     if (Object.keys(o).length) tuneApply(it); else delete all[id];
   }
+  if (migrated) tuneSave();
 }
 tuneLoad();
 // the changes were made on another page (the game and the tuner open side by side), or this page comes back from the browser's cache
