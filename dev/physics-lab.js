@@ -8,6 +8,7 @@
     ['topSpeed','Cruise · px/s',60,300,5],['drag','Drag',0,1,.01],['coastBrake','Coast brake',-1,2,.05],
     ['turn','Lateral ×',.5,2.5,.05],['reverse','Reverse ×',.5,3,.05],['gravity','Field · px/s²',0,500,5]];
   let h,base,p,runs,index=0,playing=true,start=0,dirty=true,rows;
+  let phases=[], phaseNodes=[], total=720, timeline=[], bounds={};
   SHIPS.forEach((ship,i)=>$('hull').add(new Option(ship.name,i)));
   function setup(){
     h=SHIPS[+$('hull').value];base=flightLab.stock(h);p={...base};
@@ -20,19 +21,59 @@
       const slider=box.querySelector('input');
       slider.oninput=()=>{
         p[key]=+slider.value;box.querySelector('output').value=slider.value;
-        if(key==='gravity') $('mode').value='well';
         dirty=true;
       };
       $('params').append(box);
     }
     replay();
   }
+  function preset(mode){
+    if(mode==='custom')return;
+    phases=[{mode,seconds:4}];
+    if(mode!=='coast')phases.push({mode:'coast',seconds:2});
+    renderSequence();replay();
+  }
+  function changeSequence(){
+    $('mode').value='custom';renderSequence();replay();wake();
+  }
+  function renderSequence(){
+    timeline=flightLab.sequence(phases);
+    total=timeline.at(-1).end;
+    $('duration').textContent=(total/120).toFixed(1)+' seconds';
+    $('time').max=total;
+    $('addPhase').disabled=$('addCoast').disabled=phases.length>=6;
+    $('sequence').replaceChildren();phaseNodes=[];
+    phases.forEach((phase,i)=>{
+      const box=document.createElement('div');box.className='phase';
+      box.innerHTML='<span class="phase-num">'+(i+1)+'</span>'+
+        '<select aria-label="Maneuver '+(i+1)+'">'+flightLab.modes.map(k=>'<option value="'+k+'">'+flightLab.labels[k]+'</option>').join('')+'</select>'+
+        '<input aria-label="Duration in seconds for maneuver '+(i+1)+'" type="number" min=".5" max="8" step=".5">'+
+        '<button data-up aria-label="Move earlier">↑</button><button data-down aria-label="Move later">↓</button><button data-remove aria-label="Remove maneuver">×</button>';
+      const select=box.querySelector('select'), duration=box.querySelector('input');
+      select.value=phase.mode;duration.value=phase.seconds;
+      select.onchange=()=>{phase.mode=select.value;changeSequence()};
+      duration.onchange=()=>{
+        const v=Number(duration.value);
+        phase.seconds=Number.isFinite(v)&&duration.value!==''?clamp(Math.round(v*2)/2,.5,8):phase.seconds;
+        changeSequence();
+      };
+      const up=box.querySelector('[data-up]'),down=box.querySelector('[data-down]'),remove=box.querySelector('[data-remove]');
+      up.disabled=i===0;down.disabled=i===phases.length-1;remove.disabled=phases.length===1;
+      up.onclick=()=>{if(i>0){[phases[i-1],phases[i]]=[phases[i],phases[i-1]];changeSequence()}};
+      down.onclick=()=>{if(i+1<phases.length){[phases[i+1],phases[i]]=[phases[i],phases[i+1]];changeSequence()}};
+      remove.onclick=()=>{if(phases.length>1){phases.splice(i,1);changeSequence()}};
+      $('sequence').append(box);phaseNodes.push(box);
+    });
+  }
+  function append(mode){if(phases.length<6){phases.push({mode,seconds:2});changeSequence()}}
   function replay(){dirty=true;index=0;setPlay(true)}
-  function setPlay(on){playing=on;start=performance.now()-index*1000/120;$('play').textContent=on?'Pause':index===480?'Replay':'Play'}
+  function setPlay(on){playing=on;start=performance.now()-index*1000/120;$('play').textContent=on?'Pause':index===total?'Replay':'Play'}
   function refresh(){
-    runs=[base,p].map(settings=>flightLab.compare(h,settings,$('mode').value));
+    runs=[base,p].map(settings=>flightLab.compare(h,settings,phases));bounds={};
     $('results').innerHTML=names.map((name,i)=>'<tr><td>'+name+'</td><td>'+runs[0].metrics[i]+'</td><td>'+runs[1].metrics[i]+'</td></tr>').join('');
-    $('note').textContent='Power stays fixed as thrust changes. Each tune uses its own cruise target. Field strength applies only to the flyby.';
+    const fmt=q=>q.endSpeed.toFixed(1)+' px/s<span>'+q.distance.toFixed(0)+' px · '+q.fuel.toFixed(2)+' s fuel</span>';
+    $('phaseResults').innerHTML=phases.map((q,i)=>'<tr><td>'+flightLab.labels[q.mode]+'<span>'+q.seconds.toFixed(1)+' s</span></td><td>'+fmt(runs[0].phases[i])+'</td><td>'+fmt(runs[1].phases[i])+'</td></tr>').join('');
+    $('note').textContent='Power stays fixed as thrust changes. Each tune uses its own cruise target. The gravity field is fixed at the center during flyby phases.';
     dirty=false;
   }
   function line(c,x,y,u,v,color,width=1){
@@ -50,27 +91,34 @@
   function paint(){
     const f=runs[1].frames[index], metric=$('metric').value;
     $('time').value=index;
-    $('read').textContent=(index/120).toFixed(2)+' s　'+f.speed.toFixed(1)+' px/s　'+f.acc.toFixed(1)+' px/s²　Fuel '+f.fuel.toFixed(2)+' s';
+    phaseNodes.forEach((node,i)=>node.className=i===f.stage?'phase current':'phase');
+    $('read').textContent=(index/120).toFixed(2)+' s · '+flightLab.labels[phases[f.stage].mode]+'　'+f.speed.toFixed(1)+' px/s　'+f.acc.toFixed(1)+' px/s²　Fuel '+f.fuel.toFixed(2)+' s';
     sky.clearRect(0,0,600,300);
     for(let x=0;x<600;x+=25)for(let y=0;y<300;y+=25){sky.fillStyle='#24374e';sky.fillRect(x,y,2,2)}
-    if($('mode').value==='well'){
+    if(phases[f.stage].mode==='well'){
       for(const r of [160,90,40,12]){
         sky.beginPath();sky.arc(300,150,r,0,Math.PI*2);sky.strokeStyle='#8561ce';sky.lineWidth=1;sky.stroke();sky.fillStyle='#8862ef20';sky.fill();
       }
     }
-    const values=runs.flatMap(r=>r.frames.map(v=>v[metric]));
-    const hi=Math.ceil(Math.max(1,...values)),lo=Math.floor(Math.min(0,...values));
-    const X=i=>53+530*i/480,Y=n=>122-104*(n-lo)/(hi-lo);
+    if(!bounds[metric]){let low=0,high=1;for(const r of runs)for(const v of r.frames){low=Math.min(low,v[metric]);high=Math.max(high,v[metric]);}bounds[metric]=[Math.floor(low),Math.ceil(high)];}
+    const [lo,hi]=bounds[metric];
+    const X=i=>53+530*i/total,Y=n=>122-104*(n-lo)/(hi-lo);
     graph.clearRect(0,0,600,150);graph.fillStyle='#aec3df';graph.font='15px monospace';
     for(const n of new Set([hi,lo,0])){
       line(graph,53,Y(n),583,Y(n),'#35425c');graph.fillText(n,5,Y(n)+5)
     }
-    for(let i=0;i<=4;i++)graph.fillText(i+'s',X(i*120)-9,144);
+    const secs=total/120, interval=secs<=8?1:secs<=16?2:secs<=32?4:8;
+    for(let i=0;i<=secs;i+=interval)graph.fillText(i+'s',X(i*120)-9,144);
+    timeline.forEach((q,i)=>{
+      const left=X(q.start),right=X(q.end);
+      if(q.mode==='coast'){graph.fillStyle='#61ead614';graph.fillRect(left,10,right-left,115)}
+      if(i)line(graph,left,10,left,125,'#829ab566');
+    });
     runs.forEach(({frames},j)=>{
       for(const c of [sky,graph]){
         c.beginPath();c.setLineDash(j?[]:[5,5]);c.strokeStyle=colors[j];c.lineWidth=j?2:1.5;
         frames.forEach((v,i)=>{
-          if(c===graph)c.lineTo(X(i),Y(v[metric]));
+          if(c===graph){if(i===total||i%Math.max(1,Math.floor(total/1000))===0)c.lineTo(X(i),Y(v[metric]));}
           else if(i<=index){
             const prev=frames[i-1];
             if(!prev||Math.abs(v.x-prev.x)>300||Math.abs(v.y-prev.y)>150)c.moveTo(v.x,v.y);
@@ -94,8 +142,8 @@
   function tick(now){
     if(dirty)refresh();
     if(playing){
-      index=clamp(Math.round((now-start)*.12),0,480);
-      if(index===480)setPlay(false);
+      index=clamp(Math.round((now-start)*.12),0,total);
+      if(index===total)setPlay(false);
     }
     paint();
     if(playing)requestAnimationFrame(tick);
@@ -103,10 +151,11 @@
   }
   let active=false;
   function wake(){if(!active){active=true;requestAnimationFrame(tick)}}
-  $('hull').onchange=setup;$('reset').onclick=setup;$('mode').onchange=replay;
+  $('hull').onchange=setup;$('reset').onclick=setup;$('mode').onchange=()=>preset($('mode').value);
+  $('addPhase').onclick=()=>append('launch');$('addCoast').onclick=()=>append('coast');
   $('restart').onclick=replay;
-  $('play').onclick=()=>{if(index===480)index=0;setPlay(!playing)};
+  $('play').onclick=()=>{if(index===total)index=0;setPlay(!playing)};
   $('time').oninput=()=>{index=+$('time').value;setPlay(false)};
   for(const type of ['input','change','click'])document.addEventListener(type,wake);
-  setup();wake();
+  preset($('mode').value==='custom'?'reverse':$('mode').value);setup();wake();
 })();
