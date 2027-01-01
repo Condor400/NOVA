@@ -74,6 +74,7 @@ function energyImpulse(s, st, m, px, py, hx, hy, force, dt) {
   if(s.dry && after>=cap*FUEL.restart)s.dry=false;
   s.fuel=after/unit;
   s.burnStep=q.draw/unit;
+  s.energyRecover=q.recovered/dt;
   const enteredDry=!wasDry && !!s.dry;
   statFuel(q.draw/unit,s.dry?dt:0,enteredDry);
   if(enteredDry)beep(180,.09);
@@ -294,4 +295,30 @@ function projectileTravel(s,dt) {
   const drag=s.g ? Math.max(0,PHYS.projectiles.drag*(s.dragMul??1)) : 0;
   if(!drag)return dt;
   return -Math.expm1(-drag*dt)/drag;
+}
+
+// Weapon demand shares the propulsion reserve. This is an authored energy
+// price, not projectile mass: regular bolts may represent energy or matter.
+// Quote in game energy units; debit once per whole volley, never per preview.
+function weaponEnergyEnabled() {
+  return PHYS.on && PHYS.energy?.on && PHYS.energy.weapons?.on;
+}
+function weaponEnergyCost(st,w,C,count=1,overdrive=false) {
+  if(!weaponEnergyEnabled())return 0;
+  const E=PHYS.energy.weapons;
+  const speed=projectileMuzzle(st,w,C)/STAT_DEFS.shotSpeed.base;
+  const damage=Math.max(1,st.damage+(C?(C.dmg|0)+(st.boltDamage||0):0));
+  const scale=(1+E.speedWeight*(speed*speed-1))*(1+E.damageWeight*(damage-1));
+  return Math.max(0,(C?E.boltCost:E.roundCost)*count*scale*Math.max(0,(C||w).energyMul??1)*(C&&overdrive?E.overdriveMul:1));
+}
+// Returns energy actually spent, or -1 on denial. No gameplay/stat/UI side
+// effects beyond the reserve; also used by the offline test Lab.
+function spendWeaponEnergy(s,st,w,C,count=1,overdrive=false) {
+  const cost=weaponEnergyCost(st,w,C,count,overdrive);
+  if(!cost)return 0;
+  const unit=PHYS.regenRef, cap=st.fuel, before=clamp(Number.isFinite(s.fuel)?s.fuel:cap,0,cap);
+  const floor=cap*PHYS.energy.weapons.reserveFloor;
+  if(before-floor+1e-10<cost/unit)return -1;
+  s.fuel=Math.max(floor,before-cost/unit);
+  return cost;
 }

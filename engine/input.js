@@ -27,7 +27,14 @@ function novaTouchInit() {
     colors: () => { const p = pal(); return { a: p.hud, c: p.plHi }; },
     stick: { dead: STICK_DEAD, thrust: STICK_THRUST, full: STICK_FULL, max: STICK_MAX, scale: SENS },
     throttle: () => ship && ship.alive ? ship.thrust : 0,
-    fuel: () => ship && ship.alive ? { frac: fuelFrac(), low: fuelFrac() < CFG.fuel.low, dry: !!ship.dry, save: ship.draft > 0 ? CFG.wingmanRules.draft.col : "" } : null,
+    fuel: () => {
+      if(!ship?.alive)return null;
+      const frac=fuelFrac(), energy=PHYS.on&&PHYS.energy?.on, blocked=energy&&weaponEnergyEnabled()&&(ship.weaponBlocked||0)>0;
+      const flow=ship.energyFlow||0;
+      const status=ship.dry?"LIM":blocked?"WPN":(ship.energyRecover||0)>1?"REC":flow>.02?"CHG":flow<-.02?"USE":frac>=.999?"FUL":"IDLE";
+      return {frac,low:frac<CFG.fuel.low,dry:!!ship.dry,save:ship.draft>0?CFG.wingmanRules.draft.col:"",
+        energy,blocked,status:energy?status:"",floor:weaponEnergyEnabled()?PHYS.energy.weapons.reserveFloor:0};
+    },
     speed: () => ({ frac: clamp(shipSpeed() / S().topSpeed, 0, 1), marks: CFG.speedBonus.map(b => b[0]), mul: speedMul(), hot: speedMul() >= 2, px: shipSpeed() }),
   });
 }

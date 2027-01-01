@@ -122,7 +122,8 @@ const physHull=()=>SHIPS.find(h=>h.id===physHullId)||hullNow();
 const physIt=()=>PHYS_PAGES[physPage].hull?physHull():PHYS_TUNE;
 function physButtons(B){
   const page=PHYS_PAGES[physPage], it=physIt(), h=physHull(), n=SHIPS.indexOf(h);
-  PHYS_PAGES.forEach((p,i)=>B.push({x:14+i*30,y:60,w:29,h:13,label:p.name,on:i===physPage,act:()=>physPage=i}));
+  const pw=Math.floor((214-PHYS_PAGES.length+1)/PHYS_PAGES.length);
+  PHYS_PAGES.forEach((p,i)=>B.push({x:14+i*(pw+1),y:60,w:pw,h:13,label:p.name,on:i===physPage,act:()=>physPage=i}));
   if(page.hull)for(const d of [-1,1])B.push({x:d<0?14:194,y:44,w:34,h:14,label:d<0?"<":">",act:()=>physHullId=SHIPS[(n+d+SHIPS.length)%SHIPS.length].id});
   page.vals.forEach((v,i)=>{
     const y=TUNE_ROW_Y(i), cur=tuneGet(it,v), off=!tuneUsable(it,v);

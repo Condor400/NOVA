@@ -45,6 +45,7 @@ Object.assign(NOVA_CONFIG, {
 		//   burst + fx  a round's own impact: flash color, and its explosion (a block in sigFx below)
 		//   crumble     chance a big or mid meteor it breaks also crumbles one piece
 		//   gemBonus    chance a fast meteor it shoots down leaves one more iridium
+		//   energyMul   multiplier on the round/bolt energy price (default 1); charged.energyMul is independent.
 		//   inherit     optional velocity inheritance share (0–1); otherwise global default. Forward fire retains a separation floor.
 		//   dragMul     multiplier on global projectile drag (default 1). maxLife caps flight seconds before toEdge exceptions.
 		//   gravResist  gravity resist, -1 to 1: how a star or black hole bends the shot. 0 (left out) = as usual, 1 (heavy) = it flies

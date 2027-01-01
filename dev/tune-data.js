@@ -179,11 +179,13 @@ const TUNE_GUN_SETS = [
 TUNE_GUN_SETS.push(["MOT",false,[
   tuneGunVal("inherit","inheritance",.05,0,1,1,"SHARE OF SHIP VELOCITY"),
   tuneGunVal("dragMul","drag x",.1,0,5,1,"MULTIPLIES GLOBAL SHOT DRAG"),
-  tuneGunVal("maxLife","life cap",.1,.1,12,CFG.physics.maxShotLife,"MAX SECONDS BEFORE EDGE RULE")
+  tuneGunVal("maxLife","life cap",.1,.1,12,CFG.physics.maxShotLife,"MAX SECONDS BEFORE EDGE RULE"),
+  tuneGunVal("energyMul","energy x",.05,0,5,1,"ROUND ENERGY PRICE X")
 ]],["BMOT",true,[
   tuneGunVal("charged.inherit","inheritance",.05,0,1,tuneOf("inherit"),"SHARE OF SHIP VELOCITY"),
   tuneGunVal("charged.dragMul","drag x",.1,0,5,tuneOf("dragMul"),"MULTIPLIES GLOBAL SHOT DRAG"),
-  tuneGunVal("charged.maxLife","life cap",.1,.1,12,tuneOf("maxLife"),"MAX SECONDS BEFORE EDGE RULE")
+  tuneGunVal("charged.maxLife","life cap",.1,.1,12,tuneOf("maxLife"),"MAX SECONDS BEFORE EDGE RULE"),
+  tuneGunVal("charged.energyMul","energy x",.05,0,5,1,"SIGNATURE ENERGY PRICE X")
 ]]);
 const TUNE_GUN_PAGES = TUNE_GUN_SETS.map(([name, bolt, vals]) => ({ name, bolt, vals }));
 const tuneGunAllRows = (w, p) => w.charged ? p.vals : p.bolt ? [] : p.vals.filter(v => !v.bolt);
@@ -225,6 +227,16 @@ const PHYS_PAGES=[
   {name:"FIELD",vals:Object.keys(PHYS.gravity).map(k=>physRow("gravity."+k,k,.05,0,2,"FIELD STRENGTH MULTIPLIER"))},
   {name:"SHOTS",vals:[physRow("projectiles.relativistic","relativistic",1,0,1,"VELOCITY COMPOSITION"),physRow("projectiles.inherit","inheritance",.05,0,1,"DEFAULT SHIP VELOCITY SHARE"),physRow("projectiles.fixedRange","fixed range",1,0,1,"OFF = FIXED LIFETIME"),physRow("projectiles.drag","shot drag",.05,0,3,"LINEAR DRAG PER SECOND"),physRow("projectiles.gravity","shot gravity",.05,0,3,"GLOBAL BENDING SCALE"),physRow("maxShotLife","life cap",.25,.25,12,"GLOBAL SECONDS LIMIT"),physRow("projectiles.collisionStep","collision step",.25,1,3,"MAX PX BETWEEN CHECKS")]}
 ];
+PHYS_PAGES.push({name:"GUNS",vals:[
+  physRow("energy.weapons.on","weapon energy",1,0,1,"SHARED RESERVE"),
+  physRow("energy.weapons.roundCost","round cost",100,0,12000,"ENERGY UNITS / ROUND"),
+  physRow("energy.weapons.boltCost","bolt cost",250,0,24000,"ENERGY UNITS / BOLT"),
+  physRow("energy.weapons.speedWeight","speed weight",.05,0,1,"MUZZLE SPEED SQUARED SHARE"),
+  physRow("energy.weapons.damageWeight","damage weight",.05,0,1,"EXTRA DAMAGE COST"),
+  physRow("energy.weapons.reserveFloor","drive reserve",.025,0,.5,"FRACTION KEPT FOR PROPULSION"),
+  physRow("energy.weapons.overdriveMul","overdrive x",.05,0,2,"ABILITY BOLT COST X"),
+  physRow("energy.weapons.retry","retry time",.025,.025,1,"SECONDS AFTER DENIAL")
+]});
 const PHYS_GLOBAL_VALS=PHYS_PAGES.filter(p=>!p.hull).flatMap(p=>p.vals);
 const PHYS_GLOBAL_MAP=Object.fromEntries(PHYS_GLOBAL_VALS.map(v=>[v.key,v]));
 const PHYS_HULL_VALS=PHYS_PAGES.filter(p=>p.hull).flatMap(p=>p.vals).filter(v=>v.key.startsWith("flight.")||v===reverseRow);

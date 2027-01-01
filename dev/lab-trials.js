@@ -5,7 +5,7 @@ const flightLab = (() => {
     const w = h.sail || PHYS.profiles[h.hull] || PHYS.profiles.standard;
     return {mass:massOf(h,fit),thrust:st.thrust,power:shipPower(st,h),topSpeed:st.topSpeed,
       drag:h.glideDrag ?? st.drag,coastBrake:st.coastBrake,push:w.push,turn:w.turn,reverse:w.reverse ?? w.turn,
-      fuel:st.fuel,fuelRegen:st.fuelRegen,startingReserve:100,fuelEfficiency:st.fuelEfficiency,brakeSave:st.brakeSave,regen:st.regen,gravity:190};
+      fuel:st.fuel,fuelRegen:st.fuelRegen,startingReserve:100,fuelEfficiency:st.fuelEfficiency,brakeSave:st.brakeSave,regen:st.regen,gravity:190,roundRate:0,boltRate:0};
   }
   const modes = ['launch','reverse','turn','well','coast'];
   const labels = {launch:'Forward burn',reverse:'Reverse burn',turn:'Lateral burn',well:'Gravity flyby',coast:'Coast'};
@@ -30,8 +30,10 @@ const flightLab = (() => {
       vx:mode==='launch'?0:p.topSpeed,vy:0,a:Math.PI/2,
       fuel:st.fuel*(p.startingReserve??100)/100,dry:p.startingReserve===0,fuelWait:0,forceTrace:{}};
     const frames=[], dt=1/120, source={x:300,y:150};
-    let stage=0,distance=0;
-    const totals={totalDraw:0,totalReactor:0,totalRecovered:0,totalSpill:0,totalWork:0,totalBrake:0,totalDrag:0,totalGovernor:0,totalGravity:0};
+    let stage=0,distance=0,nextRound=0,nextBolt=0;
+    const w=shipGun(h,fitClean({},h.id)), C=w.charged;
+    const rate=Math.max(0,p.roundRate||0), boltRate=C&&!C.only?Math.max(0,p.boltRate||0):0;
+    const totals={totalDraw:0,totalReactor:0,totalRecovered:0,totalSpill:0,totalWork:0,totalBrake:0,totalDrag:0,totalGovernor:0,totalGravity:0,totalWeapon:0,firedVolleys:0,deniedVolleys:0};
     // Display kEU and kEU/s. The game itself integrates unscaled energy units.
     const rateKeys={totalDraw:'draw',totalReactor:'reactor',totalRecovered:'recovered',totalSpill:'spill',totalWork:'work',totalBrake:'brakeWork',totalDrag:'dragLoss',totalGovernor:'governorLoss'};
 
@@ -60,14 +62,22 @@ const flightLab = (() => {
       if (g) fieldKick(s,g,p.gravity,dt,0,1,PHYS.c*.95);
       const gravityWork=(kineticEnergy(Math.hypot(s.vx,s.vy),p.mass)-kineticEnergy(speed,p.mass))/dt;
       const delivered=flightStep(s,st,stages[stage].throttle,dt,hull,p.mass);
+      let spent=0,fired=0,denied=0;
+      const attempt=(bolt,count)=>{
+        const cost=spendWeaponEnergy(s,st,w,bolt,count);
+        if(cost<0)denied++;else{spent+=cost;fired++;}
+      };
+      if(rate&&i*dt+1e-9>=nextRound){attempt(C?.only?C:null,C?.only?1:Math.max(1,w.count||1));nextRound+=1/rate;}
+      if(boltRate&&i*dt+1e-9>=nextBolt){attempt(C,1);nextBolt+=1/boltRate;}
       const ax=(s.vx-vx)/dt,ay=(s.vy-vy)/dt;
       frames.push({x,y,vx,vy,fuel,a,speed,ax,acc:Math.hypot(ax,ay),distance,stage,
         gx:gx*p.mass,gy:gy*p.mass,...s.forceTrace,
         kinetic:kineticEnergy(speed,p.mass)/1000,reservePct:100*fuel/st.fuel,
         drawRate:s.forceTrace.draw/1000,reactorRate:s.forceTrace.reactor/1000,
         recoveryRate:s.forceTrace.recovered/1000,workRate:s.forceTrace.work/1000,brakeRate:s.forceTrace.brakeWork/1000,
-        netRate:s.forceTrace.reservePower/1000,dragRate:s.forceTrace.dragLoss/1000,gravityRate:gravityWork/1000,
+        weaponRate:spent/dt/1000,netRate:(s.forceTrace.reservePower-spent/dt)/1000,dragRate:s.forceTrace.dragLoss/1000,gravityRate:gravityWork/1000,
         throttle:delivered*100,...totals});
+      totals.totalWeapon+=spent/1000;totals.firedVolleys+=fired;totals.deniedVolleys+=denied;
       for(const [totalKey,rateKey] of Object.entries(rateKeys))totals[totalKey]+=s.forceTrace[rateKey]*dt/1000;
       totals.totalGovernor+=s.forceTrace.overspeedLoss*dt/1000;
       totals.totalGravity+=gravityWork*dt/1000;
@@ -79,7 +89,7 @@ const flightLab = (() => {
     return sequence(input).map(({mode,start,end})=>{
       const a=frames[start], b=frames[end];
       return {mode, startSpeed:a.speed,endSpeed:b.speed,fuel:a.fuel-b.fuel,distance:b.distance-a.distance,
-        draw:b.totalDraw-a.totalDraw,reactor:b.totalReactor-a.totalReactor,recovered:b.totalRecovered-a.totalRecovered,spill:b.totalSpill-a.totalSpill};
+        draw:b.totalDraw-a.totalDraw,weapon:b.totalWeapon-a.totalWeapon,reactor:b.totalReactor-a.totalReactor,recovered:b.totalRecovered-a.totalRecovered,spill:b.totalSpill-a.totalSpill};
     });
   }
   function compare(h,p,mode) {

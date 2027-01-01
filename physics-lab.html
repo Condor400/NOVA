@@ -16,7 +16,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 @media(max-width:420px){.phase{grid-template-columns:16px minmax(85px,1fr) 64px repeat(3,35px);gap:3px}.phase button{padding:2px}.phase select,.phase input{padding:4px;font-size:13px}}
 @media(max-width:780px){main{grid-template-columns:1fr}body{padding:8px}section,aside{padding:10px}nav{gap:5px}select{max-width:100%}#params{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}}
 </style>
-<header><h1><b>NOVA</b> / Physics Lab</h1><small>2.0 · Flight, energy & projectiles</small></header>
+<header><h1><b>NOVA</b> / Physics Lab</h1><small>2.0 · Flight, energy & weapons</small></header>
 <nav><select id="hull" aria-label="Hull"></select>
 <select id="mode" aria-label="Maneuver"><option value="reverse">Flip and burn</option><option value="launch">Launch</option><option value="coast">Coast</option><option value="turn">Lateral burn</option><option value="well">Gravity flyby</option><option value="custom">Custom sequence</option></select>
 <button class="primary" id="play">Pause</button><button id="restart">Replay</button></nav>
@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 <div id="read"></div>
 <input type="range" min="0" max="720" value="0" id="time" aria-label="Scrub flight timeline">
 <div class="bar"><select id="metric" aria-label="Graph"><option value="vx">X velocity · px/s</option><option value="speed">Speed · px/s</option><option value="ax">X acceleration · px/s²</option><option value="acc">Net acceleration · px/s²</option><option value="fuel">Reserve · units</option><option value="reservePct">Reserve · %</option>
-<option value="kinetic">Kinetic energy · kEU</option><option value="force">Thrust force</option><option value="workRate">Mechanical power · kEU/s</option><option value="powerUse">Rated power use · %</option><option value="drawRate">Engine draw · kEU/s</option><option value="reactorRate">Reactor output · kEU/s</option><option value="recoveryRate">Brake recovery · kEU/s</option><option value="netRate">Net reserve flow · kEU/s</option><option value="dragRate">Drag loss · kEU/s</option><option value="gravityRate">Gravity work · kEU/s</option><option value="throttle">Delivered throttle · %</option></select><small>··· Stock　<b>━ Tuned</b></small></div>
+<option value="kinetic">Kinetic energy · kEU</option><option value="force">Thrust force</option><option value="workRate">Mechanical power · kEU/s</option><option value="powerUse">Rated power use · %</option><option value="drawRate">Engine draw · kEU/s</option><option value="reactorRate">Reactor output · kEU/s</option><option value="recoveryRate">Brake recovery · kEU/s</option><option value="totalWeapon">Weapon draw total · kEU</option><option value="netRate">Net reserve flow · kEU/s</option><option value="dragRate">Drag loss · kEU/s</option><option value="gravityRate">Gravity work · kEU/s</option><option value="throttle">Delivered throttle · %</option></select><small>··· Stock　<b>━ Tuned</b></small></div>
 <canvas id="plot" width="1200" height="300" aria-label="Comparison graph"></canvas>
 <div class="energy-panel">
 <div class="bar"><strong>Energy analyzer</strong><small>1 reserve unit = 18 kEU</small></div>
@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 <div id="energyRead" aria-live="off"></div>
 <table><thead><tr><th>Sequence energy · kEU</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="energyTotals"></tbody></table>
 </div>
-<table><thead><tr><th>Sequence phase</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="phaseResults"></tbody></table><p>Phase results show end speed, distance, net reserve used and energy draw/recovery. Negative reserve use means the reserve gained energy.</p>
+<table><thead><tr><th>Sequence phase</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="phaseResults"></tbody></table><p>Phase results show end speed, distance, net reserve used, propulsion draw/recovery and weapon draw. Negative reserve use means the reserve gained energy.</p>
 <table><thead><tr><th>Independent four-second trials</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="results"></tbody></table>
 <p>Independent benchmarks start with a full tank. A dash means the target was outside four seconds.</p>
 </section><aside>

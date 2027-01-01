@@ -7,6 +7,7 @@
     ['mass','Mass',.5,3,.01],['thrust','Thrust',50,400,5],['power','Power',3000,50000,100],
     ['topSpeed','Cruise · px/s',60,300,1],['drag','Drag',0,1,.01],['coastBrake','Coast brake',-1,2,.05],
     ['fuel','Reserve capacity',.5,10,.1],['fuelRegen','Reactor rating',.1,10,.1],['startingReserve','Starting reserve %',0,100,1],
+    ['roundRate','Gun volleys / s',0,8,.25],['boltRate','Signature bolts / s',0,3,.25],
     ['push','Forward ×',.5,2,.05],['fuelEfficiency','Fuel efficiency ×',.5,1.75,.01],['brakeSave','Brake fuel saving',0,.9,.01],['regen','Brake recovery',0,.5,.01],
     ['turn','Lateral ×',.5,2.5,.01],['reverse','Reverse ×',.5,3,.01],['gravity','Field · px/s²',0,500,5]];
   let h,base,p,runs,index=0,playing=true,start=0,dirty=true,rows;
@@ -80,11 +81,11 @@
   function refresh(){
     runs=[base,p].map(settings=>flightLab.compare(h,settings,phases));bounds={};
     $('results').innerHTML=names.map((name,i)=>'<tr><td>'+name+'</td><td>'+runs[0].metrics[i]+'</td><td>'+runs[1].metrics[i]+'</td></tr>').join('');
-    const fmt=q=>q.endSpeed.toFixed(1)+' px/s<span>'+q.distance.toFixed(0)+' px · '+q.fuel.toFixed(2)+' reserve</span><span>Draw '+q.draw.toFixed(1)+' / Rec '+q.recovered.toFixed(1)+' kEU</span>';
+    const fmt=q=>q.endSpeed.toFixed(1)+' px/s<span>'+q.distance.toFixed(0)+' px · '+q.fuel.toFixed(2)+' reserve</span><span>Draw '+q.draw.toFixed(1)+' / Rec '+q.recovered.toFixed(1)+' kEU</span><span>Weapons '+q.weapon.toFixed(1)+' kEU</span>';
     $('phaseResults').innerHTML=phases.map((q,i)=>'<tr><td>'+flightLab.labels[q.mode]+'<span>'+q.seconds.toFixed(1)+' s</span></td><td>'+fmt(runs[0].phases[i])+'</td><td>'+fmt(runs[1].phases[i])+'</td></tr>').join('');
-    const keys=[['Engine draw','totalDraw'],['Reactor generated','totalReactor'],['Brake recovered','totalRecovered'],['Unused surplus','totalSpill'],['Positive engine work','totalWork'],['Drag losses','totalDrag'],['Governor losses','totalGovernor'],['Gravity work','totalGravity']];
+    const keys=[['Engine draw','totalDraw'],['Weapon draw','totalWeapon'],['Reactor generated','totalReactor'],['Brake recovered','totalRecovered'],['Unused surplus','totalSpill'],['Positive engine work','totalWork'],['Drag losses','totalDrag'],['Governor losses','totalGovernor'],['Gravity work','totalGravity']];
     $('energyTotals').innerHTML=keys.map(([label,key])=>'<tr><td>'+label+'</td>'+runs.map(r=>'<td>'+r.frames.at(-1)[key].toFixed(2)+'</td>').join('')+'</tr>').join('');
-    $('note').textContent='Reactor output falls as demanded engine force rises. Fuel efficiency scales conversion efficiency, brake saving reduces impulse overhead, and regeneration recovers only engine-removed kinetic energy.';
+    $('note').textContent='Reactor output falls as demanded engine force rises. Fuel efficiency scales conversion efficiency, brake saving reduces impulse overhead, and regeneration recovers only engine-removed kinetic energy. Weapon rates are requested volleys per second, ignoring hit-loading and shot slots; denied volleys are counted, not queued.';
     dirty=false;
   }
   function line(c,x,y,u,v,color,width=1){
@@ -105,7 +106,7 @@
     phaseNodes.forEach((node,i)=>node.className=i===f.stage?'phase current':'phase');
     $('read').textContent=(index/120).toFixed(2)+' s · '+flightLab.labels[phases[f.stage].mode]+'　'+f.speed.toFixed(1)+' px/s　'+f.acc.toFixed(1)+' px/s²　Reserve '+f.reservePct.toFixed(1)+'%';
     $('reserveFill').style.width=f.reservePct+'%';
-    $('energyRead').innerHTML=[['Reserve',f.fuel.toFixed(2)+' / '+p.fuel.toFixed(2)],['Kinetic energy',f.kinetic.toFixed(2)+' kEU'],['Engine draw',f.drawRate.toFixed(2)+' kEU/s'],['Reactor',f.reactorRate.toFixed(2)+' kEU/s'],['Brake recovery',f.recoveryRate.toFixed(2)+' kEU/s'],['Net reserve flow',f.netRate.toFixed(2)+' kEU/s'],['Power use',f.powerUse.toFixed(1)+'%'],['Delivered throttle',f.throttle.toFixed(0)+'%'+(f.dry?' · reserve limited':'')]].map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
+    $('energyRead').innerHTML=[['Reserve',f.fuel.toFixed(2)+' / '+p.fuel.toFixed(2)],['Kinetic energy',f.kinetic.toFixed(2)+' kEU'],['Engine draw',f.drawRate.toFixed(2)+' kEU/s'],['Reactor',f.reactorRate.toFixed(2)+' kEU/s'],['Weapon draw',f.totalWeapon.toFixed(2)+' kEU'],['Volleys fired / denied',f.firedVolleys+' / '+f.deniedVolleys],['Brake recovery',f.recoveryRate.toFixed(2)+' kEU/s'],['Net reserve flow',f.netRate.toFixed(2)+' kEU/s'],['Power use',f.powerUse.toFixed(1)+'%'],['Delivered throttle',f.throttle.toFixed(0)+'%'+(f.dry?' · reserve limited':'')]].map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
     sky.clearRect(0,0,600,300);
     for(let x=0;x<600;x+=25)for(let y=0;y<300;y+=25){sky.fillStyle='#24374e';sky.fillRect(x,y,2,2)}
     if(phases[f.stage].mode==='well'){

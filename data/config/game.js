@@ -102,6 +102,7 @@ Object.assign(NOVA_CONFIG, {
 			maxEfficiency: .95,
 			reactorIdle: .42,    // share of the existing fuelRegen rating at zero engine load
 			reactorLoaded: .075, // share at full engine load
+			weapons: { on: true, roundCost: 1200, boltCost: 4800, speedWeight: .5, damageWeight: .15, reserveFloor: .1, overdriveMul: .65, retry: .12 },
 		},
 		profiles: {
 			light: { push: 1, turn: 1.35, reverse: 1.75 },

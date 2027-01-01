@@ -482,7 +482,7 @@ function statPath(g, offered, side) {
   runSt.pt.push([runSt.r, ...one(g), side || "", (offered || []).map(o => one(o).join(":"))]);
 }
 function statDepotVisit() { if (runSt) runSt.dvis++; }
-// fuel: burned (secs of full throttle), secs flown with a dry tank, and whether the tank just ran dry
+// reserve: gross propulsion + weapon draw (legacy tank units), dry seconds, depletion count
 function statFuel(burn, drySecs, ranDry) { if (runSt) { runSt.fu[0] += burn; runSt.fu[1] += drySecs; if (ranDry) runSt.fu[2]++; } }
 function statDepot(id, cost) { if (runSt && runSt.dp.length < 200) runSt.dp.push([id, cost | 0, runSt.r]); }
 function statDepotParts() { if (runSt) runSt.dg = depotParts.map(r => r.slice()); }

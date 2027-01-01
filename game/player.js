@@ -74,7 +74,7 @@ function newShip() {
   return { ...launchSpot(), vx: 0, vy: 0, a: 0, thrust: 0, inv: INVULN_TIME, warping: 0, alive: true,
     fuel: S().fuel, fuelWait: 0, dry: false, draft: 0 };                // every new ship starts with a full tank
 }
-// ---------- fuel (CFG.fuel) ----------
+// ---------- legacy fuel and shared energy reserve (CFG.fuel, PHYS.energy) ----------
 // Throttle above cruise burns the tank; at or below cruise it refills (fastest when
 // coasting). Run it dry and the throttle is held at cruise until the tank is back to
 // `restart` full, so you can always steer and limp along, just not at full burn.
@@ -201,7 +201,9 @@ function updateSpeedShield(s, dt) {
   popup(s.x, s.y - 12, "SHIELD RECHARGED"); sfx.orbiter();
 }
 function updateShip(dt) {
-  const s = ship;
+  const s = ship, before=s.energyLast??s.fuel;
+  s.weaponBlocked=Math.max(0,(s.weaponBlocked||0)-dt);
+  s.energyRecover=0;
   if (lastLightTimer > 0) lastLightTimer = Math.max(0, lastLightTimer - dt);
   if (useWait > 0) {
     useWait = Math.max(0, useWait - dt);
@@ -212,6 +214,7 @@ function updateShip(dt) {
   if (abOver && abOver.wait > 0) abOver.wait -= dt * (abOver.A.boltRate || 1) * rapid;   // only Overdrive's free volleys use a timer
   if (s.warping > 0) {
     boltAsk = 0;
+    s.energyFlow=0;s.energyLast=s.fuel;
     s.warping -= dt;
     const t = s.warpTo;                                // jumping beside an enemy: land where it is now, not where it was
     if (t && (t.o === boss ? boss : t.o.dead !== true && (raiders.includes(t.o) || flitters.includes(t.o)))) { s.x = wrapX(t.o.x + t.dx); s.y = wrapY(t.o.y + t.dy); }
@@ -229,6 +232,10 @@ function updateShip(dt) {
   fireTimer -= dt * rapid;
   if (touchFireHeld() && fireTimer <= 0 && !paths) fire();   // no shooting while the gates are open
   updateBolts(dt);
+  // Smooth the actual net reserve change, including impulse weapon debits.
+  const flow=dt>0?(s.fuel-before)/dt:0;
+  s.energyFlow=(s.energyFlow||0)+(flow-(s.energyFlow||0))*(1-Math.exp(-dt/.22));
+  s.energyLast=s.fuel;
 }
 // the main gun: the ship's weapon (CFG.weapons) shaped by its stats
 // Where its rounds leave: every "N" pixel of the sprite (data/sprites.js), and the guns of the mounts fitted (gunAt in
@@ -333,9 +340,12 @@ function updateBolts(dt) {
   if (boltWait > 0) boltWait -= dt;
   if (!boltAsk || boltWait > 0) return;
   if (paths || abOver || !sigLoaded()) { boltAsk = 0; return; }
-  boltAsk--; boltWait = boltLaunchGap(hullNow());
-  gunVolley++;
-  launchBolts(gunWeapon(), [sigStack() > 1 ? rackNext : -1]);
+  boltAsk--;
+  // One failed request is rejected, never consumes a loaded bolt or fires later unexpectedly.
+  if(!launchBolts(gunWeapon(),[sigStack()>1?rackNext:-1],false,true)){
+    boltWait=PHYS.energy.weapons.retry;return;
+  }
+  boltWait=boltLaunchGap(hullNow());
   rackNext = (rackNext + 1) % sigStack(); boltSeen--;
   sigMeter = Math.max(0, Math.min(sigMeter, sigNeed() * sigStack()) - sigNeed());   // part of a hit left over counts for the next one
 }
@@ -344,8 +354,19 @@ const kineticReady = C => !!C && !!C.kinetic && shipSpeed() >= C.kinetic.speed;
 // bolt C with its kinetic numbers in place of its own
 const kineticBolt = C => { const { splash, push, pushReach, fx } = C.kinetic; return { ...C, splash, push, pushReach, fx, kin: 1 }; };
 // gun w's signature bolt from each of these racks at once
-function launchBolts(w, racks) {
+function payGunEnergy(w,C,count,overdrive=false) {
+  const spent=spendWeaponEnergy(ship,S(),w,C,count,overdrive);
+  if(spent<0){ship.weaponBlocked=.35;return false;}
+  if(spent>0){
+    statFuel(spent/PHYS.regenRef,0,false);
+    statAdd("weaponEnergy",spent/PHYS.regenRef);
+  }
+  return true;
+}
+function launchBolts(w, racks, overdrive=false, newVolley=false) {
   const s = ship, C = kineticReady(w.charged) ? kineticBolt(w.charged) : w.charged;
+  if(!payGunEnergy(w,C,racks.length,overdrive))return false;
+  if(newVolley)gunVolley++;
   for (const k of racks) {
     const q = rackAt(s, k);
     gunShot(w, C, q.x, q.y, s.a);
@@ -353,6 +374,7 @@ function launchBolts(w, racks) {
     if (!sigLaunch(shots[shots.length - 1], s)) explode(q.x, q.y, C.burst || "#ffffff", 4, 30);
   }
   playSound(C.sound); flySound(C.flySound);
+  return true;
 }
 // Overdrive's free volleys retain their own cadence; this never gates normal bolt loading.
 const overdriveBoltGap = (C, st) => (C.overdriveGap || 0) * st.boltRearm * st.fireGap / STAT_DEFS.fireGap.base;
@@ -386,8 +408,12 @@ function fire() {
   const C = w.charged, only = !!C && !!C.only;   // only: a gun of nothing but signature bolts (NOVA LAUNCHER)
   const flying = bolts => new Set(shots.filter(x => !x.o && !!x.c === bolts).map(x => x.vol)).size;
   if (flying(only) >= room + (only ? 0 : w.room | 0)) return;
+  const count=Math.max(1,w.count||1);
+  if(!only&&!payGunEnergy(w,null,count)){
+    fireTimer=PHYS.energy.weapons.retry;return;
+  }
   fireTimer = st.fireGap * (w.gapMul || 1) * (abOver ? abOver.A.gapMul || 1 : 1);
-  gunVolley++;
+  if(!only)gunVolley++;
   const bolt = C && (only || abOver && abOver.wait <= 0) && (only || flying(true) < room);
   if (!only) {
     // where a round leaves: the sprite's gun muzzles in turn (b80), else the nose (TWIN LASER: left and right of it in turn)
@@ -402,9 +428,13 @@ function fire() {
   }
   if (bolt) {
     const both = abOver && abOver.A.bothWings;         // OVERDRIVE: a bolt from each wing at once
-    launchBolts(w, both ? [rackNext, rackNext ^ 1] : [rackNext]);
-    if (!both) rackNext = (rackNext + 1) % wingRacks().length;
-    if (abOver) abOver.wait = overdriveBoltGap(C, st);   // free bolts don't touch the stored hits or boltWait
+    if(launchBolts(w,both?[rackNext,rackNext^1]:[rackNext],!!abOver,only)){
+      if (!both) rackNext = (rackNext + 1) % wingRacks().length;
+      if (abOver) abOver.wait = overdriveBoltGap(C, st);
+    }else{
+      if(only)fireTimer=PHYS.energy.weapons.retry;
+      if(abOver)abOver.wait=PHYS.energy.weapons.retry;
+    }   // free bolts don't touch the stored hits or boltWait
   }
 }
 // Warp (the WARP ability, A = its config entry): jump beside an enemy and land with a mini nova.

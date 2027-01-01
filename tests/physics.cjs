@@ -61,15 +61,47 @@ vm.runInContext(`{
   close(maxShotSpeed(),800);
   shots=[];eshots=[];
 
+  // Actual fire paths must charge once per volley, not per visual preview.
   for(const hull of SHIPS){
     startTestFlight(hull);
-    const w=gunWeapon();
+    const w=gunWeapon(), spec=S(), floor=spec.fuel*PHYS.energy.weapons.reserveFloor;
+    const C0=w.charged?.only?w.charged:null, n=C0?1:Math.max(1,w.count||1);
+    const expected=weaponEnergyCost(spec,w,C0,n);
+    const before=ship.fuel, statBefore=runSt.fu[0];
+    shots=[];fire();
+    assert.equal(shots.length,n);
+    close((before-ship.fuel)*PHYS.regenRef,expected);
+    close((runSt.fu[0]-statBefore)*PHYS.regenRef,expected);
+    shots=[];ship.fuel=floor;
+    fire();assert.equal(shots.length,0);close(ship.fuel,floor);
+    assert(ship.weaponBlocked>0);
+    if(w.charged&&!w.charged.only){
+      const beforeMeter=sigMeter, beforeRack=rackNext;
+      boltAsk=1;boltWait=0;updateBolts(1/120);
+      assert.equal(shots.length,0);close(sigMeter,beforeMeter);assert.equal(rackNext,beforeRack);
+      ship.fuel=spec.fuel;boltAsk=1;boltWait=0;
+      const cost=weaponEnergyCost(spec,w,w.charged);
+      updateBolts(1/120);assert.equal(shots.length,1);
+      close((spec.fuel-ship.fuel)*PHYS.regenRef,cost);
+      assert(sigMeter<beforeMeter);
+    }
+    ship.fuel=spec.fuel;shots=[];
+    PHYS.energy.weapons.on=false;
+    fire();close(ship.fuel,spec.fuel);assert(shots.length>0);
+    PHYS.energy.weapons.on=true;shots=[];
     for(const C of [null,w.charged].filter((c,i)=>!i||c)){
       ship.vx=300; ship.vy=0;
-      gunShot(w,C,5,5,Math.PI/2);
+      const previewFuel=ship.fuel;gunShot(w,C,5,5,Math.PI/2);close(ship.fuel,previewFuel);
       const shot=shots.at(-1);
       assert(shot.vx>300 && Number.isFinite(shot.life) && shot.life>0);
     }
+    const savedTouchInit=touchInit;let touchConfig;
+    try{touchInit=cfg=>{touchConfig=cfg;};novaTouchInit();}
+    finally{touchInit=savedTouchInit;}
+    ship.weaponBlocked=.2;
+    const hud=touchConfig.fuel();
+    assert(hud.energy&&hud.blocked&&hud.status==="WPN");
+    assert.equal(hud.floor,PHYS.energy.weapons.reserveFloor);
     for(let i=0;i<120;i++){ frameNo++; update(1/60); }
     assert(Number.isFinite(ship.x+ship.y+ship.vx+ship.vy));
     endTestFlight();

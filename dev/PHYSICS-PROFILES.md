@@ -1,4 +1,4 @@
-# NOVA Physics 2.0 fleet profiles (balance 259)
+# NOVA Physics 2.0 fleet profiles (balance 260)
 
 Each existing ship has an archetype, base mass, propulsion stats and directional sail profile in data/config/ships.js. IDs, weapons, rotation stats, slots, unlocks and progression classes remain unchanged.
 
@@ -25,3 +25,9 @@ Normal guns and signature bolts share the same moving-muzzle launch calculation.
 Enable Settings > Developer Menu, then Developer > PHYS. DRIVE, SAIL and TANK edit selected hull raw flight bases; WORLD, POWER, FIELD and SHOTS edit global simulation settings. Existing TUNE > gun pages expose speed/life scaling, homing, gravity resistance and the MOT/BMOT pages for normal and charged shot inheritance, drag multiplier and lifetime cap. Edits use existing localStorage tuning diffs, are marked on run records, and can be copied or reset. Global physics changes take effect at the next simulation step; launch-only gun settings affect newly fired projectiles. The standalone Lab also includes an independent projectile preview. Per-event field shapes and authored enemy and ability speed values remain in their config files.
 
 Additional headless checks: node tests/tune-physics.cjs.
+
+## Shared weapon energy (260)
+
+Normal rounds and signature bolts debit the same reserve after propulsion. Prices are authored energy units per emitted projectile (1,200 round, 4,800 bolt by default) scaled by muzzle-speed squared contribution, damage, and weapon energyMul. Speed inheritance does not affect the price. Multi-round volleys are atomic; failed attempts neither spawn projectiles nor spend energy nor consume signature loading. Overdrive bolts use an adjustable discount and still do not consume stored hits. The default 10% reserve floor applies only to weapons, not propulsion. Existing abilities and ally/orbiter launches are unchanged. A separately tunable capacitor is deferred; signature loading continues to use its hit-based meter. Weapon demand is included in gross reserve draw and additionally recorded in run counters.
+
+PHYS > GUNS exposes the weapon energy model, costs, scaling, minimum flight reserve, Overdrive multiplier and retry time. TUNE > MOT/BMOT exposes each gun's energy price multiplier. The HUD shows NRG %, a reserve floor mark, CHG/REC/USE/LIM/WPN status and a brief amber FIRE warning on denied attempts; legacy fuel mode retains FUEL. The Lab simulates requested weapon volleys at independently adjustable rates during propulsion stages; it reports spend, fired, denied and reserve effects. It does not simulate hit-loading, on-screen caps, combat or Overdrive.

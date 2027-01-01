@@ -78,6 +78,10 @@ vm.runInContext(`{
      assert(Math.abs(b.kinetic-a.kinetic-(b.totalWork-b.totalBrake-b.totalDrag-b.totalGovernor+b.totalGravity))<1e-6);
    }
  }
+ const shooting=flightLab.run(h,{...p,roundRate:8,startingReserve:20,fuelRegen:.1},'launch');
+ const aa=shooting[0],bb=shooting.at(-1);
+ assert(bb.totalWeapon>0 && bb.firedVolleys>0 && bb.deniedVolleys>0);
+ assert(Math.abs((bb.fuel-aa.fuel)*PHYS.regenRef/1000-(bb.totalReactor+bb.totalRecovered-bb.totalDraw-bb.totalWeapon-bb.totalSpill))<1e-6);
  const phases=[{mode:'launch',seconds:2},{mode:'coast',seconds:2},{mode:'reverse',seconds:2},{mode:'turn',seconds:1},{mode:'well',seconds:1},{mode:'coast',seconds:1}];
  const combined=flightLab.run(h,p,phases), prefix=flightLab.run(h,p,phases.slice(0,1));
  assert.equal(combined.length,1081);
@@ -133,5 +137,6 @@ assert(nodes.results.innerHTML.includes('0.750 s'));
 assert(nodes.fleet.innerHTML.includes('DRIFTER'));
 assert(nodes.energyRead.innerHTML.includes('Reactor'));
 assert(nodes.energyTotals.innerHTML.includes('Brake recovered'));
+assert(nodes.energyTotals.innerHTML.includes('Weapon draw'));
 assert(nodes.shotRead.textContent.includes('World launch'));
 console.log('Lab checks passed');
