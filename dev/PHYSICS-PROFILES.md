@@ -1,4 +1,4 @@
-# NOVA Physics 2.0 fleet profiles (balance 260)
+# NOVA Physics 2.0 fleet profiles (balance 261)
 
 Each existing ship has an archetype, base mass, propulsion stats and directional sail profile in data/config/ships.js. IDs, weapons, rotation stats, slots, unlocks and progression classes remain unchanged.
 
@@ -31,3 +31,8 @@ Additional headless checks: node tests/tune-physics.cjs.
 Normal rounds and signature bolts debit the same reserve after propulsion. Prices are authored energy units per emitted projectile (1,200 round, 4,800 bolt by default) scaled by muzzle-speed squared contribution, damage, and weapon energyMul. Speed inheritance does not affect the price. Multi-round volleys are atomic; failed attempts neither spawn projectiles nor spend energy nor consume signature loading. Overdrive bolts use an adjustable discount and still do not consume stored hits. The default 10% reserve floor applies only to weapons, not propulsion. Existing abilities and ally/orbiter launches are unchanged. A separately tunable capacitor is deferred; signature loading continues to use its hit-based meter. Weapon demand is included in gross reserve draw and additionally recorded in run counters.
 
 PHYS > GUNS exposes the weapon energy model, costs, scaling, minimum flight reserve, Overdrive multiplier and retry time. TUNE > MOT/BMOT exposes each gun's energy price multiplier. The HUD shows NRG %, a reserve floor mark, CHG/REC/USE/LIM/WPN status and a brief amber FIRE warning on denied attempts; legacy fuel mode retains FUEL. The Lab simulates requested weapon volleys at independently adjustable rates during propulsion stages; it reports spend, fired, denied and reserve effects. It does not simulate hit-loading, on-screen caps, combat or Overdrive.
+
+
+## Weapon energy balance (261)
+
+Base round draw rises from 1,200 to 4,000 EU (3.33x); signature draw from 4,800 to 10,000 EU (2.08x). All existing main gun and signature definitions inherit this rebalance. Prices are calibrated against the latest base reserve of 3 units (54 kEU), higher muzzle speeds and stronger signature bolt damage. Speed/damage scaling, the 10% propulsion protection, and reactor/engine constants are unchanged. Stock full-reserve affordability is checked across all gun/hull combinations. Sustained maneuvering and firing now produces earlier weapon denials; coasting can still support regular fire because the reactor recharges continuously. The Lab and gun tuner display the actual per-volley prices. Abilities, allies and orbiters are not connected to this budget.

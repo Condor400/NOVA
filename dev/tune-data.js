@@ -180,12 +180,12 @@ TUNE_GUN_SETS.push(["MOT",false,[
   tuneGunVal("inherit","inheritance",.05,0,1,1,"SHARE OF SHIP VELOCITY"),
   tuneGunVal("dragMul","drag x",.1,0,5,1,"MULTIPLIES GLOBAL SHOT DRAG"),
   tuneGunVal("maxLife","life cap",.1,.1,12,CFG.physics.maxShotLife,"MAX SECONDS BEFORE EDGE RULE"),
-  tuneGunVal("energyMul","energy x",.05,0,5,1,"ROUND ENERGY PRICE X")
+  tuneGunVal("energyMul","energy x",.05,0,5,1,(w,h,st)=>devNum(weaponEnergyCost(st,w,null,Math.max(1,w.count||1))/1000)+" KEU / VOLLEY")
 ]],["BMOT",true,[
   tuneGunVal("charged.inherit","inheritance",.05,0,1,tuneOf("inherit"),"SHARE OF SHIP VELOCITY"),
   tuneGunVal("charged.dragMul","drag x",.1,0,5,tuneOf("dragMul"),"MULTIPLIES GLOBAL SHOT DRAG"),
   tuneGunVal("charged.maxLife","life cap",.1,.1,12,tuneOf("maxLife"),"MAX SECONDS BEFORE EDGE RULE"),
-  tuneGunVal("charged.energyMul","energy x",.05,0,5,1,"SIGNATURE ENERGY PRICE X")
+  tuneGunVal("charged.energyMul","energy x",.05,0,5,1,(w,h,st)=>devNum(weaponEnergyCost(st,w,w.charged)/1000)+" KEU / BOLT")
 ]]);
 const TUNE_GUN_PAGES = TUNE_GUN_SETS.map(([name, bolt, vals]) => ({ name, bolt, vals }));
 const tuneGunAllRows = (w, p) => w.charged ? p.vals : p.bolt ? [] : p.vals.filter(v => !v.bolt);

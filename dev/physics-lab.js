@@ -85,6 +85,10 @@
     $('phaseResults').innerHTML=phases.map((q,i)=>'<tr><td>'+flightLab.labels[q.mode]+'<span>'+q.seconds.toFixed(1)+' s</span></td><td>'+fmt(runs[0].phases[i])+'</td><td>'+fmt(runs[1].phases[i])+'</td></tr>').join('');
     const keys=[['Engine draw','totalDraw'],['Weapon draw','totalWeapon'],['Reactor generated','totalReactor'],['Brake recovered','totalRecovered'],['Unused surplus','totalSpill'],['Positive engine work','totalWork'],['Drag losses','totalDrag'],['Governor losses','totalGovernor'],['Gravity work','totalGravity']];
     $('energyTotals').innerHTML=keys.map(([label,key])=>'<tr><td>'+label+'</td>'+runs.map(r=>'<td>'+r.frames.at(-1)[key].toFixed(2)+'</td>').join('')+'</tr>').join('');
+    const fit=fitClean({},h.id),w=shipGun(h,fit), st={...computeStats({ship:h,fit}),...p}, C=w.charged;
+    const quote=(cost)=> (cost/1000).toFixed(1)+' kEU ('+(100*cost/(st.fuel*PHYS.regenRef)).toFixed(1)+'% of reserve)';
+    $('weaponQuote').textContent=(C?.only?'Gun bolt':'Gun volley')+': '+quote(weaponEnergyCost(st,w,C?.only?C:null,C?.only?1:Math.max(1,w.count||1)))+
+      (C&&!C.only?' · Signature: '+quote(weaponEnergyCost(st,w,C)):'')+' · Flight reserve '+Math.round(PHYS.energy.weapons.reserveFloor*100)+'%';
     $('note').textContent='Reactor output falls as demanded engine force rises. Fuel efficiency scales conversion efficiency, brake saving reduces impulse overhead, and regeneration recovers only engine-removed kinetic energy. Weapon rates are requested volleys per second, ignoring hit-loading and shot slots; denied volleys are counted, not queued.';
     dirty=false;
   }

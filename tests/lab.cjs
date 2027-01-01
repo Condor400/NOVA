@@ -78,6 +78,28 @@ vm.runInContext(`{
      assert(Math.abs(b.kinetic-a.kinetic-(b.totalWork-b.totalBrake-b.totalDrag-b.totalGovernor+b.totalGravity))<1e-6);
    }
  }
+ // New balance: every stock gun, including the unused standalone launcher,
+ // can fire from a full reserve; even on a high-damage stock hull.
+ const E=PHYS.energy.weapons;
+ assert.equal(E.roundCost,4000);assert.equal(E.boltCost,10000);
+ for(const hull of SHIPS){
+   const fit=fitClean({},hull.id), st=computeStats({ship:hull,fit});
+   for(const w of Object.values(WEAPONS)){
+     const cap=st.fuel*PHYS.regenRef*(1-E.reserveFloor);
+     if(!w.charged?.only)assert(weaponEnergyCost(st,w,null,Math.max(1,w.count||1))<=cap);
+     if(w.charged)assert(weaponEnergyCost(st,w,w.charged)<=cap);
+   }
+ }
+ const combat=[{mode:'launch',seconds:4},{mode:'reverse',seconds:4},{mode:'coast',seconds:3}];
+ const rate=1/(computeStats({ship:h,fit:fitClean({},h.id)}).fireGap*shipGun(h,fitClean({},h.id)).gapMul);
+ const heavy=flightLab.run(h,{...p,roundRate:rate,boltRate:.5},combat);
+ const prices=[E.roundCost,E.boltCost];
+ E.roundCost=1200;E.boltCost=4800;
+ const cheap=flightLab.run(h,{...p,roundRate:rate,boltRate:.5},combat);
+ [E.roundCost,E.boltCost]=prices;
+ assert(heavy.at(-1).deniedVolleys>cheap.at(-1).deniedVolleys);
+ assert(heavy.at(-1).firedVolleys<cheap.at(-1).firedVolleys);
+ assert(heavy.at(-1).totalWeapon>cheap.at(-1).totalWeapon);
  const shooting=flightLab.run(h,{...p,roundRate:8,startingReserve:20,fuelRegen:.1},'launch');
  const aa=shooting[0],bb=shooting.at(-1);
  assert(bb.totalWeapon>0 && bb.firedVolleys>0 && bb.deniedVolleys>0);
@@ -133,10 +155,11 @@ assert(nodes.phaseResults.innerHTML.includes('Forward burn'));
 nodes.time.value=1100;nodes.time.oninput();tick(performance.now());
 assert(nodes.read.textContent.includes('Coast'));
 nodes.hull.value='1';nodes.hull.onchange();listeners.change();tick(performance.now());
-assert(nodes.results.innerHTML.includes('0.750 s'));
+assert(nodes.results.innerHTML.includes('0.742 s'));
 assert(nodes.fleet.innerHTML.includes('DRIFTER'));
 assert(nodes.energyRead.innerHTML.includes('Reactor'));
 assert(nodes.energyTotals.innerHTML.includes('Brake recovered'));
 assert(nodes.energyTotals.innerHTML.includes('Weapon draw'));
+assert(nodes.weaponQuote.textContent.includes('kEU'));
 assert(nodes.shotRead.textContent.includes('World launch'));
 console.log('Lab checks passed');
