@@ -22,31 +22,33 @@ function dmgRun(w, st, at, over, bolts) {
   const hits = t <= life, bHits = !!C && (!!C.toEdge || bt <= bLife);          // a toEdge bolt flies on to the edge of the field
   const dmg = st.damage + bonus(t), bDmg = C ? st.damage + (C.dmg | 0) + st.boltDamage + bonus(bt, at.heavy && !(at.ship && at.ship.boltHeavy === false)) : 0;
   const gap = st.fireGap * (w.gapMul || 1) * (A.gapMul || 1), room = st.shots + (A.extraShots || 0), n = only ? 0 : Math.max(1, w.count || 1);
-  const rearm = C ? (C.rearm || 0) * st.boltRearm * st.fireGap / STAT_DEFS.fireGap.base : 0;
-  const need = C ? Math.max(1, Math.round((C.rearm || 0) / (STAT_DEFS.fireGap.base * (w.gapMul || 1)) * CFG.sigMeter.share)) * st.boltRearm : 0;
-  const stack = at.ship && at.ship.bolts || CFG.sigMeter.stack;                          // bolts are launched as soon as they load
-  let fireT = 0, wingT = 0, meter = 0, rounds = 0, sent = 0, held = 0, frames = 0, sum = 0, bSum = 0, air = [], bAir = [];
+  const overGap = C ? overdriveBoltGap(C, st) : 0;
+  const need = C ? boltHitsNeeded(w, st) : 0;
+  const stack = at.ship ? boltStack(at.ship) : CFG.sigMeter.stack;   // launch stored bolts as soon as their hit requirement and launch gap allow
+  const launchGap = boltLaunchGap(at.ship);
+  let fireT = 0, boltT = 0, overT = 0, meter = 0, rounds = 0, sent = 0, held = 0, frames = 0, sum = 0, bSum = 0, air = [], bAir = [];
   for (let f = 0; f < DMG_SECS / DMG_DT; f++) {
     const now = f * DMG_DT, count = now >= DMG_WARM;
     if (count) frames++;
-    air = air.filter(end => { if (end > now) return true; if (hits) { for (let i = 0; i < n && meter < need * stack - 1e-6; i++) meter++; if (count) sum += dmg * n; } return false; });
+    air = air.filter(end => { if (end > now) return true; if (hits) { meter = Math.min(need * stack, meter + n); if (count) sum += dmg * n; } return false; });
     bAir = bAir.filter(b => { if (b.end > now) return true; if (bHits && count) bSum += bDmg * b.n; return false; });
-    if (wingT > 0) wingT -= DMG_DT * (A.boltRate || 1);
-    if (bolts && C && !only && !over && meter >= need - 1e-6 && wingT <= (stack - 1) * rearm + 1e-6) {
+    if (boltT > 0) boltT -= DMG_DT;
+    if (overT > 0) overT -= DMG_DT * (A.boltRate || 1);
+    if (bolts && C && !only && !over && meter >= need - 1e-6 && boltT <= 0) {
       bAir.push({ end: now + (bHits ? bt : bLife), n: 1 });
-      wingT = Math.max(0, wingT) + rearm; meter = Math.max(0, meter - need);
+      boltT = launchGap; meter = Math.max(0, meter - need);
       if (count) sent++;
     }
     fireT -= DMG_DT;
     if (fireT > 0) continue;
     if ((only ? bAir : air).length >= room + (only ? 0 : w.room | 0)) { if (count) held++; continue; }
     fireT = gap;
-    const bolt = bolts && C && (only || wingT <= 0 && over && bAir.length < room);
+    const bolt = bolts && C && (only || overT <= 0 && over && bAir.length < room);
     if (!only) { air.push(now + (hits ? t : life)); if (count) rounds += n; }
     if (!bolt) continue;
     const k = A.bothWings ? 2 : 1;
     bAir.push({ end: now + (bHits ? bt : bLife), n: k });
-    wingT = rearm;
+    if (over) overT = overGap;
     if (count) sent += k;
   }
   const secs = DMG_SECS - DMG_WARM;
