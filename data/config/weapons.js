@@ -110,7 +110,8 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyHotRound",
 				fx: "hotRound",
 				burst: "#ffb43a",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -137,7 +138,8 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyOverRail",
 				fx: "overRail",
 				burst: "#62eaff",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -165,7 +167,8 @@ Object.assign(NOVA_CONFIG, {
 				sound: "novaBolt",
 				fx: "novaBolt",
 				burst: "#b48cff",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -195,7 +198,8 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyMagnetar",
 				fx: "magnetar",
 				burst: "#e09aff",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -227,7 +231,8 @@ Object.assign(NOVA_CONFIG, {
 				sound: "novaCannonGravity3",
 				fx: "novaBolt",
 				burst: "#b48cff",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -286,7 +291,8 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flySkylark2",
 				fx: "skylark",
 				burst: "#5dffb8",
-				rearm: 4,
+				rearmHits: 8,
+				overdriveGap: 4,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 2,
@@ -312,7 +318,8 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyThunderbird",
 				fx: "thunderbird",
 				burst: "#ffc24a",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -342,7 +349,8 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyCollapse",
 				fx: "collapse",
 				burst: "#d58cff",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -370,7 +378,8 @@ Object.assign(NOVA_CONFIG, {
 				flySound: "flyCoreDrill",
 				fx: "coreDrill",
 				burst: "#ffcf5a",
-				rearm: 2,
+				rearmHits: 3,
+				overdriveGap: 2,
 				speedMul: 1,
 				lifeMul: 1,
 				dmg: 1,
@@ -403,12 +412,12 @@ Object.assign(NOVA_CONFIG, {
 
 	// SIGNATURE METER: rounds from the ship's own gun that hit an alien or a boss fill it, and a full one loads a signature bolt.
 	// Loaded bolts hang under the wings, or a single one under the frame, until you flick your thumb down on FIRE (controls.flick): one flick, one bolt.
-	//   share  the hits it takes, as a share of the rounds the gun fires in its charged.rearm seconds (rounded, at least 1).
-	//          Lower = fewer hits a bolt. Bolts never load faster than one per rearm, whatever this is.
+	// Each weapon's charged.rearmHits is the base hits per bolt, multiplied by the ship's boltRearm stat.
+	// Loading has no time limit. charged.overdriveGap controls free volleys during Overdrive only.
 	//   stack  bolts a ship can save up (ships[].bolts sets it for one ship)
 	//   gap    least seconds between two launches (ships[].boltGap sets it for one ship)
 	// OVERDRIVE sends bolts by itself while FIRE is held, and leaves the saved ones where they are.
-	sigMeter: { share: 1, stack: 1, gap: 0.35 },
+	sigMeter: { stack: 1, gap: 0.35 },
 
 	// KNOCKBACK (weapons[].charged.push): seconds a push takes to run out
 	pushSecs: 0.35,
