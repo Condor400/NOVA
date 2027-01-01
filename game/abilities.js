@@ -1171,8 +1171,8 @@ function drawStasis(p) {
 let abOver = null;
 function useOverdrive(A) {
   if (!ship) return false;
-  abOver = { A, t: A.secs };
-  fireTimer = 0; wingTimer = 0;                      // the first shot brings a bolt
+  abOver = { A, t: A.secs, wait: 0 };
+  fireTimer = 0;                                    // the first shot brings a free bolt
   explode(ship.x, ship.y, "#ffd23a", 10, 40);
 }
 function updateOverdrive(dt) {

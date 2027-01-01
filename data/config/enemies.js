@@ -746,7 +746,7 @@ const ENEMY_DATA = {
     hit: { rock: 0, shot: 2, flitter: 2 },
     legacy: { attack: "attack1", shield: "shield1" },                   // old save names
     classes: {
-    attack1:  { name: "BOLT I",    short: "BLT1", sprite: "orbiter_attack1",  mods: { boltRearm: { mul: 0.8 } } },   // signature bolts take 20% fewer hits and re-arm 20% sooner
+    attack1:  { name: "BOLT I",    short: "BLT1", sprite: "orbiter_attack1",  mods: { boltRearm: { mul: 0.8 } } },   // signature bolts take 20% fewer hits to load
     attack2:  { name: "BOLT II",   short: "BLT2", sprite: "orbiter_attack2",  mods: { boltRearm: { mul: 0.8 } } },
     breaker1: { name: "BREAKER I", short: "BRK1", sprite: "orbiter_breaker1", mods: { rockDamage: { add: 1 }, chainChance: { add: 0.3 }, shatterShards: { add: 2 } } },   // big meteors break further, medium ones throw sparks, giants take fewer hits
     breaker2: { name: "BREAKER II",short: "BRK2", sprite: "orbiter_breaker2", mods: { rockDamage: { add: 1 }, chainChance: { add: 0.3 }, shatterShards: { add: 2 } } },

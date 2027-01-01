@@ -45,7 +45,7 @@ Object.assign(NOVA_CONFIG, {
 		shotLife: { base: 1, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through medium meteors
-		boltRearm: { base: 1, min: 0.5 }, // x the time a signature bolt takes to re-arm (weapons[].charged.rearm) and the hits it takes (sigMeter)
+		boltRearm: { base: 1, min: 0.5 }, // multiplier on hits needed to load a signature bolt (charged.rearmHits)
 		boltDamage: { base: 1, min: 0, round: "floor" }, // extra damage per signature bolt hit
 		// ability slot
 		useMax: { base: 3, min: 1, round: "round", label: "USES HELD" }, // ability uses held at once
@@ -164,17 +164,17 @@ Object.assign(NOVA_CONFIG, {
 		// short, and homing at 90 degrees a second that covers the whole range is nearly auto-aim. Homing should get
 		// dear well before that, speed a little past 225, and so should flying longer than 1 second. So a gun is priced by what its rounds do on a
 		// plain ship (speed, range, life, homing, below), and boss damage, splash and piercing are cheap.
-		// Signature bolts are meant to be strong: only how often they load (charged.rearm) counts
+		// Signature bolts are meant to be strong: only the hits needed to load (charged.rearmHits) count
 		guns: {
 			caps: { // below what each was worth in balance 250; 40 is the least, room for a good normal gun
 				rapid: 100, accelerator: 100, twin: 100, repeater: 100, nova: 100, autocannon: 100, siege: 100, hunter: 100, mining: 100
 			},
 			price: {
 				gapMul: [-70, -0.15, -200], count: 40, pierceHits: 8, splash: 5, heavyDmg: 10, closeDmg: 5, closeSecs: 10, crumble: 10, gemBonus: 10, gravResist: 5,
-				"charged.rearm": [-20, -0.7, -60], "charged.only": 200
+				"charged.rearmHits": [-14, -1, -42], "charged.only": 200
 			},
 			// what a plain gun has, where that isn't 0
-			from: { gapMul: 1.4, count: 1, "charged.rearm": 2 },
+			from: { gapMul: 1.4, count: 1, "charged.rearmHits": 3 },
 			// [from this much on, points for each 1 more], worked out from a plain gun; less than a plain gun gives points back
 			speed: [[0, 0.2], [240, 1]], // px/s
 			range: [[0, 0.2], [200, 0.5], [300, 1]], // px

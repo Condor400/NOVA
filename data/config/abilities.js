@@ -533,8 +533,8 @@ Object.assign(NOVA_CONFIG, {
 			fit: 0.47,
 			grow: 1.5
 		},
-		// OVERDRIVE: for secs the gun fires gapMul x as far apart and its signature bolts need no hits, re-arming
-		// at boltRate x their usual speed and leaving both wings at once (bothWings); up to extraShots more of your shots may be in flight.
+		// OVERDRIVE: for secs the gun fires gapMul x as far apart. Free bolts fire from both wings (bothWings)
+		// at charged.overdriveGap, scaled by boltRate and ship stats; up to extraShots more shots may be in flight.
 		{
 			id: "overdrive",
 			price: 5,
