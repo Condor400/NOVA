@@ -18,9 +18,9 @@ function mouthAt(side) {
 const mouthReach = () => clamp(Math.min(FW, PH) * MOUTH.reach[0], MOUTH.reach[1], MOUTH.reach[2]);
 // it draws the ship in, harder the closer it is; true once the ship is inside
 function mouthPull(g, dt) {
-  const c = mouthAt(g.side), dx = c.x - ship.x, dy = c.y - ship.y, d = Math.hypot(dx, dy) || 1, R = mouthReach();
-  if (d < MOUTH.r * MOUTH.enter) return true;
-  if (d < R) { const f = MOUTH.pull * Math.pow(1 - d / R, MOUTH.falloff) * dt / d; ship.vx += dx * f; ship.vy += dy * f; }
+  const q = gravitySample(mouthAt(g.side), ship.x, ship.y, mouthReach(), MOUTH.falloff);
+  if (q.d < MOUTH.r * MOUTH.enter) return true;
+  fieldKick(ship, q, MOUTH.pull, dt, 0, 1, PHYS.c*.95);
   return false;
 }
 // the slide through it. (ex, ey): where the ship ends up, flying (dx, dy)

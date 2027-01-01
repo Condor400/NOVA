@@ -18,7 +18,7 @@ const flightLab = (() => {
       const vx=s.vx,vy=s.vy, x=s.x,y=s.y,fuel=s.fuel;
       const g=well && gravitySample(source,x,y,160,1,12);
       const gx=g?g.ux*g.f*p.gravity:0, gy=g?g.uy*g.f*p.gravity:0;
-      s.vx+=gx*dt; s.vy+=gy*dt;
+      if (g) fieldKick(s,g,p.gravity,dt,0,1,PHYS.c*.95);
       flightStep(s,st,well||mode==='coast'?0:1,dt,hull,p.mass);
       const ax=(s.vx-vx)/dt,ay=(s.vy-vy)/dt;
       frames.push({x,y,vx,vy,fuel,a:s.a,speed:Math.hypot(vx,vy),ax,acc:Math.hypot(ax,ay),

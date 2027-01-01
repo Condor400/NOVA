@@ -117,7 +117,7 @@ const fuelFrac = () => ship && ship.alive ? clamp(ship.fuel / S().fuel, 0, 1) : 
 const PHYS = CFG.physics;
 // Event impulses are velocity changes, independent of fitted mass.
 function tugShip(dvx, dvy) {
-  ship.vx += dvx; ship.vy += dvy;
+  velocityKick(ship, dvx, dvy, PHYS.c * .95);
 }
 function steer(dt) {
   const s = ship;
@@ -168,7 +168,7 @@ function steer(dt) {
     const k = Math.exp(-st.drag * (thrust > 0 ? 1 : 1 + st.coastBrake) * (fast ? s.overDrag : 1) * dt);   // coastBrake: coast to a stop sooner
     s.vx *= k; s.vy *= k;
   }
-  if (s.over > 0) {                            // it shrinks as you slow, and wears off once out of the pull
+  if (!PHYS.on && s.over > 0) {                // legacy allowance decay
     if (s.overHold > 0) s.overHold -= dt;
     s.over = Math.max(0, Math.min(s.over, Math.hypot(s.vx, s.vy) - st.topSpeed) - (s.overHold > 0 ? 0 : s.overDecay * dt));
   }

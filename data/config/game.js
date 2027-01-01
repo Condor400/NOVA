@@ -84,6 +84,7 @@ Object.assign(NOVA_CONFIG, {
 		on: true,
 		c: 500,
 		hz: 120,
+		gravity: { boss: .35, hunter: .6, enemy: .55, elite: .2, enemyShot: .5, binary: .65 },
 		maxShotLife: 4,
 		powerSpeed: 90,
 		taper: 0.15,

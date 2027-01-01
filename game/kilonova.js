@@ -65,13 +65,12 @@ EV_TYPES.kilonova = {
   },
   gravity(v, E, g, dt) {
     const G = E.pull.reach, R = clamp(evShort() * G[0], G[1], G[2]);
-    const at = o => { const dx = v.x - o.x, dy = v.y - o.y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, f: d < R ? (1 - d / R) * Math.min(1, d / 20) : 0 }; };
-    if (shipFree()) { const q = at(ship); tugShip(q.ux * g * q.f * dt, q.uy * g * q.f * dt); }
+    const pressure = gravityPressure();
+    const at = o => binaryGravity(v, o, R, PHYS.gravity.binary);
+    if (shipFree() && !drive) fieldKick(ship, at(ship), g * pressure, dt, 0, 1, PHYS.c*.95);
     for (const r of rocks) {
-      const q = at(r);
-      if (!q.f) continue;
-      r.vx += q.ux * g * E.pull.rock * q.f * dt; r.vy += q.uy * g * E.pull.rock * q.f * dt;
-      const sp = Math.hypot(r.vx, r.vy); if (sp > 80) { r.vx *= 80 / sp; r.vy *= 80 / sp; }
+      if (r.hurl > 0) continue;
+      fieldKick(r, at(r), g * E.pull.rock * pressure, dt, 0, 1, 80);
     }
   },
   // the ripples: made every gap s, they run out over the whole field and shove what the crest passes
@@ -85,13 +84,13 @@ EV_TYPES.kilonova = {
     for (const q of v.rings) {
       const r0 = q.r; q.r += W.speed * dt;
       if (!live) continue;
-      if (shipFree()) {
+      if (shipFree() && !drive) {
         const dx = ship.x - q.x, dy = ship.y - q.y, d = Math.hypot(dx, dy) || 0.01, off = Math.abs(d - q.r);
         if (off < W.half) {
-          const p = W.ship * (1 - off / W.half) * dt;
-          tugShip(dx / d * p, dy / d * p);
-          ship.over = Math.max(ship.over || 0, Math.min(W.over, Math.hypot(ship.vx, ship.vy) - S().topSpeed));
-          ship.overDrag = W.drag; ship.overDecay = W.decay; ship.overHold = 0.1;
+          const p = W.ship * (1 - off / W.half) * dt * gravityPressure(), before = shipSpeed(), top = S().topSpeed;
+          const limit = Math.min(PHYS.c*.95, top+W.over);
+          velocityKick(ship, dx/d*p, dy/d*p, limit);
+          grantOverspeed(ship, top, before, limit, W.drag, W.decay, .1);
           if (Math.random() < dt * 40) particles.push({ x: ship.x + rnd(-4, 4), y: ship.y + rnd(-4, 4), vx: -dx / d * 40, vy: -dy / d * 40, life: 0.3, color: "#9fc4ff" });
         }
       }

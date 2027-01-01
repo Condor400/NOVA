@@ -80,9 +80,14 @@ function flightStep(s, st, want, dt, h = hullNow(), mass = massOf(h)) {
   for (let i=0; i<count; i++) {
     throttle = fuelThrottle(s, want, step, st);
     physicsMove(s, st, throttle, step, h, mass);
+    // The event grants the boost; bleed it off continuously above cruise.
+    // A later gravity pull or collision can still contribute its own velocity.
     if (s.over > 0) {
-      const speed = Math.hypot(s.vx,s.vy), cap = st.topSpeed+s.over;
-      if (speed > cap) { s.vx *= cap/speed; s.vy *= cap/speed; }
+      s.overHold = Math.max(0, (s.overHold || 0) - step);
+      const speed = Math.hypot(s.vx, s.vy), extra = Math.max(0, speed - st.topSpeed);
+      const loss = s.overHold > 0 ? 0 : Math.min(extra, s.over, (s.overDecay || 0) * step);
+      if (loss > 0) { s.vx *= (speed-loss)/speed; s.vy *= (speed-loss)/speed; }
+      s.over = Math.max(0, Math.min(extra-loss, s.over-loss));
     }
     dx += s.vx*step; dy += s.vy*step;
   }
@@ -97,6 +102,53 @@ function gravitySample(source, x, y, radius, exponent = 1, soft = 1) {
   const inv = 1 / Math.max(0.01, soft, d);
   const edge = d < radius ? 1-d/radius : 0;
   return {d, ux:dx*inv, uy:dy*inv, f:exponent === 1 ? edge : edge ? edge**exponent : 0};
+}
+
+// Apply an acceleration impulse in world coordinates. An event may limit
+// additional speed, but it cannot confiscate momentum granted by another event.
+function velocityKick(o, dx, dy, limit = Infinity) {
+  const before = Math.hypot(o.vx, o.vy);
+  o.vx += dx; o.vy += dy;
+  const speed = Math.hypot(o.vx, o.vy), cap = Math.max(before, limit);
+  if (speed > cap) { o.vx *= cap/speed; o.vy *= cap/speed; }
+  return Math.min(speed, cap);
+}
+
+// A bounded radial/swirl acceleration; mass cancels for gravitational fields.
+function fieldKick(o, g, strength, dt, swirl = 0, radial = 1, limit = Infinity) {
+  if (!g.f || !strength) return Math.hypot(o.vx, o.vy);
+  const k = strength * g.f * dt;
+  return velocityKick(o, (g.ux*radial + g.uy*swirl)*k, (g.uy*radial - g.ux*swirl)*k, limit);
+}
+
+// Two equal-mass wells, with a small barycentric component to retain the
+// act's broad attraction. Equal contributions never double the peak strength.
+function binaryGravity(v, o, radius, split = .65, soft = 20) {
+  const center = gravitySample(v, o.x, o.y, radius, 1, soft);
+  const a = gravitySample(v.s[0], o.x, o.y, radius, 1, soft);
+  const b = gravitySample(v.s[1], o.x, o.y, radius, 1, soft);
+  return { ux: (1-split)*center.ux*center.f + split*.5*(a.ux*a.f+b.ux*b.f),
+    uy: (1-split)*center.uy*center.f + split*.5*(a.uy*a.f+b.uy*b.f), f: 1 };
+}
+
+// Register a boost from measured speed gain. Keep existing overspeed if
+// another source already awarded a larger boost.
+function grantOverspeed(o, top, before, limit, drag, decay, hold, slung = false) {
+  const speed = Math.hypot(o.vx,o.vy);
+  const gain = Math.max(0, Math.min(speed,limit)-Math.max(top,before));
+  if (!(gain > 0)) return 0;
+  const over = Math.min(speed,limit)-top;
+  if (over >= (o.over || 0)) {
+    o.over = over; o.overDrag = drag; o.overDecay = decay; o.overHold = hold;
+  }
+  if (slung) o.slung = 1;
+  return gain;
+}
+
+function rotateVelocity(q, angle) {
+  if (!angle) return;
+  const x=q.vx, y=q.vy, c=Math.cos(angle), s=Math.sin(angle);
+  q.vx=x*c-y*s; q.vy=x*s+y*c;
 }
 
 // Only the transverse component bends a shot. A rotation preserves its speed

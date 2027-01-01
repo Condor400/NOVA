@@ -123,6 +123,8 @@ const evEshot = s => evRuns().some(v => v.T.eshot && v.T.eshot(v, v.E, s));
 // ---------- shared helpers ----------
 const evShort = () => Math.min(FW, PH);
 const shipFree = () => ship && ship.alive && state === "play" && ship.warping <= 0;
+const gravityPressure = () => isBossWave(wave) ? PHYS.gravity.boss :
+  (alphaBusy() || raiders.some(e => e.elite)) ? PHYS.gravity.hunter : 1;
 // a hit on the ship from an event (false if it is covered right now)
 function evHurt(cause) {
   if (!shipFree() || ship.inv > 0 || paths || slide || novaShield()) return false;
@@ -477,8 +479,10 @@ const EV_TYPES = {
         if (g.d < v.h + shipR()) {
           evHurt("black hole"); ship.over = 0;
           if (ship.alive) {                          // a shield or Last Light took it (or you were blinking safe)
-            ship.x = wrapX(v.x - g.ux * (v.h + shipR() + 3)); ship.y = wrapY(v.y - g.uy * (v.h + shipR() + 3));
-            ship.vx = -g.ux * E.fling; ship.vy = -g.uy * E.fling; ship.inv = Math.max(ship.inv, 0.6);
+            const a = g.d > 0 ? Math.atan2(-g.uy, -g.ux) : ship.a - Math.PI/2;
+            const ux = Math.cos(a), uy = Math.sin(a);
+            ship.x = wrapX(v.x + ux * (v.h + shipR() + 3)); ship.y = wrapY(v.y + uy * (v.h + shipR() + 3));
+            ship.vx = ux * E.fling; ship.vy = uy * E.fling; ship.inv = Math.max(ship.inv, 0.6);
             spark(ship.x, ship.y, "#d58cff", 12, 60);
           }
         }
@@ -487,7 +491,7 @@ const EV_TYPES = {
       for (let i = rocks.length - 1; i >= 0; i--) {
         const r = rocks[i], g = pull(r.x, r.y);
         if (!g.f || r.hurl > 0) continue;
-        r.vx += g.ux * E.rock * g.f * dt; r.vy += g.uy * E.rock * g.f * dt;
+        fieldKick(r, g, E.rock, dt, 0, 1, 95);
         const sp = Math.hypot(r.vx, r.vy); if (sp > 95) { r.vx *= 95 / sp; r.vy *= 95 / sp; }
         r.spinV += v.dir * g.f * dt * 20;
         if (g.d < v.h + ROCK_SIZES[r.size] * 0.3) { rocks.splice(i, 1); eat(r.x, r.y, pal().rockHi, r.size >= XL ? r.size + 1 : 2); }
@@ -495,16 +499,17 @@ const EV_TYPES = {
       for (const e of raiders.slice()) {
         if (e.escort || e.boss || e.relay || e.pylon || !raiderOn(e)) continue;
         const g = pull(e.x, wrapY(e.y));
-        if (!g.f) continue;
-        e.x += g.ux * E.raider * g.f * dt; e.y += g.uy * E.raider * g.f * dt;
-        if (g.d < v.h + enemyRadius(e) * 0.7 && raiderSafe(e)) {       // swallowed: it counts as your kill
+        if (!g.f || (e.elite && g.d < v.h + enemyRadius(e))) continue;
+        const response = e.elite ? PHYS.gravity.elite : PHYS.gravity.enemy;
+        e.x += g.ux * E.raider * g.f * response * dt; e.y += g.uy * E.raider * g.f * response * dt;
+        if (!e.elite && g.d < v.h + enemyRadius(e) * 0.7 && raiderSafe(e)) {       // swallowed: it counts as your kill
           eat(e.x, wrapY(e.y), raiderCol(e.kind), 3); killEnemy(e, true);
         }
       }
       for (const f of flitters) {
         const g = pull(f.x, f.y);
         if (!g.f) continue;
-        f.x = wrapX(f.x + g.ux * E.raider * g.f * dt); f.y = wrapY(f.y + g.uy * E.raider * g.f * dt);
+        f.x = wrapX(f.x + g.ux * E.raider * g.f * PHYS.gravity.enemy * dt); f.y = wrapY(f.y + g.uy * E.raider * g.f * PHYS.gravity.enemy * dt);
         if (g.d < v.h + 2 && !f.dead) { eat(f.x, f.y, ENEMY_COL.flitter[0], 1); killFlitter(f, true); }
       }
       // b55: shots bend round it: they keep their speed and only turn, harder the closer they pass
@@ -513,7 +518,7 @@ const EV_TYPES = {
         const dx = v.x - s.x, dy = v.y - s.y, d = Math.hypot(dx, dy) || 0.01;   // no pull across the screen edges
         if (d >= SR) continue;
         const f = Math.pow(1 - d / SR, E.shotFalloff) * k * shotPull(s);
-        gravityBend(s, dx/d, dy/d, SB * f * dt);
+        gravityBend(s, dx/d, dy/d, SB * f * dt * (list === eshots ? PHYS.gravity.enemyShot : 1));
         if (d < v.h) { s.life = 0; particles.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.2, color: "#ffffff" }); }
       }
       for (const gm of gems) {
@@ -526,7 +531,7 @@ const EV_TYPES = {
         if (c.warn > 0 || c.courier || c.look === "torn") continue;   // a courier knows its way round, and a chunk of the torn star has its own curve (game/fast.js)
         const g = pull(c.x, c.y);
         if (!g.f) continue;
-        c.vx += g.ux * E.comet * g.f * dt; c.vy += g.uy * E.comet * g.f * dt;
+        fieldKick(c, g, E.comet, dt);
         if (g.d < v.h + 2) { eat(c.x, c.y, "#7fe0ff", 3); killComet(c, false, false); }
       }
     },
@@ -592,18 +597,20 @@ const EV_TYPES = {
     // (ship.over is how far, player.js lets you keep it); heading out it only brakes you by outPull, so you leave fast.
     sling(v, E, g, dt) {
       const L = v.sling, top = S().topSpeed, out = ship.vx * g.ux + ship.vy * g.uy < 0;
-      const most = v.stage.breathe ? E.breathe.most * S().thrust / (PHYS.on ? massOf(hullNow()) : 1) : Infinity;
-      const a = Math.min(E.ship * g.f, most) * dt * (out ? L.outPull : 1) * (1 + L.near * Math.exp(-Math.max(0, g.d - v.h) / L.nearPx));
-      tugShip(g.ux * a, g.uy * a);
-      const s0 = Math.hypot(ship.vx, ship.vy);
-      if (s0 > top * L.assistMin) {                // the assist: deep in the well it throws you along your heading
-        const b = (out || L.assistIn == null ? L.assist : L.assistIn) * Math.pow(1 - g.d / v.R, L.assistFalloff) * dt / s0; ship.vx += ship.vx * b; ship.vy += ship.vy * b;
-      }
-      // how far past top speed it can throw you: a stage's own limit opens up as you pass closer to the horizon
+      const before = shipSpeed();
       const k = L.close ? clamp((L.close[1] - (g.d - v.h)) / (L.close[1] - L.close[0]), 0, 1) : 1, base = top * E.sling.max;
-      const sp = Math.hypot(ship.vx, ship.vy), over = Math.min(base + (Math.max(top * L.max, L.least) - base) * k - top, sp - top);
-      if (over > (ship.over || 0)) { ship.over = over; ship.slung = 1; }   // slung: this speed came from the hole
-      ship.overDrag = L.drag; ship.overDecay = L.decay; ship.overHold = 0.1;   // no wearing off while it still pulls
+      const limit = Math.min(PHYS.c*.95, base + (Math.max(top * L.max, L.least) - base) * k);
+      const most = v.stage.breathe ? E.breathe.most * S().thrust / (PHYS.on ? massOf(hullNow()) : 1) : Infinity;
+      const a = Math.min(E.ship * g.f, most) * gravityPressure() * (out ? L.outPull : 1) * (1 + L.near * Math.exp(-Math.max(0, g.d - v.h) / L.nearPx));
+      // Bounded attraction still changes direction at the limit. A faster
+      // arrival from another boost retains its existing momentum.
+      velocityKick(ship, g.ux*a*dt, g.uy*a*dt, limit);
+      const s0 = shipSpeed();
+      if (s0 > top * L.assistMin && s0 < limit) {
+        const b = (out || L.assistIn == null ? L.assist : L.assistIn) * Math.pow(1 - g.d / v.R, L.assistFalloff) * dt / s0;
+        velocityKick(ship, ship.vx*b, ship.vy*b, limit);
+      }
+      grantOverspeed(ship, top, before, limit, L.drag, L.decay, .1, true);
     },
     // a violet streak behind the ship while it runs faster than its engine can push it
     slingTrail(E) {
@@ -840,13 +847,13 @@ const EV_TYPES = {
     // shots keep their speed and bend round it (pull.turn: on the same curve however fast they are)
     gravity(v, E, P, dt) {
       const at = (x, y) => gravitySample(v, x, y, v.reach);
-      const sw = (P.swirl || 0) * v.dir;             // sideways, the way it turns
-      if (shipFree()) { const g = at(ship.x, ship.y); if (g.f) tugShip((g.ux + g.uy * sw) * P.ship * g.f * dt, (g.uy - g.ux * sw) * P.ship * g.f * dt); }
+      const sw = (P.swirl || 0) * v.dir, pressure = gravityPressure();             // sideways, the way it turns
+      if (shipFree() && !drive) fieldKick(ship, at(ship.x, ship.y), P.ship * pressure, dt, sw, 1, PHYS.c*.95);
       for (const [list, k] of [[rocks, P.rock], [gems, P.gem]]) if (k) for (const o of list) {
         const g = at(o.x, o.y);
         if (!g.f || o.crate) continue;
         const out = g.d < v.coreR + 21 ? -2 : 1;               // nothing piles up on the star: it swings on past
-        o.vx += (g.ux * out + g.uy * sw) * k * g.f * dt; o.vy += (g.uy * out - g.ux * sw) * k * g.f * dt;
+        fieldKick(o, g, k * pressure, dt, sw, out, 80);
         const sp = Math.hypot(o.vx, o.vy); if (sp > 80) { o.vx *= 80 / sp; o.vy *= 80 / sp; }
       }
       for (const list of [shots, eshots]) for (const q of list) {
@@ -854,7 +861,7 @@ const EV_TYPES = {
         if (!g.f) continue;
         const s0 = Math.hypot(q.vx, q.vy) || 1;
         const k = (P.turn ? P.turn * s0 * s0 / 100 : P.shots) * g.f * shotPull(q) * dt;
-        gravityBend(q, g.ux, g.uy, k);
+        gravityBend(q, g.ux, g.uy, k * (list === eshots ? PHYS.gravity.enemyShot : 1));
         if (g.d < v.coreR) q.life = 0;
       }
     },
@@ -1348,13 +1355,10 @@ const EV_TYPES = {
       const falloff = Math.pow(clamp(1 - Math.hypot(dx, dy) / v.far, 0, 1), 1.6);
       const dv = this.scale(E) * peak * (0.08 + 0.92 * falloff);
       const top = S().topSpeed, before = shipSpeed();
-      ship.vx += Math.cos(th) * dv; ship.vy += Math.sin(th) * dv;
-      const speed = shipSpeed(), cap = PHYS.c * 0.95;
-      if (speed > cap) { ship.vx *= cap / speed; ship.vy *= cap / speed; }
-      const gain = Math.min(cap, speed) - Math.max(top, before);
+      const cap = PHYS.c * .95;
+      velocityKick(ship, Math.cos(th)*dv, Math.sin(th)*dv, cap);
+      const gain = grantOverspeed(ship, top, before, cap, .09, Math.max(0, shipSpeed()-top)/1.7, .3);
       if (gain > 0) {
-        ship.over = Math.min(cap, speed) - top;
-        ship.overHold = 0.3; ship.overDecay = ship.over / 1.7; ship.overDrag = 0.09;
         ship.starEnergy = Math.min(ship.over, (ship.starEnergy || 0) + gain);
         if (angle == null && gain >= 10) medal("eclipse", ship.x, ship.y - 8);
       }

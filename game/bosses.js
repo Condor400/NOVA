@@ -477,10 +477,9 @@ function spindleWake(b, D, dt, live) {
     const sp = Math.hypot(ship.vx, ship.vy), along = (ship.vx * ux + ship.vy * uy) / Math.max(1, sp);
     if (sp < S1.minSpeed || Math.abs(along) < S1.align) continue;
     const sg = Math.sign(along), top = S().topSpeed;
-    ship.vx += ux * sg * S1.push * dt; ship.vy += uy * sg * S1.push * dt;
-    const s2 = Math.hypot(ship.vx, ship.vy), over = Math.min(top * (S1.max - 1), s2 - top);
-    if (over > (ship.over || 0)) ship.over = over;
-    ship.overDrag = S1.drag; ship.overDecay = S1.decay; ship.overHold = 0.1;
+    const limit = Math.min(PHYS.c*.95, top*S1.max);
+    velocityKick(ship, ux*sg*S1.push*dt, uy*sg*S1.push*dt, limit);
+    grantOverspeed(ship, top, sp, limit, S1.drag, S1.decay, .1);
     if (Math.random() < dt * 40) particles.push({ x: ship.x, y: ship.y, vx: -ux * sg * 60, vy: -uy * sg * 60, life: 0.3, color: ENEMY_COL.spindle[2] });
     if (!w.used) { w.used = true; statPower("spindle slipstream"); }   // once a wake
     break;
