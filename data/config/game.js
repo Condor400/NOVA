@@ -77,7 +77,7 @@ Object.assign(NOVA_CONFIG, {
 	//   * MASS: acceleration = force / mass. The thrust stat is the engine force (px/s² on a mass-1 ship),
 	//     so thrust boons and mastery raise the launch punch; mass is per hull class below (or ships[].mass).
 	//     Thrust is instant: full force the frame you push, zero the frame you let go, momentum kept.
-	//   * Power defaults to thrust times powerSpeed. Hull power overrides are optional.
+	//   * Rated power is an independent stat. Legacy powerSpeed is a fallback.
 	//   * Drag affects flight resistance only. topSpeed governs powered cruise.
 	//   * Profiles use forward, lateral and reverse force multipliers.
 	physics: {
@@ -93,6 +93,7 @@ Object.assign(NOVA_CONFIG, {
 		overDrag: 1.1,
 		blend: 30,
 		regen: 0.15,
+		regenRef: 18000, // energy per tank-second; independent of thrust and cruise rating
 		profiles: {
 			light: { push: 1, turn: 1.35, reverse: 1.75 },
 			standard: { push: 1, turn: 1.20, reverse: 1.65 },

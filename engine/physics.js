@@ -59,7 +59,7 @@ function physicsMove(s, st, throttle, dt, h = hullNow(), m = massOf(h)) {
       const opp = -along * remaining, used = Math.min(opp, impulse);
       const p2 = px*px + py*py, removed = used*(2*opp-used);
       const energy = removed / (Math.sqrt(m*m+p2/(c*c)) + Math.sqrt(m*m+(p2-removed)/(c*c)));
-      const refund = Math.min(s.burnStep || 0, PHYS.regen * energy / (st.thrust*top));
+      const refund = Math.min(s.burnStep || 0, (st.regen ?? PHYS.regen) * energy / PHYS.regenRef);
       s.fuel = Math.min(st.fuel, s.fuel + refund);
       if (refund) statFuel(-refund, 0, false);
     }

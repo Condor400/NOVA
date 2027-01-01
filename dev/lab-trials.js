@@ -4,7 +4,8 @@ const flightLab = (() => {
     const fit = fitClean({}, h.id), st = computeStats({ship:h,fit});
     const w = h.sail || PHYS.profiles[h.hull] || PHYS.profiles.standard;
     return {mass:massOf(h,fit),thrust:st.thrust,power:shipPower(st,h),topSpeed:st.topSpeed,
-      drag:h.glideDrag ?? st.drag,coastBrake:st.coastBrake,turn:w.turn,reverse:w.reverse ?? w.turn,gravity:190};
+      drag:h.glideDrag ?? st.drag,coastBrake:st.coastBrake,push:w.push,turn:w.turn,reverse:w.reverse ?? w.turn,
+      fuelEfficiency:st.fuelEfficiency,brakeSave:st.brakeSave,regen:st.regen,gravity:190};
   }
   const modes = ['launch','reverse','turn','well','coast'];
   const labels = {launch:'Forward burn',reverse:'Reverse burn',turn:'Lateral burn',well:'Gravity flyby',coast:'Coast'};
@@ -22,7 +23,7 @@ const flightLab = (() => {
   function run(h, p, input) {
     const stages=sequence(input), mode=stages[0].mode;
     const st = {...computeStats({ship:h, fit:fitClean({},h.id)}),...p};
-    const hull = {...h,glideDrag:p.drag,sail:{...h.sail,push:h.sail?.push ?? 1,turn:p.turn,reverse:p.reverse}};
+    const hull = {...h,glideDrag:p.drag,sail:{...h.sail,push:p.push ?? h.sail?.push ?? 1,turn:p.turn,reverse:p.reverse}};
     const firstWell = mode==='well', reverse = mode==='reverse';
     const s = {x:firstWell?115:reverse?380:120,y:firstWell?95:mode==='turn'?245:150,
       vx:mode==='launch'?0:p.topSpeed,vy:0,a:Math.PI/2,

@@ -488,7 +488,7 @@ function drawHangar(p) {
     ctx.fillStyle = "#050b13"; if (T) ctx.fillRect(b.x + 3, b.y + 3, 48, 48); else ctx.fillRect(b.x + 3, b.y + 3, 35, b.h - 6);
     drawShipPic(p, sel || on ? time * 1.2 : 0, h.id, T ? b.x + 11 : b.x + 4, T ? b.y + 10 : b.y + Math.round(b.h / 2) - 16);
     text(h.name, bx, b.y + Y[0], "#ffffff");
-    text(h.cls + " FRAME", bx, b.y + Y[1], HG_CLS_COL[h.cls] || "#9a98b8");
+    text(h.archetype || h.cls + " FRAME", bx, b.y + Y[1], HG_CLS_COL[h.cls] || "#9a98b8");
     if (own) text("M" + masteryLv(h.id), b.x + b.w - 3, b.y + Y[1], masteryLv(h.id) >= masteryMax() ? "#ffd23a" : PLAYER_COL, 1, "right");   // ship mastery level
     text(abilityLine(h), bx, b.y + Y[2], "#ffd27a");   // the abilities it can fly with
     if (Y[3]) text("GROWTH " + Math.round((h.growth || 1) * 100) + "%", bx, b.y + Y[3], hangarGrowCol(h), 1);
@@ -541,7 +541,7 @@ function drawHangarLore(p, h) {
   ctx.fillStyle = "#050b13"; ctx.fillRect(b.x + 4, b.y + 4, 48, 48);
   drawShipPic(p, time * 1.2, h.id, b.x + 12, b.y + 12);
   text(h.name, b.x + 58, b.y + 6, "#ffffff", 2);
-  text(h.cls + " FRAME", b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
+  text(h.cls + " / " + (h.archetype || "FRAME"), b.x + 58, b.y + 20, HG_CLS_COL[h.cls] || "#9a98b8");
   text(shipLine(h) || "NOVA FLEET", b.x + 58, b.y + 30, "#aab8ca");
   text(on ? "ACTIVE FRAME" : own ? "UNLOCKED" : frameState(h), b.x + 58, b.y + 42, on ? "#62eaff" : own ? "#a58cff" : "#c8902c");
   const rt = shipRatings(h);                                 // FLIGHT+GUN rating: now, and at top mastery with every upgrade

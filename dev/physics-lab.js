@@ -4,12 +4,13 @@
   sky.scale(2,2);graph.scale(2,2);
   const colors=['#9fb2cb','#61ead6'], names=['Launch to 95%','Stop','Fuel to stop','Reverse to 95%','Coast after 1 s'];
   const fields=[
-    ['mass','Mass',.5,3,.05],['thrust','Thrust',50,400,5],['power','Power',3000,50000,500],
-    ['topSpeed','Cruise · px/s',60,300,5],['drag','Drag',0,1,.01],['coastBrake','Coast brake',-1,2,.05],
-    ['turn','Lateral ×',.5,2.5,.05],['reverse','Reverse ×',.5,3,.05],['gravity','Field · px/s²',0,500,5]];
+    ['mass','Mass',.5,3,.01],['thrust','Thrust',50,400,5],['power','Power',3000,50000,100],
+    ['topSpeed','Cruise · px/s',60,300,1],['drag','Drag',0,1,.01],['coastBrake','Coast brake',-1,2,.05],
+    ['push','Forward ×',.5,2,.05],['fuelEfficiency','Fuel efficiency ×',.5,1.75,.01],['brakeSave','Brake fuel saving',0,.9,.01],['regen','Brake recovery',0,.5,.01],
+    ['turn','Lateral ×',.5,2.5,.01],['reverse','Reverse ×',.5,3,.01],['gravity','Field · px/s²',0,500,5]];
   let h,base,p,runs,index=0,playing=true,start=0,dirty=true,rows;
   let phases=[], phaseNodes=[], total=720, timeline=[], bounds={};
-  SHIPS.forEach((ship,i)=>$('hull').add(new Option(ship.name,i)));
+  SHIPS.forEach((ship,i)=>$('hull').add(new Option(ship.name+" · "+(ship.archetype||ship.hull),i)));
   function setup(){
     h=SHIPS[+$('hull').value];base=flightLab.stock(h);p={...base};
     rows=SPR[h.sprite].rows;
@@ -73,7 +74,7 @@
     $('results').innerHTML=names.map((name,i)=>'<tr><td>'+name+'</td><td>'+runs[0].metrics[i]+'</td><td>'+runs[1].metrics[i]+'</td></tr>').join('');
     const fmt=q=>q.endSpeed.toFixed(1)+' px/s<span>'+q.distance.toFixed(0)+' px · '+q.fuel.toFixed(2)+' s fuel</span>';
     $('phaseResults').innerHTML=phases.map((q,i)=>'<tr><td>'+flightLab.labels[q.mode]+'<span>'+q.seconds.toFixed(1)+' s</span></td><td>'+fmt(runs[0].phases[i])+'</td><td>'+fmt(runs[1].phases[i])+'</td></tr>').join('');
-    $('note').textContent='Power stays fixed as thrust changes. Each tune uses its own cruise target. The gravity field is fixed at the center during flyby phases.';
+    $('note').textContent='Power stays fixed as thrust changes. Fuel efficiency divides burn cost; brake saving applies against drift; recovery converts a fraction of removed kinetic energy. Each tune uses its own cruise target.';
     dirty=false;
   }
   function line(c,x,y,u,v,color,width=1){
@@ -157,5 +158,10 @@
   $('play').onclick=()=>{if(index===total)index=0;setPlay(!playing)};
   $('time').oninput=()=>{index=+$('time').value;setPlay(false)};
   for(const type of ['input','change','click'])document.addEventListener(type,wake);
+  $('fleet').innerHTML=SHIPS.map(ship=>{
+    const stock=flightLab.stock(ship), results=flightLab.compare(ship,stock,'launch');
+    const n=results.frames.findIndex(f=>f.speed>=100);
+    return '<tr><td>'+ship.name+'<span style="display:block;color:#9fb2cb;font-size:12px">'+ship.archetype+'</span></td><td>'+stock.mass.toFixed(2)+'</td><td>'+stock.topSpeed.toFixed(0)+'</td><td>'+(n<0?'—':(n/120).toFixed(2))+'</td><td>'+results.metrics[1].replace(' s','')+'</td><td>'+results.metrics[4].replace(' px/s','')+'</td></tr>';
+  }).join('');
   preset($('mode').value==='custom'?'reverse':$('mode').value);setup();wake();
 })();

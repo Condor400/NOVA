@@ -38,7 +38,9 @@ Object.assign(NOVA_CONFIG, {
 	// Optional speedShield brings a broken shield back by flying fast: secs s at or above at x top speed (Comet Drive counts).
 	// Slower than that, it loses drain s of charge a second. A dotted ring round the ship shows it.
 	// Optional glideDrag changes normal resistance without changing power.
-	// Optional power sets sustained engine output in force times px/s.
+	// flight overrides the base propulsion stats before parts, boons and mastery.
+	// power is in force times px/s; fuelEfficiency divides full-throttle fuel use.
+	// archetype is the handling role and leaves the progression class (cls) unchanged.
 	// Optional sail { push, turn, reverse, blend } overrides the class profile.
 	// push controls launch and forward force, turn controls lateral thrust,
 	// and reverse controls braking (defaults to turn). blend is in px/s.
@@ -51,13 +53,15 @@ Object.assign(NOVA_CONFIG, {
 	//                 gemluck, salvage, bounty, reserve (+1 spare ship), orbslot (+1 orbiter slot, for parts)
 	//   on or off:    pierce, shield (1 = has it)
 	// Exact numbers for each are in stats.js.
-	// Since balance 251 every ship starts from the plain base stats (boons: {}, growth 1), to be built up again in the tuner,
-	// each within its own point cap (points in stats.js).
+	// Physics 2.0 adds separate flight profiles to the shared combat and progression defaults.
 	// ===================================================================
 	ships: [
 		// SPARROW: the starter. Its parts add their own boons to these (data/config/parts.js)
 		{
 			name: "SPARROW",
+			archetype: "BALANCED", mass: 1.25,
+			flight: { thrust: 150, topSpeed: 120, drag: 0.45, power: 13500, coastBrake: -0.25, fuelEfficiency: 1, brakeSave: 0.65, regen: 0.15 },
+			sail: { push: 1, turn: 1.2, reverse: 1.65, blend: 30 },
 			cost: 0,
 			growth: 1,
 			cls: "CORE",
@@ -74,6 +78,9 @@ Object.assign(NOVA_CONFIG, {
 		// parts add its stats, with one orbiter slot more than the Sparrow's (data/config/parts.js)
 		{
 			name: "CONDOR",
+			archetype: "HEAVY FIGHTER", mass: 1.5,
+			flight: { thrust: 165, topSpeed: 122, drag: 0.41, power: 15500, coastBrake: -0.25, fuelEfficiency: 0.98, brakeSave: 0.65, regen: 0.15 },
+			sail: { push: 1, turn: 1.08, reverse: 1.5, blend: 30 },
 			bolts: 2,
 			boltGap: 0.22,
 			boltHeavy: false,
@@ -90,6 +97,9 @@ Object.assign(NOVA_CONFIG, {
 
 		{
 			name: "COMET",
+			archetype: "RACER", mass: 1.03,
+			flight: { thrust: 185, topSpeed: 155, drag: 0.36, power: 23500, coastBrake: -0.2, fuelEfficiency: 0.92, brakeSave: 0.62, regen: 0.12 },
+			sail: { push: 1.05, turn: 1.2, reverse: 1.45, blend: 30 },
 			growth: 1,
 			cls: "FLEET",
 			weapon: "rapid",
@@ -103,6 +113,9 @@ Object.assign(NOVA_CONFIG, {
 
 		{
 			name: "WRAITH",
+			archetype: "DRIFTER", mass: 1.08,
+			flight: { thrust: 145, topSpeed: 135, drag: 0.22, power: 14500, coastBrake: -0.4, fuelEfficiency: 1.16, brakeSave: 0.67, regen: 0.17 },
+			sail: { push: 1, turn: 1.6, reverse: 1.35, blend: 30 },
 			growth: 1,
 			cls: "FLEET",
 			weapon: "accelerator",
@@ -115,6 +128,9 @@ Object.assign(NOVA_CONFIG, {
 
 		{
 			name: "PULSE",
+			archetype: "INTERCEPTOR", mass: 0.95,
+			flight: { thrust: 175, topSpeed: 130, drag: 0.48, power: 16600, coastBrake: -0.1, fuelEfficiency: 1.03, brakeSave: 0.72, regen: 0.18 },
+			sail: { push: 1, turn: 1.45, reverse: 1.85, blend: 30 },
 			growth: 1,
 			cls: "FLEET",
 			weapon: "twin",
@@ -127,6 +143,9 @@ Object.assign(NOVA_CONFIG, {
 
 		{
 			name: "AEGIS",
+			archetype: "DEFENDER", mass: 1.62,
+			flight: { thrust: 175, topSpeed: 115, drag: 0.46, power: 16500, coastBrake: -0.15, fuelEfficiency: 0.98, brakeSave: 0.65, regen: 0.15 },
+			sail: { push: 1, turn: 1.12, reverse: 1.55, blend: 30 },
 			bolts: 2,
 			boltGap: 0.22,
 			growth: 1,
@@ -141,6 +160,9 @@ Object.assign(NOVA_CONFIG, {
 
 		{
 			name: "STARFORGE",
+			archetype: "HAULER", mass: 1.72,
+			flight: { thrust: 170, topSpeed: 110, drag: 0.32, power: 14000, coastBrake: -0.35, fuelEfficiency: 1.22, brakeSave: 0.67, regen: 0.2 },
+			sail: { push: 1, turn: 1.05, reverse: 1.4, blend: 30 },
 			wings: [6, 2], // where its signature bolts hang (wingBolts below)
 			bolts: 2,
 			boltGap: 0.22,
@@ -157,6 +179,9 @@ Object.assign(NOVA_CONFIG, {
 		// HARBINGER: a prototype. Its parts are won on missions (data/config/salvage.js).
 		{
 			name: "HARBINGER",
+			archetype: "PROTOTYPE", mass: 1.18,
+			flight: { thrust: 180, topSpeed: 145, drag: 0.38, power: 22000, coastBrake: -0.25, fuelEfficiency: 1.06, brakeSave: 0.7, regen: 0.21 },
+			sail: { push: 1, turn: 1.5, reverse: 1.75, blend: 30 },
 			wings: [5], // where its signature bolts hang (wingBolts below)
 			growth: 1,
 			cls: "PROTOTYPE",
@@ -171,6 +196,9 @@ Object.assign(NOVA_CONFIG, {
 		// NOVA PRIME: the flagship. Its parts drop only from bosses (data/config/salvage.js).
 		{
 			name: "NOVA PRIME",
+			archetype: "FLAGSHIP", mass: 1.28,
+			flight: { thrust: 185, topSpeed: 145, drag: 0.42, power: 22000, coastBrake: -0.25, fuelEfficiency: 1.04, brakeSave: 0.68, regen: 0.18 },
+			sail: { push: 1, turn: 1.3, reverse: 1.65, blend: 30 },
 			bolts: 2,
 			growth: 1,
 			cls: "FLAGSHIP",

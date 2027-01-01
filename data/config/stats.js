@@ -20,7 +20,7 @@
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 256,
+	balance: 257,
 
 	// ===================================================================
 	// STATS: what every ship starts from
@@ -30,7 +30,11 @@ Object.assign(NOVA_CONFIG, {
 	// ===================================================================
 	stats: {
 		// flight
-		thrust: { base: 150, min: 20, label: "THRUST" }, // px/s² at full thrust
+		thrust: { base: 150, min: 20, label: "THRUST" }, // force at full thrust
+		power: { base: 13500, min: 1000, label: "POWER" }, // independent sustained engine output
+		fuelEfficiency: { base: 1, min: 0.25, max: 3, label: "FUEL EFF" },
+		brakeSave: { base: 0.65, min: 0, max: 0.9, label: "BRAKE SAVE" },
+		regen: { base: 0.15, min: 0, max: 1, label: "BRAKE REGEN" },
 		topSpeed: { base: 120, min: 30, label: "SPEED" }, // px/s
 		fuel: { base: 4, min: 0.5, label: "FUEL" }, // the tank: seconds of full throttle (see fuel below)
 		fuelRegen: { base: 4, min: 0.1 }, // tank refilled per second while coasting (in seconds of full throttle)
@@ -101,7 +105,7 @@ Object.assign(NOVA_CONFIG, {
 	boons: [
 		// flight, 1% a level
 		{ id: "engine", mods: { thrust: { pct: 0.015 } }, max: 100, name: "ION ENGINE", icon: "speed", rar: 0, card: 4, lines: ["+4% THRUST"] },
-		{ id: "velocity", mods: { topSpeed: { pct: 0.015 } }, max: 100, name: "VELOCITY CORE", icon: "speed", rar: 0, card: 4, lines: ["+4% TOP SPEED"] },
+		{ id: "velocity", mods: { topSpeed: { pct: 0.015 }, power: { pct: 0.03 } }, max: 100, name: "VELOCITY CORE", icon: "speed", rar: 0, card: 4, lines: ["TOP SPEED + POWER"] },
 		{ id: "gyro", mods: { turnRate: { pct: 0.02 } }, max: 100, name: "VECTOR GYRO", icon: "orbit", rar: 0, card: 5, lines: ["TURN 5%", "FASTER"] },
 		{ id: "glide", mods: { drag: { pct: -0.02 } }, max: 80, name: "LOW-DRAG HULL", icon: "wing", rar: 0, card: 6, lines: ["6% LESS DRAG:", "LONGER DRIFT"] },
 		{ id: "brake", mods: { coastBrake: { add: 0.02 } }, max: 100, name: "INERTIA BRAKE", icon: "anchor", rar: 0, card: 15, lines: ["COAST TO A STOP", "15% SOONER"] }, // starts at 0, so a penalty does nothing

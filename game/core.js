@@ -123,7 +123,8 @@ function computeStats(o) {
   const out = {};
   for (const id of STAT_IDS) {
     const d = STAT_DEFS[id], a = acc[id];
-    let v = ((id === "hitRadius" ? spriteHitRadius(ship, o.fit) : d.base) + a.add) * (1 + a.pct) * a.mul;
+    const base = id === "hitRadius" ? spriteHitRadius(ship, o.fit) : ship.flight?.[id] ?? (id === "power" ? ship.power ?? d.base : d.base);
+    let v = (base + a.add) * (1 + a.pct) * a.mul;
     if (d.min != null) v = Math.max(d.min, v);
     if (d.max != null) v = Math.min(d.max, v);
     if (d.round === "floor") v = Math.floor(v + 1e-9); else if (d.round === "round") v = Math.round(v);
@@ -180,7 +181,7 @@ window.novaShipStats = (opts = {}) => {
     const st = rows[h.name] = computeStats(Object.assign(shipBuild(h), opts));
     const r = shipRatings(h); Object.assign(st, { growth: h.growth || 1, rating: shipRating(st, h, shipGun(h)), ratingStart: r.start, ratingMax: r.max });
     const m = massOf(h, opts.fit);           // b57: ship physics, launch acceleration = thrust / mass
-    Object.assign(st, { mass: m, launch: Math.round(st.thrust * (h.sail ? h.sail.push : 1) / m) });
+    Object.assign(st, { archetype: h.archetype, mass: m, launch: Math.round(st.thrust * (h.sail ? h.sail.push : 1) / m) });
   }
   try { console.table(rows); } catch (e) {}
   return rows;

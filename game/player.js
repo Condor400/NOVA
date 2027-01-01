@@ -88,11 +88,11 @@ function updateDraft(s, dt) {
 // Braking is cheap: thrust against your drift burns only (1 - brakeSave) as much,
 // scaled by how squarely the nose points against it, so a flip-and-burn stop
 // doesn't drain the tank. Once the drift turns around the burn is full price.
-function brakeCost(s) {
+function brakeCost(s, st) {
   const sp = Math.hypot(s.vx, s.vy);
   if (sp < FUEL.brakeMinSpeed) return 1;
   const opp = -(Math.sin(s.a) * s.vx - Math.cos(s.a) * s.vy) / sp;   // 1 = nose straight against the drift
-  return opp > 0 ? 1 - FUEL.brakeSave * opp : 1;
+  return opp > 0 ? 1 - (st.brakeSave ?? FUEL.brakeSave) * opp : 1;
 }
 function fuelThrottle(s, want, dt, st) {
   s.burnStep = 0;
@@ -101,7 +101,7 @@ function fuelThrottle(s, want, dt, st) {
   if (s.fuel > cap) s.fuel = cap;                       // the tank shrank (it never does today, but stats can)
   const thr = s.dry ? Math.min(want, FUEL.cruise) : want;
   if (thr > FUEL.cruise) {                              // burning
-    const use = Math.min(s.fuel, thr * brakeCost(s) * (s.draft > 0 ? DRAFT.burn : 1) * dt);
+    const use = Math.min(s.fuel, thr * brakeCost(s, st) * (s.draft > 0 ? DRAFT.burn : 1) * dt / (st.fuelEfficiency ?? 1));
     s.burnStep = use; s.fuel -= use; s.fuelWait = FUEL.delay;
     statFuel(use, 0, s.fuel <= 0);
     if (s.fuel <= 0) { s.fuel = 0; s.dry = true; beep(180, 0.09); }
