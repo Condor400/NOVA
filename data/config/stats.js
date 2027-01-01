@@ -42,7 +42,7 @@ Object.assign(NOVA_CONFIG, {
 		fireGap: { base: 0.5, min: 0.125, label: "FIRE GAP" }, // seconds between shots
 		shots: { base: 3, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
 		shotSpeed: { base: 150, min: 60 }, // px/s
-		shotLife: { base: 1, min: 0.15, label: "RANGE" }, // seconds a shot flies (range = speed x life)
+		shotLife: { base: 1, min: 0.15, label: "RANGE" }, // range in seconds at base muzzle speed
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through medium meteors
 		boltRearm: { base: 1, min: 0.5 }, // multiplier on hits needed to load a signature bolt (charged.rearmHits)
@@ -85,7 +85,7 @@ Object.assign(NOVA_CONFIG, {
 	// tank is `restart` full. Below `low` the meter turns orange.
 	// Braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
 	// only 1 - brakeSave as much at a dead-on 180, less saving at an angle.
-	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.1, restart: 0.35, low: 0.25, brakeSave: 0.5, brakeMinSpeed: 10 },
+	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.1, restart: 0.35, low: 0.25, brakeSave: 0.65, brakeMinSpeed: 10 },
 
 	// ===================================================================
 	// BOONS: the building blocks of every ship

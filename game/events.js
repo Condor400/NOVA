@@ -456,7 +456,11 @@ const EV_TYPES = {
       const B = v.stage.breathe ? E.breathe : null;
       if (B) this.breathe(v, B, dt, live);
       const air = d => B ? Math.max(v.air.k, clamp((B.near[1] - (d - v.h)) / (B.near[1] - B.near[0]), 0, 1)) : 1;   // resting, it only pulls close in
-      const pull = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < R ? Math.pow(1 - d / R, E.falloff) * k * air(d) : 0 }; };
+      const pull = (x, y) => {
+        const g = gravitySample(v, x, y, R, E.falloff);
+        if (g.f) g.f *= k * air(g.d);
+        return g;
+      };
       // particles (sparks, thrust, debris) curl in: cheap and it sells the gravity
       for (const q of particles) { const g = pull(q.x, q.y); if (g.f) { q.vx += g.ux * E.particle * g.f * dt; q.vy += g.uy * E.particle * g.f * dt; if (g.d < v.h) q.life = 0; } }
       if (v.stage.star) TIDAL.update(v, E, dt, live);
@@ -508,9 +512,8 @@ const EV_TYPES = {
       for (const list of [shots, eshots]) for (const s of list) {
         const dx = v.x - s.x, dy = v.y - s.y, d = Math.hypot(dx, dy) || 0.01;   // no pull across the screen edges
         if (d >= SR) continue;
-        const f = Math.pow(1 - d / SR, E.shotFalloff) * k * shotPull(s), sp = Math.hypot(s.vx, s.vy) || 1;
-        s.vx += dx / d * SB * f * dt; s.vy += dy / d * SB * f * dt;
-        const sp2 = Math.hypot(s.vx, s.vy) || 1; s.vx *= sp / sp2; s.vy *= sp / sp2;
+        const f = Math.pow(1 - d / SR, E.shotFalloff) * k * shotPull(s);
+        gravityBend(s, dx/d, dy/d, SB * f * dt);
         if (d < v.h) { s.life = 0; particles.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.2, color: "#ffffff" }); }
       }
       for (const gm of gems) {
@@ -836,7 +839,7 @@ const EV_TYPES = {
     // GRAVITY (stage.pull): your ship, meteors and iridium fall toward it, and its spin drags them round with it (pull.swirl);
     // shots keep their speed and bend round it (pull.turn: on the same curve however fast they are)
     gravity(v, E, P, dt) {
-      const at = (x, y) => { const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy) || 0.01; return { ux: dx / d, uy: dy / d, d, f: d < v.reach ? 1 - d / v.reach : 0 }; };
+      const at = (x, y) => gravitySample(v, x, y, v.reach);
       const sw = (P.swirl || 0) * v.dir;             // sideways, the way it turns
       if (shipFree()) { const g = at(ship.x, ship.y); if (g.f) tugShip((g.ux + g.uy * sw) * P.ship * g.f * dt, (g.uy - g.ux * sw) * P.ship * g.f * dt); }
       for (const [list, k] of [[rocks, P.rock], [gems, P.gem]]) if (k) for (const o of list) {
@@ -851,8 +854,7 @@ const EV_TYPES = {
         if (!g.f) continue;
         const s0 = Math.hypot(q.vx, q.vy) || 1;
         const k = (P.turn ? P.turn * s0 * s0 / 100 : P.shots) * g.f * shotPull(q) * dt;
-        q.vx += g.ux * k; q.vy += g.uy * k;
-        const s1 = Math.hypot(q.vx, q.vy) || 1; q.vx *= s0 / s1; q.vy *= s0 / s1;
+        gravityBend(q, g.ux, g.uy, k);
         if (g.d < v.coreR) q.life = 0;
       }
     },

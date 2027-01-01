@@ -152,7 +152,7 @@ Object.assign(NOVA_CONFIG, {
 
 		// PULSE: a NOVA BOLT from the wings that explodes
 		twin: {
-			name: "TWIN LASER",
+			name: "TWIN LASER", inherit: 0.25,
 			look: "laser",
 			sound: "twinLaser",
 			count: 1,
@@ -162,7 +162,7 @@ Object.assign(NOVA_CONFIG, {
 			gapMul: 1.4,
 			alternate: 2,
 			charged: {
-				name: "NOVA BOLT",
+				name: "NOVA BOLT", inherit: 0.4,
 				look: "novaBolt",
 				sound: "novaBolt",
 				fx: "novaBolt",
@@ -183,7 +183,7 @@ Object.assign(NOVA_CONFIG, {
 		// AEGIS: a MAGNETAR BURST from the wings: a small magnetar that bursts into a magnetic ring. The ring breaks small
 		// meteors, hits aliens for 1 and shoves back what it doesn't kill
 		repeater: {
-			name: "REPEATER",
+			name: "REPEATER", inherit: 0.75,
 			look: "slug",
 			sound: "heavyPlasma",
 			count: 1,
@@ -226,7 +226,7 @@ Object.assign(NOVA_CONFIG, {
 			burst: "#b060ff",
 			fx: "novaPlasma",
 			charged: {
-				name: "NOVA BOLT",
+				name: "NOVA BOLT", inherit: 0.4,
 				look: "novaBolt",
 				sound: "novaCannonGravity3",
 				fx: "novaBolt",
@@ -256,7 +256,7 @@ Object.assign(NOVA_CONFIG, {
 			gapMul: 2.6,
 			crumble: 0.25,
 			charged: {
-				name: "NOVA BOLT",
+				name: "NOVA BOLT", inherit: 0.4,
 				look: "novaBolt",
 				sound: "novaCannonGravity3",
 				fx: "novaBolt",
@@ -277,7 +277,7 @@ Object.assign(NOVA_CONFIG, {
 
 		// SPARROW: short cyan laser bolts, and a SKYLARK (a bird of green light) from the wings
 		autocannon: {
-			name: "AUTOCANNON",
+			name: "AUTOCANNON", inherit: 0.85,
 			look: "autoLaser",
 			sound: "autoPlasma",
 			count: 1,
@@ -303,7 +303,7 @@ Object.assign(NOVA_CONFIG, {
 
 		// CONDOR: heavy rounds, and a THUNDERBIRD: a great bird of golden light that bursts
 		siege: {
-			name: "SIEGE CANNON",
+			name: "SIEGE CANNON", inherit: 1,
 			look: "slug",
 			sound: "heavyPlasma",
 			count: 1,

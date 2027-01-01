@@ -1,0 +1,109 @@
+"use strict";
+// NOVA Physics 2.0. Force and momentum use game units. Angles start at north.
+// Hull power is independent of drag. Existing hulls use a fixed reference speed.
+function shipPower(st, h = hullNow()) {
+  return st.power ?? h.power ?? st.thrust * PHYS.powerSpeed;
+}
+
+function sailForce(along, speed, h = hullNow()) {
+  const w = h.sail || PHYS.profiles[h.hull] || PHYS.profiles.standard;
+  const push = w.push ?? 1, turn = w.turn ?? push;
+  if (!speed) return push;
+  const cos = clamp(along / speed, -1, 1);
+  const end = cos >= 0 ? push : (w.reverse ?? turn);
+  const scale = turn + (end - turn) * cos * cos;
+  return push + (scale - push) * Math.min(1, speed / Math.max(1, w.blend ?? PHYS.blend));
+}
+
+// Integrate one short step. Only engine work against drift can earn a refund.
+// Star overspeed has its own recovery budget in steer().
+function physicsMove(s, st, throttle, dt, h = hullNow(), m = massOf(h)) {
+  const c = PHYS.c, top = st.topSpeed;
+  let v = Math.hypot(s.vx, s.vy);
+  if (v > .995*c) {
+    s.vx *= .995*c/v; s.vy *= .995*c/v;
+    v = .995*c;
+  }
+  const gm = m / Math.sqrt(1 - (v/c)**2);
+  const coast = throttle > 0 ? 1 : Math.max(0, 1 + st.coastBrake);
+  const k = (h.glideDrag ?? st.drag) / CFG.stats.drag.base;
+  // Carry assisted speed independently of the normal glide stat.
+  const cruise = Math.min(v, top), extra = v - cruise;
+  const resistance = (PHYS.dragLin + PHYS.dragQuad * cruise) * cruise * k +
+    extra * PHYS.overDrag;
+  const drag = resistance * coast * (extra && s.over > 0 ? (s.overDrag ?? 1) : 1);
+  const remaining = v ? Math.max(0, gm - drag * dt / v) : gm;
+  let px = remaining * s.vx, py = remaining * s.vy;
+  if (throttle > 0) {
+    const hx = Math.sin(s.a), hy = -Math.cos(s.a);
+    const along = hx*s.vx + hy*s.vy;
+    let force = st.thrust * throttle * sailForce(along, v, h);
+    if (along > 0) {
+      force = Math.min(force, shipPower(st, h) / along);
+      // Ease the radial component into rated speed. Never erase external speed.
+      const fade = clamp((top-v)/(PHYS.taper*top), 0, 1);
+      const hold = drag * (v / along) * Math.max(0, 1 - extra/top);
+      force = Math.min(force, hold + Math.max(0, force-hold)*fade);
+    }
+    const impulse = force * dt;
+    if (along < 0 && !s.starEnergy && throttle > FUEL.cruise && v >= FUEL.brakeMinSpeed) {
+      // Difference of relativistic energies after drag, up to zero nose momentum.
+      const opp = -along * remaining, used = Math.min(opp, impulse);
+      const p2 = px*px + py*py, removed = used*(2*opp-used);
+      const energy = removed / (Math.sqrt(m*m+p2/(c*c)) + Math.sqrt(m*m+(p2-removed)/(c*c)));
+      const refund = Math.min(s.burnStep || 0, PHYS.regen * energy / (st.thrust*top));
+      s.fuel = Math.min(st.fuel, s.fuel + refund);
+      if (refund) statFuel(-refund, 0, false);
+    }
+    px += hx*impulse; py += hy*impulse;
+  }
+  const n = Math.sqrt(m*m + (px*px+py*py)/(c*c));
+  s.vx = px/n; s.vy = py/n;
+  if (throttle > 0) {
+    const cap = Math.max(v, top), speed = Math.hypot(s.vx,s.vy);
+    if (speed > cap) { s.vx *= cap/speed; s.vy *= cap/speed; }
+  }
+}
+
+// Subdivide long frames without repeating AI, spawning, sound or rendering.
+function flightStep(s, st, want, dt, h = hullNow(), mass = massOf(h)) {
+  const count = Math.max(1, Math.ceil(dt * PHYS.hz - 1e-8)), step = dt/count;
+  let throttle = 0, dx = 0, dy = 0;
+  for (let i=0; i<count; i++) {
+    throttle = fuelThrottle(s, want, step, st);
+    physicsMove(s, st, throttle, step, h, mass);
+    if (s.over > 0) {
+      const speed = Math.hypot(s.vx,s.vy), cap = st.topSpeed+s.over;
+      if (speed > cap) { s.vx *= cap/speed; s.vy *= cap/speed; }
+    }
+    dx += s.vx*step; dy += s.vy*step;
+  }
+  s.x = wrapX(s.x+dx); s.y = wrapY(s.y+dy);
+  return throttle;
+}
+
+// Finite fields keep their authored reach and falloff. Soften the direction
+// inside the core and use direct coordinates (no pull across a wrap seam).
+function gravitySample(source, x, y, radius, exponent = 1, soft = 1) {
+  const dx = source.x-x, dy = source.y-y, d = Math.hypot(dx,dy);
+  const inv = 1 / Math.max(0.01, soft, d);
+  const edge = d < radius ? 1-d/radius : 0;
+  return {d, ux:dx*inv, uy:dy*inv, f:exponent === 1 ? edge : edge ? edge**exponent : 0};
+}
+
+// Only the transverse component bends a shot. A rotation preserves its speed
+// even during close approaches where a large radial impulse could reverse it.
+function gravityBend(q, ux, uy, impulse) {
+  const vx = q.vx, vy = q.vy, v2 = vx*vx + vy*vy;
+  if (!v2 || !impulse) return;
+  const angle = clamp((vx*uy-vy*ux)*impulse/v2, -0.5, 0.5);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  q.vx = vx*cos - vy*sin; q.vy = vy*cos + vx*sin;
+}
+
+// Keep at least a quarter of muzzle speed as separation along the nose.
+// Reverse shots can still drift forward in world space on a fast flyby.
+function shotInheritance(w, C, along, speed) {
+  const share = clamp(C?.inherit ?? w.inherit ?? 1, 0, 1);
+  return along > 0 ? Math.max(share, 1 - 0.75*speed/along) : share;
+}

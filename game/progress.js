@@ -469,7 +469,7 @@ function hangarTap(q) {
 function hangarStatLine(h) {
   const st = computeStats(shipBuild(h));
   return "SPD " + Math.round(st.topSpeed) + " TRN " + st.turnRate.toFixed(1) + (statAtMax("turnRate", st.turnRate) ? " MAX" : "") + " GUN " + st.shots + "X" + st.fireGap.toFixed(2) +
-    " RNG " + Math.round(st.shotSpeed * st.shotLife) + (st.shield > 0 ? " SHLD" : "") + (orbitersOf(h).length ? " DRN " + orbitersOf(h).length : "");
+    " RNG " + Math.round(st.shotRange) + (st.shield > 0 ? " SHLD" : "") + (orbitersOf(h).length ? " DRN " + orbitersOf(h).length : "");
 }
 function drawHangar(p) {
   ctx.fillStyle = "rgba(3,7,18,0.97)"; ctx.fillRect(2, 8, W - 4, 246);

@@ -277,7 +277,7 @@ function partsDeck(L) {
 }
 const partValue = (id, st, w) => {
   const show = SHIP_PARTS.stats[id].show, v = show === "gap" ? st[id] * w.gapMul : show === "speed" ? st[id] * w.speedMul : st[id];
-  return show === "percent" ? Math.round(v * 100) + "%" : show === "yesno" ? (v > 0 ? "YES" : "NO") : show === "range" ? String(Math.round(st.shotSpeed * w.speedMul * v * w.lifeMul)) : show === "whole" || v >= 20 ? String(Math.round(v)) : v.toFixed(v < 1 ? 3 : 2);
+  return show === "percent" ? Math.round(v * 100) + "%" : show === "yesno" ? (v > 0 ? "YES" : "NO") : show === "range" ? String(Math.round(STAT_DEFS.shotSpeed.base * w.speedMul * v * w.lifeMul)) : show === "whole" || v >= 20 ? String(Math.round(v)) : v.toFixed(v < 1 ? 3 : 2);
 };
 // { title, note, rows: [stat, before, after, better], rating }: the part shown against what is fitted now;
 // for the fitted part, its next level against this one; at its top level there is nothing to come, so what it gives now

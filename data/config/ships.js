@@ -37,13 +37,11 @@ Object.assign(NOVA_CONFIG, {
 	// Optional sounds { thrust, boost, hit, death } replaces its hull class's sounds (boost = WARP, names from sounds.js).
 	// Optional speedShield brings a broken shield back by flying fast: secs s at or above at x top speed (Comet Drive counts).
 	// Slower than that, it loses drain s of charge a second. A dotted ring round the ship shows it.
-	// Optional glideDrag is the drag the ship really flies on up to its top speed (0 = never slows). Engine power and
-	// shedding speed above top still use the drag stat, so a low glideDrag glides longer with the same launch.
-	// Optional sail { push, turn, blend } scales the THRUST stat by where the nose points: x push along the drift and
-	// from a standstill, x turn across or against it (vector thrusting, flip and brake), blended in between. Lower
-	// push = slower to build speed; lower turn = softer turns and stops. turn fades in up to `blend` px/s of drift.
-	// Against a black hole or the Maw's inhale the engine pushes harder to match the pull, up to turn.
-	//
+	// Optional glideDrag changes normal resistance without changing power.
+	// Optional power sets sustained engine output in force times px/s.
+	// Optional sail { push, turn, reverse, blend } overrides the class profile.
+	// push controls launch and forward force, turn controls lateral thrust,
+	// and reverse controls braking (defaults to turn). blend is in px/s.
 	// BOONS set every ship stat. A positive level is always better, a negative one is a penalty (engine: -5 = 5% less thrust).
 	//   1% a level:   engine (thrust), velocity (top speed), gyro (turning), glide (less drag), brake (stops sooner when
 	//                 coasting), fuel (tank), refill (fuel refill), rapid (fire rate), range (shot range), chain (big meteor

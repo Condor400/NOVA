@@ -95,13 +95,14 @@ function brakeCost(s) {
   return opp > 0 ? 1 - FUEL.brakeSave * opp : 1;
 }
 function fuelThrottle(s, want, dt, st) {
+  s.burnStep = 0;
   const cap = st.fuel;
   if (!(s.fuel >= 0)) s.fuel = cap;
   if (s.fuel > cap) s.fuel = cap;                       // the tank shrank (it never does today, but stats can)
   const thr = s.dry ? Math.min(want, FUEL.cruise) : want;
   if (thr > FUEL.cruise) {                              // burning
     const use = Math.min(s.fuel, thr * brakeCost(s) * (s.draft > 0 ? DRAFT.burn : 1) * dt);
-    s.fuel -= use; s.fuelWait = FUEL.delay;
+    s.burnStep = use; s.fuel -= use; s.fuelWait = FUEL.delay;
     statFuel(use, 0, s.fuel <= 0);
     if (s.fuel <= 0) { s.fuel = 0; s.dry = true; beep(180, 0.09); }
   } else {                                              // cruising or coasting: refill
@@ -114,54 +115,9 @@ function fuelThrottle(s, want, dt, st) {
 const fuelFrac = () => ship && ship.alive ? clamp(ship.fuel / S().fuel, 0, 1) : 1;
 // ---------- ship physics (b57, CFG.physics; see the notes there) ----------
 const PHYS = CFG.physics;
-// the engine power that just holds topSpeed against (thrusting) drag: P = D(top) x top. It always comes from the drag
-// stat, never from a ship's glideDrag, so a long glide doesn't cost it any engine.
-const shipPower = st => { const k = st.drag / CFG.stats.drag.base, v = st.topSpeed; return (PHYS.dragLin + PHYS.dragQuad * v) * k * v * v; };
-// ships[].sail: how much of the thrust stat this push gets, from sail.push (along the drift, or standing still) to
-// sail.turn (across or against it: vector thrusting, flip and brake); 1 for ships without a sail
-function sailForce(along, sp) {
-  const w = hullNow().sail;
-  if (!w) return 1;
-  const against = sp > 0 ? Math.min(1, 1 - along / sp) * Math.min(1, sp / w.blend) : 0;   // 0 = with the drift, 1 = across or against it
-  return w.push + (w.turn - w.push) * against;
-}
-// a steady pull on the ship this frame (black hole, Maw), in px/s: a sail ship's engine digs in against it (physicsMove)
+// Event impulses are velocity changes, independent of fitted mass.
 function tugShip(dvx, dvy) {
-  const s = ship;
-  s.vx += dvx; s.vy += dvy;
-  s.tugX = (s.tugX || 0) + dvx; s.tugY = (s.tugY || 0) + dvy;
-}
-// One step on relativistic momentum p = γmv: drag along the drift, engine force along the nose
-// (at most power / speed while it pushes along the drift), then back to velocity v = p / sqrt(m² + p²/c²),
-// which can never reach c. Other code (black hole, wormholes, knockback) still just sets vx/vy.
-function physicsMove(s, st, thrust, dt) {
-  const c = PHYS.c, m = massOf(hullNow()), vmax = c * 0.995;
-  let sp = Math.hypot(s.vx, s.vy);
-  if (sp > vmax) { s.vx *= vmax / sp; s.vy *= vmax / sp; sp = vmax; }
-  const g = 1 / Math.sqrt(1 - sp * sp / (c * c));
-  let px = g * m * s.vx, py = g * m * s.vy;
-  const glide = hullNow().glideDrag;                                                      // the drag it glides on up to top speed
-  if (sp > 0) {
-    const k = (glide != null && sp <= st.topSpeed ? glide : st.drag) / CFG.stats.drag.base * (thrust > 0 ? 1 : 1 + st.coastBrake)     // coastBrake: coast to a stop sooner
-      * (s.over > 0 && sp > st.topSpeed ? s.overDrag : 1);                              // b55: a slingshot's boost carries
-    const dp = Math.min(g * m * sp, (PHYS.dragLin + PHYS.dragQuad * sp) * k * sp * dt);   // a force, same on any mass; never drags you backwards
-    px -= s.vx / sp * dp; py -= s.vy / sp * dp;
-  }
-  if (thrust > 0) {
-    const hx = Math.sin(s.a), hy = -Math.cos(s.a), along = s.vx * hx + s.vy * hy;
-    let F = st.thrust * thrust * sailForce(along, sp);
-    const sail = hullNow().sail, tug = -((s.tugX || 0) * hx + (s.tugY || 0) * hy);          // a pull it is flying against
-    if (sail && tug > 0) F = Math.max(F, Math.min(F + tug * m / dt, st.thrust * thrust * sail.turn));
-    if (along > 0) F = Math.min(F, shipPower(st) / along);    // P = F·v: only pushing along the drift costs power
-    px += hx * F * dt; py += hy * F * dt;
-  }
-  s.tugX = s.tugY = 0;
-  const n = Math.sqrt(m * m + (px * px + py * py) / (c * c));
-  s.vx = px / n; s.vy = py / n;
-  if (glide != null && thrust > 0) {           // too little drag to hold the engine at top speed: it can turn the drift there, not add to it
-    const v = Math.hypot(s.vx, s.vy), top = Math.max(st.topSpeed, sp);
-    if (v > top) { s.vx *= top / v; s.vy *= top / v; }
-  }
+  ship.vx += dvx; ship.vy += dvy;
 }
 function steer(dt) {
   const s = ship;
@@ -192,14 +148,9 @@ function steer(dt) {
   const braking = s.starEnergy > 0 && s.over > 0 && thrust > 0;
   const startSpeed = braking ? Math.hypot(s.vx, s.vy) : 0;
   const against = braking ? -(Math.sin(s.a) * s.vx - Math.cos(s.a) * s.vy) / (startSpeed || 1) : 0;
-  thrust = fuelThrottle(s, thrust, dt, st);
+  thrust = PHYS.on ? flightStep(s, st, thrust, dt) : fuelThrottle(s, thrust, dt, st);
   s.thrust = thrust;
   if (thrust > 0) achStat.thrust = 1;
-  if (PHYS.on) physicsMove(s, st, thrust, dt);   // b57: mass, engine power and c (CFG.physics)
-  if (PHYS.on && s.over > 0) {                 // b63: a slingshot never carries you past top speed + its allowance
-    const sp = Math.hypot(s.vx, s.vy), cap = st.topSpeed + s.over;
-    if (sp > cap) { s.vx *= cap / sp; s.vy *= cap / sp; }
-  }
   if (thrust > 0) {
     if (!PHYS.on) {
       s.vx += Math.sin(s.a) * st.thrust * thrust * dt;
@@ -234,7 +185,7 @@ function steer(dt) {
   const hyper = hyperRam();
   if (hyper && !s.hyper) { popup(s.x, s.y - 14, "HYPER RAM"); sfx.charged(); }
   s.hyper = hyper;
-  s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt);
+  if (!PHYS.on) { s.x = wrapX(s.x + s.vx * dt); s.y = wrapY(s.y + s.vy * dt); }
 }
 // KINETIC PLATING at hyper speed: thrown past PLR.hyperRam x top speed by a black hole (ship.slung, game/events.js)
 const hyperRam = () => ship.slung && ship.over > 0 && S().plating > 0 && shipSpeed() > S().topSpeed * PLR.hyperRam;
@@ -408,19 +359,24 @@ const overdriveBoltGap = (C, st) => (C.overdriveGap || 0) * st.boltRearm * st.fi
 // b49 (Connor): seconds until a shot at (x, y) moving (vx, vy) leaves the field (before it wraps)
 function edgeSecs(x, y, vx, vy) {
   const tx = vx > 0 ? (FW - x) / vx : vx < 0 ? -x / vx : Infinity, ty = vy > 0 ? (PH - y) / vy : vy < 0 ? -y / vy : Infinity;
-  return Math.max(0, Math.min(tx, ty));
+  return Math.min(PHYS.maxShotLife, Math.max(0, Math.min(tx, ty)));
 }
 // a shot's life: a signature bolt with toEdge always reaches the edge, then keeps what life it has left
 function shotLifeFor(C, life, x, y, vx, vy) {
-  return C && C.toEdge ? Math.max(life, edgeSecs(x, y, vx, vy)) : life;
+  if (!C?.toEdge || !(vx || vy)) return life;
+  return Math.max(life, edgeSecs(x, y, vx, vy));
 }
 // how much of a star's or black hole's bend a shot takes: 1 = the usual, 0 = it flies straight, 2 = twice as much (gravResist, data/config/weapons.js)
 const shotPull = s => 1 - clamp(s.gravResist || 0, -1, 1);
 // one shot of gun w from (x, y); C: its signature bolt (w.charged), else a normal round
 function gunShot(w, C, x, y, a) {
   const s = ship, st = S(), spd = st.shotSpeed * (w.speedMul || 1) * (C ? C.speedMul || 1 : 1);
-  const vx = s.vx + Math.sin(a) * spd, vy = s.vy - Math.cos(a) * spd, nv = C && C.name === "NOVA BOLT";
-  const life = shotLifeFor(C, st.shotLife * (w.lifeMul || 1) * (C ? C.lifeMul || 1 : 1), x, y, vx, vy);
+  const hx = Math.sin(a), hy = -Math.cos(a);
+  const share = shotInheritance(w, C, hx*s.vx + hy*s.vy, spd);
+  const vx = share*s.vx + hx*spd, vy = share*s.vy + hy*spd, nv = C && C.name === "NOVA BOLT";
+  // Legacy RANGE levels still scale nominal distance. Signature shots keep edge extension.
+  const range = st.shotRange * (w.speedMul || 1) * (C?.speedMul || 1) * (w.lifeMul || 1) * (C?.lifeMul || 1);
+  const life = shotLifeFor(C, Math.min(C?.maxLife ?? w.maxLife ?? PHYS.maxShotLife, range/spd), x, y, vx, vy);
   shots.push({ x, y, vx, vy, life, l0: life, look: (C && C.look) || w.look || "bolt",
     dmg: st.damage + (C ? (C.dmg | 0) + st.boltDamage : 0), g: 1,
     pr: (C ? C.pierceHits : w.pierceHits) | 0, pad: C ? C.pad || 0 : 0, gravResist: (C || w).gravResist || 0, burst: (C || w).burst || null, vol: gunVolley,

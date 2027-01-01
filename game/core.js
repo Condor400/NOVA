@@ -129,6 +129,7 @@ function computeStats(o) {
     if (d.round === "floor") v = Math.floor(v + 1e-9); else if (d.round === "round") v = Math.round(v);
     out[id] = v;
   }
+  out.shotRange = STAT_DEFS.shotSpeed.base * out.shotLife;
   return out;
 }
 // is this value of a stat at the most the stat can be (STAT_DEFS max)?
@@ -137,7 +138,7 @@ const statAtMax = (id, v) => v === STAT_DEFS[id].max;
 // plain base ship with a Blaster (= 100). "gap" and "range" are the gun's real fire gap and reach.
 function shipRating(st, ship, w = WEAPONS[ship.weapon] || WEAPONS.blaster) {
   const b = WEAPONS.blaster, B = id => STAT_DEFS[id].base;
-  const val = { gap: st.fireGap * w.gapMul, range: st.shotSpeed * w.speedMul * st.shotLife * w.lifeMul };
+  const val = { gap: st.fireGap * w.gapMul, range: st.shotRange * w.speedMul * w.lifeMul };
   const base = { gap: B("fireGap") * b.gapMul, range: B("shotSpeed") * b.speedMul * B("shotLife") * b.lifeMul };
   const keys = GROWTH.rating || [];
   let sum = 0;

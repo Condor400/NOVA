@@ -77,22 +77,26 @@ Object.assign(NOVA_CONFIG, {
 	//   * MASS: acceleration = force / mass. The thrust stat is the engine force (px/s² on a mass-1 ship),
 	//     so thrust boons and mastery raise the launch punch; mass is per hull class below (or ships[].mass).
 	//     Thrust is instant: full force the frame you push, zero the frame you let go, momentum kept.
-	//   * POWER (P = F·v): no speed wall. Push along your drift and the engine gives at most power / speed,
-	//     so thrust fades as you speed up. Power is worked out from the topSpeed stat (just enough to hold
-	//     top speed against drag), so speed boons and mastery still set where you top out.
-	//     Braking and sideways thrust are never power-limited (flip-and-burn stays full strength).
-	//   * DRAG = dragLin·v + dragQuad·v² (px/s² at base drag stat; the drag stat scales both, the glide
-	//     boon still lowers it, coastBrake still adds to it when coasting). Mostly quadratic, so low-speed
-	//     moves stay snappy and only top-end speed bleeds off. Drag doesn't depend on mass, so heavy
-	//     ships glide further and light ships stop sooner. ships[].glideDrag replaces the drag stat up to top
-	//     speed (not for engine power); the engine then stops adding speed at topSpeed.
-	//   * c: a speed of light in px/s. Relativistic momentum (p = γmv), so it is barely felt at normal
-	//     speeds (γ 1.03 at 125 px/s) and only bites on black hole slingshots and wormhole boosts.
+	//   * Power defaults to thrust times powerSpeed. Hull power overrides are optional.
+	//   * Drag affects flight resistance only. topSpeed governs powered cruise.
+	//   * Profiles use forward, lateral and reverse force multipliers.
 	physics: {
 		on: true,
 		c: 500,
-		dragLin: 0.15,
-		dragQuad: 0.007,
+		hz: 120,
+		maxShotLife: 4,
+		powerSpeed: 90,
+		taper: 0.15,
+		dragLin: 0.09,
+		dragQuad: 0.0032,
+		overDrag: 1.1,
+		blend: 30,
+		regen: 0.15,
+		profiles: {
+			light: { push: 1, turn: 1.35, reverse: 1.75 },
+			standard: { push: 1, turn: 1.20, reverse: 1.65 },
+			heavy: { push: 1, turn: 1.05, reverse: 1.40 },
+		},
 		mass: { light: 1.1, standard: 1.25, heavy: 1.5 }, // by hull class (shipIds); ships[].mass overrides
 	},
 
