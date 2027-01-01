@@ -16,7 +16,7 @@ const MENU = {
     if (lv <= 0) return null;
     if (bonus && !clearing && bonus.save) return { ...bonus.save, lives: lv, sm: sigMeter };   // in a bonus wave: RESUME starts it again
     const s = { score, lives: lv, wave, nextLife, run: lost ? 0 : cleanRun, lost: lost || waveLost,
-      uses: abUses, hv: heavy, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, cr: [lastCourierWave, fastDebt], sm: sigMeter, pr: prSaveRun(),
+      uses: abUses, hv: heavy, cores: abCores + gems.filter(g => g.core && g.life > 0).length, wait: Math.round(useWait), energy: lost ? null : ship?.fuel, ally: Math.round(allyWait()), orb: orbiters.map(o => [o.cls, o.slot]), last: lastUsed, cw: lastCometWave, cr: [lastCourierWave, fastDebt], sm: sigMeter, pr: prSaveRun(),
       purse: gemPurse, pp: pursePart.concat(gems.filter(g => g.crate && g.life > 0).map(g => [g.crate.ship, g.crate.part, g.crate.src])), hg: haulGems, shop: depotShop, buffs: runBuffs, timed: depotTimed, dpt: depotParts, dr: gemDrawn, star: starSave(),
       job: depotJob, intel: depotIntel, mis: missionSave(), blk: diveMission ? null : blocks, leg: [legends, legendAt], bn: [bonusAt], won: [missionWon, missionParts] };   // job, intel: the contract and the counter items
     // the wave is already won (its gate or the depot is up): RESUME brings you back to the gate of
@@ -33,7 +33,7 @@ const MENU = {
     score = s.score; lives = s.lives; wave = s.wave; nextLife = s.nextLife;
     cleanRun = Math.max(0, s.run | 0); waveLost = !!s.lost;
     statsDirty();
-    abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, CFG.loadout.useGap); abCores = Math.max(0, s.cores | 0); mergeCores();
+    abUses = clamp(s.uses == null ? CFG.loadout.freeUses : s.uses | 0, 0, useCap()); useWait = clamp(s.wait | 0, 0, Math.max(CFG.loadout.useGap,PHYS.energy.abilities.gap)); abCores = Math.max(0, s.cores | 0);
     heavy = Array.isArray(s.hv) ? s.hv.filter(id => ABILITIES.some(A => A.heavy && A.id === id)).slice(0, CFG.loadout.heavyMax) : [];
     const ally = allyTuned(slotAbility(ALLY_SLOT));
     allyTimer = ally ? clamp(s.ally | 0, 0, ally.recharge || 0) : 0;
@@ -63,6 +63,8 @@ const MENU = {
     statsDirty();
     Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // clear of a pulsar or a black hole
     spawnWave(); routeBanner();
+    if(Number.isFinite(s.energy))ship.fuel=clamp(s.energy,0,S().fuel);
+    mergeCores();
     if (s.rocks) rocks = s.rocks.filter(q => (q[0] | 0) !== OLD_SMALL).map(([sz, x, y, vx, vy, seed, ih], size) => (size = clamp(sz | 0, 0, ROCK_MAX), { size, x, y, vx, vy, seed, spin: rnd(0, SPIN_FRAMES), spinV: rockSpin(size), nv: 0,
       iron: ih > 0, hp: ih > 0 ? clamp(ih | 0, 1, IRON_HP[size]) : (MET.hp[size] || 1), flash: 0 }));
     if (s.left != null) raidersLeft = clamp(s.left | 0, 0, waveRaiders(wave));
@@ -114,12 +116,12 @@ const MENU = {
       "#SIGNATURE BOLTS",
       "Each ship's gun has a SIGNATURE BOLT. Every round of yours that hits an alien or a boss fills the SIG meter at the top right. Most ships hold " + CFG.sigMeter.stack + ", hidden under the frame. The " + SHIPS.filter(h => boltStack(h) > 1).map(h => h.name).join(", ") + " hold 2, and the loaded ones show as missiles under the wings. FLICK your thumb DOWN on the FIRE side to launch one. With two loaded, flick again for the second. Holding or tapping FIRE never launches them. The COMET's HOT ROUND is the fastest. Launched at top speed, while it glows, it goes off in a large explosion. Misses, waiting and losing a ship take nothing away. Bolts, allies, orbiters and abilities don't fill it.",
       "#YOUR ABILITY",
-      "Every ship has one ability of its own. The SPARROW and the CONDOR are the exceptions: they start with " + abilityById(CFG.loadout.starter).name + ", open more as your Pilot Rank rises, and fly with the one you pick in the LAUNCH BAY. The number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and time or kills never bring one back. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more. All of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
+      "Every ship has one ability of its own. The SPARROW and the CONDOR are the exceptions: they start with " + abilityById(CFG.loadout.starter).name + ", open more as your Pilot Rank rises, and fly with the one you pick in the LAUNCH BAY. Combat abilities spend ship energy; their button shows the price in thousands of EU and fills as energy returns. Decoys and beacons still use charges. For those, the number on its button is how many uses you have left: " + CFG.loadout.freeUses + " is free, and time or kills never bring one back. After each use the button is locked for " + CFG.loadout.useGap + " seconds. A ship holds " + CFG.stats.useMax.base + " uses, some a few more. Buy more before you launch or at a SUPPLY DEPOT. Stronger abilities cost more. All of them together can only take " + Math.round(CFG.abilityBoss.share * 100) + "% of a boss's hull.",
       "#BEACONS AND DECOYS",
       "Most abilities are BEACONS. You drop one, and it works for " + abilityById("rapid").secs + " seconds on whatever is inside its ring. RAPID, FUEL and GUARD help you while you stay inside, and RAPID helps your ally too. WEAK POINT, JAMMER and DRAG weaken aliens, so they fly out ahead of your nose a little way. The white ring inside the edge shows the time left. Gravity pulls on a beacon: near a black hole, a neutron star or a sun it drifts off its spot, and it is lost if it falls in. DECOYS make aliens hunt a hologram instead of you, until its HP is gone.",
       "#BIG ABILITIES",
-      ABILITIES.filter(a => a.heavy).map(a => a.name).join(", ").replace(/, ([^,]*)$/, " and $1") + " are sold on the GEAR page of every depot, for any ship. Each one you buy is a single use on its own button, and you can carry " + CFG.loadout.heavyMax + ".",
-      "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. With no room for another use, one use's worth of cores waits until you fire.",
+      ABILITIES.filter(a => a.heavy).map(a => a.name).join(", ").replace(/, ([^,]*)$/, " and $1") + " are sold on the GEAR page of every depot, for any ship. Each one you buy is a single use on its own button and also costs energy to activate. You can carry " + CFG.loadout.heavyMax + ".",
+      "You can also earn uses. Every fight you win against a mini boss or a big elite drops an ABILITY CORE, a green ball. A use takes 1 to 3 cores, and the dots under the ability button show how many you have. For energy abilities, that many cores restore energy instead. If your reserve is full, a set waits until you fire.",
       "The LAUNCH BAY also lets you WITHDRAW up to " + CFG.loadout.withdraw + " " + CURRENCY + " from your vault. You can buy " + CFG.loadout.perLaunch + " extra ships or ability uses there. Its INTEL AND JOBS page names the bosses on the way to the first depot, sells a counter item for each and offers two CONTRACTS, which don't count as items. The depots after SECTOR 10 and SECTOR 25 sell more, so it pays to carry " + CURRENCY + " to them. Whatever you carry is lost if you die.",
       "TEST FLIGHT, in the LAUNCH BAY and the SHIPYARD, is a " + CFG.testFlight.secs + " second flight to try a ship. In the SHIPYARD it flies with the part you tapped, even one you don't own. Nothing you do there counts.",
       "The SPARROW and the CONDOR fly with the WINGMAN. Build STARFORGE and they can have the GUNSHIP instead: unlock it once on the ally's pad in the SHIPYARD, then tap ALLY in the LAUNCH BAY to swap. Winning NOVA PRIME's FLEET BEACON on a mission unlocks the PRIME WINGMAN for both, free.",

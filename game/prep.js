@@ -27,6 +27,7 @@ const prepCost = (o = prep) => { let c = o.uses * usePrice(prepAbility()) + o.in
 const prepMost = () => Math.min(LOAD.withdraw, prBankN);
 // why an order can't be placed ("" if it can)
 function prepBlock(o) {
+  if (o.uses && abilityEnergyEnabled(prepAbility())) return "THIS ABILITY USES SHIP ENERGY";
   if (o.lives + o.uses > LOAD.perLaunch) return "ONLY " + LOAD.perLaunch + " ITEMS BEFORE LAUNCH";
   if (o.lives > LOAD.lifePrices.length || START_LIVES + prepStats().extraLives + o.lives > MAX_LIVES) return "NO ROOM FOR MORE SHIPS";
   if (LOAD.freeUses + o.uses > prepStats().useMax) return "THIS SHIP HOLDS " + prepStats().useMax + " USES";
@@ -193,7 +194,7 @@ function drawPrep(p) {
     prBox(b.x, b.y, b.w, b.h, on ? "#102a36" : open ? "#0b1422" : "#0c0c12", on ? "#52e6ff" : a.id === show.id ? "#8ea9c4" : open ? "#29445a" : "#2a2a36");
     if (few) prIcon(a.icon, b.x + 8, b.y + 8, on ? "#ffd27a" : open ? "#8290a0" : "#444455");
     text(few ? a.name : a.label, b.x + (few ? 16 : 4), b.y + (few ? 6 : 3), on ? "#ffffff" : open ? "#b8c4d0" : "#666677");
-    text(open ? usePrice(a) + " A USE" : "RANK " + a.rank, b.x + (few ? 5 : 4), b.y + b.h - (few ? 9 : 7), open ? PROG.curCol : "#a58cff");
+    text(open ? (abilityEnergyEnabled(a)?(abilityEnergyCost(a)/1000)+"K EU":usePrice(a) + " A USE") : "RANK " + a.rank, b.x + (few ? 5 : 4), b.y + b.h - (few ? 9 : 7), open ? PROG.curCol : "#a58cff");
     if (on && few && ids.length > 1) text("PICKED", b.x + b.w - 4, b.y + b.h - 9, "#62eaff", 1, "right");
   });
   if (cards > ids.length) {
@@ -210,7 +211,12 @@ function drawPrep(p) {
   text(prep.lives + prep.uses + " OF " + LOAD.perLaunch + " ITEMS", 231, 104, "#8ea9c4", 1, "right");
   const can = k => !prepBlock({ ...prep, [k]: prep[k] + 1 });
   drawPrepRow(0, "EXTRA SHIP", prep.lives < LOAD.lifePrices.length ? lifePrice(prep.lives) + " " + CURRENCY : "NONE LEFT", "+" + prep.lives, prep.lives > 0, can("lives"), prep.lives ? "#ffffff" : "#6b7280");
-  drawPrepRow(1, A.name.slice(0, 18) + " USE", usePrice(A) + " " + CURRENCY + " OR " + coreNeed(A) + (coreNeed(A) > 1 ? " CORES" : " CORE") + ", " + LOAD.freeUses + " FREE", "+" + prep.uses, prep.uses > 0, can("uses"), prep.uses ? "#ffffff" : "#6b7280");
+  if(abilityEnergyEnabled(A)){
+    const b=LB_ROW(1);
+    prBox(b.x,b.y,b.w,b.h,"#0b1422","#29445a");
+    text(A.name+" / "+abilityEnergyCost(A)/1000+"K EU",b.x+6,b.y+6,"#ffffff");
+    text("RECHARGES FROM SHIP ENERGY",b.x+6,b.y+15,"#8ea9c4");
+  } else drawPrepRow(1, A.name.slice(0, 18) + " USE", usePrice(A) + " " + CURRENCY + " OR " + coreNeed(A) + (coreNeed(A) > 1 ? " CORES" : " CORE") + ", " + LOAD.freeUses + " FREE", "+" + prep.uses, prep.uses > 0, can("uses"), prep.uses ? "#ffffff" : "#6b7280");
   drawPrepRow(2, "WITHDRAW " + CURRENCY, "UP TO " + LOAD.withdraw + " FROM THE VAULT", prep.take, prep.take > cost, prep.take < prepMost(), prep.take ? PROG.curCol : "#6b7280");
   if (prMsgT > 0) text(prMsg, W / 2, 208, "#ffb43a", 1, "center");
   else {

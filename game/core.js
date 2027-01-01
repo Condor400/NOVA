@@ -358,7 +358,7 @@ function statFlightRow(r) {
 function statScene() {
   try {
     const v = shipSpeed(), st = S();
-    const ready = i => { const A = slotAbility(i); return A && (A.cooldown ? abilityCooldown(A) <= 0 : i === ALLY_SLOT ? allyTimer <= 0 : abUses > 0 && useWait <= 0) ? 1 : 0; };
+    const ready = i => abilityReady(i) ? 1 : 0;
     return [statShooter, Math.round(v), Math.round(v * 100 / st.topSpeed), Math.round(ship.fuel * 100 / st.fuel), ready(0), ready(1),
       raiders.length, rocks.length, eshots.filter(s => s.life > 0).length, boss ? boss.kind : alphaList().map(g => g.kind).join("+"), Math.round(runSt.d - runSt.st0)];
   } catch (e) { return []; }

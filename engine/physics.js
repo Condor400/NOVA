@@ -322,3 +322,27 @@ function spendWeaponEnergy(s,st,w,C,count=1,overdrive=false) {
   s.fuel=Math.max(floor,before-cost/unit);
   return cost;
 }
+
+// Combat abilities use the same reserve as the gun and drive. An explicit
+// cost opts a custom ability in; ally, decoy and beacon types are excluded.
+function abilityEnergyEnabled(A) {
+  return !!(PHYS.on && PHYS.energy?.on && PHYS.energy.abilities?.on && A &&
+    !["wing","beacon","decoy"].includes(A.type) &&
+    (Object.prototype.hasOwnProperty.call(PHYS.energy.abilities.costs,A.id) || Number.isFinite(A.energyCost)));
+}
+function abilityEnergyCost(A) {
+  return abilityEnergyEnabled(A) ? Math.max(0,PHYS.energy.abilities.costs[A.id]??A.energyCost) : 0;
+}
+function abilityEnergyAvailable(s,st) {
+  return Math.max(0,Math.min(s.fuel,st.fuel)-st.fuel*PHYS.energy.abilities.reserveFloor)*PHYS.regenRef;
+}
+function abilityEnergyAffordable(s,st,A) {
+  return !abilityEnergyEnabled(A) || !!s && abilityEnergyAvailable(s,st)+1e-7>=abilityEnergyCost(A);
+}
+function spendAbilityEnergy(s,st,A) {
+  if(!abilityEnergyEnabled(A))return 0;
+  if(!abilityEnergyAffordable(s,st,A))return -1;
+  const cost=abilityEnergyCost(A);
+  if(cost>0)s.fuel=Math.max(st.fuel*PHYS.energy.abilities.reserveFloor,Math.min(s.fuel,st.fuel)-cost/PHYS.regenRef);
+  return cost;
+}

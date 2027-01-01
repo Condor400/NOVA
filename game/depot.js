@@ -78,14 +78,18 @@ const depotCost = it => it.give === "life" ? lifePrice(runBuffs[it.id] | 0) : it
 const depotLimit = () => isExit(wave) ? LOAD.perExit : LOAD.perShop;
 const depotBought = () => depotShop[0] === wave ? depotShop[1] : 0;
 const canBank = () => isExit(wave);
-const depotName = it => it.give === "use" && slotAbility(0) ? "+1 " + slotAbility(0).name : it.give === "heavy" ? abilityById(it.ability).name : it.name;
-const depotDesc = it => it.give === "use" ? "ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap() : it.give === "heavy" ? abilityText(abilityById(it.ability)).desc : it.part ? it.desc + ", YOURS IF YOU BEAT WAVE " + nextFinale() : it.desc;
+const depotName = it => it.give === "use" && slotAbility(0) ? (abilityEnergyEnabled(slotAbility(0))?"ENERGY RECHARGE":"+1 " + slotAbility(0).name) : it.give === "heavy" ? abilityById(it.ability).name : it.name;
+const depotDesc = it => it.give === "use" ? (abilityEnergyEnabled(slotAbility(0))? "RESTORE UP TO "+abilityEnergyCost(slotAbility(0))*PHYS.energy.abilities.rewardMul/1000+"K EU":"ONE MORE USE. YOU HOLD " + abUses + " OF " + useCap()) : it.give === "heavy" ? (abilityEnergyEnabled(abilityById(it.ability))?abilityEnergyCost(abilityById(it.ability))/1000+"K EU TO USE. ":"")+abilityText(abilityById(it.ability)).desc : it.part ? it.desc + ", YOURS IF YOU BEAT WAVE " + nextFinale() : it.desc;
 const nextFinale = () => (Math.floor(wave / EXPED.sectors) + 1) * EXPED.sectors;
 // why an item can't be bought right now ("" if it can)
 function depotBlock(it) {
   if ((runBuffs[it.id] | 0) >= it.max) return it.max === 1 ? "BOUGHT" : "MAXED";
   if (it.give === "life" && lives >= MAX_LIVES) return "SHIPS FULL";
-  if (it.give === "use" && abUses >= useCap()) return "USES FULL";
+  if (it.give === "use") {
+    const A=slotAbility(0);
+    if(abilityEnergyEnabled(A)){if(!ship?.alive || ship.fuel>=S().fuel-1e-8 || abilityEnergyCost(A)*PHYS.energy.abilities.rewardMul<=0)return "ENERGY FULL";}
+    else if(abUses>=useCap())return "USES FULL";
+  }
   if (it.give === "heavy" && !heavyRoom()) return "CARRYING " + heavy.length;
   if (it.waves && depotTimed[it.give] > wave) return "FITTED";
   if (depotBought() >= depotLimit()) return "STOP LIMIT";

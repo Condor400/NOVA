@@ -23,11 +23,14 @@ assert.equal(computeStats({ship:h}).thrust,200);
 assert.equal(h.sail.reverse,original);
 const cost=PHYS_GLOBAL_MAP["energy.weapons.roundCost"];
 tuneSet(p,cost,2000,true);assert.equal(PHYS.energy.weapons.roundCost,2000);
+const abCost=PHYS_GLOBAL_MAP["energy.abilities.costs.nova"];
+tuneSet(p,abCost,25000,true);assert.equal(abilityEnergyCost(abilityById("nova")),25000);
 const gun=WEAPONS.blaster, scale=TUNE_GUN_VAL.energyMul;
 tuneSet(gun,scale,1.2,true);assert.equal(gun.energyMul,1.2);
 tuneReset([h,p,gun]);assert.equal(PHYS.energy.weapons.roundCost,cost.base(p));
 assert.equal(computeStats({ship:h}).thrust,baseline.thrust);
 assert.equal(PHYS.energy.forceCost,energy.base(p));
+assert.equal(PHYS.energy.abilities.costs.nova,abCost.base(p));
 for(let i=0;i<PHYS_PAGES.length;i++){physPage=i;const b=[];physButtons(b);assert(b.length>10);physDraw();}
 }`,ctx);
 console.log("Dev physics tuning checks passed");

@@ -59,6 +59,7 @@ update = function (dt) {
   if (fitTry) statFlag("parts");
   if (DEV.inf) {                                   // every ability use back, the wingman ready
     abUses = useCap(); useWait = 0; allyTimer = 0;
+    if(ship?.alive && (abilityEnergyEnabled(slotAbility(0))||abilityEnergyEnabled(slotAbility(HEAVY_SLOT))))ship.fuel=S().fuel;
     if (devHeavy && !heavy.length) heavy = [devHeavy];
   }
   if (DEV.oneHit) {
@@ -227,7 +228,7 @@ function devDrawInfo() {
     lines.push("NEXT RAIDER " + Math.max(0, enemyTimer).toFixed(1) + "  COMET " + (cometDue ? Math.max(0, cometTimer).toFixed(1) : "-") +
       (boss ? "  HARROW " + boss.hp + "/" + boss.max : bossT > 0 ? "  HARROW IN " + bossT.toFixed(1) : ""));
     if (ship) lines.push("SHIP " + Math.round(ship.x) + "," + Math.round(ship.y) + "  SPD " + Math.round(shipSpeed()) + "  INV " + Math.max(0, ship.inv).toFixed(1));
-    lines.push("USES " + abUses + "/" + useCap() + "  ALLY " + allyTimer.toFixed(0));
+    lines.push((abilityEnergyEnabled(slotAbility(0))?"ABILITY "+Math.round(abilityEnergyCost(slotAbility(0))/1000)+"K EU":"USES "+abUses+"/"+useCap())+"  ALLY "+allyTimer.toFixed(0));
   }
   if (!lines.length) return;
   const x = 2, y0 = HUD_TAP ? HUD_TAP + 20 : TOP + 12;      // clear of the menu button
@@ -313,7 +314,7 @@ function devNextHeavy() {
   const L = ["", ...ABILITIES.filter(A => A.heavy).map(A => A.id)];
   devHeavy = L[(L.indexOf(devHeavy) + 1) % L.length]; heavy = devHeavy ? [devHeavy] : [];
 }
-function devFillAbilities() { if (devInRun()) { abUses = useCap(); useWait = 0; allyTimer = 0; } }
+function devFillAbilities() { if (devInRun()) { abUses = useCap(); useWait = 0; allyTimer = 0; if(ship?.alive && (abilityEnergyEnabled(slotAbility(0))||abilityEnergyEnabled(slotAbility(HEAVY_SLOT))))ship.fuel=S().fuel; } }
 function devFillOrbiters() { if (devAlive()) { orbiters = []; fillOrbiters(); } }
 function devAddScore(n) { if (devInRun()) addScore(n); }
 // fly another ship in this run (its boons, weapon and orbiters)
@@ -330,3 +331,4 @@ function devMasteryUp() {
   if (lv >= masteryMax()) return;
   pilot.mast[id] = MAST.need[lv]; statsDirty(); pilotSave();
 }
+

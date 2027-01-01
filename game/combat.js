@@ -549,7 +549,7 @@ function startGame(order = null) {
   lastCometWave = wave - 1;                          // the first comet can come from the next wave on
   Object.assign(ship, launchSpot((starAct(wave) || {}).event));   // a warp start can begin beside a pulsar or a black hole
   setRoute(wave); makeStars(); spawnWave(); routeBanner(); statsStart(wave, prStatLoadout(warp), prStatMeta(warp));
-  if (coreAbility()) statInto("au", "free", CFG.loadout.freeUses);
+  if (coreAbility() && !abilityEnergyEnabled(slotAbility(0))) statInto("au", "free", CFG.loadout.freeUses);
   if (order) prepPay(order);
   if (prRun.pending > 0) prOpenCards();
 }

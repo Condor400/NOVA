@@ -5,13 +5,24 @@
 /* NOVA: abilities
    The ability button, the ally button and orbiters. */
 
-// ---------- the ability: one per run, with uses you buy ----------
+// ---------- the ability: one per run, powered by energy or legacy uses ----------
 // You pick one ability in the LAUNCH BAY (game/prep.js): the ship's own, or on the SPARROW any your rank has opened. A run starts with CFG.loadout.freeUses
-// uses; more are bought there or at a Supply Depot, and a few finds give one. Nothing recharges it,
+// uses for legacy abilities; combat abilities instead use the energy reserve. Legacy uses can be bought or found,
 // and CFG.loadout.useGap s have to pass between two uses.
 // add n uses, as many as the ship can hold; returns how many fitted. src: where they came from, for the run stats
 function abGive(n = 1, src = "other") {
-  const got = clamp(useCap() - abUses, 0, n), A = slotAbility(0);
+  const A = slotAbility(0);
+  if (abilityEnergyEnabled(A)) {
+    if (!ship?.alive || n <= 0) return 0;
+    const cap=S().fuel, per=abilityEnergyCost(A)*PHYS.energy.abilities.rewardMul/PHYS.regenRef;
+    if (per<=0 || ship.fuel>=cap-1e-8) return 0;
+    const got=Math.min(n,Math.ceil((cap-ship.fuel)/per));
+    const before=ship.fuel;
+    ship.fuel=Math.min(cap,ship.fuel+got*per);
+    statInto("au",src,got); statAdd("abilityEnergyReward",ship.fuel-before); sfx.charged();
+    return got;
+  }
+  const got = clamp(useCap() - abUses, 0, n);
   if (!A || got <= 0) return 0;
   abUses += got; statAbility(0, 2, got); statInto("au", src, got); sfx.charged();
   return got;
@@ -30,7 +41,10 @@ function mergeCores() {
   const A = coreAbility(), need = A ? coreNeed(A) : 1;
   let n = 0;
   if (!A) return 0;
-  while (abCores >= need && abUses < useCap()) { abCores -= need; n += abGive(1, "core"); }
+  while (abCores >= need && (abilityEnergyEnabled(A) || abUses < useCap())) {
+    const got=abGive(1,"core"); if(!got)break;
+    abCores-=need; n+=got;
+  }
   if (abCores > need) { statCore(2, abCores - need); abCores = need; }
   return n;
 }
@@ -92,6 +106,8 @@ function abilityReady(i) {
   if (!A || !canAct()) return false;
   if (i === ALLY_SLOT) return allyTimer <= 0 && !allyLocked() && !wingLive(A);
   if (A.type === "beam" && !lanceTarget(A)) return false;   // Photon Lance waits for a target in range
+  if (abilityEnergyEnabled(A)) return !abilityBusy(A) && abilityEnergyAffordable(ship,S(),A) &&
+    (i===HEAVY_SLOT || (useWait<=0 && abilityCooldown(A)<=0));
   if (i === HEAVY_SLOT) return !abilityBusy(A);
   return A.cooldown ? abilityCooldown(A) <= 0 : abUses > 0 && useWait <= 0 && !abilityBusy(A);
 }
@@ -1212,6 +1228,14 @@ function slotInfo(i) {
   if (i === ALLY_SLOT) {
     info.locked = allyLocked();
     info.charge = info.locked ? null : wingLive(A) ? 0 : 1 - allyTimer / (allyTuned(A).recharge || 1);
+  } else if (abilityEnergyEnabled(A)) {
+    const cost=abilityEnergyCost(A);
+    info.cost=(Math.round(cost/100)/10)+"K";
+    const power=ship?.alive ? (cost>0?clamp(abilityEnergyAvailable(ship,S())/cost,0,1):1) : 0;
+    const gap=i===HEAVY_SLOT?1:1-clamp(useWait/Math.max(.001,PHYS.energy.abilities.gap),0,1);
+    info.charge=Math.min(power,gap,A.cooldown?1-clamp(abilityCooldown(A)/A.cooldown,0,1):1);
+    if(i===HEAVY_SLOT)info.count=heavy.length;
+    else if(coreAbility())info.pips=[abCores,coreNeed(A)];
   } else if (i === HEAVY_SLOT) info.count = heavy.length;
   else if (A.cooldown) info.charge = 1 - abilityCooldown(A) / A.cooldown;
   else { info.count = abUses; info.pips = [abCores, coreNeed(A)]; info.charge = abUses > 0 ? 1 - useWait / CFG.loadout.useGap : null; }
@@ -1222,10 +1246,14 @@ function useSlot(i) {
   if (!A || !abilityReady(i)) return;
   const use = ABILITY_TYPES[A.type];
   if (!use) { warnOnce("ability " + A.id + " has unknown type '" + A.type + "'"); return; }
-  if (use(A.type === "wing" || A.custom ? A : abSized(A)) === false) { statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
+  const wasFuel=ship.fuel, spent=spendAbilityEnergy(ship,S(),A);
+  if(spent<0)return;
+  if (use(A.type === "wing" || A.custom ? A : abSized(A)) === false) { if(spent>0)ship.fuel=wasFuel; statAbility(i, 1); return; }   // it could not fire (no target): nothing is spent
   if (i === ALLY_SLOT) { allyOut = A; allyUsed = 1; }
   else if (i === HEAVY_SLOT) heavy.shift();
+  else if (abilityEnergyEnabled(A)) { useWait=PHYS.energy.abilities.gap; mergeCores(); }
   else if (!A.cooldown) { abUses--; useWait = CFG.loadout.useGap; mergeCores(); }
+  if(spent>0)statAdd("abilityEnergy",spent/PHYS.regenRef);
   shipSfx("ability", A.sound);
   statPower(A.stat || A.id); statAbility(i, 0);
 }

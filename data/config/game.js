@@ -102,6 +102,9 @@ Object.assign(NOVA_CONFIG, {
 			maxEfficiency: .95,
 			reactorIdle: .42,    // share of the existing fuelRegen rating at zero engine load
 			reactorLoaded: .075, // share at full engine load
+			// Absolute EU per activation; no continuous drain. Decoys, beacons and allies keep their existing resource rules.
+			abilities: { on: true, gap: 5, reserveFloor: .1, rewardMul: .5,
+				costs: { nova: 26000, warp: 22000, storm: 28000, lance: 24000, arc: 32000, drive: 30000, stasis: 32000, overdrive: 20000 } },
 			weapons: { on: true, roundCost: 4000, boltCost: 10000, speedWeight: .5, damageWeight: .15, reserveFloor: .1, overdriveMul: .65, retry: .12 },
 		},
 		profiles: {

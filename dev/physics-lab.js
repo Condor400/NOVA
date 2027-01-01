@@ -89,6 +89,8 @@
     const quote=(cost)=> (cost/1000).toFixed(1)+' kEU ('+(100*cost/(st.fuel*PHYS.regenRef)).toFixed(1)+'% of reserve)';
     $('weaponQuote').textContent=(C?.only?'Gun bolt':'Gun volley')+': '+quote(weaponEnergyCost(st,w,C?.only?C:null,C?.only?1:Math.max(1,w.count||1)))+
       (C&&!C.only?' · Signature: '+quote(weaponEnergyCost(st,w,C)):'')+' · Flight reserve '+Math.round(PHYS.energy.weapons.reserveFloor*100)+'%';
+    const abilities=[...new Set([h.starter||CFG.loadout.starter,...(h.abilities||[])])].map(id=>CFG.abilities.find(A=>A.id===id)).filter(abilityEnergyEnabled);
+    if(abilities.length) $('weaponQuote').textContent+=' · Ability: '+abilities.map(A=>A.label+' '+quote(abilityEnergyCost(A))).join(' / ');
     $('note').textContent='Reactor output falls as demanded engine force rises. Fuel efficiency scales conversion efficiency, brake saving reduces impulse overhead, and regeneration recovers only engine-removed kinetic energy. Weapon rates are requested volleys per second, ignoring hit-loading and shot slots; denied volleys are counted, not queued.';
     dirty=false;
   }

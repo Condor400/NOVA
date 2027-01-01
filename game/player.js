@@ -207,7 +207,7 @@ function updateShip(dt) {
   if (lastLightTimer > 0) lastLightTimer = Math.max(0, lastLightTimer - dt);
   if (useWait > 0) {
     useWait = Math.max(0, useWait - dt);
-    if (!useWait && abUses > 0) sfx.charged();
+    if (!useWait && (abilityEnergyEnabled(slotAbility(0))?abilityEnergyAffordable(s,S(),slotAbility(0)):abUses>0)) sfx.charged();
   }
   if (s.inv > 0) s.inv -= dt;
   const rapid = beaconRapid(s.x, s.y);                // inside a RAPID BEACON

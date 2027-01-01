@@ -237,6 +237,13 @@ PHYS_PAGES.push({name:"GUNS",vals:[
   physRow("energy.weapons.overdriveMul","overdrive x",.05,0,2,"ABILITY BOLT COST X"),
   physRow("energy.weapons.retry","retry time",.025,.025,1,"SECONDS AFTER DENIAL")
 ]});
+PHYS_PAGES.push({name:"ABIL",vals:[
+  physRow("energy.abilities.on","ability energy",1,0,1,"SHARED RESERVE"),
+  physRow("energy.abilities.gap","ability gap",.5,0,30,"SECONDS AFTER ACTIVATION"),
+  physRow("energy.abilities.reserveFloor","drive reserve",.025,0,.5,"FRACTION KEPT FOR PROPULSION"),
+  physRow("energy.abilities.rewardMul","core recharge x",.05,0,1,"SHARE OF ACTIVATION ENERGY")
+]});
+PHYS_PAGES.push({name:"COST",vals:Object.keys(PHYS.energy.abilities.costs).map(id=>physRow("energy.abilities.costs."+id,id,500,0,60000,"ENERGY UNITS / ACTIVATION"))});
 const PHYS_GLOBAL_VALS=PHYS_PAGES.filter(p=>!p.hull).flatMap(p=>p.vals);
 const PHYS_GLOBAL_MAP=Object.fromEntries(PHYS_GLOBAL_VALS.map(v=>[v.key,v]));
 const PHYS_HULL_VALS=PHYS_PAGES.filter(p=>p.hull).flatMap(p=>p.vals).filter(v=>v.key.startsWith("flight.")||v===reverseRow);
