@@ -121,7 +121,7 @@ Object.assign(NOVA_CONFIG, {
 			avoid: { look: 0.7, margin: 8, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
 			gap: 0.17,
 			range: 165,
-			shotSpeed: 400,
+			shotSpeed: 190,
 			dmg: 1,
 			lead: 0.9,
 			look: "wingLaser",
@@ -159,7 +159,7 @@ Object.assign(NOVA_CONFIG, {
 			avoid: { look: 0.75, margin: 9, speedMargin: 0.04, push: 900, hole: 2.6, beam: 12 },
 			gap: 0.33,
 			range: 200,
-			shotSpeed: 440,
+			shotSpeed: 220,
 			dmg: 1,
 			splash: 12,
 			lead: 0.9,
@@ -171,7 +171,7 @@ Object.assign(NOVA_CONFIG, {
 			hp: 1,
 			shield: 2,
 			r: 5,
-			sig: { every: 6, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3, splash: 32 }
+			sig: { every: 5, dmg: 1, pierce: 2, speedMul: 1.1, lifeMul: 1.3, splash: 32 }
 		},
 		// the wingman flown by PULSE: small, quick and fragile, short-range twin lasers
 		{
@@ -202,8 +202,8 @@ Object.assign(NOVA_CONFIG, {
 			escort: 40,
 			avoid: { look: 0.65, margin: 7, speedMargin: 0.05, push: 1000, hole: 2.6, beam: 12 },
 			gap: 0.17,
-			range: 150,
-			shotSpeed: 400,
+			range: 160,
+			shotSpeed: 200,
 			dmg: 1,
 			lead: 0.9,
 			look: "laser",
