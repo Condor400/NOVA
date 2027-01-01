@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOVA · Physics Lab</title>
+<style>
+*{box-sizing:border-box}body{background:#080e19;color:#edf4fc;font:15px system-ui;margin:auto;max-width:1180px;padding:16px;color-scheme:dark;font-variant-numeric:tabular-nums}
+header,nav,.bar,label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,label,.bar{justify-content:space-between}
+h1{font-size:24px;letter-spacing:-1px;margin:0}b,output{color:#61ead6}header,nav{margin-bottom:16px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}section,aside{background:#101a2a;border:1px solid #23334b;border-radius:16px;padding:14px;min-width:0}
+button,select{border:1px solid #344861;border-radius:9px;background:#18283e;color:inherit;font:inherit;padding:10px;min-height:44px;cursor:pointer}
+button.primary{background:#61ead6;color:#062a2b;font-weight:700;min-width:88px}
+canvas{display:block;width:100%;border-radius:10px;background:#060c18;margin:10px 0}
+small,p{color:#9fb2cb;line-height:1.5}small{font-size:13px}input{accent-color:#61ead6;width:100%;height:26px;margin:3px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{padding:7px 0;border-bottom:1px solid #26364b}th:first-child,td:first-child{text-align:left}td:last-child{color:#61ead6}
+#read{font:14px monospace;line-height:1.6}#params{margin-top:14px}#plot{max-height:200px}p{margin-bottom:0;font-size:13px}
+@media(max-width:780px){main{grid-template-columns:1fr}body{padding:8px}section,aside{padding:10px}nav{gap:5px}select{max-width:100%}#params{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}}
+</style>
+<header><h1><b>NOVA</b> / Physics Lab</h1><small>2.0 · 120 Hz simulation</small></header>
+<nav><select id="hull" aria-label="Hull"></select>
+<select id="mode" aria-label="Maneuver"><option value="reverse">Flip and burn</option><option value="launch">Launch</option><option value="coast">Coast</option><option value="turn">Lateral burn</option><option value="well">Gravity flyby</option></select>
+<button class="primary" id="play">Pause</button><button id="restart">Replay</button></nav>
+<main><section>
+<div class="bar"><strong>Flight path</strong><small><b>Velocity</b> · <span style="color:#f7b755">Thrust</span> · <span style="color:#fa7796">Drag</span> · <span style="color:#bb98ff">Gravity</span></small></div>
+<canvas id="sky" width="1200" height="600" aria-label="Ship trajectory and vectors"></canvas>
+<div id="read"></div>
+<input type="range" min="0" max="480" value="0" id="time" aria-label="Scrub four seconds of flight">
+<div class="bar"><select id="metric" aria-label="Graph"><option value="vx">X velocity · px/s</option><option value="speed">Speed · px/s</option><option value="ax">X acceleration · px/s²</option><option value="acc">Net acceleration · px/s²</option><option value="fuel">Fuel · s</option></select><small>··· Stock　<b>━ Tuned</b></small></div>
+<canvas id="plot" width="1200" height="300" aria-label="Comparison graph"></canvas>
+<table><thead><tr><th>Four-second trials</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="results"></tbody></table>
+<p>Each trial starts with a full tank. Reverse thrust starts after the ship has turned. A dash means the target was outside the four-second window.</p>
+</section><aside>
+<div class="bar"><strong>Engine tuning</strong><button id="reset">Reset hull</button></div>
+<div id="params"></div>
+<p id="note"></p><p>Standard parts · No mastery or run bonuses. Changes stay in this tab. The flyby uses a single test field without event boosts or hazards.</p>
+</aside></main>
+<script src="data/check.js"></script>
+<script src="data/config/stats.js"></script>
+<script src="data/config/ships.js"></script>
+<script src="data/config/weapons.js"></script>
+<script src="data/config/weapon-effects.js"></script>
+<script src="data/config/abilities.js"></script>
+<script src="data/config/game.js"></script>
+<script src="data/config/text.js"></script>
+<script src="data/palette.js"></script>
+<script src="data/sprites.js"></script>
+<script src="data/sprites-fine.js"></script>
+<script src="data/sounds.js"></script>
+<script src="data/config/enemies.js"></script>
+<script src="data/config/levels.js"></script>
+<script src="data/config/areas.js"></script>
+<script src="data/config/pilot.js"></script>
+<script src="data/config/salvage.js"></script>
+<script src="data/shipyard.js"></script>
+<script src="data/config/parts.js"></script>
+<script src="data/parts-art.js"></script>
+<script src="data/config/allies.js"></script>
+<script>novaDataCheck();</script>
+<!-- shared by every Retro Arcade game -->
+<script src="shared/pixels.js"></script>
+<script src="shared/audio.js"></script>
+<!-- NOVA engine -->
+<script src="dev/lab-field.js"></script>
+<script src="engine/collide.js"></script>
+<script src="game/core.js"></script>
+<script src="engine/physics.js"></script>
+<script src="game/player.js"></script>
+<script src="game/parts.js"></script>
+<script src="dev/lab-trials.js"></script>
+<script src="dev/physics-lab.js"></script></html>

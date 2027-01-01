@@ -34,6 +34,13 @@ function physicsMove(s, st, throttle, dt, h = hullNow(), m = massOf(h)) {
   const drag = resistance * coast * (extra && s.over > 0 ? (s.overDrag ?? 1) : 1);
   const remaining = v ? Math.max(0, gm - drag * dt / v) : gm;
   let px = remaining * s.vx, py = remaining * s.vy;
+  // Optional lab telemetry, before cruise limiting. No allocations during normal play.
+  const trace = s.forceTrace;
+  if (trace) {
+    trace.dx = v ? -drag*s.vx/v : 0;
+    trace.dy = v ? -drag*s.vy/v : 0;
+    trace.tx = trace.ty = 0;
+  }
   if (throttle > 0) {
     const hx = Math.sin(s.a), hy = -Math.cos(s.a);
     const along = hx*s.vx + hy*s.vy;
@@ -45,6 +52,7 @@ function physicsMove(s, st, throttle, dt, h = hullNow(), m = massOf(h)) {
       const hold = drag * (v / along) * Math.max(0, 1 - extra/top);
       force = Math.min(force, hold + Math.max(0, force-hold)*fade);
     }
+    if (trace) { trace.tx = hx*force; trace.ty = hy*force; }
     const impulse = force * dt;
     if (along < 0 && !s.starEnergy && throttle > FUEL.cruise && v >= FUEL.brakeMinSpeed) {
       // Difference of relativistic energies after drag, up to zero nose momentum.
