@@ -30,22 +30,22 @@ Object.assign(NOVA_CONFIG, {
 	// ===================================================================
 	stats: {
 		// flight
-		thrust: { base: 150, min: 20, label: "THRUST" }, // force at full thrust
-		power: { base: 13500, min: 1000, label: "POWER" }, // independent sustained engine output
+		thrust: { base: 165, min: 20, label: "THRUST" }, // force at full thrust
+		power: { base: 15000, min: 1000, label: "POWER" }, // independent sustained engine output
 		fuelEfficiency: { base: 1, min: 0.25, max: 3, label: "FUEL EFF" },
 		brakeSave: { base: 0.65, min: 0, max: 0.9, label: "BRAKE SAVE" },
 		regen: { base: 0.15, min: 0, max: 1, label: "BRAKE REGEN" },
-		topSpeed: { base: 120, min: 30, label: "SPEED" }, // px/s
-		fuel: { base: 3, min: 0.5, label: "FUEL" }, // energy reserve capacity, in legacy tank units
-		fuelRegen: { base: 4, min: 0.1 }, // reactor rating, in reserve units per second before load throttling
+		topSpeed: { base: 135, min: 30, label: "SPEED" }, // px/s
+		fuel: { base: 5, min: 0.5, label: "FUEL" }, // energy reserve capacity, in legacy tank units
+		fuelRegen: { base: 5, min: 0.1 }, // reactor rating, in reserve units per second before load throttling
 		turnRate: { base: 2.8, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
 		drag: { base: 0.4, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
 		coastBrake: { base: -0.45, min: -1 }, // extra drag while not thrusting (0.3 = +30%)
 		hitRadius: { base: 4, fromSprite: 1, min: 2, label: "SIZE" }, // px; smaller is harder to hit. fromSprite: the ship's art sets its base: a circle with the same area as its drawn pixels, x this (0 = every ship uses base)
 		// main gun
 		fireGap: { base: 0.4, min: 0.1, label: "FIRE GAP" }, // seconds between shots
-		shots: { base: 3, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
-		shotSpeed: { base: 180, min: 60 }, // px/s
+		shots: { base: 2, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
+		shotSpeed: { base: 185, min: 60 }, // px/s
 		shotLife: { base: 1, min: 0.15, label: "RANGE" }, // range in seconds at base muzzle speed
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through medium meteors
@@ -126,7 +126,7 @@ Object.assign(NOVA_CONFIG, {
 		{ id: "reserve", mods: { extraLives: { add: 1 } }, max: 3, name: "EMERGENCY FRAME", icon: "heart", rar: 2, lines: ["+1 SPARE SHIP"] },
 
 		// abilities
-		{ id: "novac", mods: { useMax: { add: 1 } }, max: 3, name: "REACTOR BANK", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE USE"] },
+		{ id: "novac", mods: { useMax: { add: 1 } }, max: 4, name: "REACTOR BANK", icon: "nova", rar: 1, lines: ["ABILITY: HOLD", "1 MORE USE"] },
 		{ id: "surge", mods: { surge: { pct: 0.1 } }, max: 50, name: "SURGE COUPLER", icon: "nova", rar: 1, card: 3, lines: ["ABILITY 3% BIGGER", "AND LONGER"] },
 
 		// orbiters

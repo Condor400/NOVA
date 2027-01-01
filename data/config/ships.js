@@ -60,17 +60,18 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "SPARROW",
 			archetype: "BALANCED", mass: 1.25,
-			flight: { thrust: 150, topSpeed: 120, drag: 0.45, power: 13500, coastBrake: -0.25, fuelEfficiency: 1, brakeSave: 0.65, regen: 0.15 },
+			flight: { thrust: 160, topSpeed: 130, drag: 0.4, power: 14500, coastBrake: -0.4, fuelEfficiency: 1.1, brakeSave: 0.75, regen: 0.25 },
 			sail: { push: 1, turn: 1.2, reverse: 1.65, blend: 30 },
 			cost: 0,
-			growth: 1,
+			growth: 1.2,
 			cls: "CORE",
 			weapon: "autocannon",
 			abilities: ["weak", "rapid", "runner", "guard", "jammer", "fuel", "blink", "drag", "mirror"],
 			wingman: "wing",
 			allies: [{ id: "gunship", ship: "hull_hauler", price: 14 }, { id: "wingPrime", part: ["hull_arrow", "beacon"] }],
-			boons: {},
-			sprite: "ship_sparrow9"
+			boons: { shield: 1, novac: 1 },
+			sprite: "ship_sparrow9",
+			orbiters: ["shield1"]
 		},
 
 		// CONDOR: the Sparrow's heavy counterpart, on the Aegis's design. Its mass (heavy, see physics) makes it slower to
@@ -79,7 +80,7 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "CONDOR",
 			archetype: "HEAVY FIGHTER", mass: 1.5,
-			flight: { thrust: 165, topSpeed: 122, drag: 0.41, power: 15500, coastBrake: -0.25, fuelEfficiency: 0.98, brakeSave: 0.65, regen: 0.15 },
+			flight: { thrust: 170, topSpeed: 128, drag: 0.41, power: 17000, coastBrake: -0.25, fuelEfficiency: 0.98, brakeSave: 0.65, regen: 0.15 },
 			sail: { push: 1, turn: 1.08, reverse: 1.5, blend: 30 },
 			bolts: 2,
 			boltGap: 0.22,
@@ -97,8 +98,8 @@ Object.assign(NOVA_CONFIG, {
 
 		{
 			name: "COMET",
-			archetype: "RACER", mass: 1.03,
-			flight: { thrust: 185, topSpeed: 155, drag: 0.36, power: 23500, coastBrake: -0.2, fuelEfficiency: 0.92, brakeSave: 0.62, regen: 0.12 },
+			archetype: "RACER", mass: 1.15,
+			flight: { thrust: 204, topSpeed: 171, drag: 0.36, power: 23500, coastBrake: -0.3, fuelEfficiency: 1.25, brakeSave: 0.5, regen: 0.1 },
 			sail: { push: 1.05, turn: 1.2, reverse: 1.45, blend: 30 },
 			growth: 1,
 			cls: "FLEET",
@@ -106,7 +107,7 @@ Object.assign(NOVA_CONFIG, {
 			starter: "drive",
 			wingman: "wing",
 			boons: {},
-			speedShield: { at: 0.9, secs: 3, drain: 0.5 }, // flying fast brings its shield back, once it has one (boon shield)
+			speedShield: { at: 0.8, secs: 2, drain: 1 }, // flying fast brings its shield back, once it has one (boon shield)
 			sprite: "ship_kestrel",
 			orbiters: ["attack2", "attack2"]
 		},
@@ -114,7 +115,7 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "WRAITH",
 			archetype: "DRIFTER", mass: 1.08,
-			flight: { thrust: 145, topSpeed: 135, drag: 0.22, power: 14500, coastBrake: -0.4, fuelEfficiency: 1.16, brakeSave: 0.67, regen: 0.17 },
+			flight: { thrust: 145, topSpeed: 135, drag: 0.22, power: 14500, coastBrake: -0.65, fuelEfficiency: 1.45, brakeSave: 0.67, regen: 0.17 },
 			sail: { push: 1, turn: 1.6, reverse: 1.35, blend: 30 },
 			growth: 1,
 			cls: "FLEET",
@@ -129,14 +130,14 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "PULSE",
 			archetype: "INTERCEPTOR", mass: 0.95,
-			flight: { thrust: 175, topSpeed: 130, drag: 0.48, power: 16600, coastBrake: -0.1, fuelEfficiency: 1.03, brakeSave: 0.72, regen: 0.18 },
+			flight: { thrust: 188, topSpeed: 138, drag: 0.46, power: 17000, coastBrake: -0.1, fuelEfficiency: 1.5, brakeSave: 0.9, regen: 0.35 },
 			sail: { push: 1, turn: 1.45, reverse: 1.85, blend: 30 },
 			growth: 1,
 			cls: "FLEET",
 			weapon: "twin",
 			starter: "warp",
 			wingman: "wingPrime",
-			boons: {},
+			boons: { shield: 1 },
 			sprite: "ship_wisp2",
 			orbiters: ["shield1"]
 		},
@@ -197,10 +198,10 @@ Object.assign(NOVA_CONFIG, {
 		{
 			name: "NOVA PRIME",
 			archetype: "FLAGSHIP", mass: 1.28,
-			flight: { thrust: 185, topSpeed: 145, drag: 0.42, power: 22000, coastBrake: -0.25, fuelEfficiency: 1.04, brakeSave: 0.68, regen: 0.18 },
+			flight: { thrust: 199, topSpeed: 167, drag: 0.4, power: 22000, coastBrake: -0.35, fuelEfficiency: 2, brakeSave: 0.8, regen: 0.25 },
 			sail: { push: 1, turn: 1.3, reverse: 1.65, blend: 30 },
 			bolts: 2,
-			growth: 1,
+			growth: 1.1,
 			cls: "FLAGSHIP",
 			weapon: "nova",
 			starter: "nova",
