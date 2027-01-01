@@ -2,10 +2,11 @@
 (() => {
   const $=id=>document.getElementById(id), sky=$('sky').getContext('2d'), graph=$('plot').getContext('2d');
   sky.scale(2,2);graph.scale(2,2);
-  const colors=['#9fb2cb','#61ead6'], names=['Launch to 95%','Stop','Fuel to stop','Reverse to 95%','Coast after 1 s'];
+  const colors=['#9fb2cb','#61ead6'], names=['Launch to 95%','Stop','Reserve used to stop','Reverse to 95%','Coast after 1 s'];
   const fields=[
     ['mass','Mass',.5,3,.01],['thrust','Thrust',50,400,5],['power','Power',3000,50000,100],
     ['topSpeed','Cruise · px/s',60,300,1],['drag','Drag',0,1,.01],['coastBrake','Coast brake',-1,2,.05],
+    ['fuel','Reserve capacity',.5,10,.1],['fuelRegen','Reactor rating',.1,10,.1],['startingReserve','Starting reserve %',0,100,1],
     ['push','Forward ×',.5,2,.05],['fuelEfficiency','Fuel efficiency ×',.5,1.75,.01],['brakeSave','Brake fuel saving',0,.9,.01],['regen','Brake recovery',0,.5,.01],
     ['turn','Lateral ×',.5,2.5,.01],['reverse','Reverse ×',.5,3,.01],['gravity','Field · px/s²',0,500,5]];
   let h,base,p,runs,index=0,playing=true,start=0,dirty=true,rows;
@@ -48,10 +49,17 @@
       const box=document.createElement('div');box.className='phase';
       box.innerHTML='<span class="phase-num">'+(i+1)+'</span>'+
         '<select aria-label="Maneuver '+(i+1)+'">'+flightLab.modes.map(k=>'<option value="'+k+'">'+flightLab.labels[k]+'</option>').join('')+'</select>'+
-        '<input aria-label="Duration in seconds for maneuver '+(i+1)+'" type="number" min=".5" max="8" step=".5">'+
-        '<button data-up aria-label="Move earlier">↑</button><button data-down aria-label="Move later">↓</button><button data-remove aria-label="Remove maneuver">×</button>';
-      const select=box.querySelector('select'), duration=box.querySelector('input');
+        '<input data-duration aria-label="Duration in seconds for maneuver '+(i+1)+'" type="number" min=".5" max="8" step=".5">'+
+        '<button data-up aria-label="Move earlier">↑</button><button data-down aria-label="Move later">↓</button><button data-remove aria-label="Remove maneuver">×</button>'+
+        '<div class="phase-throttle" data-throttle-row><span>Throttle</span><input data-throttle type="range" min="0" max="100" step="5" aria-label="Throttle percentage for maneuver '+(i+1)+'"><output data-throttle-value></output></div>';
+      const select=box.querySelector('select'), duration=box.querySelector('[data-duration]');
       select.value=phase.mode;duration.value=phase.seconds;
+      const throttle=box.querySelector('[data-throttle]'), throttleVal=box.querySelector('[data-throttle-value]');
+      const throttleRow=box.querySelector('[data-throttle-row]');
+      throttleRow.hidden=phase.mode==='coast'||phase.mode==='well';
+      throttle.value=Math.round((phase.throttle??1)*100);throttleVal.textContent=throttle.value+'%';
+      throttle.oninput=()=>{throttleVal.textContent=throttle.value+'%'};
+      throttle.onchange=()=>{phase.throttle=Number(throttle.value)/100;changeSequence()};
       select.onchange=()=>{phase.mode=select.value;changeSequence()};
       duration.onchange=()=>{
         const v=Number(duration.value);
@@ -72,9 +80,11 @@
   function refresh(){
     runs=[base,p].map(settings=>flightLab.compare(h,settings,phases));bounds={};
     $('results').innerHTML=names.map((name,i)=>'<tr><td>'+name+'</td><td>'+runs[0].metrics[i]+'</td><td>'+runs[1].metrics[i]+'</td></tr>').join('');
-    const fmt=q=>q.endSpeed.toFixed(1)+' px/s<span>'+q.distance.toFixed(0)+' px · '+q.fuel.toFixed(2)+' s fuel</span>';
+    const fmt=q=>q.endSpeed.toFixed(1)+' px/s<span>'+q.distance.toFixed(0)+' px · '+q.fuel.toFixed(2)+' reserve</span><span>Draw '+q.draw.toFixed(1)+' / Rec '+q.recovered.toFixed(1)+' kEU</span>';
     $('phaseResults').innerHTML=phases.map((q,i)=>'<tr><td>'+flightLab.labels[q.mode]+'<span>'+q.seconds.toFixed(1)+' s</span></td><td>'+fmt(runs[0].phases[i])+'</td><td>'+fmt(runs[1].phases[i])+'</td></tr>').join('');
-    $('note').textContent='Power stays fixed as thrust changes. Fuel efficiency divides burn cost; brake saving applies against drift; recovery converts a fraction of removed kinetic energy. Each tune uses its own cruise target.';
+    const keys=[['Engine draw','totalDraw'],['Reactor generated','totalReactor'],['Brake recovered','totalRecovered'],['Unused surplus','totalSpill'],['Positive engine work','totalWork'],['Drag losses','totalDrag'],['Governor losses','totalGovernor'],['Gravity work','totalGravity']];
+    $('energyTotals').innerHTML=keys.map(([label,key])=>'<tr><td>'+label+'</td>'+runs.map(r=>'<td>'+r.frames.at(-1)[key].toFixed(2)+'</td>').join('')+'</tr>').join('');
+    $('note').textContent='Reactor output falls as demanded engine force rises. Fuel efficiency scales conversion efficiency, brake saving reduces impulse overhead, and regeneration recovers only engine-removed kinetic energy.';
     dirty=false;
   }
   function line(c,x,y,u,v,color,width=1){
@@ -93,7 +103,9 @@
     const f=runs[1].frames[index], metric=$('metric').value;
     $('time').value=index;
     phaseNodes.forEach((node,i)=>node.className=i===f.stage?'phase current':'phase');
-    $('read').textContent=(index/120).toFixed(2)+' s · '+flightLab.labels[phases[f.stage].mode]+'　'+f.speed.toFixed(1)+' px/s　'+f.acc.toFixed(1)+' px/s²　Fuel '+f.fuel.toFixed(2)+' s';
+    $('read').textContent=(index/120).toFixed(2)+' s · '+flightLab.labels[phases[f.stage].mode]+'　'+f.speed.toFixed(1)+' px/s　'+f.acc.toFixed(1)+' px/s²　Reserve '+f.reservePct.toFixed(1)+'%';
+    $('reserveFill').style.width=f.reservePct+'%';
+    $('energyRead').innerHTML=[['Reserve',f.fuel.toFixed(2)+' / '+p.fuel.toFixed(2)],['Kinetic energy',f.kinetic.toFixed(2)+' kEU'],['Engine draw',f.drawRate.toFixed(2)+' kEU/s'],['Reactor',f.reactorRate.toFixed(2)+' kEU/s'],['Brake recovery',f.recoveryRate.toFixed(2)+' kEU/s'],['Net reserve flow',f.netRate.toFixed(2)+' kEU/s'],['Power use',f.powerUse.toFixed(1)+'%'],['Delivered throttle',f.throttle.toFixed(0)+'%'+(f.dry?' · reserve limited':'')]].map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
     sky.clearRect(0,0,600,300);
     for(let x=0;x<600;x+=25)for(let y=0;y<300;y+=25){sky.fillStyle='#24374e';sky.fillRect(x,y,2,2)}
     if(phases[f.stage].mode==='well'){

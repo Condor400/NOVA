@@ -145,7 +145,7 @@ function steer(dt) {
     return;
   }
   // Only a reverse burn can reclaim the excess speed granted by a stellar launch.
-  const braking = s.starEnergy > 0 && s.over > 0 && thrust > 0;
+  const braking = !(PHYS.on && PHYS.energy?.on) && s.starEnergy > 0 && s.over > 0 && thrust > 0;
   const startSpeed = braking ? Math.hypot(s.vx, s.vy) : 0;
   const against = braking ? -(Math.sin(s.a) * s.vx - Math.cos(s.a) * s.vy) / (startSpeed || 1) : 0;
   thrust = PHYS.on ? flightStep(s, st, thrust, dt) : fuelThrottle(s, thrust, dt, st);
@@ -173,7 +173,7 @@ function steer(dt) {
     s.over = Math.max(0, Math.min(s.over, Math.hypot(s.vx, s.vy) - st.topSpeed) - (s.overHold > 0 ? 0 : s.overDecay * dt));
   }
   if (s.starEnergy > 0) {
-    if (against > 0 && thrust > 0) {
+    if (braking && against > 0 && thrust > 0) {
       const lost = startSpeed - Math.max(st.topSpeed, Math.hypot(s.vx, s.vy));
       const recovered = Math.min(s.starEnergy, Math.max(0, lost), st.thrust * thrust * against * dt);
       s.fuel = Math.min(st.fuel, s.fuel + st.fuel * 0.0025 * recovered);

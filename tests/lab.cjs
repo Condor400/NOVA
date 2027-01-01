@@ -41,6 +41,33 @@ vm.runInContext(`{
  assert(boost.thrust>normal.thrust && boost.power===normal.power);
  const speedBoost=computeStats({ship:h,fit:fitClean({},h.id),runBoons:{velocity:10}});
  assert(speedBoost.topSpeed>normal.topSpeed && speedBoost.power>normal.power && speedBoost.thrust===normal.thrust);
+ const lowThrottle=flightLab.run(h,p,[{mode:'launch',seconds:2,throttle:.25}]);
+ const highThrottle=flightLab.run(h,p,[{mode:'launch',seconds:2,throttle:1}]);
+ assert(lowThrottle.at(-1).totalDraw<highThrottle.at(-1).totalDraw);
+ assert(lowThrottle.at(-1).speed<highThrottle.at(-1).speed);
+ const empty=flightLab.run(h,{...p,startingReserve:0,fuelRegen:.1},'launch');
+ assert(empty[0].throttle<50 && empty[0].limited===1);
+ assert(empty.every(f=>f.fuel>=0 && f.fuel<=p.fuel));
+ assert(empty.at(-1).speed<highThrottle.at(-1).speed);
+ const coastEnergy=flightLab.run(h,{...p,startingReserve:0},'coast');
+ assert(coastEnergy.at(-1).totalRecovered===0 && coastEnergy.at(-1).totalDraw===0);
+ assert(coastEnergy.at(-1).fuel>0 && coastEnergy.at(-1).totalDrag>0);
+ const crossing=energyQuote({},10000,-100,200,1,{fuelEfficiency:1,brakeSave:.65,regen:.15},false);
+ assert(Math.abs(crossing.removed-crossing.work)<1e-8);
+ assert(Math.abs(crossing.recovered-crossing.removed*.15)<1e-8);
+ const forward=energyQuote({},10000,100,100,1,{fuelEfficiency:1,brakeSave:.65,regen:.15},false);
+ assert.equal(forward.recovered,0);
+ assert(forward.draw>=forward.work);
+ for(const hull of SHIPS){
+   const spec=flightLab.stock(hull);
+   for(const reserve of [0,20,100]){
+     const frames=flightLab.run(hull,{...spec,startingReserve:reserve},[{mode:'launch',seconds:4},{mode:'reverse',seconds:3},{mode:'coast',seconds:2}]);
+     const a=frames[0], b=frames.at(-1);
+     assert(frames.every(f=>f.fuel>=0&&f.fuel<=spec.fuel+1e-9));
+     assert(Math.abs((b.fuel-a.fuel)*PHYS.regenRef/1000-(b.totalReactor+b.totalRecovered-b.totalDraw-b.totalSpill))<1e-6);
+     assert(Math.abs(b.kinetic-a.kinetic-(b.totalWork-b.totalBrake-b.totalDrag-b.totalGovernor+b.totalGravity))<1e-6);
+   }
+ }
  const phases=[{mode:'launch',seconds:2},{mode:'coast',seconds:2},{mode:'reverse',seconds:2},{mode:'turn',seconds:1},{mode:'well',seconds:1},{mode:'coast',seconds:1}];
  const combined=flightLab.run(h,p,phases), prefix=flightLab.run(h,p,phases.slice(0,1));
  assert.equal(combined.length,1081);
@@ -51,6 +78,10 @@ vm.runInContext(`{
  assert(combined[480].fuel>=combined[240].fuel);
  assert.equal(combined[480].stage,2);
  assert.equal(combined.at(-1).stage,5);
+ const end=combined.at(-1), begin=combined[0];
+ assert(Math.abs((end.fuel-begin.fuel)*PHYS.regenRef/1000-(end.totalReactor+end.totalRecovered-end.totalDraw-end.totalSpill))<1e-7);
+ assert(Math.abs(end.kinetic-begin.kinetic-(end.totalWork-end.totalBrake-end.totalDrag-end.totalGovernor+end.totalGravity))<1e-6);
+
  const metrics=flightLab.phaseMetrics(combined,phases);
  assert.equal(metrics.length,6);
  assert(metrics[1].distance>0 && metrics[1].fuel<=0);
@@ -64,7 +95,7 @@ const nodes={}, listeners={};
 const canvas=new Proxy({stroke(){strokes++}},{get:(o,k)=>o[k]||(()=>{})});
 function element(){
   const items={};
-  return {getContext:()=>canvas,add(){},append(){},replaceChildren(){},
+  return {style:{},getContext:()=>canvas,add(){},append(){},replaceChildren(){},
     querySelector:k=>items[k]??=(element())};
 }
 Object.assign(ctx.document,{getElementById:id=>nodes[id]??=element(),
@@ -90,4 +121,6 @@ assert(nodes.read.textContent.includes('Coast'));
 nodes.hull.value='1';nodes.hull.onchange();listeners.change();tick(performance.now());
 assert(nodes.results.innerHTML.includes('0.750 s'));
 assert(nodes.fleet.innerHTML.includes('DRIFTER'));
+assert(nodes.energyRead.innerHTML.includes('Reactor'));
+assert(nodes.energyTotals.innerHTML.includes('Brake recovered'));
 console.log('Lab checks passed');

@@ -13,7 +13,7 @@ for(const r of rows){
   for(const key of ['stop','launch95','reverse95']){
     assert(r[key]>0 && r[key]<12 && Math.abs(r[key]-ref[key])<=1/r.hz+.001, r.ship+' '+key);
   }
-  assert(r.burn>0 && Math.abs(r.burn-ref.burn)<.04);
+  assert(Number.isFinite(r.burn) && Math.abs(r.burn-ref.burn)<.04);
   assert.equal(r.coast1,ref.coast1);
 }
 console.table(rows.filter(r=>r.hz===120));

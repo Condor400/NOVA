@@ -5,7 +5,7 @@ const flightLab = (() => {
     const w = h.sail || PHYS.profiles[h.hull] || PHYS.profiles.standard;
     return {mass:massOf(h,fit),thrust:st.thrust,power:shipPower(st,h),topSpeed:st.topSpeed,
       drag:h.glideDrag ?? st.drag,coastBrake:st.coastBrake,push:w.push,turn:w.turn,reverse:w.reverse ?? w.turn,
-      fuelEfficiency:st.fuelEfficiency,brakeSave:st.brakeSave,regen:st.regen,gravity:190};
+      fuel:st.fuel,fuelRegen:st.fuelRegen,startingReserve:100,fuelEfficiency:st.fuelEfficiency,brakeSave:st.brakeSave,regen:st.regen,gravity:190};
   }
   const modes = ['launch','reverse','turn','well','coast'];
   const labels = {launch:'Forward burn',reverse:'Reverse burn',turn:'Lateral burn',well:'Gravity flyby',coast:'Coast'};
@@ -13,11 +13,12 @@ const flightLab = (() => {
     const rows = typeof input === 'string' ? [{mode:input,seconds:4}] : input;
     if (!Array.isArray(rows) || !rows.length || rows.length > 6) throw Error('Use 1–6 maneuvers');
     let end = 0;
-    return rows.map(({mode,seconds}) => {
+    return rows.map(({mode,seconds,throttle=1}) => {
       if (!modes.includes(mode) || !Number.isFinite(seconds) || seconds < .5 || seconds > 8) throw Error('Invalid maneuver or duration');
+      if(!Number.isFinite(throttle)||throttle<0||throttle>1)throw Error('Invalid throttle');
       const start = end;
       end += Math.round(seconds*120);
-      return {mode,start,end};
+      return {mode,start,end,throttle:mode==='well'||mode==='coast'?0:throttle};
     });
   }
   function run(h, p, input) {
@@ -27,9 +28,13 @@ const flightLab = (() => {
     const firstWell = mode==='well', reverse = mode==='reverse';
     const s = {x:firstWell?115:reverse?380:120,y:firstWell?95:mode==='turn'?245:150,
       vx:mode==='launch'?0:p.topSpeed,vy:0,a:Math.PI/2,
-      fuel:st.fuel,fuelWait:0,forceTrace:{}};
+      fuel:st.fuel*(p.startingReserve??100)/100,dry:p.startingReserve===0,fuelWait:0,forceTrace:{}};
     const frames=[], dt=1/120, source={x:300,y:150};
     let stage=0,distance=0;
+    const totals={totalDraw:0,totalReactor:0,totalRecovered:0,totalSpill:0,totalWork:0,totalBrake:0,totalDrag:0,totalGovernor:0,totalGravity:0};
+    // Display kEU and kEU/s. The game itself integrates unscaled energy units.
+    const rateKeys={totalDraw:'draw',totalReactor:'reactor',totalRecovered:'recovered',totalSpill:'spill',totalWork:'work',totalBrake:'brakeWork',totalDrag:'dragLoss',totalGovernor:'governorLoss'};
+
     const total=stages.at(-1).end;
     for(let i=0;i<=total;i++){
       if (stage+1<stages.length && i===stages[stage].end) stage++;
@@ -49,14 +54,23 @@ const flightLab = (() => {
       // The final sample is the exact end state, with the last interval's forces.
       if(i===total){
         const prev=frames.at(-1);
-        frames.push({...prev,x,y,vx,vy,a,speed,fuel,distance,stage});
+        frames.push({...prev,x,y,vx,vy,a,speed,fuel,distance,stage,reservePct:100*fuel/st.fuel,kinetic:kineticEnergy(speed,p.mass)/1000,...totals});
         break;
       }
       if (g) fieldKick(s,g,p.gravity,dt,0,1,PHYS.c*.95);
-      flightStep(s,st,action==='well'||action==='coast'?0:1,dt,hull,p.mass);
+      const gravityWork=(kineticEnergy(Math.hypot(s.vx,s.vy),p.mass)-kineticEnergy(speed,p.mass))/dt;
+      const delivered=flightStep(s,st,stages[stage].throttle,dt,hull,p.mass);
       const ax=(s.vx-vx)/dt,ay=(s.vy-vy)/dt;
       frames.push({x,y,vx,vy,fuel,a,speed,ax,acc:Math.hypot(ax,ay),distance,stage,
-        gx:gx*p.mass,gy:gy*p.mass,...s.forceTrace});
+        gx:gx*p.mass,gy:gy*p.mass,...s.forceTrace,
+        kinetic:kineticEnergy(speed,p.mass)/1000,reservePct:100*fuel/st.fuel,
+        drawRate:s.forceTrace.draw/1000,reactorRate:s.forceTrace.reactor/1000,
+        recoveryRate:s.forceTrace.recovered/1000,workRate:s.forceTrace.work/1000,brakeRate:s.forceTrace.brakeWork/1000,
+        netRate:s.forceTrace.reservePower/1000,dragRate:s.forceTrace.dragLoss/1000,gravityRate:gravityWork/1000,
+        throttle:delivered*100,...totals});
+      for(const [totalKey,rateKey] of Object.entries(rateKeys))totals[totalKey]+=s.forceTrace[rateKey]*dt/1000;
+      totals.totalGovernor+=s.forceTrace.overspeedLoss*dt/1000;
+      totals.totalGravity+=gravityWork*dt/1000;
       distance+=Math.hypot(wdx(s.x-x),wdy(s.y-y));
     }
     return frames;
@@ -64,7 +78,8 @@ const flightLab = (() => {
   function phaseMetrics(frames, input) {
     return sequence(input).map(({mode,start,end})=>{
       const a=frames[start], b=frames[end];
-      return {mode, startSpeed:a.speed,endSpeed:b.speed,fuel:a.fuel-b.fuel,distance:b.distance-a.distance};
+      return {mode, startSpeed:a.speed,endSpeed:b.speed,fuel:a.fuel-b.fuel,distance:b.distance-a.distance,
+        draw:b.totalDraw-a.totalDraw,reactor:b.totalReactor-a.totalReactor,recovered:b.totalRecovered-a.totalRecovered,spill:b.totalSpill-a.totalSpill};
     });
   }
   function compare(h,p,mode) {

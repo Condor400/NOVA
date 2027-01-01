@@ -20,7 +20,7 @@
    ===================================================================== */
 Object.assign(NOVA_CONFIG, {
 	// balance tag: bump it with each balance pass so run stats group by it (the run's ver starts "b<n>-")
-	balance: 257,
+	balance: 258,
 
 	// ===================================================================
 	// STATS: what every ship starts from
@@ -36,8 +36,8 @@ Object.assign(NOVA_CONFIG, {
 		brakeSave: { base: 0.65, min: 0, max: 0.9, label: "BRAKE SAVE" },
 		regen: { base: 0.15, min: 0, max: 1, label: "BRAKE REGEN" },
 		topSpeed: { base: 120, min: 30, label: "SPEED" }, // px/s
-		fuel: { base: 4, min: 0.5, label: "FUEL" }, // the tank: seconds of full throttle (see fuel below)
-		fuelRegen: { base: 4, min: 0.1 }, // tank refilled per second while coasting (in seconds of full throttle)
+		fuel: { base: 4, min: 0.5, label: "FUEL" }, // energy reserve capacity, in legacy tank units
+		fuelRegen: { base: 4, min: 0.1 }, // reactor rating, in reserve units per second before load throttling
 		turnRate: { base: 2.8, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
 		drag: { base: 0.45, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
 		coastBrake: { base: -0.25, min: -1 }, // extra drag while not thrusting (0.3 = +30%)
@@ -81,13 +81,14 @@ Object.assign(NOVA_CONFIG, {
 		bankBonus: { base: 0, min: 0 }, // extra iridium when you bank at a depot (0.1 = +10%)
 	},
 
-	// FUEL: throttle above `cruise` burns the tank (stats fuel and fuelRegen);
+	// LEGACY FUEL (PHYS.energy.on=false): throttle above `cruise` burns the tank (stats fuel and fuelRegen);
 	// at or below it the tank refills. Coasting (no throttle) refills at the full
 	// fuelRegen rate, low throttle at `trickle` x that. An empty tank caps the
 	// throttle at `cruise`, so you can always steer and limp along. After a burn
 	// the refill waits `delay` seconds. Run it dry and full burn comes back once the
 	// tank is `restart` full. Below `low` the meter turns orange.
-	// Braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
+	// The new energy model retains cruise, restart, low and brakeSave defaults.
+	// Legacy braking: thrust pointed against your drift (above brakeMinSpeed px/s) burns
 	// only 1 - brakeSave as much at a dead-on 180, less saving at an angle.
 	fuel: { cruise: 0.5, trickle: 0.35, delay: 0.1, restart: 0.35, low: 0.25, brakeSave: 0.65, brakeMinSpeed: 10 },
 

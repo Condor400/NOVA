@@ -15,10 +15,84 @@ function sailForce(along, speed, h = hullNow()) {
   return push + (scale - push) * Math.min(1, speed / Math.max(1, w.blend ?? PHYS.blend));
 }
 
-// Integrate one short step. Only engine work against drift can earn a refund.
-// Star overspeed has its own recovery budget in steer().
+// Kinetic energy in game units: stable form of (gamma-1) m c².
+function kineticEnergy(speed, mass, c = PHYS.c) {
+  const v = Math.min(Math.abs(speed), .995*c);
+  const g = 1 / Math.sqrt(1 - (v/c)**2);
+  return mass * v*v * g*g / (g+1);
+}
+
+// Exact mechanical work of an impulse after passive drag. Split at the
+// minimum momentum along the thrust axis, so zero crossing never earns
+// recovery on the acceleration into the new direction.
+function energyQuote(q, p2, alongP, impulse, m, st, draft) {
+  if (!(impulse>0)) { q.removed=q.work=q.draw=q.recovered=0; return q; }
+  const E = PHYS.energy, c2 = PHYS.c * PHYS.c, m2 = m*m;
+  const braking = Math.min(impulse, Math.max(0, -alongP));
+  const pMin = Math.max(0, p2 + braking*(2*alongP+braking));
+  const pEnd = Math.max(0, p2 + impulse*(2*alongP+impulse));
+  const n0 = Math.sqrt(m2+p2/c2), nMin = Math.sqrt(m2+pMin/c2), nEnd = Math.sqrt(m2+pEnd/c2);
+  q.removed = Math.max(0, (p2-pMin)/(n0+nMin));
+  q.work = Math.max(0,(pEnd-pMin)/(nEnd+nMin));
+  const efficiency = clamp(E.driveEfficiency*(st.fuelEfficiency ?? 1), .05, E.maxEfficiency);
+  const cost = E.forceCost * (impulse - braking * clamp(st.brakeSave ?? FUEL.brakeSave,0,.9));
+  // Draft reduces propulsion overhead; delivered positive mechanical work
+  // always costs at least its energy, even for the most efficient hull.
+  q.draw = (q.work + cost*(draft ? DRAFT.burn : 1))/efficiency;
+  q.recovered = q.removed * clamp(st.regen ?? PHYS.regen,0,1);
+  return q;
+}
+
+// Allocate onboard reactor energy plus reserve to the requested impulse.
+// A bounded solve is only used when the reserve cannot cover demand.
+function energyImpulse(s, st, m, px, py, hx, hy, force, dt) {
+  const E=PHYS.energy, unit=PHYS.regenRef, cap=st.fuel*unit;
+  const before=clamp(Number.isFinite(s.fuel)?s.fuel:st.fuel,0,st.fuel)*unit;
+  const load=clamp(force/Math.max(1,st.thrust),0,1);
+  const reactor=st.fuelRegen*(E.reactorIdle+(E.reactorLoaded-E.reactorIdle)*load)*unit*dt;
+  const p2=px*px+py*py, alongP=hx*px+hy*py;
+  let impulse=force*dt;
+  const q=s.energyStep || (s.energyStep={});
+  const draft=s.draft>0;
+  energyQuote(q,p2,alongP,impulse,m,st,draft);
+  const limited=q.draw > before+reactor+q.recovered+1e-9;
+  if(limited){
+    let low=0, high=impulse;
+    for(let i=0;i<12;i++){
+      const mid=(low+high)*.5;
+      energyQuote(q,p2,alongP,mid,m,st,draft);
+      if(q.draw<=before+reactor+q.recovered)low=mid;
+      else high=mid;
+    }
+    impulse=low;
+    energyQuote(q,p2,alongP,impulse,m,st,draft);
+  }
+  const raw=before+reactor+q.recovered-q.draw;
+  const after=clamp(raw,0,cap);
+  const wasDry=!!s.dry;
+  if(limited || (force>0 && after<=1e-7))s.dry=true;
+  if(s.dry && after>=cap*FUEL.restart)s.dry=false;
+  s.fuel=after/unit;
+  s.burnStep=q.draw/unit;
+  const enteredDry=!wasDry && !!s.dry;
+  statFuel(q.draw/unit,s.dry?dt:0,enteredDry);
+  if(enteredDry)beep(180,.09);
+  // Telemetry is optional and only sampled by the Lab. No per-step allocations.
+  if(s.forceTrace){
+    const t=s.forceTrace;
+    t.draw=q.draw/dt; t.reactor=reactor/dt; t.recovered=q.recovered/dt;
+    t.work=q.work/dt; t.brakeWork=q.removed/dt; t.spill=Math.max(0,raw-cap)/dt;
+    t.reservePower=(after-before)/dt; t.load=load*100; t.limited=limited?1:0;
+    t.efficiency=clamp(E.driveEfficiency*(st.fuelEfficiency ?? 1),.05,E.maxEfficiency)*100;
+  }
+  return impulse;
+}
+
+// Integrate one short step. Only engine work against drift earns recovery.
+// The old stellar refund remains in steer() only for the legacy mode.
 function physicsMove(s, st, throttle, dt, h = hullNow(), m = massOf(h)) {
-  const c = PHYS.c, top = st.topSpeed;
+  const c = PHYS.c, top = st.topSpeed, energy = PHYS.energy?.on;
+  if(energy && s.dry)throttle=Math.min(throttle,FUEL.cruise);
   let v = Math.hypot(s.vx, s.vy);
   if (v > .995*c) {
     s.vx *= .995*c/v; s.vy *= .995*c/v;
@@ -41,52 +115,72 @@ function physicsMove(s, st, throttle, dt, h = hullNow(), m = massOf(h)) {
     trace.dy = v ? -drag*s.vy/v : 0;
     trace.tx = trace.ty = 0;
   }
+  const hx = Math.sin(s.a), hy = -Math.cos(s.a);
+  const along = hx*s.vx + hy*s.vy;
+  let force=0;
   if (throttle > 0) {
-    const hx = Math.sin(s.a), hy = -Math.cos(s.a);
-    const along = hx*s.vx + hy*s.vy;
-    let force = st.thrust * throttle * sailForce(along, v, h);
+    force = st.thrust * throttle * sailForce(along, v, h);
     if (along > 0) {
       force = Math.min(force, shipPower(st, h) / along);
-      // Ease the radial component into rated speed. Never erase external speed.
       const fade = clamp((top-v)/(PHYS.taper*top), 0, 1);
       const hold = drag * (v / along) * Math.max(0, 1 - extra/top);
       force = Math.min(force, hold + Math.max(0, force-hold)*fade);
     }
-    if (trace) { trace.tx = hx*force; trace.ty = hy*force; }
-    const impulse = force * dt;
-    if (along < 0 && !s.starEnergy && throttle > FUEL.cruise && v >= FUEL.brakeMinSpeed) {
-      // Difference of relativistic energies after drag, up to zero nose momentum.
-      const opp = -along * remaining, used = Math.min(opp, impulse);
-      const p2 = px*px + py*py, removed = used*(2*opp-used);
-      const energy = removed / (Math.sqrt(m*m+p2/(c*c)) + Math.sqrt(m*m+(p2-removed)/(c*c)));
-      const refund = Math.min(s.burnStep || 0, (st.regen ?? PHYS.regen) * energy / PHYS.regenRef);
-      s.fuel = Math.min(st.fuel, s.fuel + refund);
-      if (refund) statFuel(-refund, 0, false);
-    }
-    px += hx*impulse; py += hy*impulse;
   }
+  let impulse=force*dt;
+  if (energy) {
+    const actual=energyImpulse(s,st,m,px,py,hx,hy,force,dt);
+    if(impulse>0)throttle*=actual/impulse;
+    impulse=actual;
+  } else if (along < 0 && !s.starEnergy && throttle > FUEL.cruise && v >= FUEL.brakeMinSpeed) {
+    const opp = -along * remaining, used = Math.min(opp, impulse);
+    const p2 = px*px + py*py, removed = used*(2*opp-used);
+    const work = removed / (Math.sqrt(m*m+p2/(c*c)) + Math.sqrt(m*m+(p2-removed)/(c*c)));
+    const refund = Math.min(s.burnStep || 0, (st.regen ?? PHYS.regen) * work / PHYS.regenRef);
+    s.fuel = Math.min(st.fuel, s.fuel + refund);
+    if (refund) statFuel(-refund, 0, false);
+  }
+  if(trace){
+    trace.tx=hx*impulse/dt; trace.ty=hy*impulse/dt;
+    trace.force=impulse/dt;
+    trace.kinetic=kineticEnergy(v,m);
+    const p0=gm*v, p1=remaining*v;
+    trace.dragLoss=(p0*p0-p1*p1)/(Math.sqrt(m*m+(p0/c)**2)+Math.sqrt(m*m+(p1/c)**2))/dt;
+    trace.governorLoss=trace.overspeedLoss=0;
+    trace.powerUse=energy?100*trace.work/Math.max(1,shipPower(st,h)):0;
+    trace.dry=s.dry?1:0;
+  }
+  px += hx*impulse; py += hy*impulse;
   const n = Math.sqrt(m*m + (px*px+py*py)/(c*c));
   s.vx = px/n; s.vy = py/n;
   if (throttle > 0) {
     const cap = Math.max(v, top), speed = Math.hypot(s.vx,s.vy);
-    if (speed > cap) { s.vx *= cap/speed; s.vy *= cap/speed; }
+    if (speed > cap) {
+      if(trace)trace.governorLoss=(kineticEnergy(speed,m)-kineticEnergy(cap,m))/dt;
+      s.vx *= cap/speed; s.vy *= cap/speed;
+    }
   }
+  return throttle;
 }
 
 // Subdivide long frames without repeating AI, spawning, sound or rendering.
 function flightStep(s, st, want, dt, h = hullNow(), mass = massOf(h)) {
+  if (!(dt>0)) return 0;
   const count = Math.max(1, Math.ceil(dt * PHYS.hz - 1e-8)), step = dt/count;
   let throttle = 0, dx = 0, dy = 0;
   for (let i=0; i<count; i++) {
-    throttle = fuelThrottle(s, want, step, st);
-    physicsMove(s, st, throttle, step, h, mass);
+    throttle = PHYS.energy?.on ? want : fuelThrottle(s, want, step, st);
+    throttle = physicsMove(s, st, throttle, step, h, mass);
     // The event grants the boost; bleed it off continuously above cruise.
     // A later gravity pull or collision can still contribute its own velocity.
     if (s.over > 0) {
       s.overHold = Math.max(0, (s.overHold || 0) - step);
       const speed = Math.hypot(s.vx, s.vy), extra = Math.max(0, speed - st.topSpeed);
       const loss = s.overHold > 0 ? 0 : Math.min(extra, s.over, (s.overDecay || 0) * step);
-      if (loss > 0) { s.vx *= (speed-loss)/speed; s.vy *= (speed-loss)/speed; }
+      if (loss > 0) {
+        if(s.forceTrace)s.forceTrace.overspeedLoss=(kineticEnergy(speed,mass)-kineticEnergy(speed-loss,mass))/step;
+        s.vx *= (speed-loss)/speed; s.vy *= (speed-loss)/speed;
+      }
       s.over = Math.max(0, Math.min(extra-loss, s.over-loss));
     }
     dx += s.vx*step; dy += s.vy*step;

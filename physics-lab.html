@@ -12,11 +12,11 @@ button.primary{background:#61ead6;color:#062a2b;font-weight:700;min-width:88px}
 canvas{display:block;width:100%;border-radius:10px;background:#060c18;margin:10px 0}
 small,p{color:#9fb2cb;line-height:1.5}small{font-size:13px}input{accent-color:#61ead6;width:100%;height:26px;margin:3px 0 8px}
 table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{padding:7px 0;border-bottom:1px solid #26364b}th:first-child,td:first-child{text-align:left}td:last-child{color:#61ead6}
-.sequence-panel{margin-bottom:14px}.phase{display:grid;grid-template-columns:24px minmax(110px,1fr) minmax(70px,100px) repeat(3,44px);align-items:center;gap:5px;margin:8px 0}.phase input{min-width:0;width:100%;font:inherit;border:1px solid #344861;background:#18283e;color:inherit;border-radius:9px;padding:8px;height:44px;margin:0}.phase button{padding:5px}.phase select{min-width:0;width:100%}.phase.current{background:#61ead614;border-radius:9px}.phase button:disabled{opacity:.35}.phase-num{color:#9fb2cb;text-align:center}#phaseResults td{font-size:12px;vertical-align:top}#phaseResults td span{display:block;color:#9fb2cb}#read{font:14px monospace;line-height:1.6}#params{margin-top:14px}#plot{max-height:200px}p{margin-bottom:0;font-size:13px}
+.sequence-panel{margin-bottom:14px}.phase{display:grid;grid-template-columns:24px minmax(110px,1fr) minmax(70px,100px) repeat(3,44px);align-items:center;gap:5px;margin:8px 0}.phase input{min-width:0;width:100%;font:inherit;border:1px solid #344861;background:#18283e;color:inherit;border-radius:9px;padding:8px;height:44px;margin:0}.phase button{padding:5px}.phase select{min-width:0;width:100%}.phase.current{background:#61ead614;border-radius:9px}.phase button:disabled{opacity:.35}.phase-num{color:#9fb2cb;text-align:center}#phaseResults td{font-size:12px;vertical-align:top}#phaseResults td span{display:block;color:#9fb2cb}.energy-panel{padding:10px;background:#091323;border:1px solid #26364b;border-radius:10px;margin:10px 0}#energyRead{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0;font:13px monospace;color:#9fb2cb}#energyRead b{display:block;font-size:15px}#reserveBar{height:7px;border-radius:4px;background:#253b50;margin-top:9px;overflow:hidden}#reserveFill{height:100%;background:#61ead6;width:100%}.phase-throttle{grid-column:2/-1;display:flex;align-items:center;gap:8px;color:#9fb2cb;font-size:13px}.phase-throttle input{height:28px;padding:0;border:0;accent-color:#61ead6}.phase-throttle[hidden]{display:none}#read{font:14px monospace;line-height:1.6}#params{margin-top:14px}#plot{max-height:200px}p{margin-bottom:0;font-size:13px}
 @media(max-width:420px){.phase{grid-template-columns:16px minmax(85px,1fr) 64px repeat(3,35px);gap:3px}.phase button{padding:2px}.phase select,.phase input{padding:4px;font-size:13px}}
 @media(max-width:780px){main{grid-template-columns:1fr}body{padding:8px}section,aside{padding:10px}nav{gap:5px}select{max-width:100%}#params{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}}
 </style>
-<header><h1><b>NOVA</b> / Physics Lab</h1><small>2.0 · Fleet archetypes</small></header>
+<header><h1><b>NOVA</b> / Physics Lab</h1><small>2.0 · Energy analyzer</small></header>
 <nav><select id="hull" aria-label="Hull"></select>
 <select id="mode" aria-label="Maneuver"><option value="reverse">Flip and burn</option><option value="launch">Launch</option><option value="coast">Coast</option><option value="turn">Lateral burn</option><option value="well">Gravity flyby</option><option value="custom">Custom sequence</option></select>
 <button class="primary" id="play">Pause</button><button id="restart">Replay</button></nav>
@@ -31,9 +31,16 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 <canvas id="sky" width="1200" height="600" aria-label="Ship trajectory and vectors"></canvas>
 <div id="read"></div>
 <input type="range" min="0" max="720" value="0" id="time" aria-label="Scrub flight timeline">
-<div class="bar"><select id="metric" aria-label="Graph"><option value="vx">X velocity · px/s</option><option value="speed">Speed · px/s</option><option value="ax">X acceleration · px/s²</option><option value="acc">Net acceleration · px/s²</option><option value="fuel">Fuel · s</option></select><small>··· Stock　<b>━ Tuned</b></small></div>
+<div class="bar"><select id="metric" aria-label="Graph"><option value="vx">X velocity · px/s</option><option value="speed">Speed · px/s</option><option value="ax">X acceleration · px/s²</option><option value="acc">Net acceleration · px/s²</option><option value="fuel">Reserve · units</option><option value="reservePct">Reserve · %</option>
+<option value="kinetic">Kinetic energy · kEU</option><option value="force">Thrust force</option><option value="workRate">Mechanical power · kEU/s</option><option value="powerUse">Rated power use · %</option><option value="drawRate">Engine draw · kEU/s</option><option value="reactorRate">Reactor output · kEU/s</option><option value="recoveryRate">Brake recovery · kEU/s</option><option value="netRate">Net reserve flow · kEU/s</option><option value="dragRate">Drag loss · kEU/s</option><option value="gravityRate">Gravity work · kEU/s</option><option value="throttle">Delivered throttle · %</option></select><small>··· Stock　<b>━ Tuned</b></small></div>
 <canvas id="plot" width="1200" height="300" aria-label="Comparison graph"></canvas>
-<table><thead><tr><th>Sequence phase</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="phaseResults"></tbody></table><p>Phase results show end speed, distance traveled and net fuel used (negative means fuel recovered).</p>
+<div class="energy-panel">
+<div class="bar"><strong>Energy analyzer</strong><small>1 reserve unit = 18 kEU</small></div>
+<div id="reserveBar"><div id="reserveFill"></div></div>
+<div id="energyRead" aria-live="off"></div>
+<table><thead><tr><th>Sequence energy · kEU</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="energyTotals"></tbody></table>
+</div>
+<table><thead><tr><th>Sequence phase</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="phaseResults"></tbody></table><p>Phase results show end speed, distance, net reserve used and energy draw/recovery. Negative reserve use means the reserve gained energy.</p>
 <table><thead><tr><th>Independent four-second trials</th><th>Stock</th><th>Tuned</th></tr></thead><tbody id="results"></tbody></table>
 <p>Independent benchmarks start with a full tank. A dash means the target was outside four seconds.</p>
 </section><aside>

@@ -93,7 +93,15 @@ Object.assign(NOVA_CONFIG, {
 		overDrag: 1.1,
 		blend: 30,
 		regen: 0.15,
-		regenRef: 18000, // energy per tank-second; independent of thrust and cruise rating
+		regenRef: 18000, // game energy units per reserve unit (legacy fuel tank scale)
+		energy: {
+			on: true,
+			forceCost: 65,       // energy per unit of thrust impulse, including stationary/lateral thrust
+			driveEfficiency: .8, // base conversion efficiency; multiplied by the hull stat, capped below 1
+			maxEfficiency: .95,
+			reactorIdle: .42,    // share of the existing fuelRegen rating at zero engine load
+			reactorLoaded: .075, // share at full engine load
+		},
 		profiles: {
 			light: { push: 1, turn: 1.35, reverse: 1.75 },
 			standard: { push: 1, turn: 1.20, reverse: 1.65 },
