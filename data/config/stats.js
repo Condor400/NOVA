@@ -40,12 +40,12 @@ Object.assign(NOVA_CONFIG, {
 		fuelRegen: { base: 5, min: 0.1 }, // reactor rating, in reserve units per second before load throttling
 		turnRate: { base: 2.8, min: 1, max: 3.8, label: "TURN" }, // rad/s (touch steering turns x controls.stickTurnRatio). max: no ship turns faster, whatever its boons and parts add up to
 		drag: { base: 0.4, min: 0.1, label: "DRAG" }, // drag strength; lower = longer drift (see physics)
-		coastBrake: { base: -0.45, min: -1 }, // extra drag while not thrusting (0.3 = +30%)
+		coastBrake: { base: -0.4, min: -1 }, // extra drag while not thrusting (0.3 = +30%)
 		hitRadius: { base: 4, fromSprite: 1, min: 2, label: "SIZE" }, // px; smaller is harder to hit. fromSprite: the ship's art sets its base: a circle with the same area as its drawn pixels, x this (0 = every ship uses base)
 		// main gun
 		fireGap: { base: 0.4, min: 0.1, label: "FIRE GAP" }, // seconds between shots
 		shots: { base: 2, min: 1, round: "round", label: "SHOTS" }, // your shots on screen at once
-		shotSpeed: { base: 185, min: 60 }, // px/s
+		shotSpeed: { base: 180, min: 60 }, // px/s
 		shotLife: { base: 1, min: 0.15, label: "RANGE" }, // range in seconds at base muzzle speed
 		damage: { base: 1, min: 1, round: "floor" }, // main gun damage per hit
 		pierce: { base: 0, min: 0 }, // > 0: shots fly through medium meteors

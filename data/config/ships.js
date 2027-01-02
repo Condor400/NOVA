@@ -106,7 +106,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "rapid",
 			starter: "drive",
 			wingman: "wing",
-			boons: {},
+			boons: { shield: 1 },
 			speedShield: { at: 0.8, secs: 2, drain: 1 }, // flying fast brings its shield back, once it has one (boon shield)
 			sprite: "ship_kestrel",
 			orbiters: ["attack2", "attack2"]
@@ -122,7 +122,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "accelerator",
 			starter: "blink",
 			wingman: "wingPrime",
-			boons: {},
+			boons: { shield: 1 },
 			sprite: "ship_glider",
 			orbiters: ["shield1"]
 		},
@@ -154,7 +154,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "repeater",
 			starter: "guard",
 			wingman: "wing",
-			boons: {},
+			boons: { shield: 1 },
 			sprite: "ship_arrowLarge2",
 			orbiters: ["shield2", "attack2"]
 		},
@@ -172,7 +172,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "mining",
 			starter: "weak",
 			wingman: "gunship",
-			boons: {},
+			boons: { shield: 1 },
 			sprite: "ship_hauler",
 			orbiters: ["breaker2", "breaker2", "shield2"]
 		},
@@ -189,7 +189,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "hunter",
 			starter: "jammer",
 			wingman: "wingPulse",
-			boons: {},
+			boons: { shield: 1 },
 			sprite: "ship_harbinger",
 			orbiters: ["attack2", "shield2"]
 		},
@@ -206,7 +206,7 @@ Object.assign(NOVA_CONFIG, {
 			weapon: "nova",
 			starter: "nova",
 			wingman: "wingPulse",
-			boons: {},
+			boons: { shield: 1 },
 			sprite: "ship_arrow",
 			orbiters: ["shield2", "attack2"]
 		},
