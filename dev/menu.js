@@ -111,7 +111,7 @@ function devButtons() {
     // fly with every upgrade the ship can have (data/config/abilities.js shipUpgrades), until the game is reopened; nothing is saved
     half(163, 0, "SHIP UPGRADES: " + devOnOff(upgradeTry), () => { upgradeTry = !upgradeTry; statFlag("upgrades"); statsDirty(); }, { on: upgradeTry });
     half(163, 1, "+10 SCRAP", () => { prScrap += 10; prSave(); });
-    // every ship part at its top level, for this session; a run under way takes the change at once
+    // every ship part available, for this session; a run under way takes the change at once
     half(184, 0, "ALL SHIP PARTS: " + devOnOff(fitTry), () => { fitTry = !fitTry; if (run) { prRun.fit = yardFit(prRun.s2); prRun.orb = prRun.fit && yardOrbs(prRun.s2); } statFlag("parts"); statsDirty(); }, { on: fitTry });
     half(184, 1, "ALL ACHIEVEMENTS", () => { ACHIEVEMENTS.forEach(a => unlocked[a.id] = unlocked[a.id] || Date.now()); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) {} });
     // every ally in ships[].allies can be picked, at its top rank and with every bolt, without building or paying (this session)

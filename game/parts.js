@@ -1,30 +1,29 @@
 "use strict";
 /* NOVA: ship parts
-   The Sparrow's and the Condor's parts and main guns (data/config/parts.js): buying, leveling and fitting them, the
+   The Sparrow's and the Condor's parts and main guns (data/config/parts.js): buying and fitting them, the
    stats and art of a fitted ship, and the PARTS page of the Shipyard
    (game/shipyard.js, which also saves them with the paint).
-   A fit is { slot: [part id, level] }. A run keeps the fit it launched with. */
+   A fit is { slot: [part id, 1] }; the constant keeps old saves and run logs compatible. */
 
-const FIT_SHIPS = Object.keys(SHIP_PARTS.parts), FIT_SLOTS = SHIP_PARTS.slots.map(s => s.id), FIT_MAX = SHIP_PARTS.maxLevel;
+const FIT_SHIPS = Object.keys(SHIP_PARTS.parts), FIT_SLOTS = SHIP_PARTS.slots.map(s => s.id);
 const FIT_ART = SHIP_PARTS.slots.filter(s => s.art !== false).map(s => s.id);      // the slots that show on the ship
 const FIT_ALL = Object.values(SHIP_PARTS.parts).flat(), FIT_PART = Object.fromEntries(FIT_ALL.map(p => [p.id, p]));
 const PART_SHIP = Object.fromEntries(FIT_SHIPS.flatMap(id => SHIP_PARTS.parts[id].map(p => [p.id, id])));      // { part id: the ship it is for }
 const fitChoices = (ship, slot) => SHIP_PARTS.parts[ship].filter(p => p.slot === slot);
 const fitStandard = (ship, slot) => fitChoices(ship, slot).find(p => p.standard).id;
-const partMax = id => FIT_PART[id].grow ? FIT_MAX : 1;
 const fitName = p => p.slot === "weapon" ? p.name : p.name + " " + SHIP_PARTS.slots.find(s => s.id === p.slot).name;
-for (const p of FIT_ALL) for (const id of Object.keys(Object.assign({}, p.boons, p.grow, ...Object.values(p.at || {})))) if (!BOON[id]) warnOnce("part " + p.id + " has unknown boon '" + id + "'");
+for (const p of FIT_ALL) for (const id of Object.keys(p.boons || {})) if (!BOON[id]) warnOnce("part " + p.id + " has unknown boon '" + id + "'");
 
-let partLevels = {};               // { part id: level } of the parts you own (standard ones start at 1)
-let fitTry = false;                // developer menu: every part at its top level (never saved)
-const partLevel = id => fitTry ? partMax(id) : Math.max(FIT_PART[id].standard ? 1 : 0, partLevels[id] | 0);
+let partOwned = {};                // { part id: 1 } for purchased parts; standard ones are free
+let fitTry = false;                // developer menu: every part is available (never saved)
+const partOwns = id => !!FIT_PART[id] && (fitTry || !!FIT_PART[id].standard || !!partOwned[id]);
 // a legendary part opens once its ship has won an expedition flown from wave 1 (its record then has a best time)
 const legendOpen = id => !FIT_PART[id].legend || fitTry || winsOf(FIT_PART[id].legend).best > 0;
 const partPrice = id => FIT_PART[id].legend ? SHIP_PARTS.legendPrice : SHIP_PARTS.price;
 // would this legendary part be one too many on this fit?
 const legendFull = (fit, id) => !!FIT_PART[id].legend && FIT_SLOTS.filter(s => s !== FIT_PART[id].slot && FIT_PART[fit[s][0]].legend).length >= SHIP_PARTS.legendMax;
 const buildNew = ship => Object.fromEntries(FIT_SLOTS.map(s => [s, fitStandard(ship, s)]));
-// a saved list of part ids or levels, with anything unknown left out
+// a saved build, with retired or unknown part IDs replaced by the standard part
 const partFits = (id, ship, slot) => PART_SHIP[id] === ship && FIT_PART[id].slot === slot;
 function buildClean(v, ship) {
   const b = buildNew(ship);
@@ -33,20 +32,22 @@ function buildClean(v, ship) {
   if (v && Array.isArray(v.orbs)) b.orbs = orbClean(v.orbs);
   return b;
 }
-function partLevelsClean(v) {
+function partOwnedClean(v) {
   const out = {};
-  for (const id in FIT_PART) { const n = clamp((v && v[id]) | 0, 0, partMax(id)); if (n) out[id] = n; }
+  // Older saves store a level; any positive level means the retained part was bought.
+  for (const id in FIT_PART) if (!FIT_PART[id].standard && ((v && v[id]) | 0) > 0) out[id] = 1;
   return out;
 }
 // the fit of a design's picked build; a part you don't own is replaced by the standard one
-const fitOf = d => Object.fromEntries(FIT_SLOTS.map(s => { const id = d.builds[d.build][s], own = partLevel(id) > 0 ? id : fitStandard(PART_SHIP[id], s); return [s, [own, partLevel(own)]]; }));
-const fitWith = (fit, id, lv) => ({ ...fit, [FIT_PART[id].slot]: [id, lv || Math.max(1, partLevel(id))] });
+const fitOf = d => Object.fromEntries(FIT_SLOTS.map(s => { const id = d.builds[d.build][s], own = partOwns(id) ? id : fitStandard(PART_SHIP[id], s); return [s, [own, 1]]; }));
+const fitWith = (fit, id) => ({ ...fit, [FIT_PART[id].slot]: [id, 1] });
 const fitShip = fit => PART_SHIP[fit[FIT_SLOTS[0]][0]];            // the ship a fit is for
 function fitClean(v, ship) {                         // a run's saved fit for this ship (standard where a slot is missing), or null
   if (!v || typeof v !== "object" || !FIT_SHIPS.includes(ship)) return null;
+  let n = 0;
   return Object.fromEntries(FIT_SLOTS.map(s => {
-    const [id, lv] = Array.isArray(v[s]) && partFits(v[s][0], ship, s) ? v[s] : [fitStandard(ship, s), 1];
-    return [s, [id, clamp(lv | 0, 1, partMax(id))]];
+    const id = Array.isArray(v[s]) && partFits(v[s][0], ship, s) ? v[s][0] : fitStandard(ship, s);
+    return [s, [!FIT_PART[id].legend || ++n <= SHIP_PARTS.legendMax ? id : fitStandard(ship, s), 1]];
   }));
 }
 // what a ship is fitted with: the Shipyard's parts, or this run's on the ship you fly; null on ships without parts
@@ -68,14 +69,12 @@ const yardOrbs = id => orbsOf(yard[id]);
 // the orbiters ship h flies with: its own list, or the ones fitted in the Shipyard
 const orbitersOf = h => !h ? [] : !FIT_SHIPS.includes(h.id) ? h.orbiters || [] : state !== "title" && prRun.fit && fitShip(prRun.fit) === h.id ? prRun.orb || [] : yardOrbs(h.id);
 
-// the boon levels a fit adds to the ship's own
+// the fixed boon bonuses a fit adds to the ship's own
 function fitBoons(fit) {
   const out = {};
   for (const s in fit || {}) {
-    const [id, lv] = fit[s], p = FIT_PART[id];
+    const [id] = fit[s], p = FIT_PART[id];
     for (const k in p.boons || {}) out[k] = (out[k] | 0) + p.boons[k];
-    for (const k in p.grow || {}) out[k] = (out[k] | 0) + p.grow[k] * (lv - 1);
-    for (const n in p.at || {}) if (lv >= +n) for (const k in p.at[n]) out[k] = (out[k] | 0) + p.at[n][k];
   }
   return out;
 }
@@ -192,18 +191,17 @@ function orbBuy(id) {
   beep(880, 0.08); beep(1318, 0.12);
 }
 function partFit(id) {
+  if (!shipOwned(yardShip) || !partOwns(id) || PART_SHIP[id] !== yardShip || legendFull(fitOf(partsData()), id)) return;
   const was = partsData().builds[partsData().build].orbs;
   yardChange(d => { d.builds[d.build] = Object.fromEntries(Object.entries(fitWith(fitOf(d), id)).map(([s, q]) => [s, q[0]])); if (was) d.builds[d.build].orbs = was; });
-  mileParts();
   statsDirty();
 }
-// buys a part (and fits it, unless it is a legendary one too many), or its next level
+// Buys a part once (and fits it, unless the legendary limit is already reached).
 function partBuy(id) {
-  const lv = partLevel(id), cost = { gems: lv ? SHIP_PARTS.levelPrice : partPrice(id), from: "vault" };
-  if (!shipOwned(PART_SHIP[id]) || lv >= partMax(id) || !lv && !legendOpen(id) || !pay(cost, "part." + id)) { beep(160, 0.1); return; }
-  partLevels[id] = lv + 1; yardSave(); statMile("part", id, lv + 1);
-  if (lv || legendFull(fitOf(partsData()), id)) mileParts(); else partFit(id);
-  statsDirty(); beep(lv ? 988 : 880, 0.08); beep(1318, 0.12);
+  if (PART_SHIP[id] !== yardShip || !shipOwned(yardShip) || partOwns(id) || !legendOpen(id) || !pay({ gems: partPrice(id), from: "vault" }, "part." + id)) { beep(160, 0.1); return; }
+  partOwned[id] = 1; yardSave(); statMile("part", id, 1);
+  if (!legendFull(fitOf(partsData()), id)) partFit(id);
+  statsDirty(); beep(880, 0.08); beep(1318, 0.12);
 }
 function partsButtons(L, add) {
   const B = L.body, d = partsData(), fit = fitOf(d), orbs = partSlot === ORB_TAB;
@@ -214,24 +212,22 @@ function partsButtons(L, add) {
   const row = rowAt(B.y), tw = tabs.map(s => textWidth(s.name, US)), pad = (row.w - L.g * (tabs.length - 1) - tw.reduce((a, b) => a + b)) / tabs.length, own = pad >= 6 && pad + Math.min(...tw) >= L.btn;
   const tabAt = i => { if (!own) return yardCell(row, tabs.length, 1, i, L.g); const x = Math.round(row.x + tw.slice(0, i).reduce((a, b) => a + b + pad + L.g, 0)); return { ...row, x, w: Math.round(row.x + tw.slice(0, i + 1).reduce((a, b) => a + b + pad + L.g, 0)) - L.g - x }; };
   tabs.forEach((s, i) => add(tabAt(i), () => { partSlot = s.id; partPick = ""; partPage = 0; beep(660); }, { label: s.name, on: partSlot === s.id }));
-  // the builds, then what to do with the part shown: FIT or BUY, and LEVEL UP
+  // the builds, then what to do with the part shown: FIT or BUY
   const builds = L.wide ? rowAt(end - h - L.g) : { ...rowAt(end), w: Math.round((B.w - 2 * L.g) * 0.43) };
   const acts = L.wide ? rowAt(end) : { ...rowAt(end), x: builds.x + builds.w + L.g, w: B.w - builds.w - L.g };
   d.builds.forEach((b, i) => add(yardCell(builds, d.builds.length, 1, i, L.g), () => { yardChange(q => { q.build = i; }); if (!orbs) partPick = ""; statsDirty(); beep(880); }, { label: "BUILD " + (i + 1), on: d.build === i }));
   const rich = n => prBankN >= n, mine = shipOwned(yardShip);         // parts wait until the ship is yours
   if (orbs) { orbButtons(L, add, cards, acts, rich, mine); return; }
-  const id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id;
-  const all = fitChoices(yardShip, partSlot), n = all.length > 4 ? 3 : L.wide ? 2 : 4, paged = !L.wide && all.length > 4, cols = paged ? 4 : n, rows = L.wide ? Math.max(n, Math.ceil(all.length / cols)) : 1;       // more than four on a small panel: three at a time, and MORE
+  const id = partShown(), owned = partOwns(id), on = fit[partSlot][0] === id;
+  const all = fitChoices(yardShip, partSlot), n = all.length > 4 ? 3 : Math.min(all.length, L.wide ? 2 : 4), paged = !L.wide && all.length > 4, cols = paged ? 4 : n, rows = L.wide ? Math.ceil(all.length / cols) : 1;
   const list = paged ? all.slice(partPage * n, partPage * n + n) : all;
   if (paged) add(yardCell(cards, cols, 1, 3, L.g), () => { partPage = (partPage + 1) % Math.ceil(all.length / n); beep(660); }, { label: "MORE" });
   list.forEach((p, i) => add(yardCell(cards, cols, rows, i, L.g), () => { partPick = p.id; beep(740); },
-    { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partLevel(p.id) ? "OWNED" : legendOpen(p.id) ? partPrice(p.id) + " " + CURRENCY : "LOCKED", legend: !!p.legend, locked: !partLevel(p.id) && !legendOpen(p.id), pips: p.grow && partLevel(p.id), owned: partLevel(p.id) > 0, gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === yardShip), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
-  const open = legendOpen(id), full = lv && !on && legendFull(fit, id);
-  add(yardCell(acts, 2, 1, 0, L.g), () => { if (!lv) partBuy(id); else if (full) beep(160, 0.1); else if (!on) { partFit(id); beep(1180); } },
-    full ? { label: SHIP_PARTS.legendMax + " LEGENDARY AT MOST", off: true } : lv ? { label: on ? "FITTED" : "FIT", off: on, go: !on }
+    { label: p.name, part: p.id, sub: fit[partSlot][0] === p.id ? "FITTED" : partOwns(p.id) ? "OWNED" : legendOpen(p.id) ? partPrice(p.id) + " " + CURRENCY : "LOCKED", legend: !!p.legend, locked: !partOwns(p.id) && !legendOpen(p.id), owned: partOwns(p.id), gun: partSlot === "weapon" && shipGun(SHIPS.find(h => h.id === yardShip), fitWith(fit, p.id)), pic: d, fit: fitWith(fit, p.id), on: id === p.id }));
+  const open = legendOpen(id), full = owned && !on && legendFull(fit, id);
+  add(acts, () => { if (!owned) partBuy(id); else if (full || !mine) beep(160, 0.1); else if (!on) { partFit(id); beep(1180); } },
+    full ? { label: SHIP_PARTS.legendMax + " LEGENDARY AT MOST", off: true } : owned ? { label: on ? "FITTED" : "FIT", off: on || !mine, go: !on && mine }
       : { label: open ? "BUY: " + partPrice(id) : "LOCKED", off: !open || !mine || !rich(partPrice(id)), go: open });
-  add(yardCell(acts, 2, 1, 1, L.g), () => partBuy(id),
-    !FIT_PART[id].grow ? { label: "NO LEVELS", off: true } : lv >= FIT_MAX ? { label: "MAX LEVEL", off: true } : { label: lv ? "LEVEL UP: " + SHIP_PARTS.levelPrice : "LEVEL UP", off: !mine || !lv || !rich(SHIP_PARTS.levelPrice), go: true });
 }
 // the ORBS tab: a card for each kind, then BUY or ADD, and REMOVE
 function orbButtons(L, add, cards, acts, rich, mine) {
@@ -246,12 +242,12 @@ function orbButtons(L, add, cards, acts, rich, mine) {
 // what drawPartInfo writes about the orbiter tapped, in the same form as partCompare
 function orbInfo() {
   const id = orbShown(), o = ORB_ITEM[id], c = ORB_CLASSES[id], h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), st = computeStats({ ...shipBuild(h), fit }), n = orbSlots(fit), used = orbsOf(partsData(), fit).length;
-  const more = !n && orbSlots(fitWith(fit, fit.core[0], Math.max(2, fit.core[1]))), rows = [["SLOTS IN USE", null, used + "/" + n, n ? null : false]];
+  const rows = [["SLOTS IN USE", null, used + "/" + n, n ? null : false]];
   if (c.power) rows.push(["SHIELD BACK IN", null, Math.round(c.cooldown * st.orbiterCooldown / c.charge) + " S", null]);
   if (c.mods && c.mods.boltRearm) rows.push(["BOLT HITS NEEDED", null, "-" + Math.round((1 - c.mods.boltRearm.mul) * 100) + "%", true]);
   if (c.mods && c.mods.shatterShards) rows.push(["SPARKS PER MEDIUM METEOR", null, "+" + c.mods.shatterShards.add, true], ["BIG METEORS BREAK TWICE", null, "+" + Math.round(c.mods.chainChance.add * 100) + "%", true], ["DAMAGE TO GIANT METEORS", null, "+" + c.mods.rockDamage.add, true]);
   return { title: o.name + " ORBITER", note: orbOwns(id) ? "OWNED, FOR BOTH SHIPS" : orbOpen(id) ? "COSTS " + SHIP_PARTS.orbiterPrice + " " + CURRENCY : "LOCKED", rows,
-    about: !orbOpen(id) ? "BUILD THE " + SHIPS.find(h => h.id === o.ship).name + " TO UNLOCK IT" : !n ? (more ? "LEVEL UP YOUR CORE TO 2 FOR " + more + " SLOT" + (more > 1 ? "S" : "") : "THIS CORE HAS NO ORBITER SLOTS") : o.about };
+    about: !orbOpen(id) ? "BUILD THE " + SHIPS.find(h => h.id === o.ship).name + " TO UNLOCK IT" : !n ? "THIS CORE HAS NO ORBITER SLOTS" : o.about };
 }
 // the deck's ship with these orbiters round it, on the rim of its pad; on the ORBS tab a free slot is an empty ring
 function drawPadOrbs(P, p) {
@@ -280,11 +276,10 @@ const partValue = (id, st, w) => {
   return show === "percent" ? Math.round(v * 100) + "%" : show === "yesno" ? (v > 0 ? "YES" : "NO") : show === "range" ? String(Math.round(STAT_DEFS.shotSpeed.base * w.speedMul * v * w.lifeMul)) : show === "whole" || v >= 20 ? String(Math.round(v)) : v.toFixed(v < 1 ? 3 : 2);
 };
 // { title, note, rows: [stat, before, after, better], rating }: the part shown against what is fitted now;
-// for the fitted part, its next level against this one; at its top level there is nothing to come, so what it gives now
-// (before is null), better or worse than the standard part at level 1
+// for the fitted part, what it gives now (before is null), compared with the standard part
 function partCompare() {
-  const h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), id = partShown(), lv = partLevel(id), on = fit[partSlot][0] === id, up = on && lv < partMax(id), held = on && !up;
-  const st = f => computeStats({ ...shipBuild(h), fit: f }), next = fitWith(fit, id, up ? lv + 1 : lv), from0 = held ? fitWith(fit, fitStandard(yardShip, partSlot), 1) : fit, was = st(from0), now = st(next), w0 = shipGun(h, from0), w1 = shipGun(h, next), rows = [];
+  const h = SHIPS.find(h => h.id === yardShip), fit = fitOf(partsData()), id = partShown(), owned = partOwns(id), on = fit[partSlot][0] === id, held = on;
+  const st = f => computeStats({ ...shipBuild(h), fit: f }), next = fitWith(fit, id), from0 = held ? fitWith(fit, fitStandard(yardShip, partSlot)) : fit, was = st(from0), now = st(next), w0 = shipGun(h, from0), w1 = shipGun(h, next), rows = [];
   for (const s in SHIP_PARTS.stats) {
     const a = partValue(s, was, w0), b = partValue(s, now, w1);
     const gun = held && partSlot === "weapon" && ["gap", "speed", "range"].includes(SHIP_PARTS.stats[s].show);      // a fitted gun always lists these
@@ -294,8 +289,8 @@ function partCompare() {
   const m0 = massOf(h, from0).toFixed(2), m1 = massOf(h, next).toFixed(2);
   const own = FIT_PART[id].mass || 0;                         // what this part itself adds, after the name
   if (m0 !== m1 || own) rows.push(["MASS" + (own ? " (" + (own > 0 ? "+" : "") + own.toFixed(2) + ")" : ""), held ? null : m0, m1, m0 === m1 ? null : +m1 < +m0]);
-  const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !lv && !legendOpen(id);
-  return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !lv ? "COSTS " + partPrice(id) + " " + CURRENCY : !FIT_PART[id].grow ? (on ? "FITTED" : "OWNED") : up ? "LEVEL " + lv + " > " + (lv + 1) : "LEVEL " + lv + (lv >= FIT_MAX ? " (MAX)" : " OF " + FIT_MAX),
+  const P = FIT_PART[id], from = P.legend && SHIPS.find(h => h.id === P.legend).name, locked = !owned && !legendOpen(id);
+  return { title: fitName(P), legend: !!P.legend, note: locked ? "LEGENDARY, LOCKED" : !owned ? "COSTS " + partPrice(id) + " " + CURRENCY : on ? "FITTED" : "OWNED",
     rows, about: locked ? (shipOwned(P.legend) ? "FLY THE " + from : "BUILD THE " + from + ". FLY IT") + " FROM WAVE 1 THROUGH WAVE " + EXPED.sectors + " TO UNLOCK IT" : P.about || "", rating: [held ? null : shipRating(was, h, w0), shipRating(now, h, w1)] };
 }
 function drawPartInfo(R) {
