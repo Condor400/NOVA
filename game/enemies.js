@@ -51,7 +51,7 @@ function chipRock(i, n = S().rockDamage) {
 const flitFlocks = w => { const f = FLIT.flocks.find(([from]) => w >= from); return f ? f[1] + Math.floor(crowdK() - 1) : 0; };
 // b62 (Connor: meteors spawned around the edges and the aliens flew straight into them): the aliens come in at the
 // left and right edges, so meteors keep out of those lanes. A new wave's field is scattered over the middle
-// (MET.spawn.field), and refills drift in from the top and bottom bands only. Always away from the ship.
+// (MET.spawn.field); scripted edge spawns use the top and bottom bands. Always away from the ship.
 function edgeRock(size, iron, field) {
   const L = MET.spawn || {}, lane = L.laneClear || 0, eb = MET.edgeBand;
   let x, y, tries = 0;
@@ -65,7 +65,7 @@ function edgeRock(size, iron, field) {
 const rockTarget = () => Math.round(bigRocks(wave) * crowdK() * SEC().rocks);   // the area and heat scale the field
 const bigsOnField = () => rocks.filter(r => isBigRock(r.size)).length;
 const waveRaiders = w => isBossWave(w) && !bonus ? 0 : Math.min(Math.round((RAID.perWave + RAID.perWaveStep * (w - 1)) * crowdK() * SEC().raiders), Math.round(RAID.perWaveMax * SEC().raiders));
-// a new wave: the meteors left over stay, and the field is topped up with big ones
+// a new wave: the meteors left over stay, and the field is topped up with big ones only here, never on a timer
 function spawnWave(fresh) {
   bonusReset();
   if (fresh !== false) rocks = [];               // a new game (or the title screen) starts with a fresh field
@@ -77,28 +77,13 @@ function spawnWave(fresh) {
   const nHuge = Math.min(giantRocks(MET.huge, wave), free - nCol), nG = nXL + nHuge + nCol;
   const bigSize = i => i >= n - nCol ? COLOSSAL : i >= n - nCol - nHuge ? HUGE : i >= n - nG ? XL : 0;
   for (let i = bigsOnField(); i < n; i++) edgeRock(bigSize(i), i < nIron && i < n - nG, (MET.spawn || {}).field);
-  raidersLeft = waveRaiders(wave); stackT = 0; rockTimer = MET.refill; formWave = rollFormationWave();
+  raidersLeft = waveRaiders(wave); stackT = 0; formWave = rollFormationWave();
   enemyTimer = Math.min(enemyDelay(), RAID.firstDelayMax); planComet(); guardUp = state !== "title" && shipShieldReady(); guardSrc = "ship";
   boss = null; bossT = state !== "title" && isBossWave(wave) ? BOSS.enterDelay : 0;   // the Harrow comes in every 5th wave
   flitQ = state === "title" ? 0 : flitFlocks(wave) + SEC().flitters; flitTimer = rnd(FLIT.gap[0], FLIT.gap[1]);
   planAlpha();                                     // the mini boss or big elite scheduled for this sector (game/alphas.js)
   codexWave();                                     // who can turn up here is in the Codex before they do (game/codex.js)
   startEvent();                                    // b38: the sector's event, from the star or a random encounter (game/events.js)
-}
-// keep some meteors around: a big one drifts in now and then while the field is thin
-function updateRockField(dt) {
-  if (state !== "play" || clearing) return;
-  rockTimer -= dt;
-  if (rockTimer > 0) return;
-  rockTimer = MET.refill;
-  if (bigsOnField() < Math.ceil(rockTarget() * MET.thinShare) && rocks.length < rockTarget() * MET.maxPieces) edgeRock(refillSize(), wave >= IRON_WAVE && Math.random() < MET.refillIron);
-}
-// what size a refill meteor comes as: mostly big, sometimes XL, rarely HUGE or COLOSSAL (b67)
-function refillSize() {
-  const u = Math.random(), C = MET.colossal, H = MET.huge;
-  if (wave >= C.from && u < C.refill) return COLOSSAL;
-  if (wave >= H.from && u < C.refill + H.refill) return HUGE;
-  return wave >= MET.xlFromWave && Math.random() < MET.refillXL ? XL : 0;
 }
 // break meteor i into its pieces (MET.split: some pieces only have a chance) or crumble a medium one; returns the new pieces.
 // into: the sizes it leaves instead ([]: only dust)

@@ -26,7 +26,7 @@
     () => { eshots = []; }, () => { gems = []; }, () => { boss = null; },
     () => { evt = null; }, () => { wreck = null; }, () => { cometDue = false; },
     () => { raidersLeft = 99; }, () => { bossT = 999; }, () => { cometTimer = 999; }, () => { enemyTimer = 999; },
-    () => { rockTimer = 999; }, () => { flitTimer = 999; }, () => { lives = 3; }, () => { bannerTimer = 0; },
+    () => { flitTimer = 999; }, () => { lives = 3; }, () => { bannerTimer = 0; },
     () => { if (state !== "play" || !ship || !ship.alive) { if (state !== "play") startGame(); else { ship = newShip(); state = "play"; } } },
     () => { ship.fuel = S().fuel; ship.dry = false; },
     () => { if (!drive && !(ship.warping > 0) && !warpRequest) { ship.x = FW / 2; ship.y = PH / 2; ship.vx = 0; ship.vy = 0; } },

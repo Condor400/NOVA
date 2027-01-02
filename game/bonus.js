@@ -29,7 +29,7 @@ function startBonus(kind) {
   ship.x = ex; ship.y = ey;                          // so the new field keeps clear of where the ship arrives
   makeStars();
   for (let i = rockTarget(); i > 0; i--) edgeRock(0, false, true);
-  raidersLeft = waveRaiders(wave); enemyTimer = RAID.firstDelayMax; rockTimer = MET.refill;
+  raidersLeft = waveRaiders(wave); enemyTimer = RAID.firstDelayMax;
   if (shipShieldReady()) { guardUp = true; guardSrc = "ship"; }
   fillOrbiters();
   enc = makeEncounter(AREAS.heat.find(h => h.event === kind));

@@ -74,7 +74,6 @@ function update(dt) {
   updateBoss(dt);
   asDecoy(updateAlpha, dt);                          // b65/b70: the alpha mini boss (game/alphas.js)
   updateComets(dt);
-  updateRockField(dt);
   statBy = "event"; updateEvent(dt); statBy = "";    // a sector event: black hole, pulsar, convoy... (game/events.js)
   updateStasis(dt);                                  // b83: Stasis Field pins what it holds, after everything else moved
   updateBeacons(dt);                                 // what is inside a beacon's ring (game/beacons.js)

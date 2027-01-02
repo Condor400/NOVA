@@ -30,19 +30,16 @@ const LEVELS = {
       [[4, 1], [0, 0.4]],                              // COLOSSAL -> HUGE + 40% a big
     ],
     // b67: the two new giants on the field. They take a big meteor's slot (the field total doesn't grow).
-    //   from: first wave, every: +1 every N waves after, max: most per wave (same on every screen), refill: chance a refill comes as one
-    huge: { from: 7, every: 8, max: 2, refill: 0.12 },
-    colossal: { from: 12, every: 10, max: 1, refill: 0.05 },
-    start: 4, max: 7, growEvery: 3,                    // big meteors on the field: 4, +1 every 3 waves, up to 7
-    refill: 6,                                         // seconds between new big meteors while the field is thin
+    //   from: first wave, every: +1 every N waves after, max: most per wave (same on every screen)
+    huge: { from: 7, every: 8, max: 2 },
+    colossal: { from: 12, every: 10, max: 1 },
+    start: 4, max: 7, growEvery: 3,                    // big meteors at wave start: 4, +1 every 3 waves, up to 7; no timed refills
     xlFromWave: 3, xlEvery: 4, xlMax: 3,
-    // refill: a new one drifts in only while the big/XL meteors on the field are under thinShare of the
-    // wave's target and all pieces under maxPieces x the target; refillXL: chance it comes as XL (from xlFromWave)
-    thinShare: 0.5, maxPieces: 7, refillXL: 0.25, refillIron: 0.3,
+    maxPieces: 7,                                     // black-hole hurls use medium pieces once the field reaches this x the wave's target
     edgeBand: 20, shipClear: 70,                       // new meteors appear within edgeBand px of an edge, shipClear px from your ship
     // b62 (Connor: aliens kept flying into meteors at the edges): field: a new wave scatters its meteors over the
     // field (true) instead of along the edges; laneClear: px kept clear at the left and right edges, where the aliens
-    // fly in; sides: refills may still (rarely) drift in at the sides (false: top and bottom only)
+    // fly in; sides: scripted edge spawns may enter at the sides (false: top and bottom only)
     spawn: { field: true, laneClear: 34, sides: false },
     aimSpread: 0.9,                                    // rad: a piece heads off within this of the way it was sent
     pushShare: [0.7, 1, 1, 0.4, 0.2, 0.1],             // how far a bolt's knockback (charged.push) throws each size, x the push
