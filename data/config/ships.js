@@ -197,16 +197,16 @@ Object.assign(NOVA_CONFIG, {
 		// NOVA PRIME: the flagship. Its parts drop only from bosses (data/config/salvage.js).
 		{
 			name: "NOVA PRIME",
-			archetype: "FLAGSHIP", mass: 1.28,
-			flight: { thrust: 199, topSpeed: 167, drag: 0.4, power: 22000, coastBrake: -0.35, fuelEfficiency: 2, brakeSave: 0.8, regen: 0.25 },
+			archetype: "FLAGSHIP", mass: 1.34,
+			flight: { thrust: 207, topSpeed: 162, drag: 0.41, power: 22000, coastBrake: -0.35, fuelEfficiency: 2, brakeSave: 0.85, regen: 0.35 },
 			sail: { push: 1, turn: 1.3, reverse: 1.65, blend: 30 },
 			bolts: 2,
-			growth: 1.1,
+			growth: 1.2,
 			cls: "FLAGSHIP",
 			weapon: "nova",
 			starter: "nova",
 			wingman: "wingPulse",
-			boons: { shield: 1 },
+			boons: { shield: 1, novac: 3, barrel: 20, range: 20 },
 			sprite: "ship_arrow",
 			orbiters: ["shield2", "attack2"]
 		},
