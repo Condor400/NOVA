@@ -7,7 +7,25 @@ const ctx = vm.createContext({ console, assert: require('node:assert/strict'), g
   navigator: { userAgent: 'test' }, innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
   addEventListener(){}, requestAnimationFrame(){}, performance, location: { search: '' }, URLSearchParams, matchMedia: mock, screen: mock, setTimeout(){} });
 ctx.window = ctx.self = ctx.top = ctx;
-for (const [,p] of read('NOVA.html').matchAll(/src="([\w./-]+\.js)"/g)) vm.runInContext(read(p), ctx, { filename: p, timeout: 2000 });
+// Run the same data check, at the same point in the script load order as NOVA.html.
+const html = read('NOVA.html'), scriptPaths = text => [...text.matchAll(/src="([\w./-]+\.js)"/g)].map(([,p]) => p);
+const scripts = scriptPaths(html), checkAt = html.indexOf('<script>novaDataCheck();</script>');
+ctx.assert(checkAt >= 0, 'NOVA.html must run its startup data check');
+const beforeCheck = scriptPaths(html.slice(0, checkAt)).length;
+for (const [i,p] of scripts.entries()) {
+  vm.runInContext(read(p), ctx, { filename: p, timeout: 2000 });
+  if (i + 1 === beforeCheck) {
+    // Provide the actual script srcs; the generic DOM mock otherwise returns no tags.
+    ctx.document = { querySelectorAll: () => scripts.map(src => ({ getAttribute: () => src })) };
+    vm.runInContext(`{
+      const stop = novaDataStop;
+      novaDataStop = (file, why) => { throw new Error(file + ': ' + why); };
+      assert.equal(novaDataCheck(), true);
+      novaDataStop = stop;
+    }`, ctx);
+    ctx.document = mock;
+  }
+}
 vm.runInContext(`{
   assert.equal(FIT_SHIPS.length, 2);
   assert.equal(SHIP_PARTS.maxLevel, undefined);
