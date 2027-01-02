@@ -21,7 +21,7 @@ function yardLoad() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(YARD_KEY) || "null"); } catch (e) {}
   yard = {}; yardUndo.length = 0; yardArts.clear();
-  partLevels = partLevelsClean(s && s.parts);
+  partOwned = partOwnedClean(s && s.parts);
   orbOwned = {}; for (const o of ORB_SHOP) if (s && s.orbs && s.orbs[o.id]) orbOwned[o.id] = 1;
   for (const id in SHIPYARD.ships) {
     const d = yard[id] = yardNew(id), v = s && s.ships && s.ships[id];
@@ -33,7 +33,7 @@ function yardLoad() {
     if (d.builds) { d.builds = d.builds.map((b, i) => buildClean(Array.isArray(v.builds) && v.builds[i], id)); d.build = clamp(v.build | 0, 0, d.builds.length - 1); }
   }
 }
-function yardSave() { try { saveItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partLevels, orbs: orbOwned })); } catch (e) {} }
+function yardSave() { try { saveItem(YARD_KEY, JSON.stringify({ v: 1, ships: yard, parts: partOwned, orbs: orbOwned })); } catch (e) {} }
 
 // ---------- a design's art ----------
 const yardStripes = id => { if (SHIPYARD.ships[id].ally) return allyRank(allyOfSprite(id).id); const lv = masteryLv(id); return SHIPYARD.stripesAt.filter(n => lv >= n).length; };
@@ -344,7 +344,6 @@ function drawYard(p) {
     ctx.globalAlpha = 1;
     if (b.sub) {
       text(b.sub, cx, r.y + r.h - 5 * fs - 3, /FITTED$/.test(b.sub) ? "#5dff8a" : b.owned || b.locked ? "#aab8ca" : PROG.curCol, textWidth(b.sub, fs) <= r.w - 4 ? fs : 1, "center");
-      if (b.pips !== undefined) for (let i = 0; i < FIT_MAX; i++) { ctx.fillStyle = i < b.pips ? "#ffd23a" : "#29445a"; ctx.fillRect(r.x + 3, r.y + 3 + (FIT_MAX - 1 - i) * 3 * fs, 2 * fs, 2 * fs); }   // its level
     }
     text(b.label, cx, b.pic || b.gun || b.orb || b.chip ? r.y + r.h - 5 * fs - 3 - low : r.y + Math.round((r.h - 5 * fs) / 2), col, fs, "center");
   }

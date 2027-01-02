@@ -15,8 +15,8 @@ const tuneCopy = o => JSON.parse(JSON.stringify(o));
 // every ship and weapon as data/config/ has it
 const TUNE_BASE = Object.fromEntries(SHIPS.map(h => [h.id, tuneCopy(Object.fromEntries(TUNE_SHIP_KEYS.filter(k => h[k] != null).map(k => [k, h[k]])))]));
 // Keep the original part definitions separate from the live objects used by fitBoons and fitMass.
-const TUNE_PART_KEYS = ["mass", "boons", "grow", "at"];
-const TUNE_PARTS = FIT_ALL.filter(p => p.grow);     // fitted weapons are tuned on the GUNS page, not leveled
+const TUNE_PART_KEYS = ["mass", "boons"];
+const TUNE_PARTS = FIT_ALL.filter(p => p.slot !== "weapon");     // fitted weapons are tuned on the GUNS page
 const TUNE_PART_BASE = Object.fromEntries(TUNE_PARTS.map(p => [p.id, tuneCopy(Object.fromEntries(TUNE_PART_KEYS.filter(k => p[k] != null).map(k => [k, p[k]])))]));
 const TUNE_GUN_BASE = tuneCopy(WEAPONS), TUNE_GUN_ID = new Map(Object.entries(WEAPONS).map(([id, w]) => [w, id]));
 const TUNE_SAIL = { push: 0.5, turn: 1, reverse: 1, blend: 30 }, TUNE_GLIDE = 0.1;   // what a ship starts from when its sail or long glide is switched on
@@ -250,12 +250,12 @@ const PHYS_HULL_VALS=PHYS_PAGES.filter(p=>p.hull).flatMap(p=>p.vals).filter(v=>v
 const TUNE_VALS = [...TUNE_PAGES.flatMap(p => p.vals),...PHYS_HULL_VALS], TUNE_VAL = Object.fromEntries(TUNE_VALS.map(v => [v.key, v]));
 
 // ----- the changes: ships, weapons and parts, keyed by ID; only values that differ from data/config/ -----
-// Part definitions: any boon may be added at level 1, per level, or once at an upgrade milestone.
+// Part definitions: fixed boon bonuses and mass.
 const tunePartIs = it => Object.prototype.hasOwnProperty.call(TUNE_PART_BASE, it.id) && FIT_PART[it.id] === it;
 const tunePartBase = (p, key) => key.split(".").reduce((o, k) => o && o[k], TUNE_PART_BASE[p.id]) ?? 0;
 const TUNE_PART_VALS = [
   { key: "mass", label: "mass", min: -0.05, max: 0.5, step: 0.01, base: p => tunePartBase(p, "mass"), note: () => "FLAT MASS CHANGE" },
-  ...["boons", "grow", ...Array.from({ length: FIT_MAX - 1 }, (_, i) => "at." + (i + 2))].flatMap(prefix => BOONS.map(b => {
+  ...["boons"].flatMap(prefix => BOONS.map(b => {
     const key = prefix + "." + b.id;
     return { key, label: b.id, min: -b.max, max: b.max, step: 1, base: p => tunePartBase(p, key), note: () => "" };
   }))

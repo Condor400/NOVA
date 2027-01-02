@@ -195,34 +195,30 @@ function partEstimate(boons, mass) {
 }
 function partReopen() { const scroll = main.scrollTop; open(); main.scrollTop = scroll; }
 function partsPage(h) {
-  const fit = previewFit(h), slot = editSlot, p = FIT_PART[fit[slot][0]], lvl = fit[slot][1], editable = tunePartIs(p);
-  const now = () => partPreview(h, fit), choose = (s, id, lv) => {
+  const fit = previewFit(h), slot = editSlot, p = FIT_PART[fit[slot][0]], editable = tunePartIs(p);
+  const now = () => partPreview(h, fit), choose = (s, id) => {
     if (legendFull(fit, id)) return;
-    fit[s] = [id, clamp(lv, 1, partMax(id))]; editSlot = s; partReopen();
+    fit[s] = [id, 1]; editSlot = s; partReopen();
   };
-  const setLevels = n => { for (const [s, [id]] of Object.entries(fit)) fit[s] = [id, Math.min(n, partMax(id))]; partReopen(); };
   const loadFit = () => { previewFits[h.id] = tuneCopy(yardFit(h.id) || fitClean({}, h.id)); partReopen(); };
   const picker = $new("section", { className: "card" }, $new("h3", { textContent: "PREVIEW BUILD" }),
-    $new("div", { className: "seg" }, btn("ALL L1", () => setLevels(1)), btn("ALL MAX", () => setLevels(FIT_MAX)), btn("YOUR FIT", loadFit)),
-    $new("p", { className: "note", textContent: "Pick any part and level, including unowned parts. This preview never changes your saved fit; the two-legendary limit still applies." }));
-  for (const [s, [id, lv]] of Object.entries(fit)) {
+    $new("div", { className: "seg" }, btn("YOUR FIT", loadFit)),
+    $new("p", { className: "note", textContent: "Pick any part, including unowned parts. This preview never changes your saved fit; the two-legendary limit still applies." }));
+  for (const [s, [id]] of Object.entries(fit)) {
     const select = $new("select", { ariaLabel: s + " part" }, fitChoices(h.id, s).map(q =>
       $new("option", { value: q.id, textContent: q.name + (q.legend ? " ★" : ""), disabled: legendFull(fit, q.id) })));
-    select.value = id; select.onchange = () => choose(s, select.value, lv);
-    const level = $new("select", { ariaLabel: s + " level" }, Array.from({ length: partMax(id) }, (_, i) =>
-      $new("option", { value: String(i + 1), textContent: "L" + (i + 1) })));
-    level.value = String(lv); level.onchange = () => choose(s, id, +level.value);
-    picker.append($new("div", { className: "part-fit" }, btn(SHIP_PARTS.slots.find(q => q.id === s).name, () => { editSlot = s; partReopen(); }, { className: s === slot ? "on" : "" }), select, level));
+    select.value = id; select.onchange = () => choose(s, select.value);
+    picker.append($new("div", { className: "part-fit" }, btn(SHIP_PARTS.slots.find(q => q.id === s).name, () => { editSlot = s; partReopen(); }, { className: s === slot ? "on" : "" }), select));
   }
-  const editor = $new("section", { className: "card" }, $new("h3", { textContent: fitName(p) + (p.legend ? " ★" : "") + " · LEVEL " + lvl }));
+  const editor = $new("section", { className: "card" }, $new("h3", { textContent: fitName(p) + (p.legend ? " ★" : "") }));
   const fields = [], editRows = new Set();
   if (editable) {
     const mass = partNumber(p, TUNE_PART_VAL.mass); fields.push(mass);
     const reset = btn("RESET PART", () => { tuneReset([p]); partReopen(); }, { className: "warn" });
-    editor.append($new("p", { className: "note", textContent: "Edit the base boon levels, growth per upgrade, and one-time bonuses at each milestone. Zero removes that contribution. Edits apply to the part definition, not just this preview." }),
+    editor.append($new("p", { className: "note", textContent: "Edit the fixed boon bonuses. Zero removes that contribution. Edits apply to the part definition, not just this preview." }),
       $new("div", { className: "part-fit" }, $new("span", { textContent: "Mass change" }), mass.el, reset));
-    const prefixes = ["boons", "grow", ...Array.from({ length: FIT_MAX - 1 }, (_, i) => "at." + (i + 2))];
-    const table = $new("table", { className: "part-edit" }, $new("tr", {}, ["BOON", "L1", "PER LEVEL", ...prefixes.slice(2).map(k => "AT L" + k.slice(3))].map(k => $new("th", { textContent: k }))));
+    const prefixes = ["boons"];
+    const table = $new("table", { className: "part-edit" }, $new("tr", {}, ["BOON", "BONUS"].map(k => $new("th", { textContent: k }))));
     const addRow = b => {
       if (editRows.has(b.id)) return;
       editRows.add(b.id);
@@ -235,36 +231,29 @@ function partsPage(h) {
     add.onchange = () => { if (BOON[add.value]) addRow(BOON[add.value]); add.value = ""; refresh(); };
     editor.append($new("div", { className: "scroll" }, table), add);
   } else {
-    editor.append($new("p", { className: "note", textContent: "Main guns are not leveled. Tune this weapon on the GUNS page; this ship keeps its own signature bolt." }),
+    editor.append($new("p", { className: "note", textContent: "Tune this weapon on the GUNS page; this ship keeps its own signature bolt." }),
       btn("TUNE GUN", () => { const w = now().gun; openGun(tuneId(tuneIsGun(w) ? w : Object.getPrototypeOf(w)), h.id); }));
   }
-  const levels = $new("section", { className: "card" }), totals = $new("section", { className: "card" });
+  const bonuses = $new("section", { className: "card" }), totals = $new("section", { className: "card" });
   const opts = numberOpts(), stats = statsCard(now), damage = damageCard(now);
   parts = [opts, { update() {
     fields.forEach(f => f.update());
-    const lvls = Array.from({ length: partMax(p.id) }, (_, i) => i + 1);
-    const sums = lvls.map(n => fitBoons({ [slot]: [p.id, n] }));
-    const builds = lvls.map(n => partPreview(h, { ...fit, [slot]: [p.id, n] }));
-    const tr = (name, values) => $new("tr", {}, $new("td", { textContent: name }), values.map((v, i) => $new("td", { className: lvls[i] === lvl ? "tuned" : "", textContent: typeof v === "number" ? devNum(v) : String(v) })));
-    const changed = STAT_IDS.filter(id => builds.some(g => g.st[id] !== builds[0].st[id]));
-    levels.replaceChildren($new("h3", { textContent: "UPGRADE LEVELS" }),
+    const sum = fitBoons({ [slot]: [p.id, 1] });
+    const tr = (name, value) => $new("tr", {}, $new("td", { textContent: name }), $new("td", { textContent: devNum(value) }));
+    bonuses.replaceChildren($new("h3", { textContent: "PART BONUSES" }),
       $new("div", { className: "scroll" }, $new("table", {},
-        $new("tr", {}, $new("th", { textContent: "CUMULATIVE BOONS" }), lvls.map(n => $new("th", { textContent: "L" + n }))),
-        BOONS.filter(b => sums.some(a => a[b.id])).map(b => tr(b.id, sums.map(a => a[b.id] || 0))),
-        tr("Est. points", sums.map(a => partEstimate(a, p.mass || 0))),
-        $new("tr", {}, $new("th", { textContent: "RESULTING SHIP STATS" }), lvls.map(n => $new("th", { textContent: "L" + n }))),
-        changed.map(id => tr(tuneStatName(id), builds.map(g => g.st[id]))),
-        tr("Fire gap (s)", builds.map(g => g.st.fireGap * (g.gun.gapMul || 1))),
-        tr("Range (px)", builds.map(g => g.st.shotSpeed * g.st.shotLife * (g.gun.speedMul || 1) * (g.gun.lifeMul || 1))))),
+        $new("tr", {}, $new("th", { textContent: "BOON" }), $new("th", { textContent: "BONUS" })),
+        BOONS.filter(b => sum[b.id]).map(b => tr(b.id, sum[b.id])),
+        tr("Est. points", partEstimate(sum, p.mass || 0)))),
       $new("p", { className: "note", textContent: "Points are signed estimates using current ship-boon prices, without the refund cap, silhouette or signature-bolt value. No cap is enforced." }));
     const g = now(), mass = massOf(h, fit), boons = fitBoons(fit);
     totals.replaceChildren($new("h3", { textContent: "FULL BUILD" }),
       $new("p", { textContent: "Mass " + devNum(mass) + " · Launch " + devNum(g.st.thrust * (h.sail ? h.sail.push : 1) / mass) + " px/s² · Part points ≈ " + devNum(Object.values(fit).reduce((a, [id, n]) => a + partEstimate(fitBoons({ [FIT_PART[id].slot]: [id, n] }), FIT_PART[id].mass || 0), 0)) }),
       $new("p", { className: "note", textContent: "All fitted part boons: " + Object.entries(boons).filter(([, n]) => n).map(([k, n]) => k + " " + (n > 0 ? "+" : "") + n).join(", ") }),
-      $new("p", { className: "note", textContent: "Preview excludes orbiters and in-run buffs. STOCK / YOUR SAVE / MAXED sets mastery and permanent upgrades; the chosen part levels stay as selected." }));
+      $new("p", { className: "note", textContent: "Preview excludes orbiters and in-run buffs. STOCK / YOUR SAVE / MAXED sets mastery and permanent upgrades; the chosen parts stay as selected." }));
   } }, stats, damage];
   return [$new("div", { className: "head" }, $new("div", { className: "grow" }, $new("h2", { textContent: h.name + " PARTS" }))), opts.el,
-    $new("div", { className: "part-cards" }, picker, editor, levels, totals, stats.el, damage.el)];
+    $new("div", { className: "part-cards" }, picker, editor, bonuses, totals, stats.el, damage.el)];
 }
 
 let parts = [];                                    // what refresh() brings up to date

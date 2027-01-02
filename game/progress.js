@@ -203,7 +203,7 @@ const lostText = () => [prLastGain > 0 ? prLastGain + " " + CURRENCY : "", lostP
 function prStatLoadout(warp) {
   const nm = (list, id) => ((list || []).find(a => a.id === id) || { name: id }).name;
   return ["ABILITY " + nm(ABILITIES, runAbility()), ...[runAlly()].filter(Boolean).map(A => "ALLY " + A.name), "SHIP " + nm(SHIPS, prRun.s2),
-    ...Object.values(shipFit(hullNow()) || {}).map(([id, lv]) => "PART " + fitName(FIT_PART[id]) + " " + lv),
+    ...Object.values(shipFit(hullNow()) || {}).map(([id]) => "PART " + fitName(FIT_PART[id])),
     ...ownedUpgrades(hullNow()).map(id => "UPGRADE " + nm(SHIP_UPGRADES, id)),
     ...(warp ? ["WARP " + warp.wave] : []), "RANK " + prRank()];
 }
@@ -270,7 +270,7 @@ function prLoadRun(d) {
   prRun.feat = Math.max(0, d.f | 0); prRun.banked = Math.max(0, d.k | 0); prRun.bonus = Math.max(0, d.o | 0);
   prRun.xp = Math.max(0, +d.x || 0); prRun.level = Math.max(1, d.l | 0); prRun.lvXP = Math.max(0, +d.v || 0);
   prRun.fit = fitClean(d.pt, prRun.s2) || yardFit(prRun.s2);
-  prRun.orb = !prRun.fit ? null : Array.isArray(d.ob) ? orbClean(d.ob) : yardOrbs(prRun.s2);
+  prRun.orb = !prRun.fit ? null : Array.isArray(d.ob) ? orbClean(d.ob).slice(0, orbSlots(prRun.fit)) : yardOrbs(prRun.s2);
   prRun.ab = abilityChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.ab) ? d.ab : abilityPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.al = allyChoices(SHIPS.find(h => h.id === prRun.s2)).includes(d.al) ? d.al : allyPick(SHIPS.find(h => h.id === prRun.s2));
   prRun.pending = clamp(d.p | 0, 0, 9); prRun.rerolls = clamp(d.r | 0, 0, 9);

@@ -149,8 +149,8 @@ function shipRating(st, ship, w = WEAPONS[ship.weapon] || WEAPONS.blaster) {
   }
   return keys.length ? Math.round(100 * sum / keys.length) : 100;
 }
-// everything a ship can earn, with the parts it has now at their top level, for the Hangar's MAX rating
-const fullBuild = h => ({ ship: h, fit: Object.values(shipFit(h) || {}).reduce((f, [id]) => fitWith(f, id, partMax(id)), shipFit(h)),
+// everything a ship can earn, with the parts it has now, for the Hangar's MAX rating
+const fullBuild = h => ({ ship: h, fit: shipFit(h),
   owned: upgradesFor(h).map(u => u.id), mastery: masteryMax() });
 function shipRatings(ship) {
   return { start: shipRating(computeStats({ ship }), ship),
@@ -282,7 +282,7 @@ function statVer() {
   if (statVerCache) return statVerCache;
   let h = 0x811c9dc5;
   try {
-    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT, SHIP_PARTS.parts, SHIP_PARTS.price, SHIP_PARTS.levelPrice, SALVAGE, ALLIES]);
+    const s = JSON.stringify([NOVA_CONFIG, ENEMY_DATA, LEVELS, AREAS, PILOT, SHIP_PARTS.parts, SHIP_PARTS.price, SHIP_PARTS.legendPrice, SALVAGE, ALLIES]);
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   } catch (e) {}
   return statVerCache = "b" + (CFG.balance || 1) + "-" + (h >>> 0).toString(36);   // CFG.balance: the balance pass
